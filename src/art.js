@@ -45,14 +45,46 @@ function courseArt(n){
  return artSVG('0 0 360 160',b,'courseArt').replace('class="courseArt"','class="courseArt" preserveAspectRatio="xMidYMid slice"')
 }
 function gameLook(){
- $('portraitBadge').innerHTML=helmetArt(save.worn,save.lensID);
+ const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
+ if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
  $('storyStars').textContent=allStars()+' / '+MAPS.length*3;
- $('hubSki').innerHTML=symbolArt('bag');$('hubLearn').innerHTML=symbolArt('school');$('hubRace').innerHTML=symbolArt('flag');const stage=firstStory();
- $('hubMountain').innerHTML=courseArt(stage);
- ui('currentChapter','0'+(stations.indexOf(stage)+1)+'　'+MAPS[stage].name);
+ $('hubRace').innerHTML=symbolArt('flag');const stage=firstStory();
+ ui('hubOpen',openStations().length+' / '+MAPS.length);
+ ui('currentChapter',MAPS[stage].name);
  $('hubGuide').onclick=openGuide;
  $('hubQuickRace').onclick=()=>{
   raceReturn={mapID,matchType,startID};navTo('maps');menuRaces()
  };
  $('hubStory').onclick=()=>{navTo('maps');document.querySelector('#modes [data-type="career"]').click()};
+}
+
+// Render a small portrait after the outfit is posed, once per appearance or
+// mesh upgrade. The vector badge remains available if readback is unavailable.
+let badgeMesh=null,badgeLook='';
+function updateBadge(){
+ const badge=$('portraitBadge');
+ if(badgeMesh===riderGeo&&badgeLook===badge.dataset.look)return;
+ badgeMesh=riderGeo;badgeLook=badge.dataset.look;
+ const size=160,half=save.cover?.37:.268;
+ const camera=new T.OrthographicCamera(-half,half,half,-half,.01,5);
+ const world=new T.Scene(),hero=new T.Mesh(riderGeo,rideMat);
+ hero.frustumCulled=false;hero.rotation.y=2.37;world.add(hero);dressExtras(hero,save,xyz,1,0);
+ const eyeLine=new V().fromArray(xyz,bodyPins().head[0]).applyEuler(hero.rotation);
+ eyeLine.y-=save.cover?.143:.197;
+ camera.position.copy(eyeLine);camera.position.z+=2;
+ const rt=new T.WebGLRenderTarget(size,size),priorTarget=renderer.getRenderTarget();
+ const oldColor=renderer.getClearColor(new T.Color()),oldAlpha=renderer.getClearAlpha();
+ try{
+  renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.render(world,camera);
+  const pixels=new Uint8Array(size*size*4);
+  renderer.readRenderTargetPixels(rt,0,0,size,size,pixels);
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const frame=canvas.getContext('2d'),img=frame.createImageData(size,size);
+  for(let row=0;row<size;row++){
+   const src=(size-row-1)*size*4;
+   img.data.set(pixels.subarray(src,src+4*size),row*4*size)
+  }
+  frame.putImageData(img,0,0);badge.replaceChildren(canvas)
+ }catch(e){console.warn('头像已切换到简版',e)}
+ finally{renderer.setRenderTarget(priorTarget);renderer.setClearColor(oldColor,oldAlpha);rt.dispose()}
 }

@@ -190,7 +190,7 @@ body #charge.linked #spark{font-size:1.16em;line-height:1.4}
 #run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}
 #boot{z-index:40;background:radial-gradient(ellipse at 50% 84%,#183957,#091d34 55%,#051122);transition:opacity .28s ease}#boot.fade{opacity:0;pointer-events:none}.splash>svg{width:99px;display:block;margin:0 auto 14px}.splash path{stroke-dasharray:97;animation:drawArc 1s ease-out both}.splash path:nth-child(2){animation-delay:.09s}.splash path:nth-child(3){animation-delay:.18s}@keyframes drawArc{from{stroke-dashoffset:97}to{stroke-dashoffset:0}}
 #boot h2{font-size:clamp(52px,6vw,82px);font-weight:900;font-style:italic;letter-spacing:9px;margin:0 0 7px 6px;line-height:1.2}#boot b{letter-spacing:5px;font-size:14px}#loadline{height:3px;background:#98b1cf44;margin:44px auto 0;width:220px}#loadingBar{background:var(--sea);display:block;width:6%;height:100%;transition:width .36s;box-shadow:0 0 15px #76f9fa}#boot #boottext{font-size:13px;letter-spacing:1.5px}
-#fitting,#hub{position:fixed;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,#04182c88,transparent 44%),linear-gradient(0deg,#03142d9c,transparent 36%)}#fitting{background:linear-gradient(270deg,#03152996,transparent 66%)}#hub button,#build,#myPage{pointer-events:auto}
+#fitting,#hub{position:fixed;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,#04182c88,transparent 44%),linear-gradient(0deg,#03142d9c,transparent 36%)}#fitting{background:linear-gradient(270deg,#03152996,transparent 66%)}#build,#myPage{pointer-events:auto}
 #build{display:flex;flex-direction:column;position:absolute;right:var(--m);width:min(408px,43vw);max-height:calc(100% - 2 * max(22px,env(safe-area-inset-top),env(safe-area-inset-bottom)));top:50%;transform:translateY(-50%);background:linear-gradient(145deg,#122c46f5,#061931f2);border:1px solid #a9dbf443;padding:21px 23px 18px;border-radius:20px;box-shadow:0 14px 60px #00142765;backdrop-filter:blur(16px)}
 #settingsBody{overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#69829b88 transparent;overscroll-behavior:contain}#settingsBody button{touch-action:pan-y}
 .frontal{position:absolute;left:calc(var(--m) + 1.3vw);top:max(10%,env(safe-area-inset-top));text-shadow:0 3px 14px #041938a8}.frontal h2{font-size:clamp(37px,4vw,61px);line-height:1.32;font-weight:850;font-style:italic;letter-spacing:1px;margin:12px 0}
@@ -199,27 +199,23 @@ body #charge.linked #spark{font-size:1.16em;line-height:1.4}
 .pair button,.dyes button,#decks button{flex:1;min-width:0;background:#102e49;border:1px solid #94c9f039;border-radius:8px;font-size:13px;padding:10px 1px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.pair button i{font:italic 600 12px Arial;color:#b4cbda}#build .chosen{background:#124651;border-color:#8effef;color:#9effec}.dyes button{flex-direction:column;gap:3px;font-size:11px;padding:5px 0}.dyes button i{width:29px;height:19px;border:1px solid #e7eff675;background:var(--swatch);border-radius:5px;transform:skew(-10deg)}.dyes button:disabled{opacity:.7;color:#ffcb84;cursor:default}
 #decks button{flex-direction:column;padding:12px 0 6px;font-size:12px}.artboard{display:block;width:min(65px,84%);height:12px;background:linear-gradient(105deg,#0d1e30 43%,#42e7c6 44% 52%,#101e2d 53% 80%,#95fff4 81% 85%,#0c1723 86%);transform:rotate(-7deg);border:1px solid #cdf9ff9e;border-radius:50px;margin-bottom:1px}.d1{background:linear-gradient(112deg,#12328b 16%,#d0edff 17% 25%,#247bfc 26% 68%,#192e87 69%)}.d2{background:linear-gradient(110deg,#e55530 25%,#ffd28b 25% 38%,#ff8b41 39% 65%,#a43315 66%)}
 #deckDesc{margin:9px 0 3px;color:#deeffa}#storageHint{padding:3px 0}#build .go{font-size:15px;min-width:0;justify-content:center;flex:1;padding:12px 10px}#build .go:disabled{background:#93aaba3b;border-color:#a9c8d836;color:#a6bcd1;cursor:default}.fitFoot{border-top:1px solid #b5e2ff2a;padding-top:13px;margin-top:11px}.subact{padding:10px 16px;font-weight:600;color:#eef9ff;font-size:15px}
-#identity,#bagArea,#depart,#turnTip{position:absolute;left:calc(var(--m) + 1.4vw);text-shadow:0 2px 8px #04182a91}
-#identity{top:27%;max-width:37%}#nickname{font-size:clamp(32px,4.6vw,74px);overflow-wrap:anywhere;margin:13px 0;line-height:1.2}
-#achieve{display:flex;gap:28px;min-width:min(270px,32vw);align-items:center;justify-content:space-between;padding:0;font-size:16px;text-shadow:0 1px 4px #03142b96}#experience{font:italic 600 14px Arial;margin-left:auto}#identity .meter{height:5px;margin:9px 0 12px}#hubRecord{font-size:14px;font-weight:550}
-#bagArea{right:calc(var(--m) + 1.4vw);left:auto;bottom:9%}#locker{display:flex;gap:16px;background:#061d39bc;border:1px solid #e4f7ff55;backdrop-filter:blur(13px);border-radius:10px;text-align:left;padding:13px 19px;align-items:center;font-size:17px}#locker svg{width:29px;height:29px;stroke:var(--sea);fill:none;stroke-width:1.65;stroke-linejoin:round}#locker small{display:block;font-size:12px;font-weight:500;color:#c7e3f3;margin-top:4px}#locker i{font:23px Arial;margin-left:15px}
-#depart{bottom:9%;gap:12px;display:flex;align-items:center}#classroom{background:#061d3999;border-radius:7px;border:1px solid #e6ffff57;min-height:49px}#turnTip{font-size:12px;left:50%;transform:translateX(-50%);bottom:3.8%;color:#cbe9fd;white-space:nowrap}
+
 #myPage{position:absolute;right:calc(var(--m) + .8vw);top:17%;background:#041b35ab;color:#d6f2ff;border:1px solid #ebfaff4a;font-size:13px;padding:9px 13px;border-radius:7px}
 @media(max-height:645px) and (orientation:landscape){
  #build{max-height:calc(100% - 18px);padding:12px 14px;border-radius:13px;width:46vw}#settingsBody{padding-right:4px}.sethead{margin:8px 0 5px;font-size:13px}.fitFoot{padding-top:8px;margin-top:7px}#build .go{font-size:14px;padding:8px}#alias{padding:4px 9px}.pair button{padding:8px 0}.dyes button{padding:5px 0}#decks button{padding:8px 0 5px}#decks .artboard{height:11px}.frontal h2{font-size:31px;margin:5px 0}.frontal{top:7%;left:var(--m)}.frontal .kicker{font-size:10px;letter-spacing:1.6px}
- #identity{top:24%;left:var(--m)}#nickname{font-size:clamp(24px,4.4vw,44px);margin:8px 0}#hubRecord{font-size:12px}#achieve{gap:14px;font-size:14px}#experience{font-size:12px}#locker{padding:9px 12px;font-size:15px;gap:10px}#locker i{margin:0}#turnTip{bottom:2%;font-size:10px}#depart{left:var(--m)}#bagArea{right:var(--m)}#depart,#bagArea{bottom:max(7%,env(safe-area-inset-bottom))}
- #depart{gap:6px}#classroom{min-height:44px;padding:8px;font-size:13px}#myPage{top:17%;padding:7px 10px}
+
+#myPage{top:17%;padding:7px 10px}
 }
 @media(orientation:portrait) and (max-width:840px){
  #build{top:auto;left:3%;right:3%;width:94%;bottom:max(9px,env(safe-area-inset-bottom));transform:none;max-height:55%;padding:13px 16px 11px;border-radius:16px}#settingsBody{padding:0 3px 4px}.sethead,.sethead:first-child{margin:9px 0 5px;font-size:13px}.sethead:first-child{margin-top:0}#alias{font-size:16px;padding:4px 8px}.sethead small{font-size:11px}.dyes,.pair,#decks{gap:6px}.dyes button{padding:4px 0;gap:1px}.dyes button i{height:17px}.pair button{padding:9px 0;font-size:12px}.pair button i{font-size:11px}#decks button{padding:8px 0 5px;font-size:11px}.fitFoot{margin-top:6px;padding-top:9px}#build .go{padding:10px 0}#deckDesc,#storageHint{font-size:11px}.frontal{top:max(4%,env(safe-area-inset-top));left:7%}.frontal h2{font-size:28px;margin:5px 0}.frontal .kicker{font-size:10px;letter-spacing:2px}
- #identity{top:max(12%,calc(env(safe-area-inset-top) + 60px));left:7%;max-width:87%}#nickname{font-size:clamp(28px,8vw,46px);max-width:85vw;margin:9px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#achieve{font-size:14px;min-width:212px}#hubRecord{font-size:12px}
- #depart,#bagArea{left:7%;right:7%}#depart{bottom:var(--floor);gap:8px}#depart .go{flex:1;min-width:0}#classroom{min-height:49px}#bagArea{bottom:calc(var(--floor) + 64px)}#locker{width:100%;padding:10px 14px;font-size:16px}#locker i{margin-left:auto}#locker small{font-size:11px;margin-top:2px}#turnTip{display:none}#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 154px);right:6%;font-size:12px;padding:6px 8px}
+
+#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 154px);right:6%;font-size:12px;padding:6px 8px}
 }
-@media(orientation:portrait) and (max-height:715px){#identity{top:11.5%}#identity .kicker{display:none}#identity .meter{margin:6px 0}#locker{padding:7px 12px}#bagArea{bottom:calc(var(--floor) + 56px)}#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 167px)}.frontal h2{font-size:22px}}
+@media(orientation:portrait) and (max-height:715px){#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 167px)}.frontal h2{font-size:22px}}
 body.fitting header{top:max(13px,env(safe-area-inset-top));justify-content:flex-end}body.fitting #logo,body.fitting #sound,body.fitting #help{display:none}
 body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-bottom))}
 @media(orientation:portrait) and (max-width:840px){body.fitting nav{left:auto;right:6%;top:max(19px,env(safe-area-inset-top));bottom:auto}#hint,#guideMeter{bottom:calc(max(9%,env(safe-area-inset-bottom)) + 2.34*var(--b) + 14px)}}
-#hub #turnTip{pointer-events:none}
+
 @media(min-width:671px) and (max-width:950px) and (min-height:561px){body:not(.touch) #charge{bottom:16%;left:calc(50% + 17vw)}}
 #fitTabs{display:flex;gap:7px;border-bottom:1px solid #b5e2ff36;margin:0 0 15px;padding:0 0 9px}
 #fitTabs button{flex:1;position:relative;line-height:34px;font-weight:680;color:#b9c8d8;letter-spacing:2px}
@@ -231,7 +227,7 @@ body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-
 #build{min-height:min(410px,86%)}#build #settingsBody{flex:1}
 @media(max-height:540px) and (orientation:landscape){#fitTabs{margin-bottom:10px;padding-bottom:4px}#fitTabs button{font-size:13px;line-height:26px}#fitTabs .selected:after{bottom:-5px}.fitFoot{margin-top:7px}#build{min-height:0;max-height:calc(100% - max(11px,env(safe-area-inset-top)) - max(11px,env(safe-area-inset-bottom)))}#build .fitNote{margin-top:6px;font-size:11px}.dyes button{flex-direction:row;gap:5px}#build .dyes button i{width:16px;height:14px}#build .dyes button{height:35px}.pair button{height:36px}.sethead{margin:6px 0 4px}#settingsBody #alias{font-size:14px}.sethead:first-child{margin-bottom:5px}.frontal{max-width:41%}}
 @media(max-width:840px) and (orientation:portrait){#build{min-height:min(390px,51%);max-height:55%}#fitTabs{margin-bottom:14px;padding-bottom:5px}#fitTabs .selected:after{bottom:-6px}#fitTabs button{line-height:29px;font-size:14px}}
-@media(orientation:portrait) and (max-width:380px){#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 203px)}#locker{gap:8px}#locker small{font-size:10px}#build .sethead small{font-size:10px}#build .pair button i{font-size:10px}#hero h1{font-size:36px}}
+@media(orientation:portrait) and (max-width:380px){#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 203px)}#build .sethead small{font-size:10px}#build .pair button i{font-size:10px}#hero h1{font-size:36px}}
 
 #boot .splash{max-width:94vw}
 #boot #boottext{font-variant-numeric:tabular-nums;letter-spacing:.04em;overflow-wrap:anywhere}
@@ -316,43 +312,15 @@ body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-
 /* White Arc / competition livery */
 body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .iconArt{width:32px;height:32px;display:block}
-#hub{background:linear-gradient(90deg,#01132abb,transparent 43%,transparent 70%,#06204147),linear-gradient(0deg,#04172def,transparent 28%,transparent 77%,#031226a8)}
-#hub:before,#fitting:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(116deg,transparent 0 13px,#b2f5ff0c 13px 14px);mask-image:linear-gradient(90deg,black,transparent 30%,transparent 77%,black)}
-#hub:after{content:'';position:absolute;height:5px;left:0;bottom:0;width:100%;background:linear-gradient(110deg,#84fff4 0 11%,transparent 11% 11.4%,#84fff4 11.4% 12%,transparent 12% 72%,#d9ff3b 72% 100%)}
-body.inHub #logo{display:none}body.inHub header{justify-content:flex-end}
-body.inHub nav button,body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%);border:0;background:linear-gradient(120deg,#183a55ee,#09233ed9);box-shadow:inset 0 -2px #87eaff8c}
-#hub #achieve{position:absolute;left:var(--m);top:max(env(safe-area-inset-top),4.4vh);width:clamp(240px,24vw,340px);min-width:0;display:flex;background:linear-gradient(110deg,#163f5cde,#062340c9);clip-path:var(--corner);padding:7px 14px 7px 7px;gap:12px;text-align:left;box-shadow:inset 0 1px #bbffff70}
-#portraitBadge{width:clamp(56px,6vw,77px);display:block;position:relative;background:linear-gradient(135deg,#80fcf9,#278eaa 72%);clip-path:polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px))}.helmetArt{width:100%;display:block}
-#hub #identity{position:static;flex:1;max-width:none;min-width:0;display:block}
-#hub #nickname{font-size:clamp(17px,1.65vw,25px);font-weight:900;letter-spacing:.5px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;margin:0 0 5px;line-height:1.2}
-.clubRow{display:flex;justify-content:space-between;align-items:center;color:var(--aqua);font-size:12px}
-#hub #experience{font:italic bold 11px Arial;color:#def5ff}
-#achieve .meter{display:block;height:3px;margin:5px 0 0}.playerMore{color:#bce9ff;font-size:20px}
-#heroMark{position:absolute;left:calc(var(--m) + 1.5vw);top:46%;transform:translateY(-46%) skew(-9deg) rotate(-3deg);text-shadow:0 5px 24px #071e3f69}
-.raceTiny{font:italic 950 clamp(14px,1.6vw,25px)/1 Arial;letter-spacing:.31em;color:var(--lime);padding-left:6%}
-.brandSnow{font-size:min(12.8vw,21.4vh);font-weight:1000;letter-spacing:-.08em;line-height:1.22;padding-right:.1em;-webkit-text-stroke:.022em white;text-shadow:.018em .033em #278596,.035em .065em #0c2745,0 .065em .22em #00102788}
-.markTrack{display:flex;gap:4px;height:clamp(4px,.77vh,11px);transform:skew(-25deg);margin:7px -4% 12px 0}
-.markTrack i{width:5%;background:var(--aqua)}.markTrack i:first-child{flex:1;background:linear-gradient(90deg,transparent,#86ffec 45%)}.markTrack i:last-child{background:var(--lime)}
-#hub #hubRecord{font-size:clamp(11px,1.08vw,15px);font-weight:700;color:#e7faff;text-align:right;letter-spacing:.4px}
-#hubStory{position:absolute;right:var(--m);top:29%;display:flex;align-items:center;text-align:left;gap:12px;background:linear-gradient(115deg,#0b2d4fe8,#031a33bd);border-right:3px solid var(--aqua);padding:14px 17px 14px 28px;clip-path:polygon(17px 0,100% 0,100% 100%,0 100%);box-shadow:inset 0 1px #d8fcff70}
-#hubStory .iconArt{width:42px;height:42px;color:var(--aqua)}
-#hubStory strong{display:block;font-size:clamp(17px,1.5vw,25px);font-style:italic;font-weight:900}
-#hubStory small{font-size:12px;color:#ddf7ff}#hubStory b,#hubStory i{color:var(--lime)}
-#hub #bagArea,#hub #depart{position:absolute;display:flex;align-items:stretch;gap:6px;bottom:max(7.7%,env(safe-area-inset-bottom));height:clamp(64px,9vw,90px)}
-#hub #bagArea{right:auto;left:var(--m)}
-#hub #depart{left:auto;right:var(--m)}
-#hub :is(#locker,#classroom,#fields,#hubQuickRace){clip-path:var(--slant);background:linear-gradient(115deg,#123d5cf2,#071d37e8);border-radius:0;border:none;box-shadow:inset 0 -3px #63e6ea96,inset 0 1px #d6ffff70;display:flex;align-items:center;justify-content:center;font-weight:850;gap:10px;color:#fff;font-size:clamp(15px,1.43vw,22px);padding:0 clamp(16px,1.85vw,32px);font-style:italic}
-#hub #locker{flex-direction:row;text-align:left}
-#hub #classroom{font-size:clamp(12px,1vw,16px);flex-direction:column;gap:1px;padding:0 21px}
-#hub #locker small,#hubQuickRace small{display:block;font:600 11px/1.5 'PingFang SC',sans-serif;color:#bde3f3;margin:3px 0 0}
-#hub #bagArea .iconArt{color:var(--aqua)}
-#hub #fields{font-size:clamp(17px,1.68vw,27px);color:#ddfcff;letter-spacing:1px}
-#hub #hubQuickRace{color:#062120;background:repeating-linear-gradient(120deg,transparent 0 8px,#86a90116 8px 10px),linear-gradient(110deg,#edff74,var(--lime) 48%,#b6fc33);font-size:clamp(22px,2.35vw,38px);font-weight:950;letter-spacing:1px;line-height:1.2;text-align:left;box-shadow:inset 0 -5px #7fb824,inset 0 2px #fcffab}
-#hubQuickRace small{color:#294916;letter-spacing:.7px;margin:0 0 1px}
-#hubRace .iconArt{width:clamp(30px,3.3vw,48px);height:auto}#hubQuickRace i{font:italic 900 1.17em Arial}
-#hub #turnTip{bottom:3.1%;font-size:12px;letter-spacing:1px}
-#hub button:not(:disabled):hover,.go:not(:disabled):hover,#panel.online #details button:not(:disabled):hover{filter:brightness(1.13);translate:0 -2px}
-#hub button,.go,#panel.online button{transition:translate .12s,filter .12s}
+
+#fitting:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(116deg,transparent 0 13px,#b2f5ff0c 13px 14px);mask-image:linear-gradient(90deg,black,transparent 30%,transparent 77%,black)}
+
+body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%);border:0;background:linear-gradient(120deg,#183a55ee,#09233ed9);box-shadow:inset 0 -2px #87eaff8c}
+
+.helmetArt{width:100%;display:block}
+
+.go:not(:disabled):hover,#panel.online #details button:not(:disabled):hover{filter:brightness(1.13);translate:0 -2px}
+.go,#panel.online button{transition:translate .12s,filter .12s}
 #boot .splash h2,#fitTitle,#mapName{font-style:italic;font-weight:950;text-shadow:2px 4px #153e5a,0 6px 26px #0619316e}
 #boot .splash b,.frontal .kicker,#subname{color:var(--lime)}
 #build,#panel .sheet,#veil .sheet,#panel.online .sheet{border-radius:0;clip-path:var(--corner);border:0;background:linear-gradient(110deg,#113754f7,#071e37fa 54%,#071a31fa);box-shadow:inset 0 3px var(--aqua),inset 0 -2px #46a3be}
@@ -409,15 +377,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 #status #velocity{font-weight:1000;text-shadow:2px 3px #123355}
 #netDigit{color:var(--lime);font-style:italic}
 @media(orientation:landscape) and (max-height:565px){
- #hub #achieve{width:225px;gap:7px;top:var(--floor);padding:4px 11px 4px 5px}
- #portraitBadge{width:45px}#hub #nickname{font-size:14px;margin:0 0 1px}.clubRow,#hub #experience{font-size:10px}#heroMark{top:47%}
- .raceTiny{font-size:11px}.brandSnow{font-size:min(12vw,20vh)}.markTrack{margin:3px 0 7px}
- #hubStory{top:32%;padding:8px 10px 8px 19px;gap:6px}#hubStory .iconArt{width:32px;height:32px}#hubStory small{font-size:10px}
- #hub #bagArea,#hub #depart{height:55px;bottom:6.4%}
- #hub :is(#locker,#classroom,#fields,#hubQuickRace){padding:0 15px;gap:6px}
- #hub #classroom{font-size:11px;gap:0}#hub #bagArea .iconArt{width:24px;height:24px}
- #hub #locker small,#hubQuickRace small{font-size:9px;letter-spacing:0}
- #hub #turnTip{bottom:1%;font-size:10px}#hub #hubQuickRace{font-size:19px}#hub #fields{font-size:15px}
+
  .frontal h2{font-size:28px}#gender .helmetArt{width:24px}
  #panel.online .sheet{padding:11px 18px;width:min(700px,94vw)}
  #panel.online .head h2,#veil .head h2{font-size:21px}
@@ -432,30 +392,13 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  #panel .roomHead button{padding:1px 0}
 }
 @media(orientation:landscape) and (max-width:715px){
- #hub #locker small,#hub #turnTip,#hubRace,#hubStory .iconArt{display:none}
- #hub #depart,#hub #bagArea{gap:0}#hub #locker{flex-direction:column;gap:1px;font-size:11px}
- #hubStory{top:31%}#hub #achieve{width:198px}
- #hub #hubRecord{font-size:9px}#hub #fields{font-size:14px}#hub #hubQuickRace{font-size:17px}
+
  #modes{left:44%}#modes button{font-size:12px;padding:0 7px}
  #panel.online .roomMaps button{height:61px}#panel .roomCaption{display:none}
 }
 @media(orientation:portrait) and (max-width:840px){
- #hub{background:linear-gradient(0deg,#01172fee,transparent 39%,transparent 65%,#01162c9e)}
- #hub #achieve{top:max(env(safe-area-inset-top),3vh);width:50vw;max-width:300px;padding:4px 9px 4px 4px;gap:7px}
- #portraitBadge{width:38px}#hub #nickname{font-size:14px;margin-bottom:2px}#hub #experience,.playerMore{display:none}
- body.inHub header{top:max(env(safe-area-inset-top),3vh)}body.inHub nav{gap:4px;flex-wrap:wrap;justify-content:end;width:40vw}
- body.inHub nav button{width:clamp(26px,8vw,38px);height:clamp(26px,8vw,38px)}body.inHub nav svg{width:16px;height:16px}
- #heroMark{top:20%;left:7%}.brandSnow{font-size:min(18vw,10vh)}.raceTiny{font-size:10px}
- .markTrack{height:4px;margin:2px 0 4px}#hub #hubRecord{font-size:10px}
- #hubStory{top:16%;right:4%;padding:7px 9px 7px 20px;gap:3px}#hubStory .iconArt{display:none}#hubStory strong{font-size:15px}#hubStory small{font-size:10px}
- #hub #depart,#hub #bagArea{left:4%;right:4%;bottom:var(--floor);height:clamp(53px,7.6vh,82px);gap:0}
- #hub #bagArea{bottom:calc(var(--floor) + clamp(53px,7.6vh,82px) + 6px);height:clamp(41px,6.5vh,67px)}
- #hub :is(#locker,#classroom,#fields,#hubQuickRace){padding:0 14px;gap:6px}
- #hub #locker,#hub #hubQuickRace{flex:1}#hub #fields,#hub #classroom{width:35%;flex-direction:row}
- #hub #hubQuickRace{font-size:21px}#hub #classroom{font-size:13px}
- #hub #locker small,#hubQuickRace small{font-size:9px}
- #hub #bagArea .iconArt{width:25px;height:25px}
- #hub #fields{font-size:16px}#modes{gap:2px;width:85%;justify-content:space-between}#modes button{flex:1;padding:0 6px}
+
+#modes{gap:2px;width:85%;justify-content:space-between}#modes button{flex:1;padding:0 6px}
  #panel.online .sheet{width:94vw;padding:16px 12px}#panel .roomMaps button{padding:8px 5px;height:116px}
  #panel .roomMaps button span{font-size:16px}#panel .roomMaps small{font-size:10px}
  #panel .netChoices button{padding:11px 8px 11px 16px}#panel .netChoices b{font-size:17px}.netChoices .iconArt{width:24px;height:24px;left:auto;right:12px;top:24px}
@@ -463,11 +406,11 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  #panel.online .seat{gap:4px;padding:4px 6px}.seat .helmetArt{width:33px}.seat .iconArt{right:4px;width:13px;height:13px}
  .seat b{font-size:12px}#panel .roomActions button{padding:10px 13px}
 }
-@media(max-width:355px) and (orientation:portrait){#hubRace,#hub #locker small,.netChoices .iconArt{display:none}#hub #locker{font-size:14px}.seat small{font-size:9px}#panel .roomMaps small{font-size:9px}}
+@media(max-width:355px) and (orientation:portrait){.netChoices .iconArt{display:none}.seat small{font-size:9px}#panel .roomMaps small{font-size:9px}}
 @media(prefers-reduced-motion:no-preference){
- #heroMark{animation:titleIn .5s cubic-bezier(.17,.89,.26,1)}
+
  #panel.online .sheet,#build{animation:garageIn .22s ease-out}
- @keyframes titleIn{from{opacity:0;translate:-35px 0}}
+
  @keyframes garageIn{from{opacity:0;translate:15px 0}}
 }
 #panel .roomHead .peerBadge{font-size:12px;color:var(--aqua);display:inline-flex;gap:6px;align-items:center}
@@ -527,18 +470,57 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  <div id="loadline"><i id="loadingBar"></i></div><p id="boottext" role="status">正在载入雪场</p>
  <div id="bootHint"></div><button id="bootAgain" hidden>重新加载</button>
 </div></div>
-<section id="hub" hidden>
+<section id="hub" hidden aria-label="滑手大厅">
  <button id="achieve" aria-label="滑手档案">
-  <span id="portraitBadge"></span><span id="identity"><span id="nickname"></span>
-  <span class="clubRow"><b id="medal"></b><span id="experience"></span></span>
-  <span class="meter"><em id="levelProgress"></em></span></span><span class="playerMore">›</span>
+  <span id="portraitBadge"></span>
+  <span class="cardInfo">
+   <span class="plazaName"><b id="nickname"></b><b id="medal"></b></span>
+   <span class="xpTrack"><i id="levelProgress"></i></span>
+   <span class="plazaLevel"><span id="plazaGrade"></span><small id="experience"></small></span>
+  </span>
  </button>
- <div id="heroMark"><div class="raceTiny">WHITE ARC</div><div class="brandSnow">白弧</div><div class="markTrack"><i></i><i></i><i></i><i></i></div><div id="hubRecord"></div></div>
- <button id="hubStory"><span id="hubMountain"></span><span><small>生涯赛　★ <b id="storyStars"></b></small><strong>雪刃之上</strong><em id="currentChapter"></em></span><i>›</i></button>
- <button id="hubShop"><span>雪具大厅</span><b id="hubCoins"></b></button>
- <div id="bagArea"><button id="locker"><span id="hubSki"></span><span>装备箱<small id="wearing"></small></span></button><button id="classroom"><span id="hubLearn"></span>新手课</button><button id="hubGuide"><svg viewBox="0 0 32 32"><path d="M3 26C23 21-1 11 21 5M11 26C31 21 7 11 29 5"/></svg>动作教学</button></div>
- <div id="depart"><button id="fields">雪道图</button><button id="hubQuickRace" aria-label="竞速大厅"><span id="hubRace"></span><span><small>真人联机 / 电脑</small>竞速大厅</span><i>»</i></button></div>
- <span id="turnTip">‹　拖动查看滑手　›</span>
+ <div id="plazaStage" aria-hidden="true">
+  <svg viewBox="0 0 400 48"><path d="M16 7Q22 13 60 20M384 7Q378 13 340 20" stroke="currentColor" stroke-width="1.7" fill="none"/><path fill="currentColor" d="M8 1l14 2-5 5-1 5Zm384 0-14 2 5 5 1 5Z"/></svg>
+ </div>
+ <div id="plazaTools" role="group" aria-label="整备与训练">
+  <button id="locker" aria-label="装备箱">
+   <svg viewBox="0 0 48 48"><path d="M17 12V8q0-3 3-3h8q3 0 3 3v4M5 21l5-9h28l5 9v19H5zM5 21h38M12 18v7m24-7v7M18 34h12"/><path class="mint" d="M11 30h4v6h-4zm22 0h4v6h-4z"/></svg>装备箱
+  </button>
+  <button id="hubShop">
+   <svg viewBox="0 0 48 48"><path d="M8 23v17h32V23M5 17l5-10h28l5 10v2a5 5 0 0 1-9.5 0 5 5 0 0 1-9.5 0 5 5 0 0 1-9.5 0A5 5 0 0 1 5 19ZM17 7l-2.5 11M31 7l2.5 11M24 7v12M17 40V29h9v11"/><path class="mint" d="M30 28h6v6h-6z"/></svg>雪具大厅
+  </button>
+  <button id="classroom">
+   <svg viewBox="0 0 48 48"><path d="M3 18 24 7l21 11-21 11zM11 23v10q13 9 26 0V23M44 19v14"/><path class="mint" d="m15 17 9-5 9 5-9 5Z"/></svg>新手课
+  </button>
+  <button id="hubGuide">
+   <svg viewBox="0 0 48 48"><circle cx="29" cy="8" r="4" fill="currentColor" stroke="none"/><path d="m7 14 10 2 8-2 6 7 10-3M24 16l-7 10 11 3 6 7m-16-9-7 5M3 31q0 4 6 5l26 5q6 1 9-4"/><path class="mint" d="m19 17 6-3 4 6-8 8-6-3z"/></svg>动作教学
+  </button>
+ </div>
+ <div id="plazaModes" role="group" aria-label="选择玩法">
+  <button id="hubQuickRace" aria-label="竞速大厅">
+   <svg class="raceStroke" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#171e47" d="M54 33 513 11l-40 111L24 149Z"/>
+    <path fill="#98c513" d="m56 29 464-19-49 117-452 18Z"/>
+    <path fill="#dcff35" d="m21 20 114-3-17-3L423 2l-40 5 136-4-23 49 9-6-32 70 27-1-83 7 19 1-412 15 21-6-43 2 29-7 11-23-29 1 31-7 9-21-36 1 36-6 21-45-46 2 76-8Z"/>
+    <path fill="#f4ff91" d="M75 25 515 4 121 14l35-4-98 6 58 3zM43 35l112-7-100 10zM29 98l49-4-38 6Z"/>
+    <path fill="#dfff32" d="M40 45 9 92l11-4 27-45Zm8 0L25 88l8-5 19-39Zm431 76 37-75-12 36zm-32 9-186 8 145-1zm-332 11-92 9 18-5Z"/>
+   </svg>
+   <span id="hubRace"></span><span class="raceWords"><strong>竞速大厅</strong><small>真人联机　/　电脑竞速</small></span>
+   <svg class="fastArrows" viewBox="0 0 47 40" fill="currentColor"><path d="M2 1h12l11 19L8 39H-4l17-19Zm21 0h12l11 19-17 19H17l17-19Z"/></svg>
+  </button>
+  <button id="fields" class="plazaMode" aria-label="雪道图 · 自由滑行">
+   <svg viewBox="0 0 54 48"><path d="m3 38 18-30 12 18 6-9 13 21z"/><path class="mint" d="m12 25 9-16 10 16-9-4-4 4-2-3z"/><path d="m25 36 8-10"/></svg>
+   <span><strong>雪道图</strong><small>自由滑行 <b id="hubOpen"></b></small></span><i></i>
+  </button>
+  <button id="hubStory" class="plazaMode" aria-label="生涯赛 · 雪刃之上">
+   <svg viewBox="0 0 54 48"><path d="M15 5h24v9c0 13-7 18-12 18S15 27 15 14zM15 10H6q0 14 13 14m20-14h9q0 14-13 14M27 33v8m-10 1h20"/><path class="mint" d="m27 10 2 5 6 .5-4.5 4 1 5L27 22l-4.5 2.5 1-5-4.5-4 6-.5z"/></svg>
+   <span><strong>生涯赛</strong><small><span id="currentChapter"></span> <b>★ <span id="storyStars"></span></b></small></span><i></i>
+  </button>
+ </div>
+ <div id="plazaSign">
+  <svg viewBox="0 0 48 28" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3"/></svg>
+  <b>白弧</b><em>WHITE ARC</em><span id="hubRecord"></span>
+ </div>
 </section>
 <section id="fitting" hidden>
  <div id="fitSpin">‹　拖动旋转滑手　›</div><div class="frontal"><div class="kicker" id="fitType">WHITE ARC　/　01</div><h2 id="fitTitle">创建滑手</h2>
@@ -658,7 +640,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 <div id="netExit" hidden><section><h2>退出本场竞速？</h2><p id="exitMessage">联机比赛仍在继续，退出后本局记为未完赛。</p><div class="roomActions"><button id="exitNet">退出房间</button><button class="primary" id="stayNet">继续比赛</button></div></section></div>
 <div id="hud">
 <header><div id="logo"><svg viewBox="0 0 48 28"><g fill="none" stroke="#8effef" stroke-width="4.2" stroke-linecap="round"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3"/></g></svg>WHITE ARC<em>白弧</em></div>
-<nav><button id="phone" hidden aria-label="手机扫码" title="手机扫码"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM21 14v4M14 21h3M20 21h1"/></svg></button><button id="prefs" aria-label="设置" title="设置"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button><button title="声音 M" aria-label="声音" id="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8Q19 12 15.5 16M18.5 5Q25 12 18.5 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
+<nav><span id="plazaCurrency"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#fbab31" stroke="#fdec89" stroke-width="2"/><circle cx="18" cy="18" r="12" fill="#ffce4e" stroke="#df8119" stroke-width="1.5"/><path d="m18 7 2.5 8.5L28 18l-7.5 2.5L18 29l-2.5-8.5L8 18l7.5-2.5z" stroke="none" fill="#fff6b1"/></svg><b id="hubCoins"></b></span><button id="phone" hidden aria-label="手机扫码" title="手机扫码"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM21 14v4M14 21h3M20 21h1"/></svg></button><button id="prefs" aria-label="设置" title="设置"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button><button title="声音 M" aria-label="声音" id="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8Q19 12 15.5 16M18.5 5Q25 12 18.5 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
 <button id="view" title="切换镜头 Tab" aria-label="切换镜头" hidden><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="14" rx="3"/><path d="M8 6L9.5 3H14.5L16 6"/><circle cx="12" cy="13" r="4"/></svg></button>
 <button id="help" aria-label="动作教学" title="按键 H"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-1 .6-2 1.1-2 3M12 18V18.1"/></svg></button>
 <button id="pause" title="暂停 P" aria-label="暂停" hidden><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3.2"/></svg></button></nav></header>
@@ -814,7 +796,7 @@ setTimeout(()=>{
 
 // The Pages edition downloads a complete playable rig first. The HD rig and
 // textures are independent of the start screen and can fail without blocking it.
-const arcFiles={"engine": "static/game.js?v=2f6f3eb3906462", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=54e33c5f74a23a", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress){
  return new Promise((resolve,reject)=>{

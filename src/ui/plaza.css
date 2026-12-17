@@ -1,0 +1,146 @@
+/* At the top station the only opaque surface is the race marker. */
+#plazaCurrency,body.inHub #logo,body.inHub #help{display:none}
+body.inHub{
+ --pl: max(env(safe-area-inset-left),3.6vw);--pr:max(env(safe-area-inset-right),3.6vw);
+ --pt:max(env(safe-area-inset-top),4.2vh);--pb:max(env(safe-area-inset-bottom),4.8vh)
+}
+body.inHub #viewport{cursor:grab}
+body.inHub #viewport:active{cursor:grabbing}
+#hub{
+ --teal:#69ffed;--ink:#091937;--shade:#091a3fe8;
+ background:linear-gradient(90deg,#020e2d97,transparent 21%,transparent 60%,#021538ab),
+  linear-gradient(0deg,#05194280,transparent 30%,transparent 79%,#010e2e77);
+ text-shadow:0 .1em .35em #001438
+}
+#hub button{pointer-events:auto;display:flex;align-items:center;position:relative;padding:0;white-space:nowrap;line-height:1.2;
+ text-shadow:inherit;transition:translate .18s,scale .15s,color .15s,filter .2s}
+#hub button:active{scale:.96;transform:none}
+#hub button:focus-visible{outline-color:var(--teal)}
+body.inHub #hud header{justify-content:flex-end;inset:var(--pt) var(--pr) auto auto}
+body.inHub #hud nav{display:flex;align-items:center;gap:clamp(5px,.9vw,16px)}
+body.inHub #hud nav button{
+ border:0;border-radius:0;background:none;width:clamp(38px,3.6vw,58px);height:clamp(40px,3.6vw,58px);backdrop-filter:none;
+ filter:drop-shadow(0 2px 3px #001335a8)
+}
+body.inHub #hud nav button svg{width:57%;height:57%;stroke-width:2}
+body.inHub #hud nav button:hover{color:var(--sea)}
+body.inHub #plazaCurrency{display:flex;align-items:center;gap:.6em;padding-right:1.55em;color:#fff;
+ font:italic 900 clamp(16px,1.5vw,28px)/1 Arial;text-shadow:0 .1em .4em #00133f;border-right:1px solid #bfdcff63}
+body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow(0 1px 3px #00064580)}
+#hub #achieve{position:absolute;top:var(--pt);left:var(--pl);gap:.84em;font-size:clamp(13px,min(1.35vw,2.3vh),24px)}
+#portraitBadge{width:4.3em;aspect-ratio:1;position:relative;display:block;flex:none;
+ background:linear-gradient(150deg,#fcffff,#63fce8 58%,#2588d7);clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%)}
+#portraitBadge :is(svg,canvas){display:block;width:92%;margin:4%;clip-path:inherit;background:linear-gradient(130deg,#152747,#368aac)}
+.cardInfo{display:flex;flex-direction:column;width:11.2em;gap:.37em}
+.plazaName,.plazaLevel{display:flex;align-items:center;justify-content:space-between;gap:.35em}
+#nickname{font-size:1.34em;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;font-weight:950}
+#medal{font:italic 950 .91em/1.3 Arial;color:var(--ink);text-shadow:none;padding:0 .65em;background:var(--teal);clip-path:polygon(9% 0,100% 0,91% 100%,0 100%)}
+.xpTrack{height:3px;display:block;background:#baccee59;transform:skew(-16deg)}
+#levelProgress{background:var(--teal);height:100%;display:block;box-shadow:0 0 10px #77edff6e}
+.plazaLevel{font-size:.82em;font-weight:750;color:#c7f9ff}
+#experience{font:italic 700 .91em/1 Arial;color:#e0efff}
+#plazaStage{
+ position:absolute;left:40%;width:min(46vw,78vh);height:71%;bottom:16%;transform:translateX(-50%);
+}
+#plazaStage svg{position:absolute;top:101%;width:100%;left:0;color:#e8fcffb8;filter:drop-shadow(0 1px 3px #003177)}
+#plazaSign{position:absolute;bottom:var(--pb);left:var(--pl);display:flex;align-items:center;gap:.5em;
+ font-size:clamp(13px,1.4vw,24px);transform:skewX(-10deg);white-space:nowrap}
+#plazaSign svg{width:2.15em;color:var(--teal)}
+#plazaSign b{font-size:1.36em;font-weight:950;letter-spacing:.03em}
+#plazaSign em{font:950 .77em/1 Arial;letter-spacing:.1em}
+#hubRecord{font-size:.72em;color:#e2f6ff;font-weight:650;border-left:1px solid #cde6ff80;margin-left:.6em;padding-left:1.25em}
+#plazaTools{position:absolute;left:var(--pl);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;
+ gap:clamp(4px,1.7vh,28px);font-size:clamp(12px,min(1.19vw,2.03vh),22px)}
+#plazaTools button{flex-direction:column;justify-content:center;gap:.35em;width:5.4em;min-height:4.7em;
+ font-weight:800;letter-spacing:.05em;text-shadow:0 .08em .15em #00153c,0 .1em .5em #00153c}
+#plazaTools svg,.plazaMode svg{stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+ width:2.55em;filter:drop-shadow(0 .1em .17em #001943)}
+#hub .mint{fill:var(--teal);stroke:none}
+#hub #plazaModes{
+ position:absolute;right:max(var(--pr),4.6vw);top:53%;transform:translateY(-50%);
+ width:clamp(240px,min(34vw,64vh),640px);font-size:clamp(15px,min(2.22vw,4.16vh),42px);
+ display:flex;flex-direction:column;align-items:flex-start;gap:.48em
+}
+#hub #hubQuickRace{
+ text-shadow:none;color:var(--ink);width:100%;aspect-ratio:3.41;justify-content:center;gap:.53em;
+ padding-left:.55em;rotate:-1.5deg;filter:drop-shadow(0 .2em .3em #03133b61);margin-bottom:.26em
+}
+.raceStroke{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#hubRace .iconArt{width:2.13em;height:2.13em}
+.raceWords{display:flex;flex-direction:column;align-items:flex-start;transform:skewX(-9deg) rotate(-.65deg);gap:.16em}
+.raceWords strong{font-size:1.59em;font-weight:1000;letter-spacing:.02em;-webkit-text-stroke:.03em}
+.raceWords small{font-size:max(.46em,10px);letter-spacing:.14em;font-weight:900;padding-left:.1em}
+.fastArrows{width:1.14em;margin-left:.64em}
+#hub .plazaMode{
+ color:#f8fcff;gap:.72em;margin-left:12%;width:80%;height:3.16em;text-align:left;
+ background:linear-gradient(102deg,transparent 5%,#0b235049 22%,#05194294 57%,#11255148 81%,transparent);
+ transform:skewX(-7deg);text-shadow:0 .07em .13em #10214d,0 .1em .37em #031c47
+}
+#hub .plazaMode:after{content:"";position:absolute;inset:auto 0 0 -4%;height:1px;
+ background:linear-gradient(90deg,transparent,#d3eaff96 25%,#cce4ff5c 70%,transparent)}
+#hub #hubStory{margin-left:9%}
+#hub .plazaMode svg{width:1.66em;margin-left:.7em;flex:none}
+.plazaMode strong{font-size:1.01em;letter-spacing:.08em;font-weight:950;-webkit-text-stroke:.018em}
+.plazaMode small{display:block;font-size:max(.45em,11px);font-weight:670;letter-spacing:.045em;line-height:1.5;color:#deedff;margin-top:.34em}
+.plazaMode b{font-family:Arial,sans-serif;margin-left:.65em;color:var(--teal)}
+#hubStory b{color:#ffdd83}
+.plazaMode i{width:.4em;height:.4em;border:solid var(--teal);border-width:.095em .095em 0 0;transform:rotate(45deg);margin-left:auto;margin-right:1.4em}
+@media(hover:hover){
+ #plazaTools button:hover,#hub #achieve:hover{color:var(--teal);translate:5px 0}
+ #hub .plazaMode:hover{color:var(--teal);translate:-.3em 0}
+ #hub #hubQuickRace:hover{scale:1.045;filter:drop-shadow(0 .18em .4em #a9fe3045) brightness(1.04)}
+}
+@media (orientation:landscape) and (max-height:560px){
+ body.inHub{--pt:max(env(safe-area-inset-top),2.7vh);--pb:max(env(safe-area-inset-bottom),3.6vh)}
+ #hub #achieve{font-size:clamp(10px,2.9vh,13px)}
+ #plazaTools{gap:.35em;font-size:clamp(10px,3vh,13px);top:51%}
+ #plazaTools button{min-height:4.4em;gap:.15em}
+ #plazaTools svg{width:2.32em}
+ #plazaSign{font-size:clamp(10px,2.88vh,14px)}
+ #hub #experience{font-size:9px}
+ #hubRecord{font-size:10px}
+ #hub #plazaModes{right:var(--pr);width:min(38vw,72vh);font-size:min(2.41vw,4.55vh)}
+ #hub .plazaMode{height:3.35em}
+ .plazaMode small{margin-top:.18em;font-size:10px}
+ .raceWords small{font-size:9px;letter-spacing:.06em}
+ #plazaStage{height:69%;bottom:16%;left:39%}
+}
+@media (orientation:portrait){
+ body.inHub{--pt:max(env(safe-area-inset-top),2.4vh);--pb:max(env(safe-area-inset-bottom),2.5vh);--pl:4.5vw;--pr:4.5vw}
+ #hub{background:linear-gradient(0deg,#031036e6,transparent 42%,transparent 73%,#051337a6),linear-gradient(90deg,#06153263,transparent 30%)}
+ #hub #achieve{font-size:clamp(9px,2.85vw,16px);gap:.55em}
+ #experience,.plazaLevel{font-size:max(9px,.85em)}
+ body.inHub #hud nav{gap:0}
+ body.inHub #hud nav button{width:clamp(33px,9vw,48px)}
+ body.inHub #plazaCurrency{font-size:clamp(12px,3.3vw,19px);padding-right:.7em;margin-right:.4em;gap:.32em}
+ #plazaStage{left:55%;bottom:34%;width:84vw;height:46%}
+ #plazaSign{bottom:auto;top:calc(var(--pt) + clamp(52px,14vw,82px));font-size:clamp(11px,2.8vw,17px)}
+ #hubRecord{font-size:10px}
+ #plazaTools{top:40%;left:2.5%;font-size:clamp(11px,min(3.06vw,1.73vh),17px);gap:1.1vh}
+ #plazaTools button{gap:.23em;min-height:4.45em}
+ #hub #plazaModes{top:auto;bottom:var(--pb);right:5%;width:90%;transform:none;
+  display:grid;grid-template-columns:1fr 1fr;gap:1.4vh .7em;font-size:clamp(16px,min(4.5vw,2.3vh),28px)}
+ #hub #hubQuickRace{grid-column:1/-1;grid-row:2;width:min(85vw,48vh);justify-self:center;font-size:1.14em;margin:0}
+ #hub #plazaModes .plazaMode{width:100%;margin:0;height:3.5em;gap:.5em}
+ #hub .plazaMode svg{width:1.58em;margin-left:.2em}
+ .plazaMode small{font-size:max(.55em,10px);margin-top:.26em}
+ .plazaMode i{margin-right:.65em}
+ .raceWords small{letter-spacing:.05em}
+}
+@media (max-height:660px) and (orientation:portrait){
+ #plazaTools{gap:0;top:40%;font-size:10px}
+ #plazaStage{bottom:35%;height:45%}
+ #hub #plazaModes .plazaMode{height:3em}
+}
+@media (max-width:370px) and (orientation:portrait){
+ #hub .cardInfo{width:10.2em}
+ body.inHub #plazaCurrency{gap:.15em;font-size:11px;padding-right:.4em;margin-right:.22em}
+ #hub #experience{font-size:8px}
+}
+@media (prefers-reduced-motion:no-preference){
+ #hub:not([hidden]) #plazaStage svg{animation:plazaTurn 4.4s ease both}
+ @keyframes plazaTurn{0%,100%{opacity:0}20%,69%{opacity:.88}}
+ #hub:not([hidden]) #plazaModes{animation:plazaIn .36s ease-out}
+ #hub:not([hidden]) #plazaTools{animation:plazaIn .32s ease-out}
+ @keyframes plazaIn{from{opacity:0;translate:0 .72em}}
+}

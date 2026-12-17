@@ -1,15 +1,54 @@
-<section id="hub" hidden>
+<section id="hub" hidden aria-label="滑手大厅">
  <button id="achieve" aria-label="滑手档案">
-  <span id="portraitBadge"></span><span id="identity"><span id="nickname"></span>
-  <span class="clubRow"><b id="medal"></b><span id="experience"></span></span>
-  <span class="meter"><em id="levelProgress"></em></span></span><span class="playerMore">›</span>
+  <span id="portraitBadge"></span>
+  <span class="cardInfo">
+   <span class="plazaName"><b id="nickname"></b><b id="medal"></b></span>
+   <span class="xpTrack"><i id="levelProgress"></i></span>
+   <span class="plazaLevel"><span id="plazaGrade"></span><small id="experience"></small></span>
+  </span>
  </button>
- <div id="heroMark"><div class="raceTiny">WHITE ARC</div><div class="brandSnow">白弧</div><div class="markTrack"><i></i><i></i><i></i><i></i></div><div id="hubRecord"></div></div>
- <button id="hubStory"><span id="hubMountain"></span><span><small>生涯赛　★ <b id="storyStars"></b></small><strong>雪刃之上</strong><em id="currentChapter"></em></span><i>›</i></button>
- <button id="hubShop"><span>雪具大厅</span><b id="hubCoins"></b></button>
- <div id="bagArea"><button id="locker"><span id="hubSki"></span><span>装备箱<small id="wearing"></small></span></button><button id="classroom"><span id="hubLearn"></span>新手课</button><button id="hubGuide"><svg viewBox="0 0 32 32"><path d="M3 26C23 21-1 11 21 5M11 26C31 21 7 11 29 5"/></svg>动作教学</button></div>
- <div id="depart"><button id="fields">雪道图</button><button id="hubQuickRace" aria-label="竞速大厅"><span id="hubRace"></span><span><small>真人联机 / 电脑</small>竞速大厅</span><i>»</i></button></div>
- <span id="turnTip">‹　拖动查看滑手　›</span>
+ <div id="plazaStage" aria-hidden="true">
+  <svg viewBox="0 0 400 48"><path d="M16 7Q22 13 60 20M384 7Q378 13 340 20" stroke="currentColor" stroke-width="1.7" fill="none"/><path fill="currentColor" d="M8 1l14 2-5 5-1 5Zm384 0-14 2 5 5 1 5Z"/></svg>
+ </div>
+ <div id="plazaTools" role="group" aria-label="整备与训练">
+  <button id="locker" aria-label="装备箱">
+   <svg viewBox="0 0 48 48"><path d="M17 12V8q0-3 3-3h8q3 0 3 3v4M5 21l5-9h28l5 9v19H5zM5 21h38M12 18v7m24-7v7M18 34h12"/><path class="mint" d="M11 30h4v6h-4zm22 0h4v6h-4z"/></svg>装备箱
+  </button>
+  <button id="hubShop">
+   <svg viewBox="0 0 48 48"><path d="M8 23v17h32V23M5 17l5-10h28l5 10v2a5 5 0 0 1-9.5 0 5 5 0 0 1-9.5 0 5 5 0 0 1-9.5 0A5 5 0 0 1 5 19ZM17 7l-2.5 11M31 7l2.5 11M24 7v12M17 40V29h9v11"/><path class="mint" d="M30 28h6v6h-6z"/></svg>雪具大厅
+  </button>
+  <button id="classroom">
+   <svg viewBox="0 0 48 48"><path d="M3 18 24 7l21 11-21 11zM11 23v10q13 9 26 0V23M44 19v14"/><path class="mint" d="m15 17 9-5 9 5-9 5Z"/></svg>新手课
+  </button>
+  <button id="hubGuide">
+   <svg viewBox="0 0 48 48"><circle cx="29" cy="8" r="4" fill="currentColor" stroke="none"/><path d="m7 14 10 2 8-2 6 7 10-3M24 16l-7 10 11 3 6 7m-16-9-7 5M3 31q0 4 6 5l26 5q6 1 9-4"/><path class="mint" d="m19 17 6-3 4 6-8 8-6-3z"/></svg>动作教学
+  </button>
+ </div>
+ <div id="plazaModes" role="group" aria-label="选择玩法">
+  <button id="hubQuickRace" aria-label="竞速大厅">
+   <svg class="raceStroke" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#171e47" d="M54 33 513 11l-40 111L24 149Z"/>
+    <path fill="#98c513" d="m56 29 464-19-49 117-452 18Z"/>
+    <path fill="#dcff35" d="m21 20 114-3-17-3L423 2l-40 5 136-4-23 49 9-6-32 70 27-1-83 7 19 1-412 15 21-6-43 2 29-7 11-23-29 1 31-7 9-21-36 1 36-6 21-45-46 2 76-8Z"/>
+    <path fill="#f4ff91" d="M75 25 515 4 121 14l35-4-98 6 58 3zM43 35l112-7-100 10zM29 98l49-4-38 6Z"/>
+    <path fill="#dfff32" d="M40 45 9 92l11-4 27-45Zm8 0L25 88l8-5 19-39Zm431 76 37-75-12 36zm-32 9-186 8 145-1zm-332 11-92 9 18-5Z"/>
+   </svg>
+   <span id="hubRace"></span><span class="raceWords"><strong>竞速大厅</strong><small>真人联机　/　电脑竞速</small></span>
+   <svg class="fastArrows" viewBox="0 0 47 40" fill="currentColor"><path d="M2 1h12l11 19L8 39H-4l17-19Zm21 0h12l11 19-17 19H17l17-19Z"/></svg>
+  </button>
+  <button id="fields" class="plazaMode" aria-label="雪道图 · 自由滑行">
+   <svg viewBox="0 0 54 48"><path d="m3 38 18-30 12 18 6-9 13 21z"/><path class="mint" d="m12 25 9-16 10 16-9-4-4 4-2-3z"/><path d="m25 36 8-10"/></svg>
+   <span><strong>雪道图</strong><small>自由滑行 <b id="hubOpen"></b></small></span><i></i>
+  </button>
+  <button id="hubStory" class="plazaMode" aria-label="生涯赛 · 雪刃之上">
+   <svg viewBox="0 0 54 48"><path d="M15 5h24v9c0 13-7 18-12 18S15 27 15 14zM15 10H6q0 14 13 14m20-14h9q0 14-13 14M27 33v8m-10 1h20"/><path class="mint" d="m27 10 2 5 6 .5-4.5 4 1 5L27 22l-4.5 2.5 1-5-4.5-4 6-.5z"/></svg>
+   <span><strong>生涯赛</strong><small><span id="currentChapter"></span> <b>★ <span id="storyStars"></span></b></small></span><i></i>
+  </button>
+ </div>
+ <div id="plazaSign">
+  <svg viewBox="0 0 48 28" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3"/></svg>
+  <b>白弧</b><em>WHITE ARC</em><span id="hubRecord"></span>
+ </div>
 </section>
 <section id="fitting" hidden>
  <div id="fitSpin">‹　拖动旋转滑手　›</div><div class="frontal"><div class="kicker" id="fitType">WHITE ARC　/　01</div><h2 id="fitTitle">创建滑手</h2>

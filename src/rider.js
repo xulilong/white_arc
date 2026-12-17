@@ -52,7 +52,8 @@ function animatePlayer(s,dt,ready){
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
- let e=ready?-.13:effEdge;
+ let home=ready&&screenMode==='home';
+ let e=home?-.04:ready?-.13:effEdge;
  let weight=clamp(4-e*4*direction,0,8),a=Math.floor(weight),b=Math.min(8,a+1),k=weight-a;
  let c=0,amt=0;
  if(s.fall){c=s.fallDir*direction<0?16:17;amt=clamp(falling*1.38+.24*(1-fl/1.38))}
@@ -76,7 +77,7 @@ function animatePlayer(s,dt,ready){
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
  const sweep=s.foot?-.076*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
- let yaw=ready?((screenMode==='maps'?-.45:screenMode==='home'?-.68:-.48)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
+ let yaw=home?-2.41*leadSign-spinPreview:ready?((screenMode==='maps'?-.45:-.48)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
  let tilt=(s.air?.13*Math.sin(2*PI*s.air/s.airtime):0)+.012*Math.sin(clockT*1.92)*(ready?1:0);
  let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
  actor.rotation.set(tilt,-yaw,roll,'YXZ');
@@ -142,7 +143,7 @@ function cameraFollow(s,dt,mode,instant){
  let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft,far=lens===1,low=lens===2;
  let f=instant?1:1-Math.exp(-dt*5.4);
  const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
- let heading=ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
+ let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
  if(mode==='review'){heading+=.64;low=true;far=false}
  followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
  let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
@@ -162,8 +163,18 @@ function cameraFollow(s,dt,mode,instant){
   else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
  }
  if(ready&&screenMode==='maps'&&!portrait)cam.projectionMatrix.elements[9]=-.096;
- if(ready&&screenMode==='home'&&!portrait)cam.projectionMatrix.elements[8]=-.08;
  cam.lookAt(aim);
+ if(ready&&screenMode==='home'){
+  // Frame the board on the actual piste. The reserved stage stays clear
+  // of the gear rail and of the bottom controls on upright screens.
+  const box=$('plazaStage').getBoundingClientRect();
+  const scale=Math.min(box.width/1.73,box.height/(save.cover?1.95:1.78));
+  cam.fov=2*Math.atan(innerHeight/(2*l*scale))/rad;
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const contact=spot.set(s.x,y,-s.d).project(cam);
+  cam.projectionMatrix.elements[8]=contact.x+1-(box.left+box.right)/innerWidth;
+  cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
+ }
  viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
  for(let ch of chunks)ch.group.visible=ch.from<s.d+(lowQuality?155:225)&&ch.to>s.d-44;
 }

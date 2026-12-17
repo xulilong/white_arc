@@ -231,7 +231,19 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat&&['Enter','Space','KeyR'].includes(k)){e.preventDefault();$('finishNext').click()}
   return
  }
- if(mode==='ready'&&screenMode==='home'&&e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){e.preventDefault();$('fields').click();return}
+ if(mode==='ready'&&screenMode==='home'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+  if(e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){
+   e.preventDefault();if(!e.repeat)$(k==='Space'?'fields':'hubQuickRace').click();return
+  }
+  if(k.startsWith('Arrow')){
+   e.preventDefault();
+   const tools=[...$('plazaTools').children],modes=[...$('plazaModes').children];
+   const group=k==='ArrowLeft'?tools:k==='ArrowRight'?modes:tools.includes(e.target)?tools:modes;
+   const index=group.indexOf(e.target);
+   const delta=k==='ArrowDown'?1:k==='ArrowUp'?-1:0;
+   group[index<0?0:(index+delta+group.length)%group.length].focus();return
+  }
+ }
  if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
  if(mode==='ready'&&screenMode==='maps'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&['ArrowLeft','ArrowRight'].includes(k)){
   e.preventDefault();if(!e.repeat)choose(k==='ArrowLeft'?-1:1);return
@@ -330,7 +342,7 @@ function stepRace(s,u){
 }
 function frame(now){
  if(atlasFlight&&!lost&&mode==='ready'){if(!document.hidden)drawFlight(now);requestAnimationFrame(frame);return}
- if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||trailMap.open||now-prevReady<1000/15))||(online()&&mode==='run'&&now-prevNetDraw<1000/52))){requestAnimationFrame(frame);return}
+ if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||trailMap.open||now-prevReady<1000/(spinPointer?60:15)))||(online()&&mode==='run'&&now-prevNetDraw<1000/52))){requestAnimationFrame(frame);return}
  if(mode==='ready')prevReady=now;prevNetDraw=now;
 
  let dt=prior?clamp((now-prior)/1000,0,.075):DT;prior=now;
@@ -355,7 +367,14 @@ function frame(now){
    animatePlayer(s,dt,true);renderStudio();drawNow=false;requestAnimationFrame(frame);return
   }
   cameraFollow(s,dt,mode,drawNow);animatePlayer(s,dt,mode==='ready');snowFX(s,dt,mode==='ready');
-  renderer.render(scene,cam);tagOpponents();drawNow=false;endBoot();
+  if(mode==='ready'&&screenMode==='home'){
+   // The lobby always has night lighting, even when a sunset run is selected.
+   updateBadge();
+   sky.material.uniforms.resort.value=snowMat.uniforms.theme.value=0;
+   renderer.render(scene,cam);
+   sky.material.uniforms.resort.value=snowMat.uniforms.theme.value=mapID
+  }else renderer.render(scene,cam);
+  tagOpponents();drawNow=false;endBoot();
   if(s.finished&&mode==='run'&&!online()){pulse(540,.5,.12,1080);settle(s);overlay('finish')}
  }
  requestAnimationFrame(frame)

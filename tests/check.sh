@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+python3 scripts/build.py
+mock_storage() {
+  echo 'const localStorage={setItem(k,v){this[k]=v},getItem(k){return this[k]}};'
+}
+(mock_storage; cat src/motion.js src/game.js tests/flowchecks.js) | node
+cat src/motion.js tests/checks.js | node | grep 'OK'
+cat src/motion.js tests/moretests.js | node
+(cat src/motion.js; sed -n '/^let raceTrack=/,/^function moveRivals/{ /^function moveRivals/!p;}' src/race.js; cat tests/bench.js) | node
+(cat src/motion.js tests/controlchecks.js; sed -n '/^let tapBalance=/,/^function heads()/{ /^function heads()/!p;}' src/input.js; sed -n '/^function requestBoost()/,$p' src/input.js; echo 'checks()') | node
+(mock_storage; cat src/motion.js; sed -n '/^let raceTrack=/,$p' src/race.js; cat src/game.js tests/rankchecks.js) | node
+node tests/check-tags.cjs
+node tests/online-checks.cjs
+if [[ "${1:-}" == "--http" ]]; then
+  node tests/pages-server-check.cjs
+fi

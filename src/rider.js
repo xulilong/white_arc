@@ -1,0 +1,154 @@
+let raw=atob('@@RIG@@'),buf=new ArrayBuffer(raw.length),bytes=new Uint8Array(buf);
+for(let j=0;j<raw.length;j++)bytes[j]=raw.charCodeAt(j);
+raw='';
+const [count,idxN,nposes]=new Uint32Array(buf,0,3),keyframes=[];
+let addr=12+2*idxN;
+for(let i=0;i<nposes*2;i++){
+ const p=new Int16Array(buf,addr,count*3);addr+=count*6;
+ const c=new Uint8Array(buf,addr,count*3);addr+=count*3+(count%2);
+ keyframes.push({p,c});
+}
+let riderGeo=new T.BufferGeometry(),xyz=new Float32Array(count*3),clrs=new Uint8Array(count*3);
+riderGeo.setIndex(new T.BufferAttribute(new Uint16Array(buf,12,idxN),1));
+const vertBuf=new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage),colorBuf=new T.BufferAttribute(clrs,3,true).setUsage(T.DynamicDrawUsage);
+riderGeo.setAttribute('position',vertBuf);riderGeo.setAttribute('shade',colorBuf);
+let rideMat=shader(`attribute vec3 shade;varying vec3 c;varying vec3 vpos;uniform float lumi;
+void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
+ c=(shade*vec3(.96,.998,1.05))*lumi;
+ gl_Position=projectionMatrix*viewMatrix*p;}`,`
+ varying vec3 c;varying vec3 vpos;
+ void main(){vec3 n=normalize(cross(dFdx(vpos),dFdy(vpos)));vec3 e=normalize(cameraPosition-vpos);
+ float rim=pow(1.-abs(dot(n,e)),3.);
+ vec3 z=c+vec3(.049,.091,.12)*rim*max(0.,dot(n,vec3(.31,.78,-.49)));
+ gl_FragColor=vec4(z,1.);}`,{lumi:1});
+const mount=new T.Group(),actor=new T.Mesh(riderGeo,rideMat);
+actor.rotation.order='YXZ';actor.frustumCulled=false;mount.add(actor);scene.add(mount);
+const shTarget=new T.WebGLRenderTarget(smallDevice?192:320,smallDevice?192:320,{depthBuffer:false}),shScene=new T.Scene(),shCam=new T.Camera();
+const shActor=new T.Mesh(riderGeo,shader(`uniform vec3 root;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz-root;
+ gl_Position=vec4((d.xz+vec2(.89,.52)*d.y)*.38,0.,1.);}`,`
+ void main(){gl_FragColor=vec4(1.);}`,{root:new V()},{depthTest:false,depthWrite:false}));
+shActor.frustumCulled=false;shActor.matrixAutoUpdate=false;shScene.add(shActor);
+snowMat.uniforms.mask={value:shTarget.texture};
+snowMat.fragmentShader=snowMat.fragmentShader.replace('uniform sampler2D grain;','uniform sampler2D grain;uniform sampler2D mask;').replace('c=mix(c,vec3(.29',`
+ vec2 sampleAt=rel*.19+.5;
+ if(max(abs(rel.x),abs(rel.y))<2.61){
+ float m=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)m+=texture2D(mask,sampleAt+vec2(float(i),float(j))*.0055).r;
+ c*=vec3(1.)-vec3(.038,.031,.022)*m*(.56+.44*rider.y);
+ }
+ c=mix(c,vec3(.29`);
+let pivotX=0,pivotZ=0,lean=0,fallPos=0;
+function animatePlayer(s,dt,ready){
+ let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
+ let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
+ let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
+ let e=ready?-.13:effEdge;
+ let weight=clamp(4-e*4*direction,0,8),a=Math.floor(weight),b=Math.min(8,a+1),k=weight-a;
+ let c=0,amt=0;
+ if(s.fall){c=s.fallDir*direction<0?16:17;amt=clamp(falling*1.38+.24*(1-fl/1.38))}
+ else if(s.air){a=11;b=12;k=clamp(s.grab);c=10;amt=.34*(1-smooth(0,.08,s.airtime-s.air))+.38*smooth(.12,0,s.air)}
+ else if(abs(s.press)>.033){c=s.press>0?13:14;amt=clamp(abs(s.press))}
+ else if(s.charging||s.landing>.16||s.low>.15){c=10;amt=clamp(Math.max(s.charging/.60,s.landing*.88,s.low*.87))}
+ else if(s.stumble>.11||s.danger>.06){c=15;amt=clamp(Math.max(s.stumble,s.danger))}
+ else if(crouch>.07){c=9;amt=crouch}
+ else if(!s.edge||abs(s.edge)<.2){c=10;amt=ready?.07+.037*Math.sin(clockT*2):.06+.028*Math.sin(s.d*1.1)}
+ let alt=clamp(s.switchF);
+ if(s.foot||s.air)alt=abs(Math.round(s.spinStart/PI)%2);
+ let set=alt>.5?18:0,other=18-set,tip=Math.min(alt,1-alt);
+ let ka=keyframes[set+a],kb=keyframes[set+b],kc=keyframes[set+c],kd=keyframes[other+(amt>.55?c:a)];
+ let w0=(1-amt)*(1-k)*(1-tip),w1=(1-amt)*k*(1-tip),w2=amt*(1-tip),w3=tip;
+ for(let j=0;j<xyz.length;j++){
+  xyz[j]=(ka.p[j]*w0+kb.p[j]*w1+kc.p[j]*w2+kd.p[j]*w3)/14000;
+  clrs[j]=ka.c[j]*w0+kb.c[j]*w1+kc.c[j]*w2+kd.c[j]*w3;
+ }
+ vertBuf.needsUpdate=colorBuf.needsUpdate=true;
+ const sweep=s.foot?-.076*Math.sin(2*s.pivot):0;
+ actor.scale.x=leadSign;
+ let yaw=ready?((screenMode==='maps'?-.45:screenMode==='home'?-.68:-.48)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
+ let tilt=(s.air?.13*Math.sin(2*PI*s.air/s.airtime):0)+.012*Math.sin(clockT*1.92)*(ready?1:0);
+ let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
+ actor.rotation.set(tilt,-yaw,roll,'YXZ');
+ let pivot=s.foot?s.foot*.51*clamp(abs(s.press)):0;
+ let px=pivot*(Math.sin(s.yaw)-Math.sin(s.yaw+s.pivot+sweep)),pz=pivot*(Math.cos(s.yaw+s.pivot+sweep)-Math.cos(s.yaw));
+ pivotX=approach(pivotX,px,s.foot?30:8,dt);pivotZ=approach(pivotZ,pz,s.foot?30:8,dt);
+ actor.position.set(pivotX,Math.max(.002,s.loft)+prone*.114,pivotZ);
+ if(prone>0){let min=0;
+  let m=new T.Matrix4().makeRotationFromEuler(actor.rotation).elements;
+  for(let i=0;i<xyz.length;i+=3)min=Math.min(min,xyz[i]*m[1]+xyz[i+1]*m[5]+xyz[i+2]*m[9]);
+  actor.position.y=Math.max(.002,-min+.007);
+ }
+ mount.rotation.x=Math.atan(slopeAt(s.d));mount.position.set(s.x,heightAt(s.d),-s.d);
+ mount.updateMatrixWorld(true);
+ rideMat.uniforms.lumi.value=1.05+.051*Math.sin(s.d*.224+s.x*.06)+.015*Math.sin(.67*s.d);
+ shActor.matrix.copy(actor.matrixWorld);shActor.matrixWorldNeedsUpdate=true;shActor.material.uniforms.root.value.copy(mount.position);
+ renderer.setRenderTarget(shTarget);renderer.setClearColor(0);renderer.render(shScene,shCam);renderer.setRenderTarget(null);
+ snowMat.uniforms.rider.value.set(s.x+pivotX,Math.exp(-s.loft*5),-s.d+pivotZ);snowMat.uniforms.shadowAxis.value.set(Math.cos(yaw),Math.sin(yaw),0);
+}
+const snowN=990,particleGeo=new T.BufferGeometry(),snowPts=new Float32Array(snowN*3),snowVers=new Float32Array(snowN*3),life=new Float32Array(snowN),sSize=new Float32Array(snowN);
+let pIndex=0,emitAcc=0;
+const snowSh=shader(`attribute float age;attribute float diam;uniform float pixel;varying float opacity;
+ void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
+ gl_PointSize=clamp(pixel*diam/max(.28,-p.z),1.,60.);opacity=smoothstep(.0,.28,age)*(.26+.65*smoothstep(.04,.004,diam));}`,`
+ varying float opacity;void main(){vec2 xy=gl_PointCoord-.5;float q=dot(xy,xy);gl_FragColor=vec4(.909,.966,1.,opacity*(1.-smoothstep(.001,.245,q)));}`,{pixel:pxh},{transparent:true,depthWrite:false});
+particleGeo.setAttribute('position',new T.BufferAttribute(snowPts,3));particleGeo.setAttribute('age',new T.BufferAttribute(life,1));particleGeo.setAttribute('diam',new T.BufferAttribute(sSize,1));
+const powder=new T.Points(particleGeo,snowSh);powder.frustumCulled=false;scene.add(powder);
+const streakGeom=new T.BufferGeometry(),ns=420,ribbon=new Float32Array(3*4*ns),indices=[];
+for(let j=0;j<ns;j++){let i=4*j;indices.push(i,i+1,i+2,i+2,i+1,i+3)}
+streakGeom.setIndex(indices);streakGeom.setAttribute('position',new T.BufferAttribute(ribbon,3));
+let markMat=shader(`varying vec3 world;void main(){world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+ varying vec3 world;void main(){gl_FragColor=vec4(.071,.247,.381,.37*(1.-smoothstep(5.,22.,length(cameraPosition-world))));}`,{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
+let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
+function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
+function snowFX(s,dt,ready){
+ let factor=s.fall?1.65:clamp(abs(s.slip)*1.67+.16*abs(s.edge)+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
+ const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*sg(s.edge),d=s.d-.46*Math.cos(dir);
+ if(!s.air&&!ready&&s.speed>1.2){
+  let width=.015+.12*abs(s.slip)+s.boostFX*.05;
+  if(s.fall)oldTrack=null;
+  if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
+   if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
+    let [xx,dd,ww]=oldTrack,zz=heightAt(dd)+.014,yy=heightAt(d)+.014;
+    ribbon.set([xx-ww,zz,-dd,xx+ww,zz,-dd,x-width,yy,-d,x+width,yy,-d],(trackN++%ns)*12);streakGeom.attributes.position.needsUpdate=true;
+   }oldTrack=[x,d,width]
+  }
+  emitAcc+=dt*(24+1270*factor+410*s.boostFX)*clamp(s.speed/8);
+  while(emitAcc>=1){
+   emitAcc--;let i=(pIndex++%snowN),j=i*3;
+   snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
+   snowVers[j]=side*(.3+factor*(rand()*3.9+.45))+(rand()-.5)*1.7;snowVers[j+1]=rand()*(1+3.55*factor);snowVers[j+2]=rand()*1.7-1.3;
+   life[i]=.26+rand()*.41;sSize[i]=rand()<.13?(.037+rand()*.13):(.003+rand()*.021)
+  }
+ }else oldTrack=null;
+ for(let i=0;i<snowN;i++)if(life[i]>0){
+  let j=i*3;life[i]-=dt;snowPts[j]+=snowVers[j]*dt;snowPts[j+1]+=snowVers[j+1]*dt;snowPts[j+2]+=snowVers[j+2]*dt;snowVers[j+1]-=dt*8.9;
+ }
+ for(let a of Object.values(particleGeo.attributes))a.needsUpdate=true;
+ snowSh.uniforms.pixel.value=glowMat.uniforms.pixel.value=pxh;
+}
+const aim=new V(),eye=new V(),spot=new V();let followHeading=0,viewRoll=0,lens=0;
+function cameraFollow(s,dt,mode,instant){
+ let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft,far=lens===1,low=lens===2;
+ let f=instant?1:1-Math.exp(-dt*5.4);
+ let heading=ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
+ if(mode==='review'){heading+=.64;low=true;far=false}
+ followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
+ let l=(ready?(screenMode==='fit'?(portrait?3.9:4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
+ let height=ready?1.19:low?.88:far?2.68:1.61;
+ let targetX=s.x+.41*s.edge+.13*Math.sin(clockT*.39)*(ready?1:0);
+ let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
+ let cy=y-p*l*.94+height-.25*abs(s.edge)+.23*air+.016*Math.sin(clockT*13)*(ready?0:.33);
+ let d=clamp(s.jolt)*.058;
+ spot.set(cx,cy,cz);
+ eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
+ cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
+ let aimY=y+(ready?.88:far?.95:low?.835:.90)+.37*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
+ cam.fov=mix(cam.fov,(portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
+ if(ready&&screenMode==='fit'){
+  if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=-.473}
+  else cam.projectionMatrix.elements[8]=.39;
+ }
+ if(ready&&screenMode==='home'&&!portrait)cam.projectionMatrix.elements[8]=-.08;
+ cam.lookAt(aim);
+ viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
+ for(let ch of chunks)ch.group.visible=ch.from<s.d+(lowQuality?155:225)&&ch.to>s.d-44;
+}

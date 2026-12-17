@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict');
+const {createService}=require('../build/multiplayer.cjs');
+let now=0;
+const service=createService(()=>now),call=q=>JSON.parse(JSON.stringify(service.dispatch(q)));
+const go=(v,op='sync',data={})=>call({op,id:v.id,token:v.token,...data});
+function create(map=1,password=''){return call({op:'create',map,password,nick:'山风'})}
+function join(r,password='',i=0){return call({op:'join',id:r.id,password,nick:'小雪'+i,worn:i%4})}
+const h=create(1,'alpha'),list=JSON.stringify(call({op:'list'}));
+assert(!list.includes(h.token)&&!list.includes('alpha'));assert.throws(()=>go(h,'start'),/至少/);
+assert.throws(()=>join(h),/密码/);assert.throws(()=>join(h,'wrong'),/密码/);
+const v=join(h,'alpha');assert(!JSON.stringify(v).includes(h.token));assert.throws(()=>go(v,'map',{map:2}),/房主/);
+assert.throws(()=>go(v,'start'),/房主/);assert.throws(()=>go({...h,token:'other'}),/离开/);
+go(h,'map',{map:2});assert.equal(go(v).map,2);go(h,'leave');assert.equal(go(v).host,v.me);go(v,'leave');
+for(const [count,id] of [[2,0],[6,1],[3,2]]){
+ const room=create(id),clients=[room];for(let i=1;i<count;i++)clients.push(join(room,'',i));
+ if(count===6)assert.throws(()=>join(room),/已满/);
+ const launch=go(room,'start');
+ assert.throws(()=>join(room),/开始/);assert.throws(()=>go(room,'map',{map:1}),/开始/);
+ assert.equal(go(room,'sync',{d:9000,finished:true}).self.d,0);
+ const start=launch.start;now=start;
+ let result,active=true;
+ for(let i=1;i<4200&&active;i++){
+  now=start+i*100;
+  for(let j=0;j<count;j++){
+   const state=go(clients[j],'sync',{round:launch.round,frames:[[(i-1)*12,i*12,{y:j%2?-1:0,edge:!!j,x:.20*Math.sin(i*.25+j)}]]});
+   if(i===30){assert(state.self.d>20&&state.self.d<60);assert.equal(state.players.length,count)}
+   if(state.phase==='complete'){result=state;active=false;break}
+  }
+ }
+ assert(result);assert(result.players.every(p=>p.done&&!p.out));
+ const rows=result.players.map(p=>[p.rank,p.line,p.score,p.checked-p.pass]);
+ for(const c of clients)assert.deepEqual(go(c).players.map(p=>[p.rank,p.line,p.score,p.checked-p.pass]),rows);
+ console.log('map',id,'players',count,'rank/line/score/misses',JSON.stringify(rows));
+ assert.equal(go(room,'again').phase,'waiting');assert.equal(go(room,'map',{map:1}).map,1);
+ const next=go(room,'start');assert.equal(next.round,2);assert(next.self.d===0);assert(next.players.every(p=>p.score==null&&p.rank==null&&p.line==null));for(const c of clients)go(c,'leave')
+}
+const quit=create(),survive=join(quit);go(quit,'start');go(quit,'leave');assert.equal(go(survive).phase,'waiting');assert.equal(go(survive).host,survive.me);
+const q=join(survive);go(survive,'start');now+=5000;go(q,'leave');assert(go(survive).players.find(p=>p.id===q.me).out);
+now+=50000;service.clean();assert.equal(call({op:'list'}).rooms.length,0);
+console.log('access, public, password, privacy, 2–6 players, map change, host transfer, cancellation, disconnect, rematch and expiry OK')

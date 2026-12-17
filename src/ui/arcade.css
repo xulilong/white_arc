@@ -1,0 +1,165 @@
+/* White Arc / competition livery */
+body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.iconArt{width:32px;height:32px;display:block}
+#hub{background:linear-gradient(90deg,#01132abb,transparent 43%,transparent 70%,#06204147),linear-gradient(0deg,#04172def,transparent 28%,transparent 77%,#031226a8)}
+#hub:before,#fitting:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(116deg,transparent 0 13px,#b2f5ff0c 13px 14px);mask-image:linear-gradient(90deg,black,transparent 30%,transparent 77%,black)}
+#hub:after{content:'';position:absolute;height:5px;left:0;bottom:0;width:100%;background:linear-gradient(110deg,#84fff4 0 11%,transparent 11% 11.4%,#84fff4 11.4% 12%,transparent 12% 72%,#d9ff3b 72% 100%)}
+body.inHub #logo{display:none}body.inHub header{justify-content:flex-end}
+body.inHub nav button,body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%);border:0;background:linear-gradient(120deg,#183a55ee,#09233ed9);box-shadow:inset 0 -2px #87eaff8c}
+#hub #achieve{position:absolute;left:var(--m);top:max(env(safe-area-inset-top),4.4vh);width:clamp(240px,24vw,340px);min-width:0;display:flex;background:linear-gradient(110deg,#163f5cde,#062340c9);clip-path:var(--corner);padding:7px 14px 7px 7px;gap:12px;text-align:left;box-shadow:inset 0 1px #bbffff70}
+#portraitBadge{width:clamp(56px,6vw,77px);display:block;position:relative;background:linear-gradient(135deg,#80fcf9,#278eaa 72%);clip-path:polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px))}.helmetArt{width:100%;display:block}
+#hub #identity{position:static;flex:1;max-width:none;min-width:0;display:block}
+#hub #nickname{font-size:clamp(17px,1.65vw,25px);font-weight:900;letter-spacing:.5px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;margin:0 0 5px;line-height:1.2}
+.clubRow{display:flex;justify-content:space-between;align-items:center;color:var(--aqua);font-size:12px}
+#hub #experience{font:italic bold 11px Arial;color:#def5ff}
+#achieve .meter{display:block;height:3px;margin:5px 0 0}.playerMore{color:#bce9ff;font-size:20px}
+#heroMark{position:absolute;left:calc(var(--m) + 1.5vw);top:46%;transform:translateY(-46%) skew(-9deg) rotate(-3deg);text-shadow:0 5px 24px #071e3f69}
+.raceTiny{font:italic 950 clamp(14px,1.6vw,25px)/1 Arial;letter-spacing:.31em;color:var(--lime);padding-left:6%}
+.brandSnow{font-size:min(12.8vw,21.4vh);font-weight:1000;letter-spacing:-.08em;line-height:1.22;padding-right:.1em;-webkit-text-stroke:.022em white;text-shadow:.018em .033em #278596,.035em .065em #0c2745,0 .065em .22em #00102788}
+.markTrack{display:flex;gap:4px;height:clamp(4px,.77vh,11px);transform:skew(-25deg);margin:7px -4% 12px 0}
+.markTrack i{width:5%;background:var(--aqua)}.markTrack i:first-child{flex:1;background:linear-gradient(90deg,transparent,#86ffec 45%)}.markTrack i:last-child{background:var(--lime)}
+#hub #hubRecord{font-size:clamp(11px,1.08vw,15px);font-weight:700;color:#e7faff;text-align:right;letter-spacing:.4px}
+#hubStory{position:absolute;right:var(--m);top:29%;display:flex;align-items:center;text-align:left;gap:12px;background:linear-gradient(115deg,#0b2d4fe8,#031a33bd);border-right:3px solid var(--aqua);padding:14px 17px 14px 28px;clip-path:polygon(17px 0,100% 0,100% 100%,0 100%);box-shadow:inset 0 1px #d8fcff70}
+#hubStory .iconArt{width:42px;height:42px;color:var(--aqua)}
+#hubStory strong{display:block;font-size:clamp(17px,1.5vw,25px);font-style:italic;font-weight:900}
+#hubStory small{font-size:12px;color:#ddf7ff}#hubStory b,#hubStory i{color:var(--lime)}
+#hub #bagArea,#hub #depart{position:absolute;display:flex;align-items:stretch;gap:6px;bottom:max(7.7%,env(safe-area-inset-bottom));height:clamp(64px,9vw,90px)}
+#hub #bagArea{right:auto;left:var(--m)}
+#hub #depart{left:auto;right:var(--m)}
+#hub :is(#locker,#classroom,#fields,#hubQuickRace){clip-path:var(--slant);background:linear-gradient(115deg,#123d5cf2,#071d37e8);border-radius:0;border:none;box-shadow:inset 0 -3px #63e6ea96,inset 0 1px #d6ffff70;display:flex;align-items:center;justify-content:center;font-weight:850;gap:10px;color:#fff;font-size:clamp(15px,1.43vw,22px);padding:0 clamp(16px,1.85vw,32px);font-style:italic}
+#hub #locker{flex-direction:row;text-align:left}
+#hub #classroom{font-size:clamp(12px,1vw,16px);flex-direction:column;gap:1px;padding:0 21px}
+#hub #locker small,#hubQuickRace small{display:block;font:600 11px/1.5 'PingFang SC',sans-serif;color:#bde3f3;margin:3px 0 0}
+#hub #bagArea .iconArt{color:var(--aqua)}
+#hub #fields{font-size:clamp(17px,1.68vw,27px);color:#ddfcff;letter-spacing:1px}
+#hub #hubQuickRace{color:#062120;background:repeating-linear-gradient(120deg,transparent 0 8px,#86a90116 8px 10px),linear-gradient(110deg,#edff74,var(--lime) 48%,#b6fc33);font-size:clamp(22px,2.35vw,38px);font-weight:950;letter-spacing:1px;line-height:1.2;text-align:left;box-shadow:inset 0 -5px #7fb824,inset 0 2px #fcffab}
+#hubQuickRace small{color:#294916;letter-spacing:.7px;margin:0 0 1px}
+#hubRace .iconArt{width:clamp(30px,3.3vw,48px);height:auto}#hubQuickRace i{font:italic 900 1.17em Arial}
+#hub #turnTip{bottom:3.1%;font-size:12px;letter-spacing:1px}
+#hub button:not(:disabled):hover,.go:not(:disabled):hover,#panel.online #details button:not(:disabled):hover{filter:brightness(1.13);translate:0 -2px}
+#hub button,.go,#panel.online button{transition:translate .12s,filter .12s}
+#boot .splash h2,#fitTitle,#mapName{font-style:italic;font-weight:950;text-shadow:2px 4px #153e5a,0 6px 26px #0619316e}
+#boot .splash b,.frontal .kicker,#subname{color:var(--lime)}
+#build,#panel .sheet,#veil .sheet,#panel.online .sheet{border-radius:0;clip-path:var(--corner);border:0;background:linear-gradient(110deg,#113754f7,#071e37fa 54%,#071a31fa);box-shadow:inset 0 3px var(--aqua),inset 0 -2px #46a3be}
+#build{padding-top:clamp(13px,2vw,25px)}
+#build :is(.pair button,.dyes button,#decks button),#alias{border-radius:3px}
+#fitTabs button.selected{color:var(--lime);font-weight:900;font-style:italic}#fitTabs .selected:after{background:var(--lime);box-shadow:none;transform:skewX(-22deg)}
+#fitTabs button:before{content:'0' attr(data-tab);font:italic 900 11px Arial;letter-spacing:0;margin-right:5px;color:#84b4d1}
+#fitTabs button:nth-child(1):before{content:'01'}#fitTabs button:nth-child(2):before{content:'02'}#fitTabs button:nth-child(3):before{content:'03'}
+#build .chosen{border-color:var(--aqua);background:linear-gradient(125deg,#15616b,#14445c);box-shadow:inset 0 -3px var(--aqua);color:#cbfffb}
+#build .go,#launch .go,#veil .go,#panel .go,#panel.online #details button.primary{border-radius:0;clip-path:var(--slant);border:0;font-weight:900;font-style:italic;background:linear-gradient(115deg,#e6ff68,#cbff32);color:#101f27;box-shadow:inset 0 -4px #99c43f}
+#build .go:disabled,#panel.online #details button.primary:disabled{background:#264153;color:#83a6b9;box-shadow:none}
+#build .pair button:before{content:'';width:8px;height:8px;transform:skewX(-16deg);background:#b4e9ff3d;margin-right:3px}
+#build .pair button.chosen:before{background:var(--lime);box-shadow:3px 0 #4bdacf}
+#gender .helmetArt{width:34px;margin-right:3px}
+#gender [data-avatar]:before{display:none!important}
+#stance [data-foot]:before{border-radius:50% / 15%;height:21px;width:7px;rotate:22deg}
+#stance [data-foot=right]:before{rotate:-22deg}
+#build #coats button i,#build #pants button i{border-radius:0;border:none;background:linear-gradient(105deg,#0004,transparent 47%,#fff3 50%,transparent 57%,#0006),var(--swatch);filter:drop-shadow(0 1px 2px #0006)}
+#coats i{clip-path:polygon(9% 21%,31% 11%,35% 0,65% 0,70% 11%,92% 21%,100% 79%,80% 85%,72% 48%,78% 100%,21% 100%,27% 48%,20% 85%,0 79%)}
+#pants i{clip-path:polygon(20% 2%,80% 2%,95% 97%,58% 97%,50% 40%,42% 97%,5% 97%)}
+#build #shells i{border-radius:50% 50% 25% 20%;clip-path:polygon(0 0,100% 0,100% 66%,58% 58%,49% 95%,18% 99%,0 86%)}
+#build #lenses i{border-radius:8px 8px 48% 48%;aspect-ratio:1.6;height:auto;align-self:center}
+#mapName{letter-spacing:-.045em;transform:skew(-5deg)}
+#hero .meta{font-weight:700}
+#modes{gap:3px;transform:translateX(-50%) skew(-9deg);padding:3px 5px;background:#071e36ae;border-bottom:1px solid #e2faff57}
+#modes button{padding:0 clamp(10px,1.7vw,27px);font-weight:800}
+#modes button.active{background:var(--aqua);color:#092039;text-shadow:none}#modes button.active:after{display:none}
+#start #chapter,#learn .actions button,#myPage,#where{border-radius:2px}
+#panel.online{background:linear-gradient(107deg,#001431c7,#021d3b64),repeating-linear-gradient(120deg,transparent 0 13px,#b2d9ff12 13px 14px);backdrop-filter:blur(4px)}
+#panel.online .sheet{width:min(720px,94vw);padding:23px 28px;background:radial-gradient(ellipse at 90% 0%,#214768c9,transparent 46%),linear-gradient(113deg,#0a2945fb,#04182ef5);border:0}
+#panel.online .head h2,#veil .head h2{font-size:clamp(23px,3vw,34px);font-weight:950;font-style:italic;position:relative;padding-left:24px}
+#panel.online .head h2:before,#veil .head h2:before{content:'';position:absolute;left:3px;top:16%;bottom:14%;width:6px;background:var(--lime);box-shadow:8px 0 var(--aqua);transform:skew(-16deg)}
+#panel.online .head:after{content:'WHITE ARC   /   VS';font:italic 800 12px Arial;letter-spacing:1.5px;color:#81c3d4;order:-1;position:absolute;right:100px;pointer-events:none;opacity:0}
+#panel.online #details button,#panel.online input{border-radius:3px}
+#panel .roomMaps button{position:relative;overflow:hidden;text-align:left;isolation:isolate;padding:11px 14px;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;height:clamp(100px,16vh,149px);gap:0;background:#0c2b48;border:2px solid #537792;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,0 100%);transition:filter .16s}
+#panel .roomMaps button:after{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(0deg,#00142efa,transparent 77%)}
+.courseArt{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
+#panel .roomMaps button[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 -3px var(--lime);color:white}
+#panel .roomMaps button[aria-pressed=true]:before{content:'✓';position:absolute;top:-1px;left:-1px;background:var(--lime);color:#122635;font-size:16px;padding:2px 10px 2px 6px;clip-path:polygon(0 0,100% 0,80% 100%,0 100%);font-weight:1000}
+#panel .roomMaps button span{color:white;font-weight:950;font-style:italic;font-size:clamp(18px,2.1vw,25px);text-shadow:0 2px 4px #03172d}
+#panel .roomMaps small{font-size:12px;color:#d1f3fd}
+#panel .netChoices button{padding-left:68px;box-shadow:inset 0 -3px #3d839f;clip-path:var(--slant);background:linear-gradient(107deg,#235579,#18354e)}
+.netChoices .iconArt{position:absolute;left:21px;top:50%;transform:translateY(-50%);width:36px;height:36px}
+.netChoices b{font-style:italic;font-weight:950;font-size:22px}
+#panel.online .seat{border-radius:1px;position:relative;overflow:hidden;background:linear-gradient(115deg,#215070,#0c2945);border:none;padding:6px 10px;gap:9px;border-left:3px solid var(--aqua)}
+#panel.online .empty{color:#93b4c7;background:#091d34;border:1px dashed #47708d}
+.seat .helmetArt{width:45px;flex-shrink:0}.seat .iconArt{position:absolute;right:8px;top:6px;width:17px;height:17px;color:var(--lime)}
+#panel.online .seat:not(.empty) i{position:absolute;bottom:0;left:0;width:18px;height:15px;border-radius:0;font-size:10px}
+#panel.online .seat span{margin-right:13px}
+#panel .listedRoom{border:0!important;border-left:3px solid var(--aqua)!important}
+body.racing #objective{background:linear-gradient(100deg,#082136e8,#0d354fec);border-radius:0;clip-path:var(--slant);padding-inline:19px;color:white;font-weight:800}
+body.racing #objective:before{display:inline-block;content:'';width:5px;height:.9em;background:var(--lime);transform:skew(-15deg);vertical-align:-.05em;margin-right:7px}
+#gateCue,#hint,#guideMeter,#scorebox .stat{border-radius:3px}
+#status #velocity{font-weight:1000;text-shadow:2px 3px #123355}
+#netDigit{color:var(--lime);font-style:italic}
+@media(orientation:landscape) and (max-height:565px){
+ #hub #achieve{width:225px;gap:7px;top:var(--floor);padding:4px 11px 4px 5px}
+ #portraitBadge{width:45px}#hub #nickname{font-size:14px;margin:0 0 1px}.clubRow,#hub #experience{font-size:10px}#heroMark{top:47%}
+ .raceTiny{font-size:11px}.brandSnow{font-size:min(12vw,20vh)}.markTrack{margin:3px 0 7px}
+ #hubStory{top:32%;padding:8px 10px 8px 19px;gap:6px}#hubStory .iconArt{width:32px;height:32px}#hubStory small{font-size:10px}
+ #hub #bagArea,#hub #depart{height:55px;bottom:6.4%}
+ #hub :is(#locker,#classroom,#fields,#hubQuickRace){padding:0 15px;gap:6px}
+ #hub #classroom{font-size:11px;gap:0}#hub #bagArea .iconArt{width:24px;height:24px}
+ #hub #locker small,#hubQuickRace small{font-size:9px;letter-spacing:0}
+ #hub #turnTip{bottom:1%;font-size:10px}#hub #hubQuickRace{font-size:19px}#hub #fields{font-size:15px}
+ .frontal h2{font-size:28px}#gender .helmetArt{width:24px}
+ #panel.online .sheet{padding:11px 18px;width:min(700px,94vw)}
+ #panel.online .head h2,#veil .head h2{font-size:21px}
+ #panel .roomMaps button{height:clamp(62px,20vh,98px);padding:5px 9px}
+ #panel .roomMaps button span{font-size:16px}#panel .roomMaps small{font-size:10px}
+ #panel .roomMaps button[aria-pressed=true]:before{font-size:12px}
+ #panel .netChoices button{padding:5px 10px 5px 55px}#panel .netChoices b{font-size:16px}
+ .netChoices .iconArt{left:14px;width:30px;height:30px}.seat .helmetArt{width:32px}
+ #panel.online .seat{padding:3px 8px}.roomHead b{font-size:13px}
+ #panel .roomRow input,#panel .roomRow button{padding:5px 10px}
+ #panel .roomCaption{margin:1px 0 4px;font-size:11px}
+ #panel .roomHead button{padding:1px 0}
+}
+@media(orientation:landscape) and (max-width:715px){
+ #hub #locker small,#hub #turnTip,#hubRace,#hubStory .iconArt{display:none}
+ #hub #depart,#hub #bagArea{gap:0}#hub #locker{flex-direction:column;gap:1px;font-size:11px}
+ #hubStory{top:31%}#hub #achieve{width:198px}
+ #hub #hubRecord{font-size:9px}#hub #fields{font-size:14px}#hub #hubQuickRace{font-size:17px}
+ #modes{left:44%}#modes button{font-size:12px;padding:0 7px}
+ #panel.online .roomMaps button{height:61px}#panel .roomCaption{display:none}
+}
+@media(orientation:portrait) and (max-width:840px){
+ #hub{background:linear-gradient(0deg,#01172fee,transparent 39%,transparent 65%,#01162c9e)}
+ #hub #achieve{top:max(env(safe-area-inset-top),3vh);width:50vw;max-width:300px;padding:4px 9px 4px 4px;gap:7px}
+ #portraitBadge{width:38px}#hub #nickname{font-size:14px;margin-bottom:2px}#hub #experience,.playerMore{display:none}
+ body.inHub header{top:max(env(safe-area-inset-top),3vh)}body.inHub nav{gap:4px;flex-wrap:wrap;justify-content:end;width:40vw}
+ body.inHub nav button{width:clamp(26px,8vw,38px);height:clamp(26px,8vw,38px)}body.inHub nav svg{width:16px;height:16px}
+ #heroMark{top:20%;left:7%}.brandSnow{font-size:min(18vw,10vh)}.raceTiny{font-size:10px}
+ .markTrack{height:4px;margin:2px 0 4px}#hub #hubRecord{font-size:10px}
+ #hubStory{top:16%;right:4%;padding:7px 9px 7px 20px;gap:3px}#hubStory .iconArt{display:none}#hubStory strong{font-size:15px}#hubStory small{font-size:10px}
+ #hub #depart,#hub #bagArea{left:4%;right:4%;bottom:var(--floor);height:clamp(53px,7.6vh,82px);gap:0}
+ #hub #bagArea{bottom:calc(var(--floor) + clamp(53px,7.6vh,82px) + 6px);height:clamp(41px,6.5vh,67px)}
+ #hub :is(#locker,#classroom,#fields,#hubQuickRace){padding:0 14px;gap:6px}
+ #hub #locker,#hub #hubQuickRace{flex:1}#hub #fields,#hub #classroom{width:35%;flex-direction:row}
+ #hub #hubQuickRace{font-size:21px}#hub #classroom{font-size:13px}
+ #hub #locker small,#hubQuickRace small{font-size:9px}
+ #hub #bagArea .iconArt{width:25px;height:25px}
+ #hub #fields{font-size:16px}#modes{gap:2px;width:85%;justify-content:space-between}#modes button{flex:1;padding:0 6px}
+ #panel.online .sheet{width:94vw;padding:16px 12px}#panel .roomMaps button{padding:8px 5px;height:116px}
+ #panel .roomMaps button span{font-size:16px}#panel .roomMaps small{font-size:10px}
+ #panel .netChoices button{padding:11px 8px 11px 16px}#panel .netChoices b{font-size:17px}.netChoices .iconArt{width:24px;height:24px;left:auto;right:12px;top:24px}
+ .netChoices button:after{display:none}
+ #panel.online .seat{gap:4px;padding:4px 6px}.seat .helmetArt{width:33px}.seat .iconArt{right:4px;width:13px;height:13px}
+ .seat b{font-size:12px}#panel .roomActions button{padding:10px 13px}
+}
+@media(max-width:355px) and (orientation:portrait){#hubRace,#hub #locker small,.netChoices .iconArt{display:none}#hub #locker{font-size:14px}.seat small{font-size:9px}#panel .roomMaps small{font-size:9px}}
+@media(prefers-reduced-motion:no-preference){
+ #heroMark{animation:titleIn .5s cubic-bezier(.17,.89,.26,1)}
+ #panel.online .sheet,#build{animation:garageIn .22s ease-out}
+ @keyframes titleIn{from{opacity:0;translate:-35px 0}}
+ @keyframes garageIn{from{opacity:0;translate:15px 0}}
+}
+#panel .roomHead .peerBadge{font-size:12px;color:var(--aqua);display:inline-flex;gap:6px;align-items:center}
+.peerBadge:before{content:'';display:inline-block;width:6px;height:6px;transform:skew(-16deg);background:var(--lime)}
+.peerHint{font-size:12px;line-height:1.6;letter-spacing:.1px;color:#b7cfe3}
+#panel.online #copyInvite{border:none;color:var(--aqua);padding:6px 8px;background:#64ebff12}
+#panel.online #roomForm button:disabled,#panel.online #findRoom button:disabled{white-space:nowrap}
+#panel .roomActions .primary,#panel.online #details #makeRoom{color:#0c2530}
+#inviteBox input{font-size:13px}
+@media(orientation:landscape) and (max-height:500px){.peerHint{font-size:10.5px;line-height:1.4}.raceMenu #roomList{margin-top:-3px}}

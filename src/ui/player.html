@@ -1,0 +1,38 @@
+<section id="hub" hidden>
+ <button id="achieve" aria-label="滑手档案">
+  <span id="portraitBadge"></span><span id="identity"><span id="nickname"></span>
+  <span class="clubRow"><b id="medal"></b><span id="experience"></span></span>
+  <span class="meter"><em id="levelProgress"></em></span></span><span class="playerMore">›</span>
+ </button>
+ <div id="heroMark"><div class="raceTiny">WHITE ARC</div><div class="brandSnow">白弧</div><div class="markTrack"><i></i><i></i><i></i><i></i></div><div id="hubRecord"></div></div>
+ <button id="hubStory"><span id="hubMountain"></span><span><small>生涯赛　★ <b id="storyStars"></b></small><strong>雪刃之上</strong></span><i>›</i></button>
+ <div id="bagArea"><button id="locker"><span id="hubSki"></span><span>装备箱<small id="wearing"></small></span></button><button id="classroom"><span id="hubLearn"></span>新手课</button></div>
+ <div id="depart"><button id="fields">进入雪场</button><button id="hubQuickRace" aria-label="竞速大厅"><span id="hubRace"></span><span><small>真人联机 / 电脑</small>竞速大厅</span><i>»</i></button></div>
+ <span id="turnTip">‹　拖动查看滑手　›</span>
+</section>
+<section id="fitting" hidden>
+ <div class="frontal"><div class="kicker" id="fitType">WHITE ARC　/　01</div><h2 id="fitTitle">创建滑手</h2></div>
+ <form id="build" autocomplete="off">
+ <div id="fitTabs"><button type="button" data-tab="0">角色</button><button type="button" data-tab="1">穿搭</button><button type="button" data-tab="2">装饰</button></div>
+ <div id="settingsBody">
+ <div class="fitGroup" data-group="0">
+ <div class="sethead"><label for="alias">滑手昵称</label><input maxlength="12" id="alias" placeholder="初雪滑手" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
+ <div class="sethead"><b>角色</b><small>各自保留穿搭，滑行能力相同</small></div>
+ <div id="gender" class="pair"><button type="button" data-avatar="man">男滑手</button><button type="button" data-avatar="woman">女滑手</button></div>
+ <div class="sethead"><b>站姿</b><small>选你习惯放在前面的脚</small></div>
+ <div id="stance" class="pair"><button type="button" data-foot="left">左脚在前 <i>Regular</i></button><button type="button" data-foot="right">右脚在前 <i>Goofy</i></button></div>
+ <p class="fitNote"><span id="stanceNote">选择站姿后，前后刃方向和摸雪的手会跟着改变。</span></p></div>
+ <div class="fitGroup" data-group="1" hidden>
+ <div class="sethead"><b>雪服</b><small id="coatText"></small></div><div id="coats" class="dyes"></div>
+ <div class="sethead"><b>雪裤</b><small id="legText"></small></div><div id="pants" class="dyes"></div>
+ <div class="sethead"><b>单板</b><small>竞速和教学使用标准性能</small></div><div id="decks"></div>
+ <div id="deckDesc"></div></div>
+ <div class="fitGroup" data-group="2" hidden>
+ <div class="sethead"><b>头盔</b><small id="helmText"></small></div><div id="shells" class="dyes"></div>
+ <div class="sethead"><b>雪镜与镜带</b><small id="lensText"></small></div><div id="lenses" class="dyes"></div>
+ <div class="sethead"><b>发型</b><small>左右拖动滑手查看背面</small></div>
+ <div id="braid" class="pair"><button type="button" data-field="hair" data-idx="0">收进头盔</button><button type="button" data-field="hair" data-idx="1">编发</button></div>
+ <p class="fitNote" id="storageHint"></p></div>
+ </div>
+ <div class="fitFoot"><button type="button" class="subact" id="cancelFit">取消</button><button type="button" class="subact" id="priorTab" hidden>上一步</button><button class="go" id="apply" type="submit">确认穿搭　→</button></div></form>
+</section>

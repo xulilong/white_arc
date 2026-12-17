@@ -18,6 +18,9 @@ function navTo(dest){
  }
  heads()
 }
+// A new rider can revise their draft until the final pass is confirmed.
+// Once created, only equipment, hair and stance flow back from the preview.
+let identityReview=null;
 function showGear(){
  originView=screenMode;preview={...save,looks:{...save.looks}};
  if(save.joined)preview.looks[save.avatar]=savedLook(save);
@@ -26,55 +29,100 @@ function showGear(){
  $('alias').value=save.joined?save.nick:'';
  vis('cancelFit',save.joined);
  resetRack();
- all('[data-avatar]',b=>b.onclick=()=>{
-  if(preview.avatar&&!lockedParts(preview).length)preview.looks[preview.avatar]=savedLook(preview);
-  preview.avatar=b.dataset.avatar;Object.assign(preview,normalizeGear({...firstLook(preview.avatar),...preview.looks[preview.avatar]}));
-  showKit()
- });
- all('[data-tab]',b=>b.onclick=()=>openStep(+b.dataset.tab));
- $('priorTab').onclick=()=>openStep(kitTab-1);
- all('[data-foot]',b=>b.onclick=()=>{preview.lead=b.dataset.foot;showKit()});
  navTo('fit');openStep(kitTab)
 }
-function openStep(n){
+function openStep(n,review=false){
+ if(!preview||n<0||n>2)return;
+ if(!save.joined&&(n||review)&&missingRiderField())return;
+ identityReview=review&&!save.joined?{nick:$('alias').value.trim(),avatar:preview.avatar,sport:preview.sport}:null;
  kitTab=n;
+ const checking=!!identityReview,locked=save.joined||checking;
  $('fitting').classList.toggle('browsing',n>0);
+ $('fitting').classList.toggle('checking',checking);
  vis('rack',n>0);vis('gearTools',n>0);vis('wornSlots',n>0);
  vis('editRider',save.joined);vis('toRack',save.joined&&!n);
+ vis('fitTabs',!checking);
+ vis('riderIdentity',locked);vis('riderChoices',!locked);vis('riderOptions',!checking);
+ $('alias').disabled=locked;
+ all('[data-avatar],[data-sport="snowboard"]',b=>b.disabled=locked);
+ if(locked){
+  const identity=identityReview||save;
+  ui('idName',identity.nick);
+  ui('idGender',identity.avatar==='woman'?'女滑手':'男滑手');
+  ui('idLead',preview.lead==='left'?'左脚在前':'右脚在前');
+  vis('idLead',checking)
+ }
+ ui('lockNote',save.joined?'昵称、性别和滑雪项目已锁定':'创建后，昵称、性别和滑雪项目不可更改');
+ ui('priorTab',checking?'返回修改':'上一步');
+ $('fitTabs').firstElementChild.textContent=save.joined?'资料':'角色';
  if(n>0)chooseCategory(n===2?3:-1);
- ui('fitTitle',save.joined?(n?'装备箱':'滑手设置'):['创建滑手','选择穿搭','选择装饰'][n]);
+ ui('fitTitle',checking?'确认滑手':save.joined?(n?'装备箱':'滑手资料'):['创建滑手','选择穿搭','选择装饰'][n]);
  all('[data-group]',g=>g.hidden=+g.dataset.group!==n);
  all('[data-tab]',b=>{b.classList.toggle('selected',+b.dataset.tab===n);b.setAttribute('aria-pressed',String(+b.dataset.tab===n))});
- vis('priorTab',!save.joined&&kitTab>0);
+ vis('priorTab',checking||!save.joined&&kitTab>0);
  spinPreview=kitTab?-.75*(preview.lead==='left'?-1:1):0;
  showKit();$('settingsBody').scrollTop=0
+}
+function missingRiderField(){
+ if(!$('alias').value.trim())return '请输入昵称';
+ if(!preview.avatar)return '请选择性别';
+ if(preview.sport!=='snowboard')return '双板敬请期待';
+ return preview.lead?'':'请选择站姿'
+}
+function kitActions(){
+ const locked=lockedParts(preview).length;
+ const missing=save.joined||identityReview?'':missingRiderField();
+ all('[data-tab]',b=>b.disabled=!save.joined&&+b.dataset.tab>(missing?0:kitTab+1));
+ $('apply').disabled=!!missing||!!locked;
+ const action=save.joined?(kitTab?'保存装备　→':'保存调整　→'):identityReview?'确认创建　»':['选择穿搭　→','选择装饰　→','核对资料　→'][kitTab];
+ ui('apply',locked?'有 '+locked+' 件未解锁':missing||action)
 }
 function showKit(){
  function check(b,v){b.classList.toggle('chosen',v);b.setAttribute('aria-pressed',String(v))}
  all('[data-avatar]',b=>check(b,preview.avatar===b.dataset.avatar));
  all('[data-foot]',b=>check(b,preview.lead===b.dataset.foot));
- ui('stanceNote',!preview.lead?'选一只脚领滑':preview.lead==='left'?'左转 · 后刃左手　　右转 · 前刃右手':'左转 · 前刃左手　　右转 · 后刃右手');
- const locked=lockedParts(preview).length;
- const incomplete=!preview.avatar||!preview.lead;
- all('[data-tab]',b=>b.disabled=!save.joined&&+b.dataset.tab>(incomplete?0:kitTab+1));
- $('apply').disabled=incomplete||locked;
- ui('apply',locked?'有 '+locked+' 件未解锁':!preview.avatar?'请选择滑手':!preview.lead?'请先选择站姿':save.joined?'保存装备　→':kitTab===0?'选择穿搭　→':kitTab===1?'选择装饰　→':'进入大厅　→');
- ui('fitType',save.joined?(preview.avatar==='woman'?'女滑手':'男滑手')+'　/　'+allStars()+' ★':'WHITE ARC　/　0'+(kitTab+1)+' OF 03');
+ ui('stanceNote',!preview.lead?'哪只脚在前？':preview.lead==='left'?'左转 · 后刃左手　右转 · 前刃右手':'左转 · 前刃左手　右转 · 后刃右手');
+ kitActions();
+ ui('fitType',identityReview?'WHITE ARC　/　RIDER ID':save.joined?'单板　/　'+allStars()+' ★':'WHITE ARC　/　0'+(kitTab+1)+' OF 03');
  if(kitTab)renderRack();
  applyKit(preview)
 }
+function saveOutfit(draft){
+ // Only copy wardrobe fields. Draft identity values never overwrite a created rider.
+ const look=savedLook(draft);
+ Object.assign(save,look,{looks:{...save.looks,[save.avatar]:look},lead:draft.lead});
+ commit()
+}
 function initPlayer(){
  initInventory();initRack();initShop();
- all('#gender button',b=>b.insertAdjacentHTML('afterbegin',b.dataset.avatar==='woman'?helmetArt(3,3):helmetArt(2,0)));
+ all('#gender button',b=>{
+  b.insertAdjacentHTML('afterbegin',b.dataset.avatar==='woman'?helmetArt(3,3):helmetArt(2,0));
+  b.onclick=()=>{
+   if(save.joined||identityReview||!preview||kitTab||b.dataset.avatar===preview.avatar)return;
+   if(preview.avatar&&!lockedParts(preview).length)preview.looks[preview.avatar]=savedLook(preview);
+   preview.avatar=b.dataset.avatar;Object.assign(preview,normalizeGear({...firstLook(preview.avatar),...preview.looks[preview.avatar]}));
+   showKit()
+  }
+ });
+ $('alias').oninput=()=>{if(preview&&!save.joined&&!identityReview)kitActions()};
+ all('[data-tab]',b=>b.onclick=()=>openStep(+b.dataset.tab));
+ $('priorTab').onclick=()=>openStep(identityReview?0:kitTab-1);
+ all('[data-foot]',b=>b.onclick=()=>{if(!preview||identityReview)return;preview.lead=b.dataset.foot;showKit()});
  $('build').onsubmit=e=>{
-  e.preventDefault();if(screenMode!=='fit'||!preview?.lead||!preview.avatar||lockedParts(preview).length)return;
-  if(!save.joined&&kitTab<2){openStep(kitTab+1);return}
-  preview.looks[preview.avatar]=savedLook(preview);
-  Object.assign(save,savedLook(preview),{avatar:preview.avatar,looks:preview.looks});
+  e.preventDefault();
+  if(screenMode!=='fit'||!preview?.lead||!preview.avatar||lockedParts(preview).length)return;
   const first=!save.joined;
-  Object.assign(save,{joined:true,nick:$('alias').value.trim().slice(0,12)||'初雪滑手',lead:preview.lead,worn:preview.worn,legs:preview.legs,board:preview.board});
-  commit();applyKit(save);preview=null;refreshHome();navTo(first?'home':originView);checkInvitation()
+  if(first){
+   if(!identityReview){openStep(kitTab===2?0:kitTab+1,kitTab===2);return}
+   if(!createIdentity(identityReview))return;
+  }
+  saveOutfit(preview);applyKit(save);preview=null;identityReview=null;refreshHome();navTo(first?'home':originView);checkInvitation()
  };
+ window.addEventListener('storage',e=>{
+  if(e.key!==STORE||save.joined||!e.newValue)return;
+  let profile;try{profile=JSON.parse(e.newValue)}catch{return}
+  if(profile?.joined)location.reload()
+ });
  $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
  $('fields').onclick=()=>openTrails('free');
  $('classroom').onclick=()=>{navTo('maps');$('school').click()};

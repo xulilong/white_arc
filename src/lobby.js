@@ -92,7 +92,7 @@ function showProfile(){
   const best=save.times[i+'-race-0'],prior=save.priorTimes?.[i+'-race-0'];
   return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):prior?'旧版 '+strtime(prior):'未完赛')+'</b></div>'
  }).join('');
- panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>LV. '+level()+'　'+(max?'MAX':save.xp%300+' / 300 XP')+'</small>'+
+ panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · 单板　LV. '+level()+'　'+(max?'MAX':save.xp%300+' / 300 XP')+'</small>'+
   '<div class="meter"><em style="width:'+(max?100:save.xp%300/3)+'%"></em></div></div><strong>'+grade()+'<small>★ '+stars+' / '+MAPS.length*3+'</small></strong></div>'+
   '<div class="rankTrail">'+track+'</div><div class="passStats">'+
   [['累计雪时',snowTime()],['累计里程',odometer()],['完赛',save.runs],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+

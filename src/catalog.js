@@ -107,7 +107,6 @@ function initInventory(){
   }
   save.owned=[...inherited]
  }
- save.sport='snowboard';
 }
 function buyGear(item){
  if(!item?.price||!save.joined||hasGear(item)||save.coins<item.price)return false;

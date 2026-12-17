@@ -53,7 +53,7 @@
 <section id="fitting" hidden>
  <div id="fitSpin">‹　拖动旋转滑手　›</div><div class="frontal"><div class="kicker" id="fitType">WHITE ARC　/　01</div><h2 id="fitTitle">创建滑手</h2>
   <div id="gearTools" hidden>
-   <button type="button" id="editRider">更换角色</button>
+   <button type="button" id="editRider">资料与站姿</button>
    <button type="button" id="gearZoom">看上身</button>
    <button type="button" id="hairSwitch">编发</button>
   </div></div>
@@ -62,12 +62,53 @@
  <div id="fitTabs"><button type="button" data-tab="0">角色</button><button type="button" data-tab="1">穿搭</button><button type="button" data-tab="2">装饰</button></div>
  <div id="settingsBody">
  <div class="fitGroup" data-group="0">
- <div class="sethead"><label for="alias">滑手昵称</label><input maxlength="12" id="alias" placeholder="初雪滑手" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
- <div class="sethead"><b>角色</b><small>独立穿搭 · 能力相同</small></div>
- <div id="gender" class="pair"><button type="button" data-avatar="man">男滑手</button><button type="button" data-avatar="woman">女滑手</button></div>
- <div class="sethead"><b>站姿</b><small>哪只脚在前？</small></div>
- <div id="stance" class="pair"><button type="button" data-foot="left">左脚在前 <i>Regular</i></button><button type="button" data-foot="right">右脚在前 <i>Goofy</i></button></div>
- <p class="fitNote"><span id="stanceNote">选择站姿后，前后刃方向和摸雪的手会跟着改变。</span></p></div>
+  <div id="riderIdentity" hidden>
+   <div class="identityStripe">@@ARC_BADGE@@ WHITE ARC <i></i> RIDER ID</div>
+   <strong id="idName"></strong>
+   <div class="identityMeta"><b id="idGender"></b><b>单板</b><span id="idLead"></span></div>
+  </div>
+  <div id="riderChoices">
+   <div class="sethead"><label for="alias">滑手昵称</label><input maxlength="12" id="alias" placeholder="输入昵称 · 最多 12 字" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" required></div>
+   <div class="sethead"><b>性别</b></div>
+   <div id="gender" class="pair" role="group" aria-label="滑手性别"><button type="button" data-avatar="man">男滑手</button><button type="button" data-avatar="woman">女滑手</button></div>
+  </div>
+  <div id="riderOptions">
+   <div class="sethead"><b>滑雪项目</b></div>
+   <div class="pair" id="disciplines" role="group" aria-label="滑雪项目">
+    <button type="button" data-sport="snowboard" class="chosen" aria-pressed="true">
+     <svg viewBox="0 0 112 64" aria-hidden="true">
+      <g transform="rotate(-25 56 32)">
+       <path d="M16 21Q4 21 4 32T16 43Q56 39 96 43C112 43 112 21 96 21Q56 25 16 21Z" fill="#0b2540" stroke="#c4faff" stroke-width="2.1"/>
+       <path d="M17 22l-9 17q4 4 10 3l11-19zm60 2-8 16 7 1 9-18zm13-1-9 18 5 1 10-20Z" fill="#61fce7"/>
+       <path d="M31 22h8v19h-8zM56 24h3v16h-3z" fill="#d9ff5f"/>
+       <g fill="#bdd0de" stroke="#12243e" stroke-width="2.5">
+        <rect x="32" y="21" width="10" height="21" rx="3" transform="rotate(-14 37 32)"/>
+        <rect x="65" y="21" width="10" height="21" rx="3" transform="rotate(13 70 32)"/>
+       </g>
+       <path d="m32 32 10-2m23 0 10 2" stroke="#0e2441" stroke-width="4"/>
+      </g>
+     </svg><span>单板<small>SNOWBOARD</small></span>
+    </button>
+    <button type="button" data-sport="ski" disabled aria-pressed="false" aria-label="双板，敬请期待">
+     <svg viewBox="0 0 112 64" aria-hidden="true">
+      <g transform="rotate(-22 56 32)">
+       <g id="twinSki">
+        <path d="M8 20Q52 22 97 19Q110 19 107 24T98 29Q52 26 8 28Z" fill="#c2ddec" stroke="#eefaff" stroke-width="1.5"/>
+        <path d="M13 21h26l-4 5H13zm55 0 23-1-5 7-23-1Z" fill="#375579"/>
+        <path d="M95 20q13-2 11 4t-17 4Z" fill="#72a1c7"/>
+        <path d="M41 21h19v6H41Z" fill="#658aaa"/><path d="M41 19h6v10h-6zm15 0h6v10h-6z" fill="#142942" stroke="#92b9ca"/>
+       </g>
+       <use href="#twinSki" x="-4" y="15"/>
+      </g>
+     </svg><span>双板<small>敬请期待</small></span>
+     <svg class="skiLock" viewBox="0 0 20 22" aria-hidden="true"><path d="M5 9V7a5 5 0 0 1 10 0v2M3 9h14v11H3zM10 13v3"/></svg>
+    </button>
+   </div>
+   <div class="sethead"><b>站姿</b><small id="stanceNote"></small></div>
+   <div id="stance" class="pair" role="group" aria-label="前脚站姿"><button type="button" data-foot="left">左脚在前 <i>Regular</i></button><button type="button" data-foot="right">右脚在前 <i>Goofy</i></button></div>
+  </div>
+  <p class="identityLock"><svg viewBox="0 0 20 22" aria-hidden="true"><path d="M5 9V7a5 5 0 0 1 10 0v2M3 9h14v11H3zM10 13v3"/></svg><span id="lockNote">创建后，昵称、性别和滑雪项目不可更改</span></p>
+ </div>
  </div>
  <section id="rack" hidden aria-label="装备陈列">
   <div id="rackTabs" aria-label="装备分类"></div>

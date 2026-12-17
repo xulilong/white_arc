@@ -11,6 +11,16 @@ try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(
  }
 }}catch(e){stored=false}
 if(!['man','woman'].includes(save.avatar))save.joined=false;
+// Existing characters predate the discipline selector. Equipment IDs stay independent.
+save.sport='snowboard';
+if(save.joined&&(typeof save.nick!=='string'||!save.nick.trim()))save.nick='初雪滑手';
+function createIdentity(identity){
+ if(save.joined||!identity||identity.sport!=='snowboard'||!['man','woman'].includes(identity.avatar))return false;
+ const nick=typeof identity.nick==='string'?identity.nick.trim():'';
+ if(!nick||nick.length>12)return false;
+ Object.assign(save,{joined:true,nick,avatar:identity.avatar,sport:identity.sport});
+ return true
+}
 if(!Number.isSafeInteger(save.coins)||save.coins<0)save.coins=Math.max(0,Math.floor(save.xp));
 const starCount=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4)),allStars=()=>save.stars.reduce((n,s)=>n+starCount(s),0);
 const levels=[[0,'初雪'],[1,'林线'],[3,'雪脊'],[5,'云海'],[7,'极光'],[9,'雪冠']];

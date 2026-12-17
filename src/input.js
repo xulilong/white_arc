@@ -219,7 +219,7 @@ window.addEventListener('keydown',e=>{
  if(!$('boot').hidden||$('trailMap').open)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
- if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
+ if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
  if(panelOpen){if(k==='Escape')backPanel();return}
  if(mode==='help'){guideKey(e);return}
  if(mode==='pause'){pauseKeys(e);return}

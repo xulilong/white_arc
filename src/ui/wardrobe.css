@@ -167,3 +167,75 @@
 #gearGrid[data-size="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 #gearGrid:is([data-size="7"],[data-size="8"]){grid-template-columns:repeat(4,minmax(0,1fr))}
 #gearGrid[data-size="6"] .kitArt{max-width:77%}
+
+/* Rider setup and the pass shown before committing a new identity. */
+#fitting:not(.browsing) #build{font-size:clamp(14px,min(1.25vw,2.3vh),22px);backdrop-filter:none}
+#fitting:not(.browsing) #fitTabs{margin-bottom:1em}
+#fitting:not(.browsing) #build .sethead{margin:.8em 0 .38em;line-height:1.28}
+#build #riderChoices .sethead:first-child{margin-top:0}
+#fitting:not(.browsing) #build .pair button{min-height:3.2em;padding:.38em .2em}
+#build #alias{width:71%;padding:.52em .8em;font-size:max(16px,1em)}
+#build #disciplines button:before{display:none}
+#fitting #build #disciplines button{gap:4%;padding:.36em .25em;min-height:4.5em}
+#build #disciplines button>svg:first-child{width:37%;max-height:4.45em;filter:drop-shadow(0 .23em .16em #03132672)}
+#build #disciplines button span{display:grid;text-align:left;gap:.2em;line-height:1.2;font-size:1.22em;font-weight:900}
+#build #disciplines small{font:italic 800 max(9px,.55em) Arial;letter-spacing:.055em;color:var(--aqua)}
+#build [data-sport]{cursor:default;opacity:1}
+#build #disciplines [data-sport=ski]{background:linear-gradient(115deg,#1d3a59 10%,#142d49f7 72%,#10274188 72%),repeating-linear-gradient(115deg,#335172 0 2px,#16304b 2px 6px);color:#d0dfef;cursor:not-allowed}
+#build #disciplines [data-sport=ski] small{color:#ffe093;font-weight:800;line-height:1.25;letter-spacing:.08em;font-family:inherit;font-size:max(11px,.66em);font-style:normal}
+#build .skiLock,.identityLock svg{width:1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
+#build .skiLock{position:absolute;right:.82em;top:.56em;color:#9bb1c6;font-size:.85em}
+.identityLock{display:flex;align-items:center;gap:.5em;font-weight:650;font-size:max(12px,.85em);line-height:1.4;color:#bfd6e9;margin:1em 0 .15em}
+.identityLock svg{color:#ffdf87}
+#fitting:not(.browsing) #build .fitFoot{margin-top:.85em;gap:.6em}
+#riderIdentity{position:relative;isolation:isolate;padding:1.12em 1.55em 1.25em;overflow:hidden;
+ clip-path:polygon(0 0,calc(100% - 1.4em) 0,100% 1.4em,100% 100%,1.2em 100%,0 calc(100% - 1.2em));
+ background:linear-gradient(110deg,#1a5a74,#10385d 57%,#1b4c72);box-shadow:inset 0 .15em var(--aqua)}
+#riderIdentity:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(118deg,transparent 0 1em,#a6f3ff16 1em 1.08em),linear-gradient(118deg,transparent 65%,#65e6ed18 65% 72%,transparent 72% 75%,#65e6ed14 75% 78%,transparent 78%);mask-image:linear-gradient(90deg,transparent 12%,black)}
+.identityStripe,.identityMeta{display:flex;align-items:center}
+.identityStripe{font:italic 900 max(11px,.8em)/1 Arial;color:var(--aqua);letter-spacing:.15em;gap:.55em}
+.identityStripe svg{height:1.55em;width:2.1em;fill:currentColor}
+.identityStripe i{flex:1;height:1px;background:#a0f6ff55;margin:0 .4em}
+#idName{display:block;font-size:1.52em;font-style:italic;font-weight:950;line-height:1.27;margin:.45em 0;overflow-wrap:anywhere}
+.identityMeta{font-size:.94em;font-weight:700;gap:.84em;color:#d5eafb}
+.identityMeta>*+*{border-left:1px solid #7ecde177;padding-left:.84em}
+#fitting.checking #build #settingsBody{display:flex;flex-direction:column}
+#fitting.checking .fitGroup{margin:auto 0}
+#fitting.checking #riderIdentity{padding:1.7em 1.8em 2em}
+#fitting.checking #idName{font-size:2.45em;margin:.65em 0 .48em}
+#fitting.checking .identityLock{color:#ffe39a;font-size:max(13px,.94em)}
+@media(orientation:portrait) and (max-width:1000px){
+ #fitting:not(.browsing) #build{font-size:clamp(13px,3.6vw,20px)}
+ #fitting:not(.browsing) #build .sethead{margin:.52em 0 .25em}
+ #fitting:not(.browsing) #fitTabs{margin-bottom:.7em}
+ #build #alias{padding:.35em .6em}
+ #build .identityLock{margin-top:.7em}
+ #fitting:not(.browsing) #build .fitFoot button{padding-inline:.75em;white-space:nowrap}
+}
+@media(orientation:landscape) and (max-height:620px),(orientation:portrait) and (max-height:810px){
+ #fitting:not(.browsing) #fitTabs{margin-bottom:.55em}
+ #riderChoices,#riderOptions{display:grid;grid-template-columns:4.9em minmax(0,1fr);align-items:center;row-gap:.47em}
+ #riderChoices .sethead:first-child{grid-column:1/-1}
+ #riderOptions{margin-top:.47em}
+ #fitting:not(.browsing) #build .sethead{margin:0;font-size:13px}
+ #riderOptions .pair i,#stanceNote{display:none}
+ #fitting:not(.browsing) #build .pair button{min-height:3.1em;padding:.24em .15em;gap:.22em}
+ #fitting #build #disciplines button{min-height:3.84em;padding:.16em}
+ #build #disciplines button span{font-size:1.04em}
+ #build .skiLock{font-size:.72em;right:.78em;top:.48em}
+ #build #riderIdentity{padding:.75em 1.1em}
+ #idName{margin:.22em 0}
+ #build .identityLock{margin-top:.55em}
+ #fitting:not(.browsing) #build .fitFoot{margin-top:.5em}
+ #fitting:not(.browsing) #build .fitFoot button{padding-inline:.76em;white-space:nowrap}
+}
+@media(orientation:landscape) and (max-width:700px),(orientation:portrait) and (max-width:365px){
+ #fitting:not(.browsing) #build{font-size:12px}
+ #build #disciplines [data-sport=snowboard] small{display:none}
+ #build #disciplines .skiLock,#build #stance button:before{display:none}
+ #build #gender .helmetArt{width:1.6em;margin:0}
+ #build #riderOptions button,#build #gender button{font-size:12px}
+ #riderChoices,#riderOptions{grid-template-columns:4.65em minmax(0,1fr)}
+ #riderOptions .pair,#riderChoices .pair{gap:3px}
+ #fitting:not(.browsing) #build .fitFoot button{font-size:13px;padding-inline:.68em}
+}

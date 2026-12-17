@@ -1,6 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23081832'/%3E%3Cpath fill='none' stroke='%2376fff2' stroke-width='4' d='M4 35Q15 31 23 13M14 35Q25 31 33 13M24 35Q35 31 43 13'/%3E%3C/svg%3E">
 <title>白弧 · WHITE ARC | 单板滑雪</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{height:100%;width:100%;margin:0;overflow:hidden;background:#08182a;color:#fff;font:15px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}body{--m:clamp(19px,3.3vw,62px);--sea:#8effef;--shade:#071729d9;--d:clamp(108px,16vw,164px);--b:clamp(61px,7.7vw,90px)}
@@ -95,9 +96,7 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 <p id="intro"></p><div id="hotkeys"></div><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
 <div class="tail"><button id="back" class="other">回到起点</button><button id="reviewBtn" hidden>动作回看　½×</button><button class="go" id="continue">继续滑行</button></div></div></div>
 <script>
-window.addEventListener('error',err=>{if(!document.getElementById('boot').hidden)document.getElementById('boottext').textContent='启动失败 · '+err.message+'（请用支持 WebGL 2 的浏览器打开）'});
-const startLoad=performance.now();
-function bootProgress(percent,label){document.getElementById('loadingBar').style.width=percent+'%';document.getElementById('boottext').textContent=label}
+@@BOOT_JS@@
 bootProgress(21,'正在准备雪场');
 @@THREE@@
 </script>
@@ -116,5 +115,6 @@ bootProgress(79,'正在装配滑手');
 @@PLAYER@@
 @@ART_JS@@
 @@ONLINE_JS@@
+@@UPGRADE_JS@@
 initLobby();initPlayer();initOnline();heads();requestAnimationFrame(frame);
 </script></body></html>

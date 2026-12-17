@@ -42,3 +42,9 @@ body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-
 @media(max-height:540px) and (orientation:landscape){#fitTabs{margin-bottom:10px;padding-bottom:4px}#fitTabs button{font-size:13px;line-height:26px}#fitTabs .selected:after{bottom:-5px}.fitFoot{margin-top:7px}#build{min-height:0;max-height:calc(100% - max(11px,env(safe-area-inset-top)) - max(11px,env(safe-area-inset-bottom)))}#build .fitNote{margin-top:6px;font-size:11px}.dyes button{flex-direction:row;gap:5px}#build .dyes button i{width:16px;height:14px}#build .dyes button{height:35px}.pair button{height:36px}.sethead{margin:6px 0 4px}#settingsBody #alias{font-size:14px}.sethead:first-child{margin-bottom:5px}.frontal{max-width:41%}}
 @media(max-width:840px) and (orientation:portrait){#build{min-height:min(390px,51%);max-height:55%}#fitTabs{margin-bottom:14px;padding-bottom:5px}#fitTabs .selected:after{bottom:-6px}#fitTabs button{line-height:29px;font-size:14px}}
 @media(orientation:portrait) and (max-width:380px){#myPage{top:calc(max(14px,env(safe-area-inset-top)) + 203px)}#locker{gap:8px}#locker small{font-size:10px}#build .sethead small{font-size:10px}#build .pair button i{font-size:10px}#hero h1{font-size:36px}}
+
+#boot .splash{max-width:94vw}
+#boot #boottext{font-variant-numeric:tabular-nums;letter-spacing:.04em;overflow-wrap:anywhere}
+#bootHint{font-size:12px;color:#a7c7de}
+#bootAgain{clip-path:var(--slant);margin-top:10px;padding:10px 28px;color:#0d2133;background:var(--lime);font-weight:850}
+@media(max-height:440px){#boot .splash>svg{width:66px;margin-bottom:8px}#boot h2{font-size:44px}#loadline{margin-top:22px}}

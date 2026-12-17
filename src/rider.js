@@ -1,17 +1,27 @@
-let raw=atob('@@RIG@@'),buf=new ArrayBuffer(raw.length),bytes=new Uint8Array(buf);
-for(let j=0;j<raw.length;j++)bytes[j]=raw.charCodeAt(j);
-raw='';
-const [count,idxN,nposes]=new Uint32Array(buf,0,3),keyframes=[];
-let addr=12+2*idxN;
-for(let i=0;i<nposes*2;i++){
- const p=new Int16Array(buf,addr,count*3);addr+=count*6;
- const c=new Uint8Array(buf,addr,count*3);addr+=count*3+(count%2);
- keyframes.push({p,c});
+let count,idxN,gearBytes,hairLimit,keyframes,riderGeo,xyz,clrs,vertBuf,colorBuf,regionID;
+function installRider({rig,gear,shape}){
+ const [vertices,indices,nposes]=new Uint32Array(rig,0,3);
+ if(gear.length!==vertices||shape.length!==nposes*6*vertices)throw Error('装备网格不匹配');
+ count=vertices;idxN=indices;gearBytes=gear;keyframes=[];
+ let addr=12+2*idxN;
+ for(let i=0;i<nposes*2;i++){
+  const p=new Int16Array(rig,addr,count*3);addr+=count*6;
+  const c=new Uint8Array(rig,addr,count*3);addr+=count*3+count%2;
+  const alternate=new Int16Array(p.length),start=i*p.length;
+  for(let j=0;j<p.length;j++)alternate[j]=Math.round(p[j]+shape[start+j]*(14000/900));
+  keyframes.push({p,c,original:p,alternate})
+ }
+ riderGeo=new T.BufferGeometry();xyz=new Float32Array(count*3);clrs=new Uint8Array(count*3);
+ riderGeo.setIndex(new T.BufferAttribute(new Uint16Array(rig,12,idxN),1));
+ vertBuf=new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage);
+ colorBuf=new T.BufferAttribute(clrs,3,true).setUsage(T.DynamicDrawUsage);
+ regionID=new T.BufferAttribute(gearBytes,1);
+ riderGeo.setAttribute('position',vertBuf);riderGeo.setAttribute('shade',colorBuf);riderGeo.setAttribute('regionID',regionID);
+ hairLimit=riderGeo.index.array.findIndex(i=>gearBytes[i]===6);
+ if(hairLimit<0)hairLimit=idxN;
+ riderGeo.setDrawRange(0,hairLimit)
 }
-let riderGeo=new T.BufferGeometry(),xyz=new Float32Array(count*3),clrs=new Uint8Array(count*3);
-riderGeo.setIndex(new T.BufferAttribute(new Uint16Array(buf,12,idxN),1));
-const vertBuf=new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage),colorBuf=new T.BufferAttribute(clrs,3,true).setUsage(T.DynamicDrawUsage);
-riderGeo.setAttribute('position',vertBuf);riderGeo.setAttribute('shade',colorBuf);
+installRider(@@INITIAL_RIG@@);
 let rideMat=shader(`attribute vec3 shade;varying vec3 c;varying vec3 vpos;uniform float lumi;
 void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
  c=(shade*vec3(.96,.998,1.05))*lumi;

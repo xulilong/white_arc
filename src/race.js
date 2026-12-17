@@ -6,24 +6,10 @@ const suits=[
  ['绯焰','红色雪服 · 黑色雪裤',[1.17,.16,.285],[.15,.16,.22],'#fc355c','#102331',7]
 ];
 const boards=[['全能板','适合初次试滑，标准转向与回弹。'],['刻滑板','转弯响应增强 10.5%，滞空缩短 0.025 秒。'],['平花板','回弹滞空增加 0.058 秒，转向响应降低 9%。']];
-const gearBytes=Uint8Array.from(atob('@@GEAR@@'),c=>c.charCodeAt(0));
-if(gearBytes.length!==count)throw Error('装备网格不匹配');
-const bodyOffsets=Int8Array.from(atob('@@SHAPE@@'),c=>c.charCodeAt(0));
-if(bodyOffsets.length!==keyframes.length*3*count)throw Error('角色网格不匹配');
-let hairLimit=riderGeo.index.array.findIndex(i=>gearBytes[i]===6);
-if(hairLimit<0)hairLimit=idxN;
-riderGeo.setDrawRange(0,hairLimit);
-for(let i=0;i<keyframes.length;i++){
- let f=keyframes[i];f.original=f.p;
- f.alternate=new Int16Array(f.p.length);
- for(let j=0;j<f.p.length;j++)f.alternate[j]=Math.round(f.p[j]+bodyOffsets[i*f.p.length+j]*(14000/900))
-}
 function switchBody(code,hair){
  for(let frame of keyframes)frame.p=code==='woman'?frame.alternate:frame.original;
  riderGeo.setDrawRange(0,hair?idxN:hairLimit);
 }
-const regionID=new T.BufferAttribute(gearBytes,1);
-riderGeo.setAttribute('regionID',regionID);
 const colorsGL=`
 attribute float regionID;
 uniform vec3 coat;uniform vec3 trouser;uniform vec3 plate;
@@ -47,10 +33,13 @@ function changeSuit(id,legs=id,deck=0,helm=0,lensID=0){selectedSuit=id;let un=un
 for(let [k,v] of Object.entries(uniformLook(0)))rideMat.uniforms[k]={value:v};
 rideMat.vertexShader=colorsGL+rideMat.vertexShader.replace('shade*vec3','recolor(shade)*vec3');rideMat.needsUpdate=true;
 const followers=[],botGeos=[];
+function makeBotShapes(){
 for(let i of [2,4,6]){
  let geo=new T.BufferGeometry(),frame=keyframes[i];
  geo.setAttribute('regionID',regionID);geo.setAttribute('position',new T.BufferAttribute(frame.p,3));geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));geo.setIndex(riderGeo.index);geo.setDrawRange(0,hairLimit);botGeos.push(geo)
 }
+}
+makeBotShapes();
 for(let i=0;i<5;i++){
  let mat=shader(colorsGL+`
   attribute vec3 shade; varying vec3 tint;varying float dist;

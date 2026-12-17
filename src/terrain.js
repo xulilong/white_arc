@@ -11,7 +11,10 @@ const resize=()=>{
  ratio*=resolution;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);pxh=h*ratio;cam.aspect=w/h;cam.updateProjectionMatrix();
 };
 resize();window.addEventListener('resize',resize);
-const loader=new T.TextureLoader(),skyImg=loader.load('data:image/jpeg;base64,@@SKY@@'),pineImg=loader.load('data:image/webp;base64,@@TREE@@');
+const loader=new T.TextureLoader();
+const badTexture=()=>bootFailure('雪场贴图未能解码，请重试');
+const skyImg=loader.load('data:image/@@SKYTYPE@@;base64,@@SKY@@',undefined,undefined,badTexture);
+const pineImg=loader.load('data:image/webp;base64,@@TREE@@',undefined,undefined,badTexture);
 skyImg.wrapS=T.RepeatWrapping;skyImg.anisotropy=2;pineImg.anisotropy=4;
 let seed=1141;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const col=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],dim=(a,v)=>a.map(f=>f*v);

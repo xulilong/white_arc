@@ -1,4 +1,8 @@
-"""Build the standalone Pages game and optional Node room server without npm."""
+"""Build fast-start Pages, standalone and Node editions without npm."""
+from hashlib import sha256
+from motion_pack import motion_pack
+import gzip
+import json
 from base64 import b64encode
 from pathlib import Path
 from shutil import copyfile
@@ -50,49 +54,114 @@ function browserRooms(id,key){
 """ + read(SRC / "direct.js")
 
 
-def build_game():
+ASSETS = ROOT / "assets"
+QUICK = ASSETS / "quick"
+
+
+def template():
     page = read(SRC / "page.html")
-    page = page.replace("@@THREE@@", three_js())
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("motion", "terrain", "rider", "race", "game", "finish", "input", "lobby", "player", "art", "online"):
-        tag = name.upper() + ("_JS" if name in {"art", "online"} else "")
+    for name in ("motion", "terrain", "rider", "race", "game", "finish", "input", "lobby", "player", "art", "online", "boot"):
+        tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
-    for key, file in {"SKY": "sky.jpg", "TREE": "tree.webp", "RIG": "rider.bin",
-                      "GEAR": "gear.bin", "SHAPE": "shape.bin"}.items():
-        data = b64encode((ROOT / "assets" / file).read_bytes()).decode("ascii")
-        page = page.replace("@@" + key + "@@", data)
-    if "@@" in page:
-        raise ValueError("Unresolved template placeholder")
     return page
+
+
+def data(file):
+    return b64encode(file.read_bytes()).decode("ascii")
+
+
+def standalone(page):
+    page = page.replace("@@THREE@@", three_js())
+    page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
+    page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
+    page = page.replace("@@UPGRADE_JS@@", "function requestHD(){} function useHD(){}")
+    parts = []
+    for key, name in (("rig", "rider"), ("gear", "gear"), ("shape", "shape")):
+        payload = data(ASSETS / (name + ".bin"))
+        kind = "Int8Array" if key == "shape" else "Uint8Array"
+        parts.append(key + ":" + kind + ".from(atob('" + payload + "'),c=>c.charCodeAt(0))" +
+                     (".buffer" if key == "rig" else ""))
+    return page.replace("@@INITIAL_RIG@@", "{" + ",".join(parts) + "}")
+
+
+def check_js(script):
+    if "@@" in script:
+        raise ValueError("Unresolved template placeholder")
+    subprocess.run(["node", "--check"], input=script.encode(), check=True)
 
 
 def check(page, count):
     scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
-    if len(scripts) != count:
-        raise ValueError("Unexpected number of scripts")
+    if len(scripts) != count or "@@" in page:
+        raise ValueError("Invalid page template")
     for script in scripts:
-        subprocess.run(["node", "--check"], input=script.encode(), check=True)
+        check_js(script)
+
+
+def pages_rules(page):
+    page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="whitearc-server" content="">\n<meta name="referrer" content="no-referrer">', 1)
+    page = page.replace("const STORE='whitearc-save-1';", "const STORE='whitearc-save-1:'+location.pathname.replace(/index\\.html$/,'');")
+    return re.sub(r"function canScan\(\)\{[^\n]*", "function canScan(){return false}", page)
+
+
+def publish_asset(name, content):
+    path = DOCS / "static" / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(content)
+    return "static/" + name + "?v=" + sha256(content).hexdigest()[:14]
+
+
+def player_file(name, raw, compress=True):
+    data = gzip.compress(raw, compresslevel=6, mtime=0) if compress else raw
+    return dict(url=publish_asset(name, data), size=len(data), raw=len(raw), gzip=compress)
+
+
+def fast_pages(page, rooms):
+    page = pages_rules(page)
+    shell, program = page.split("bootProgress(21,'正在准备雪场');")
+    _, body = program.split("<script>", 1)
+    body = body.split("</script>", 1)[0]
+    body = body.replace("@@INITIAL_RIG@@", "initialRig")
+    body = body.replace("@@UPGRADE_JS@@", read(SRC / "upgrade.js"))
+    body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
+    body = body.replace("@@TREE@@", data(QUICK / "pine.webp"))
+    body = body.replace("bootProgress(47,", "bootProgress(92,").replace("bootProgress(79,", "bootProgress(96,")
+    engine = rooms + "\n;" + three_js() + "\nfunction runWhiteArc(initialRig){\n" + body + "\n}\n"
+    check_js(engine)
+    quick = motion_pack(QUICK, 16)
+    manifest = dict(engine=publish_asset("game.js", engine.encode()),
+                    quick=player_file("player.bin", quick),
+                    legacy=player_file("compat.bin", quick, False),
+                    hd=player_file("player-hd.bin", motion_pack(ASSETS)),
+                    sky=publish_asset("sky.jpg", (ASSETS / "sky.jpg").read_bytes()),
+                    pine=publish_asset("pine.webp", (ASSETS / "tree.webp").read_bytes()))
+    loader = read(SRC / "stream.js").replace("@@MANIFEST@@", json.dumps(manifest))
+    result = shell + loader + "</script></body></html>"
+    check(result, 1)
+    print("Quick start (gzip estimate):", len(gzip.compress(result.encode())) +
+          len(gzip.compress(engine.encode())) + manifest["quick"]["size"], "bytes")
+    return result
 
 
 def main():
     BUILD.mkdir(exist_ok=True)
     DOCS.mkdir(exist_ok=True)
-    game = build_game()
+    source = template()
+    game = standalone(source)
     check(game, 2)
     for name in ("server.cjs", "multiplayer.cjs"):
         copyfile(SERVER / name, BUILD / name)
     (BUILD / "白弧.html").write_text(game, encoding="utf-8")
-    # The static build can run a race in the room owner's browser.
-    game = game.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="whitearc-server" content="">\n<meta name="referrer" content="no-referrer">', 1)
-    game = game.replace("<script>", "<script>\n" + room_code() + "\n</script>\n<script>", 1)
-    game = game.replace("const STORE='whitearc-save-1';", "const STORE='whitearc-save-1:'+location.pathname.replace(/index\\.html$/,'');")
-    game = re.sub(r"function canScan\(\)\{[^\n]*", "function canScan(){return false}", game)
-    check(game, 3)
+    rooms = room_code()
+    offline = pages_rules(game).replace("<script>", "<script>\n" + rooms + "\n</script>\n<script>", 1)
+    check(offline, 3)
+    (BUILD / "白弧-单文件.html").write_text(offline, encoding="utf-8")
     (DOCS / ".nojekyll").touch()
-    (DOCS / "index.html").write_text(game, encoding="utf-8")
-    print("Built docs/index.html and build/server.cjs")
+    (DOCS / "index.html").write_text(fast_pages(source, rooms), encoding="utf-8")
+    print("Built docs/index.html, docs/static and build/server.cjs")
 
 
 if __name__ == "__main__":

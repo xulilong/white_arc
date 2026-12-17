@@ -4,3 +4,4 @@
 *.webp binary
 docs/index.html -diff linguist-generated=true
 vendor/* linguist-vendored=true
+docs/static/* -diff linguist-generated=true

@@ -41,7 +41,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 - `src/` 包含游戏、滑手动画、输入控制、比赛同步和界面。
 - `assets/` 包含天空、树木、滑手网格和动作数据。
 - `server/` 提供可选的 Node.js 房间服务，与好友直连版共用竞速逻辑。
-- `docs/` 是 GitHub Pages 发布目录。修改源码后重新构建并将生成的 `docs/index.html` 一起提交到 `main`。
+- `docs/` 是 GitHub Pages 发布目录。重新构建后请将 `docs/index.html` 和 `docs/static/` 一起提交到 `main`。直接打开本地文件试玩可用 `build/白弧-单文件.html`。
+- 网页版优先下载完整的轻量动作和低分辨率贴图。高清模型与贴图在进入游戏后下载，只在菜单中切换。流畅模式和浏览器省流量模式会跳过自动高清下载。旧浏览器缺少流式解压时使用兼容包。
+- `scripts/motion_pack.py` 对网格顶点和动作帧做差分编码。测试会核对高清数据无损还原、轻量版顶点误差、资源版本和启动包大小。
 - `vendor/` 包含 [Three.js](vendor/THREE-LICENSE) 和 [PeerJS](vendor/peerjs-LICENSE) 及其许可证。
 
 ## 可选的独立房间服务

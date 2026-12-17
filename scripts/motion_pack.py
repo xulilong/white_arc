@@ -1,0 +1,42 @@
+"""Encode the baked model for streaming. The high detail version is lossless."""
+from array import array
+from struct import pack, unpack_from
+import sys
+
+
+def motion_pack(folder, step=1):
+    rig, gear, shape = [(folder / name).read_bytes() for name in
+                        ('rider.bin', 'gear.bin', 'shape.bin')]
+    count, indices, poses = unpack_from('<3I', rig)
+    end = 12 + indices * 2
+    frames = 2 * poses
+    assert len(gear) == count and len(shape) == frames * 3 * count
+    assert len(rig) == end + frames * (9 * count + count % 2)
+    out = bytearray(pack('<4I', count, indices, frames, step) + rig[12:end] + gear)
+    prev = [0] * (3 * count)
+    for f in range(frames):
+        points = unpack_from('<%dh' % (3 * count), rig, end)
+        end += count * 6
+        for axis in range(3):
+            delta = array('H')
+            before = 0
+            for j in range(axis, 3 * count, 3):
+                value = (points[j] + step // 2) // step
+                slope = value - before
+                delta.append((slope - prev[j]) & 65535)
+                prev[j], before = slope, value
+            if sys.byteorder == 'big':
+                delta.byteswap()
+            planes = delta.tobytes()
+            out.extend(planes[::2])
+            out.extend(planes[1::2])
+        color = rig[end:end+count*3]
+        end += count * 3 + count % 2
+        offsets = shape[f*count*3:(f+1)*count*3]
+        if step > 1:
+            color = bytes(c & 252 for c in color)
+            offsets = bytes(o & 254 for o in offsets)
+        out.extend(color)
+        for axis in range(3):
+            out.extend(offsets[axis::3])
+    return bytes(out)

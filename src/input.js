@@ -143,6 +143,7 @@ function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
 function heads(){vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
+ if(ready)useHD();
  vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('fitting',ready&&screenMode==='fit');
  vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='help'||mode==='pause');
  vis('finishScreen',mode==='finish'||mode==='netwait');
@@ -316,8 +317,8 @@ function update(s,u){
 let launchDone=false,prevReady=0,prevNetDraw=0;
 function endBoot(){
  if(launchDone||lost||!skyImg.image||!pineImg.image)return;
- launchDone=true;bootProgress(100,'雪场已就绪');
- setTimeout(()=>{if(!lost){$('boot').classList.add('fade');setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},300)}},Math.max(185,1450-(performance.now()-startLoad)))
+ launchDone=true;bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
+ setTimeout(()=>{if(!lost){$('boot').classList.add('fade');setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},300)}},Math.max(80,550-(performance.now()-startLoad)))
 }
 function frame(now){
  if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||now-prevReady<1000/15))||(online()&&mode==='run'&&now-prevNetDraw<1000/52))){requestAnimationFrame(frame);return}

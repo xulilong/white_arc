@@ -50,7 +50,7 @@ function applySettings(){
 function settings(){
  let data=[['画面','detail',['流畅','自动','精细'],['low','auto','high']],['转向响应','feel',['柔和','标准','灵敏'],[.77,1,1.22]],['方向杆位置','swap',['左手','右手'],[false,true]],['触控尺寸','buttons',['标准','放大'],[1,1.15]]];
  panel('滑行设置',data.map(([t,id,names],j)=>'<div class="options"><b>'+t+'</b>'+names.map((n,i)=>'<button data-opt="'+j+'" data-value="'+i+'">'+n+'</button>').join('')+'</div>').join('')+'<p>自动画质会根据滑行时的帧率调整清晰度。触控支持横竖屏，旋转屏幕时会暂停。</p>');
- function showOpt(){all('[data-opt]',b=>{let [,k,,v]=data[+b.dataset.opt];b.classList.toggle('chosen',save[k]===v[+b.dataset.value]);b.onclick=()=>{save[k]=v[+b.dataset.value];commit();applySettings();showOpt()}})}
+ function showOpt(){all('[data-opt]',b=>{let [,k,,v]=data[+b.dataset.opt];b.classList.toggle('chosen',save[k]===v[+b.dataset.value]);b.onclick=()=>{save[k]=v[+b.dataset.value];commit();applySettings();requestHD();showOpt()}})}
  showOpt()
 }
 function initLobby(){

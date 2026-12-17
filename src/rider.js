@@ -17,6 +17,7 @@ function installRider({rig,gear,shape}){
  colorBuf=new T.BufferAttribute(clrs,3,true).setUsage(T.DynamicDrawUsage);
  regionID=new T.BufferAttribute(gearBytes,1);
  riderGeo.setAttribute('position',vertBuf);riderGeo.setAttribute('shade',colorBuf);riderGeo.setAttribute('regionID',regionID);
+ riderGeo.setAttribute('restPose',new T.BufferAttribute(keyframes[4].original,3));
  hairLimit=riderGeo.index.array.findIndex(i=>gearBytes[i]===6);
  if(hairLimit<0)hairLimit=idxN;
  riderGeo.setDrawRange(0,hairLimit)
@@ -71,6 +72,7 @@ function animatePlayer(s,dt,ready){
   clrs[j]=ka.c[j]*w0+kb.c[j]*w1+kc.c[j]*w2+kd.c[j]*w3;
  }
  vertBuf.needsUpdate=colorBuf.needsUpdate=true;
+ dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
  const sweep=s.foot?-.076*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
  let yaw=ready?((screenMode==='maps'?-.45:screenMode==='home'?-.68:-.48)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
@@ -138,24 +140,25 @@ const aim=new V(),eye=new V(),spot=new V();let followHeading=0,viewRoll=0,lens=0
 function cameraFollow(s,dt,mode,instant){
  let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft,far=lens===1,low=lens===2;
  let f=instant?1:1-Math.exp(-dt*5.4);
+ const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
  let heading=ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
  if(mode==='review'){heading+=.64;low=true;far=false}
  followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
- let l=(ready?(screenMode==='fit'?(portrait?3.9:4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
+ let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
  let height=ready?1.19:low?.88:far?2.68:1.61;
- let targetX=s.x+.41*s.edge+.13*Math.sin(clockT*.39)*(ready?1:0);
+ let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
  let cy=y-p*l*.94+height-.25*abs(s.edge)+.23*air+.016*Math.sin(clockT*13)*(ready?0:.33);
  let d=clamp(s.jolt)*.058;
  spot.set(cx,cy,cz);
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
- let aimY=y+(ready?.88:far?.95:low?.835:.90)+.37*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+.37*air-.17*abs(s.edge)-.11*(s.fall?1:0);
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
- cam.fov=mix(cam.fov,(portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
+ cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
  if(ready&&screenMode==='fit'){
-  if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=-.473}
-  else cam.projectionMatrix.elements[8]=.39;
+  if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=kitTab?-.61:-.473}
+  else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
  }
  if(ready&&screenMode==='maps'&&!portrait)cam.projectionMatrix.elements[9]=-.096;
  if(ready&&screenMode==='home'&&!portrait)cam.projectionMatrix.elements[8]=-.08;

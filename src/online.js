@@ -25,7 +25,7 @@ const multi={key:null,room:null,round:0,view:'',timer:0,rev:0,sending:false,stam
 const isRace=()=>matchType==='race'||matchType==='lan';
 const online=()=>matchType==='lan';
 const safeName=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const netProfile=()=>({nick:save.nick,worn:save.worn,legs:save.legs,board:save.board,helm:save.helm,lensID:save.lensID,lead:save.lead,avatar:save.avatar,hair:save.hair,feel:save.feel});
+const netProfile=()=>({nick:save.nick,worn:save.worn,legs:save.legs,board:save.board,helm:save.helm,lensID:save.lensID,lead:save.lead,avatar:save.avatar,hair:save.hair,pad:save.pad,ribbon:save.ribbon,cover:save.cover,feel:save.feel});
 const seatColors=['#fd9151','#69dcff','#ed94dc','#ffe386','#94f8c4','#beabff'];
 const isHost=r=>r.me===r.host;
 const badge=(locked)=>locked?'密码房':'公开房';
@@ -250,10 +250,10 @@ function netFinish(r){
  if(complete&&me.done&&multi.settled!==r.round){
   multi.settled=r.round;
   const receipt=r.id+'-'+r.me+'-'+r.round;
-  if(save.latestRace?.receipt===receipt)settled={xp:save.latestRace.xp};
+  if(save.latestRace?.receipt===receipt)settled={xp:save.latestRace.xp,coins:save.latestRace.coins};
   else{
    const result=settle(r.self,{rank:me.rank,total:me.score/120});
-   save.latestRace={receipt,xp:result.xp};commit();pulse(720,.3,.09,960)
+   save.latestRace={receipt,xp:result.xp,coins:result.coins};commit();pulse(720,.3,.09,960)
   }
  }
  showFinish(r.self,r,updating);

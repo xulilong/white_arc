@@ -126,7 +126,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
   if(!r||r.id!==s.id||!index(r.map,2)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
-    index(p.suit,4)&&index(p.legs,4)&&index(p.board,2)&&index(p.helm,3)&&index(p.lens,3)&&index(p.seat,6)&&p.seat>0&&
+    [p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
     (p.rank==null||index(p.rank,6))&&(p.line==null||index(p.line,6))&&
     (r.phase==='waiting'||[p.d,p.x,p.tick,p.pass,p.checked].every(Number.isFinite)))||
    (r.phase!=='waiting'&&![r.self?.t,r.self?.d,r.self?.x].every(Number.isFinite)))throw Error('房间数据异常，请核对游戏版本。');

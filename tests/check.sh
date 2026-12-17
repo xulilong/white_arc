@@ -8,6 +8,7 @@ mock_storage() {
   echo 'const localStorage={setItem(k,v){this[k]=v},getItem(k){return this[k]}};'
 }
 (mock_storage; cat src/motion.js src/game.js tests/flowchecks.js) | node
+(mock_storage; cat src/motion.js src/catalog.js src/game.js tests/inventory.js) | node
 cat src/motion.js tests/checks.js | node | grep 'OK'
 cat src/motion.js tests/moretests.js | node
 (cat src/motion.js; sed -n '/^let raceTrack=/,/^function moveRivals/{ /^function moveRivals/!p;}' src/race.js; cat tests/bench.js) | node

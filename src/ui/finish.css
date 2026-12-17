@@ -91,7 +91,7 @@
 .finishEntry.mine :is(b,strong,.finishName){color:#091d32}
 .finishPending{grid-column:3/-1;font-size:.9em}
 #finishProgress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.26em 1em}
-.xpLabel{display:flex;align-items:baseline;gap:.55em;font-weight:700;color:#c2dbed;font-size:.91em}
+.xpLabel{grid-column:1/-1;display:flex;align-items:baseline;gap:.55em;font-weight:700;color:#c2dbed;font-size:.91em}
 .xpLabel strong{font:bold italic 1.34em Arial,sans-serif;color:white}
 .xpLabel b{margin-left:auto;color:var(--aqua);font:bold italic 1.14em Arial,sans-serif}
 .finishTrack{height:.38em;transform:skewX(-19deg);background:#43617f70;grid-row:2}

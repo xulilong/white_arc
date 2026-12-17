@@ -96,7 +96,7 @@ function showFinish(s,room=null,updating=false){
  const previousLevel=Math.min(50,1+Math.floor((save.xp-xp)/300));
  const earned=level()>previousLevel?'升级 · ':'';
  $('finishProgress').innerHTML=awarded?
-  '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP</b></div>'+
+  '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP　+'+(settled.coins||0)+' 雪币</b></div>'+
   '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':save.xp%300+' / 300 XP'):'未能保存进度')+'</span>':
   '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线，最终名次以总成绩为准')+'</div>';
  const next=$('finishNext'),back=$('finishBack');
@@ -126,6 +126,7 @@ function drawFinishArt(){
   geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(frame.p,x=>x/14000),3));
   geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));
   geo.setAttribute('regionID',new T.BufferAttribute(gearBytes,1));
+  geo.setAttribute('restPose',new T.BufferAttribute(keyframes[4].original,3));
   geo.setIndex(new T.BufferAttribute(riderGeo.index.array,1));geo.setDrawRange(0,riderGeo.drawRange.count);
   mat.uniforms.lumi.value=1.13;
   mat.fragmentShader=mat.fragmentShader.replace('gl_FragColor=vec4(z,1.);',`
@@ -133,6 +134,7 @@ function drawFinishArt(){
    z+=vec3(.15,.36,.54)*pow(rim,.7)*(.46+.54*abs(n.y));
    gl_FragColor=vec4(z,1.);`);
   const hero=new T.Mesh(geo,mat);hero.scale.x=leadSign;portraitStage.add(hero);
+  dressExtras(hero,save,frame.p,1/14000,12);
   const angle=leadSign===1?-2.34:-1.23;
   camera.position.set(leadSign*Math.sin(angle)*2.47,.05,Math.cos(angle)*2.47);
   camera.lookAt(0,.65,0);camera.rotateZ(.47);

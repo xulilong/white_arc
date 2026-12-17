@@ -1,8 +1,9 @@
 const STORE='whitearc-save-1';
-let save={avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:[0,0,0],records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1};
+let save={pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:[0,0,0],records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1};
 let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length===3)Object.assign(save,j)}catch(e){stored=false}
 if(!['man','woman'].includes(save.avatar))save.joined=false;
+if(!Number.isSafeInteger(save.coins)||save.coins<0)save.coins=Math.max(0,Math.floor(save.xp));
 const starCount=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4)),allStars=()=>save.stars.reduce((n,s)=>n+starCount(s),0);
 const levels=[[0,'初雪'],[1,'林线'],[3,'雪脊'],[5,'云海'],[7,'极光'],[9,'雪冠']];
 const grade=()=>levels.filter(([n])=>allStars()>=n).pop()[1];
@@ -36,7 +37,8 @@ function settle(s,official=null){
   let mask=goals.reduce((v,g,i)=>v|(g.done?(1<<i):0),0);save.stars[mapID]|=mask;earned=starCount(save.stars[mapID])-starCount(prev)
  }
  let xp=(matchType==='school'?lesson===lessons.length?120:40:startID?40:100)+earned*100+(result?.rank===1?60:0);
+ const coins=xp;save.coins+=coins;
  save.xp+=xp;save.runs++;save.total+=Math.max(0,Math.round(s.d-starts[startID]));
  [s.arc,s.turns,s.flips,s.cleanAir||0,s.pass].forEach((n,i)=>save.skill[i]+=n);
- commit();return settled={xp,earned,goals,old,bestT,score,actual,result}
+ commit();return settled={xp,coins,earned,goals,old,bestT,score,actual,result}
 }

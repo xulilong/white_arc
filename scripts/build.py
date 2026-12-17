@@ -63,7 +63,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("motion", "terrain", "rider", "race", "game", "finish", "guide", "input", "pause", "lobby", "player", "art", "online", "boot"):
+    for name in ("motion", "terrain", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "player", "wardrobe", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return page

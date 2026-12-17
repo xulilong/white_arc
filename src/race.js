@@ -1,49 +1,119 @@
-const suits=[
- ['初雪','白色雪服 · 松绿雪裤',[1,1,1],[1,1,1],'#e4f0fb','#08765b',0],
- ['落日','橙色雪服 · 炭灰雪裤',[1.15,.45,.13],[.18,.26,.34],'#ff872f','#2b3946',0],
- ['冰川','湖蓝雪服 · 藏青雪裤',[.19,.78,1.16],[.10,.25,.48],'#4bd5ff','#182f53',1],
- ['紫极光','紫色雪服 · 午夜雪裤',[.76,.46,1.19],[.23,.14,.39],'#b587ff','#342844',4],
- ['绯焰','红色雪服 · 黑色雪裤',[1.17,.16,.285],[.15,.16,.22],'#fc355c','#102331',7]
-];
 const boards=[['全能板','适合初次试滑，标准转向与回弹。'],['刻滑板','转弯响应增强 10.5%，滞空缩短 0.025 秒。'],['平花板','回弹滞空增加 0.058 秒，转向响应降低 9%。']];
 function switchBody(code,hair){
  for(let frame of keyframes)frame.p=code==='woman'?frame.alternate:frame.original;
  riderGeo.setDrawRange(0,hair?idxN:hairLimit);
 }
+// Use fixed body coordinates so the panels stay on the fabric during tricks.
 const colorsGL=`
 attribute float regionID;
-uniform vec3 coat;uniform vec3 trouser;uniform vec3 plate;
-uniform vec3 helmetTone;uniform vec3 visorTone;uniform float shellOn;uniform float visorOn;
-uniform float outerDye;uniform float legDye;uniform float panelDye;
-vec3 recolor(vec3 z){
+attribute vec3 restPose;
+uniform float cut;
+vec3 tailored(vec3 pos){
+ if(regionID!=1.||cut<.5)return pos;
+ vec3 p=restPose/14000.;
+ float waist=1.-smoothstep(.0,.29,abs(p.y-.92));
+ float hem=1.-smoothstep(.67,.86,p.y);
+ float body=1.-smoothstep(.23,.34,abs(p.z+.04));
+ float loft=cut==6.?.10+.032*cos((p.y-.86)*56.):cut==2.||cut==5.||cut==7.?.084:cut==4.?-.044*waist:.014;
+ pos.xz*=1.+loft*body;
+ pos.y-=hem*body*(cut==10.?.089:cut==4.?.075:cut==2.||cut==5.?.04:0.);
+ if(cut==3.||cut==4.||cut==10.)pos.y+=smoothstep(1.24,1.38,p.y)*.026;
+ return pos;
+}
+`;
+const dyeGL=`
+uniform vec3 coat,trouser,plate,helmetTone,visorTone,coatTrim,legTrim,deckTrim;
+uniform float shellOn,visorOn,outerDye,legDye,panelDye;
+vec3 recolor(vec3 z,vec3 p,float regionID){
  if(regionID==4. && shellOn>.5) return min(vec3(1.),helmetTone*(.31+z.g*2.5)+z*.16);
  if(regionID==5. && visorOn>.5) return min(vec3(1.),visorTone*(.26+z.g*.95)+z*z*.18);
- if(regionID==1. && outerDye>.5)return z*coat;
- if(regionID==2. && legDye>.5)return trouser*(z.g*1.84)+.039*z;
+ if(regionID==1. && outerDye>.5){
+  // The baked jacket has a dark zipper down the front. Half zips stop at the chest.
+  if((cut==2.||cut==7.||cut==11.)&&p.x<0.&&abs(p.z+.11)<.028&&p.y<1.04&&z.g<.43)
+   z=vec3(.60,.65,.71);
+  float mark=0.;
+  if(cut==1.)mark=step(1.13-.22*abs(p.z),p.y);
+  if(cut==2.)mark=step(p.y,.91)+step(1.25,p.y);
+  if(cut==3.)mark=.49*step(.25,abs(p.z+.045))*step(1.,p.y);
+  if(cut==4.)mark=.8*step(p.y,.78);
+  if(cut==5.)mark=step(.24,abs(p.z+.04))*step(p.y,1.07);
+  if(cut==6.)mark=step(1.17,p.y);
+  if(cut==7.)mark=1.-step(.083,abs(p.y+.37*p.z-1.05));
+  if(cut==8.)mark=.42*step(1.24,p.y);
+  if(cut==9.)mark=1.-step(.057,abs(p.y-1.025-.46*abs(p.z+.04)));
+  if(cut==10.)mark=step(p.y,.82)+step(1.245,p.y);
+  if(cut==11.)mark=step(p.y+.55*p.z,1.);
+  return z*mix(coat,coatTrim,mark);
+ }
+ if(regionID==2. && legDye>.5){
+  float mark=legDye<4.5?0.:mod(legDye,2.)<.5?step(p.y,.32):1.-step(.045,abs(p.y-.42));
+  return mix(trouser,legTrim,mark)*(z.g*1.84)+.039*z;
+ }
  if(regionID==3. && panelDye>.5){
   float value=dot(z,vec3(.25,.5,.25));
-  return mix(plate*(.40+value*1.26),vec3(.93,.96,.98),smoothstep(.38,.68,value));
+  float mark=panelDye<2.5?0.:step(.58,fract((p.z+.57*p.x)*2.9));
+  return mix(mix(plate,deckTrim,mark)*(.40+value*1.26),vec3(.93,.96,.98),smoothstep(.38,.68,value));
  }
  return z;
 }`;
-const deckColors=[[1,1,1],[.15,.46,1.],[.96,.33,.09]];
-const hTones=[[1,1,1],[.98,.96,.94],[.25,.59,.84],[.9,.33,.28]],vTones=[[1,1,1],[1,.5,.075],[.055,.97,.9],[.95,.31,.85]];
-function uniformLook(id,legs=id,deck=0,helm=0,lensID=0){return {helmetTone:new V(...hTones[helm]),visorTone:new V(...vTones[lensID]),shellOn:helm?1:0,visorOn:lensID?1:0,coat:new V(...suits[id][2]),trouser:new V(...suits[legs][3]),outerDye:id?1:0,legDye:legs?1:0,plate:new V(...deckColors[deck]),panelDye:deck?1:0}}
+function uniformLook(id,legs=gearSets[id]?.[0].set||0,deck=0,helm=0,lensID=0){
+ const tone=(row,col,legacy)=>new V(...(legacy[row]||gearRGB((gearSets[row]?.[col]||gearSets[0][col]).color)));
+ const trim=row=>new V(...gearRGB((gearSets[row]||gearSets[0])[0].accent));
+ return {
+  helmetTone:tone(helm,3,[[1,1,1],[.98,.96,.94],[.25,.59,.84],[.9,.33,.28]]),
+  visorTone:tone(lensID,4,[[1,1,1],[1,.5,.075],[.055,.97,.9],[.95,.31,.85]]),
+  coat:tone(id,0,[[1,1,1],[1.15,.45,.13],[.19,.78,1.16],[.76,.46,1.19],[1.17,.16,.285]]),
+  trouser:tone(legs,1,[[1,1,1],[.18,.26,.34],[.10,.25,.48],[.23,.14,.39],[.15,.16,.22]]),
+  plate:tone(deck,2,[[1,1,1],[.15,.46,1.],[.96,.33,.09]]),
+  cut:jacketDesigns[id]?.[0]||0,coatTrim:new V(...gearRGB((jacketDesigns[id]||jacketDesigns[0])[1])),legTrim:trim(legs),deckTrim:trim(deck),
+  shellOn:helm,visorOn:lensID,outerDye:id,legDye:legs,panelDye:deck
+ }
+}
 function changeSuit(id,legs=id,deck=0,helm=0,lensID=0){selectedSuit=id;let un=uniformLook(id,legs,deck,helm,lensID);for(let k in un)rideMat.uniforms[k].value=un[k]}
 for(let [k,v] of Object.entries(uniformLook(0)))rideMat.uniforms[k]={value:v};
-rideMat.vertexShader=colorsGL+rideMat.vertexShader.replace('shade*vec3','recolor(shade)*vec3');rideMat.needsUpdate=true;
+// Put zips, flap pockets and quilting in cloth space, not screen space.
+const panelGL=`
+varying vec4 cloth;
+uniform float cut;
+float stitch(float d){return 1.-smoothstep(.003,.003+max(.002,fwidth(d)),abs(d));}
+vec3 seams(vec3 c){
+ if(abs(cloth.w-1.)>.01||cut<.5)return c;
+ vec3 p=cloth.xyz;
+ float y=p.y,u=p.z+.11+(y-1.)*.043,x=abs(u);
+ if(cut==6.&&y<1.17)c*=.94+.06*cos((y-.86)*56.)-.24*stitch(mod(y-.804,.112)-.056);
+ if(p.x>-.034||x>.22)return c;
+ float ink=0.;
+ if(cut==11.)ink=stitch(u-.56*(y-1.23))*step(1.,y);
+ if(cut==2.||cut==7.||cut==11.){
+   if(x<.153&&y>.8&&y<1.01){c*=.83;ink=max(ink,stitch(y-.978));}
+   if(y>.826&&y<.95)ink=max(ink,stitch(x+.38*(y-.95)-.108));
+ }else if(cut==5.){
+   if(x>.035&&x<.161&&(abs(y-.88)<.075||abs(y-1.097)<.066)){
+     c*=.76;ink=max(ink,stitch(abs(y-.934)<.08?y-.934:y-1.136));
+   }
+ }else{
+   if(y>.83&&y<1.)ink=max(ink,stitch(x+.24*(y-.97)-.121));
+   if(y>1.045&&y<1.19&&u>0.)ink=max(ink,stitch(u-.085));
+ }
+ return mix(c,vec3(.025,.047,.075),.82*ink);
+}`;
+rideMat.vertexShader=colorsGL+'varying vec4 cloth;'+rideMat.vertexShader
+ .replace('vec4(position,','vec4(tailored(position),')
+ .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.,regionID);');
+rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader.replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+');
+rideMat.needsUpdate=true;
 const followers=[],botGeos=[];
 function makeBotShapes(){
 for(let i of [2,4,6]){
  let geo=new T.BufferGeometry(),frame=keyframes[i];
- geo.setAttribute('regionID',regionID);geo.setAttribute('position',new T.BufferAttribute(frame.p,3));geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));geo.setIndex(riderGeo.index);geo.setDrawRange(0,hairLimit);botGeos.push(geo)
+ geo.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);geo.setAttribute('position',new T.BufferAttribute(frame.p,3));geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));geo.setIndex(riderGeo.index);geo.setDrawRange(0,hairLimit);botGeos.push(geo)
 }
 }
 makeBotShapes();
 for(let i=0;i<5;i++){
- let mat=shader(colorsGL+`
+ let mat=shader(colorsGL+dyeGL+`
   attribute vec3 shade; varying vec3 tint;varying float dist;
-  void main(){vec4 h=modelViewMatrix*vec4(position/14000.,1.);dist=-h.z;gl_Position=projectionMatrix*h;tint=recolor(shade);}
+  void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.,regionID);}
  `,`varying vec3 tint;varying float dist;
  void main(){gl_FragColor=vec4(mix(tint,vec3(.358,.545,.76),smoothstep(24.,98.,dist)),smoothstep(1.4,3.7,dist)*(1.-smoothstep(62.,108.,dist)));}`,uniformLook([1,2,4,3,0][i]),{transparent:true});
  let body=new T.Mesh(botGeos[1],mat),root=new T.Group();
@@ -143,6 +213,7 @@ function moveRivals(s){
   root.rotation.x=Math.atan(slopeAt(op.d));body.rotation.order='YXZ';body.rotation.y=-op.y-(op.angle||0)-(op.slip||0);
   let leanEdge=op.e*(op.lead||1),a=leanEdge>.37?0:leanEdge<-.37?2:1;
   body.geometry=op.id?remotePose(op,a):botGeos[a];
+  if(op.id||body.children?.length)dressExtras(body,op,body.geometry.attributes.position.array,1/14000,op.speed);
   body.rotation.z=op.fall?(op.down||1)*Math.min(1,op.fall*2.5)*.9:-(op.e+(a-1)*.5*(op.lead||1))*.32;
   dark.rotation.z=op.y;
  }
@@ -155,7 +226,7 @@ function remotePose(op,a){
  if(!remoteGeos.has(id)){
   const frame=keyframes[index],g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(female?frame.alternate:frame.original,3));
-  g.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));g.setAttribute('regionID',regionID);
+  g.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));g.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);
   g.setIndex(riderGeo.index);g.setDrawRange(0,op.hair?idxN:hairLimit);
   remoteGeos.set(id,g)
  }

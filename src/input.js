@@ -214,7 +214,7 @@ window.addEventListener('keydown',e=>{
  let k=e.code;
  if(!$('boot').hidden)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
- if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();return}
+ if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
  if(panelOpen){if(k==='Escape')backPanel();return}
  if(mode==='help'){guideKey(e);return}
  if(mode==='pause'){pauseKeys(e);return}

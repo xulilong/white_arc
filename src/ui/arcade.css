@@ -10,8 +10,8 @@ body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:pol
 
 .go:not(:disabled):hover,#panel.online #details button:not(:disabled):hover{filter:brightness(1.13);translate:0 -2px}
 .go,#panel.online button{transition:translate .12s,filter .12s}
-#boot .splash h2,#fitTitle,#mapName{font-style:italic;font-weight:950;text-shadow:2px 4px #153e5a,0 6px 26px #0619316e}
-#boot .splash b,.frontal .kicker,#subname{color:var(--lime)}
+#fitTitle,#mapName{font-style:italic;font-weight:950;text-shadow:2px 4px #153e5a,0 6px 26px #0619316e}
+.frontal .kicker,#subname{color:var(--lime)}
 #build,#panel .sheet,#veil .sheet,#panel.online .sheet{border-radius:0;clip-path:var(--corner);border:0;background:linear-gradient(110deg,#113754f7,#071e37fa 54%,#071a31fa);box-shadow:inset 0 3px var(--aqua),inset 0 -2px #46a3be}
 #build{padding-top:clamp(13px,2vw,25px)}
 #build :is(.pair button,.dyes button,#decks button),#alias{border-radius:3px}

@@ -9,6 +9,14 @@ function resource(url){
  assert.equal(crypto.createHash('sha256').update(file).digest('hex').slice(0,14),hash);
  return file
 }
+// The splash may render before the engine, on a phone with no cached images.
+const art=page.match(/<div class="bootArt".*?<\/div>/s)[0];
+for(const name of ['carve.webp','carve-tall.webp']){
+ const url=art.match(new RegExp('static/'+name+'[?]v=[a-f0-9]+'))[0];
+ assert(resource(url).equals(fs.readFileSync('assets/'+name)));
+ assert(art.includes(fs.readFileSync('assets/quick/'+name).toString('base64')))
+}
+assert(art.includes('fetchpriority="low"'));
 const decode=vm.runInNewContext('('+page.slice(page.indexOf('function readMotion('),page.indexOf('async function startArc('))+')');
 const unpack=file=>{
  const packed=resource(file.url);

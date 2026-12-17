@@ -275,8 +275,8 @@ window.addEventListener('keyup',e=>balanceUp(e.code));
 window.addEventListener('blur',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
 window.addEventListener('pagehide',flushSnow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
-host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);ui('boottext','图形设备已暂停，正在等待恢复')});
-host.addEventListener('webglcontextrestored',()=>{lost=false;vis('boot',false);drawNow=true});
+host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted()});
+host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);drawNow=true});
 function update(s,u){
  ui('velocity',Math.round(s.speed*3.6));ui('timer',strtime(s.t));ui('remaining',remainingMetres(s.d).toLocaleString('en-US')+' m');ui('stage',SECTIONS[s.section]);$('progress').style.width=(mileage(s.d)/survey().length*100)+'%';
  ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gate',s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
@@ -326,7 +326,7 @@ function update(s,u){
 }
 let launchDone=false,prevReady=0,prevNetDraw=0;
 function endBoot(){
- if(launchDone||lost||!skyImg.image||!pineImg.image)return;
+ if(launchDone||bootFailed||lost||!skyImg.image||!pineImg.image)return;
  launchDone=true;bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
  setTimeout(()=>{if(!lost){$('boot').classList.add('fade');setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},300)}},Math.max(80,550-(performance.now()-startLoad)))
 }

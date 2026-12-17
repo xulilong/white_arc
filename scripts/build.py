@@ -88,8 +88,23 @@ def resort_art(page, online=False):
     return page
 
 
+def opening_art(page, online=False):
+    # Only the small first frame is embedded on Pages. Let the browser choose
+    # one optional high resolution poster without gating either startup script.
+    hd = ""
+    for tag, name in (("WIDE", "carve.webp"), ("TALL", "carve-tall.webp")):
+        frame = (QUICK if online else ASSETS) / name
+        page = page.replace("@@CARVE_" + tag + "@@", "data:image/webp;base64," + data(frame))
+    if online:
+        wide, tall = (publish_asset(n, (ASSETS / n).read_bytes())
+                      for n in ("carve.webp", "carve-tall.webp"))
+        hd = (f'<picture><source media="(max-aspect-ratio:4/5)" srcset="{tall}">'
+              f'<img id="bootHD" fetchpriority="low" decoding="async" src="{wide}" alt=""></picture>')
+    return page.replace("@@CARVE_HD@@", hd)
+
+
 def standalone(page):
-    page = resort_art(page)
+    page = opening_art(resort_art(page))
     page = page.replace("@@THREE@@", three_js())
     page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
     page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
@@ -136,7 +151,7 @@ def player_file(name, raw, compress=True):
 
 
 def fast_pages(page, rooms):
-    page = resort_art(pages_rules(page), online=True)
+    page = opening_art(resort_art(pages_rules(page), online=True), online=True)
     shell, program = page.split("bootProgress(21,'正在准备雪场');")
     _, body = program.split("<script>", 1)
     body = body.split("</script>", 1)[0]

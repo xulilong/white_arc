@@ -1,18 +1,81 @@
-/* First frame is self-contained, even on a slow connection. */
-#boot{overflow:hidden;isolation:isolate;backdrop-filter:none}
-.splashRidge{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-#boot:after{content:"";position:absolute;inset:0;z-index:-1;
- background:radial-gradient(ellipse at 50% 45%,#00183165,transparent 58%),linear-gradient(0deg,#020e22be,#05163172 48%,#08234555 75%,#01122c8c)}
-#boot:before{content:"";position:absolute;inset:-15%;z-index:-1;opacity:.57;
- background:radial-gradient(1.6px 1.6px at 25% 31%,white 50%,transparent) 0 0/113px 103px,
- radial-gradient(1px 1px at 68% 85%,white 55%,transparent) 0 0/67px 53px}
-#boot .splash{filter:drop-shadow(0 3px 12px #00143299)}
-#boot .splash h2{font-size:clamp(52px,min(9.3vw,14vh),150px);font-weight:1000;letter-spacing:-.045em;transform:skew(-7deg) rotate(-3deg);margin:0 0 .14em}
-#boot .splash>svg{width:clamp(66px,10vh,114px);margin-bottom:1.6vh}
-#boot #loadline{margin-top:6.5vh;width:clamp(218px,25vw,385px);height:5px;transform:skew(-21deg)}
-#boot #boottext{color:#e2f4ff;margin-top:1em;font-weight:700}
-#boot #bootAgain{border:0;clip-path:var(--slant);background:var(--lime);border-radius:0;color:#122643;font-weight:900;font-style:italic;padding:.8em 2.3em}
+/* A small matching first frame is embedded. Neither poster is a launch dependency. */
+#boot{
+ --safe-l:max(5.4vw,env(safe-area-inset-left));--safe-r:max(5.4vw,env(safe-area-inset-right));
+ background:#01172d;isolation:isolate;z-index:40;overflow:hidden;transition:opacity .27s ease
+}
+#boot.fade{opacity:0;pointer-events:none}
+.bootArt{position:absolute;inset:0 0 0 auto;width:min(100%,186vh)}
+.bootArt picture,.bootArt img,#boot:after,.iceDust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bootArt img{object-fit:cover;object-position:53% 8%}
+.bootArt:has(#bootHD) picture:first-child img{filter:blur(1.5px)}
+#bootHD{opacity:0;transition:opacity .2s}
+#bootHD.sharp{opacity:1}
+#boot:after{content:"";background:linear-gradient(0deg,#010c20f5,rgba(2,16,34,.68) 8%,transparent 24%),
+ linear-gradient(105deg,#01152e55,transparent 49%);z-index:1}
+#boot .arcMark{
+ position:absolute;z-index:2;margin:0;left:max(4.7vw,env(safe-area-inset-left));top:40%;
+ width:min(37vw,68vh);transform:translateY(-50%) rotate(-5deg);
+ filter:drop-shadow(0 .03em .18em #001025ad);font:normal 800 clamp(32px,6vw,100px)/1 Arial
+}
+.arcMark svg{width:100%;display:block;overflow:visible}
+.iceDust{z-index:1;inset:-8%;width:116%;height:116%;opacity:.8;
+ background:radial-gradient(ellipse 1.5px 1px at 5% 33%,#adddffbf,transparent) 0 0/157px 93px,
+ radial-gradient(ellipse 2.5px 1.4px at 54% 78%,#e4ffff8a,transparent) 0 0/213px 149px,
+ radial-gradient(ellipse 4px 2px at 22% 45%,#e9fdff80,transparent) 0 0/316px 247px;
+ mask-image:linear-gradient(15deg,#000,transparent 69%)}
+.startLine{position:absolute;z-index:3;left:var(--safe-l);right:var(--safe-r);bottom:max(6vh,calc(12px + env(safe-area-inset-bottom)));font-size:clamp(13px,min(1.16vw,2.2vh),22px)}
+.loadReadout{display:flex;align-items:baseline;justify-content:space-between;gap:.65em;margin-bottom:.83em;
+ font-weight:750;text-shadow:0 2px 6px #000b21;letter-spacing:.08em}
+#boottext{display:flex;align-items:center;gap:.72em;overflow-wrap:anywhere}
+#boottext:before{content:"";width:1.28em;flex:none;height:.93em;transform:skew(-25deg);
+ background:linear-gradient(90deg,#8efff9 23%,transparent 23% 38%,#89fff9 38% 61%,transparent 61% 76%,#e1ff4a 76%)}
+#bootPercent{line-height:1;transform:skew(-10deg);display:flex;align-items:baseline;gap:.23em;color:var(--sea)}
+#bootNumber{font:1000 2em/.86 Arial;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}
+#bootPercent i{font:900 1.08em/1 Arial}
+#loadline{position:relative;height:clamp(4px,.71vh,8px);background:#729cc373;transform:skewX(-27deg)}
+#loadingBar{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#289ecf,#70fff1 76%,#bcfff8);box-shadow:0 0 13px #42eaf498}
+#loadingBar:after{content:"";position:absolute;right:0;top:-35%;height:170%;width:.57em;
+ background:var(--lime);box-shadow:-.32em 0 0 #103553,-.58em 0 0 #e7ff79,0 0 .72em #cafe65}
+#boot[data-ready] #loadingBar:after{width:1.6em;top:0;height:100%;box-shadow:none;
+ background:repeating-linear-gradient(90deg,#dfff38 0 .32em,#0e2b50 .32em .5em)}
+.bootRecovery{display:flex;align-items:center;justify-content:space-between;gap:.8em;color:#def5ff;text-shadow:0 1px 5px #000}
+#bootAgain{margin-top:.75em;margin-left:auto;flex:none;color:#0c2137;clip-path:var(--slant);padding:.7em 2em;
+ font-style:italic;font-weight:900;background:var(--lime);min-height:42px}
+#bootAgain:focus-visible{background:white}
+#boot[data-recovery]:after{background:linear-gradient(0deg,#010f27 0%,#021329e8 17%,transparent 48%)}
+#boot[data-error] #bootPercent,#boot[data-error] #loadline{display:none}
+#boot[data-error] #boottext:before{background-color:#ff895e;background-image:none;width:.42em}
+@media(min-aspect-ratio:186/100){
+ .bootArt{mask-image:linear-gradient(90deg,transparent,black 25%)}
+ #boot .arcMark{left:calc(49% - 75vh)}
+}
+@media(max-aspect-ratio:13/10){
+ #boot .arcMark{top:31%;width:40vw;left:4vw}
+ .bootArt img{object-position:49% top}
+}
+@media(max-aspect-ratio:4/5){
+ .bootArt{width:100%}
+ .bootArt img{object-position:48% 52%}
+ #boot .arcMark{left:50%;top:max(18%,calc(env(safe-area-inset-top) + 11vh));width:min(65vw,38vh);transform:translate(-50%,-50%) rotate(-5deg)}
+ #boot:after{background:linear-gradient(0deg,#010d23e6,transparent 23%)}
+ .startLine{bottom:max(5.3vh,calc(env(safe-area-inset-bottom) + 15px));font-size:clamp(12px,3.4vw,18px)}
+ .loadReadout{margin-bottom:.85em}
+ .bootRecovery{font-size:.94em}
+ #boot[data-recovery]:after{background:linear-gradient(0deg,#010c23 0%,#02152ccd 20%,transparent 39%)}
+}
+@media(max-height:480px){
+ .startLine{font-size:12px}
+ .loadReadout{margin-bottom:.6em}
+ #bootNumber{font-size:1.7em}
+ #bootAgain{padding:.42em 1.8em}
+}
 @media(prefers-reduced-motion:no-preference){
- #boot:before{animation:flakeDrift 9s linear infinite}
- @keyframes flakeDrift{to{background-position:30px 103px,-30px 53px}}
+ .iceDust{animation:sprayDrift 4s linear infinite}
+ @keyframes sprayDrift{to{background-position:-157px 93px,-213px 149px,-316px 247px}}
+ .arcMark svg{animation:arcIn .4s cubic-bezier(.14,.84,.26,1)}
+ @keyframes arcIn{from{transform:translateX(5%) scale(.89);opacity:.5}}
+ #boot:not([data-ready]):not([data-error]) #loadingBar:before{content:"";position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 35%,#fff 49%,transparent 62%) 160% 0/35% 100% no-repeat;
+  animation:skateLight 1.2s linear infinite}
+ @keyframes skateLight{from{background-position:-60% 0}to{background-position:160% 0}}
 }

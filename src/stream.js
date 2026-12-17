@@ -63,7 +63,7 @@ async function startArc(){
  let engine=false,received=0,total=canUnzip?arcFiles.quick.size:arcFiles.legacy.size;
  function report(){
   const pct=3+received/total*63+(engine?24:0);
-  const text=received<total?'滑手动作　'+Math.round(received/1024)+' / '+Math.ceil(total/1024)+' KB':engine?'正在组装雪场':'正在载入 3D 引擎';
+  const text=received<total?'正在载入滑手动作':engine?'正在准备雪场':'正在载入雪场';
   bootProgress(pct,text)
  }
  report();

@@ -48,10 +48,6 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
 #veil .tail{gap:.6em;margin-top:1.6em}
 #veil .tail .go{justify-content:center;min-width:30%;font-size:1.16em}
 #veil #reviewBtn{padding-inline:1.4em}
-#veil .line{grid-template-columns:1fr 1.7fr 3.3fr}
-#veil .line b{color:#e7f6ff}
-#veil .line kbd{border-radius:2px;border:0;box-shadow:inset 0 -2px #5f8eac;background:#244462}
-#veil .line div{font-size:.93em}
 @media (max-aspect-ratio:8/5){
  body #panel,body #panel.online,body #veil{padding-right:max(4vw,env(safe-area-inset-right));padding-left:36vw}
  #menuBackdrop{background:linear-gradient(90deg,#03152b20 6%,#06172eeb 36%,#06172e 62%),linear-gradient(0deg,#031127da,transparent 28%)}
@@ -84,8 +80,6 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
  #menuBackdrop{background:linear-gradient(150deg,#071d3abf,#03142aee 49%,#06172e 92%);backdrop-filter:blur(3px)}
  .menuBrand,.menuStatus{display:none}
  body #panel .sheet,body #panel.online .sheet,body #veil .sheet{padding-inline:0}
- #veil .line{grid-template-columns:1fr 1.5fr}
- #veil .line div{grid-column:1/-1}
  #veil #reviewBtn{padding-inline:1em}
  #veil .tail .go{font-size:14px}
 }

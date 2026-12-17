@@ -737,10 +737,6 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
 #veil .tail{gap:.6em;margin-top:1.6em}
 #veil .tail .go{justify-content:center;min-width:30%;font-size:1.16em}
 #veil #reviewBtn{padding-inline:1.4em}
-#veil .line{grid-template-columns:1fr 1.7fr 3.3fr}
-#veil .line b{color:#e7f6ff}
-#veil .line kbd{border-radius:2px;border:0;box-shadow:inset 0 -2px #5f8eac;background:#244462}
-#veil .line div{font-size:.93em}
 @media (max-aspect-ratio:8/5){
  body #panel,body #panel.online,body #veil{padding-right:max(4vw,env(safe-area-inset-right));padding-left:36vw}
  #menuBackdrop{background:linear-gradient(90deg,#03152b20 6%,#06172eeb 36%,#06172e 62%),linear-gradient(0deg,#031127da,transparent 28%)}
@@ -773,8 +769,6 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
  #menuBackdrop{background:linear-gradient(150deg,#071d3abf,#03142aee 49%,#06172e 92%);backdrop-filter:blur(3px)}
  .menuBrand,.menuStatus{display:none}
  body #panel .sheet,body #panel.online .sheet,body #veil .sheet{padding-inline:0}
- #veil .line{grid-template-columns:1fr 1.5fr}
- #veil .line div{grid-column:1/-1}
  #veil #reviewBtn{padding-inline:1em}
  #veil .tail .go{font-size:14px}
 }
@@ -811,6 +805,126 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
 #netExit .roomActions button{clip-path:var(--slant);background:#234362;border:0;border-radius:0;
  min-width:42%;padding:.85em 1.5em;font-weight:800;font-style:italic}
 #netExit .roomActions .primary{background:var(--lime);color:#081f27}
+/* The slope itself is the tutorial stage. Keep all the controls within the safe area. */
+#academy{
+ --gl:max(4vw,env(safe-area-inset-left));--gr:max(4vw,env(safe-area-inset-right));
+ --gt:max(4vh,env(safe-area-inset-top));--gb:max(4vh,env(safe-area-inset-bottom));
+ --strip:clamp(53px,11.5vh,120px);--type:clamp(13px,min(1.32vw,2.34vh),25px);
+ position:fixed;inset:0;isolation:isolate;z-index:8;font-size:var(--type);overflow:hidden;
+ background:linear-gradient(100deg,transparent 30%,#04173233 39%,#04162ee6 52%,#04172ef7 63%,#081d36 100%),
+ linear-gradient(0deg,#021228 0%,#00112ae8 10%,#01163284 24%,transparent 39%,transparent 73%,#031127b0)}
+#academy:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 89% 15%,#2273b534,transparent 50%),
+ repeating-linear-gradient(114deg,#a0d6ff07 0 1px,transparent 1px 13px);
+ mask-image:linear-gradient(90deg,transparent 38%,black 85%)}
+#academy button{color:inherit;font-size:inherit;line-height:1.2;font-weight:800;margin:0;padding:0;border:0;box-shadow:none;
+ border-radius:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:color .16s,background-color .16s}
+#academy button:focus-visible{outline:2px solid white;outline-offset:-3px}
+#academy svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.coachBar,.coachBottom{display:flex;position:absolute;left:var(--gl);right:var(--gr);align-items:center}
+.coachBar{top:var(--gt);gap:.9em}
+.coachBar>strong{font-size:1.4em;letter-spacing:.06em;font-weight:950;transform:skew(-10deg);text-shadow:0 2px 8px #001f3c}
+#academy #coachBack{height:2.65em;width:3.3em;background:#badbff28;clip-path:polygon(19% 0,100% 0,81% 100%,0 100%)}
+#coachBack svg{width:1.52em;stroke-width:3}
+.coachDevice{display:flex;gap:3px;margin-left:auto;transform:skew(-12deg)}
+#academy .coachDevice button{height:2.8em;gap:.55em;padding:0 1.4em;font-size:.86em;background:#35557787;color:#cfe1f5}
+.coachDevice svg{width:1.39em;stroke-width:1.8;transform:skew(12deg)}
+#academy .coachDevice button[aria-pressed=true]{background:var(--aqua);color:#021d2b}
+.coachLesson{position:absolute;left:55%;right:calc(var(--gr) + 1vw);top:calc(var(--gt) + 3em);bottom:calc(var(--gb) + var(--strip) + 1em);
+ display:flex;flex-direction:column;justify-content:center}
+.coachIndex{color:var(--aqua);font:italic 900 .9em/1.1 Arial,sans-serif;letter-spacing:.09em;display:flex;align-items:center;gap:1em}
+.coachIndex i{width:.44em;height:1.14em;background:var(--lime);transform:skew(-20deg);box-shadow:.64em 0 var(--aqua);margin-right:.2em}
+#coachEn{letter-spacing:.23em;color:#a6c4df}
+#academy #coachTitle{font-size:3.42em;line-height:1.18;letter-spacing:.035em;font-weight:950;margin:.17em 0 .48em;
+ font-style:normal;transform:skew(-10deg);text-shadow:.055em .07em #124466}
+#coachSteps{display:grid;gap:.4em}
+#academy #coachSteps button{background:linear-gradient(100deg,#3d66814f,#37689510);padding:0 1.45em 0 1.25em;min-height:3.9em;
+ position:relative;justify-content:flex-start;color:#e8f4ff;clip-path:polygon(.9em 0,100% 0,calc(100% - .9em) 100%,0 100%);gap:.9em}
+#coachSteps button i{font:italic 900 1.08em Arial;color:#80a3c6}
+#coachSteps button span{font-weight:750}
+#coachSteps button strong{margin-left:auto;display:flex;align-items:center;gap:.4em;font-size:.9em}
+#coachSteps kbd{border:0;background:#4172985c;box-shadow:inset 0 -2px #92bbd170;min-width:2.06em;height:auto;line-height:2.05em;
+ display:block;padding:0 .62em;font-family:inherit;font-weight:850;font-size:1em;color:inherit;border-radius:.25em}
+#academy #coachSteps button[aria-current=true]{background:linear-gradient(100deg,#4cf9ec38,#24899b33);color:var(--aqua)}
+#coachSteps [aria-current=true] i{color:var(--aqua)}
+#coachSteps [aria-current=true] kbd{background:var(--aqua);box-shadow:inset 0 -2px #45b7b7;color:#07283a}
+#coachSteps [aria-current=true]:before{position:absolute;content:"";left:.39em;top:0;bottom:0;width:.34em;transform:skew(-13deg);background:var(--aqua)}
+.coachTip{margin:1.55em 1.05em 0 .4em;display:flex;align-items:flex-start;gap:.7em;line-height:1.64;color:#bbd2e8;font-size:.89em;min-height:3.28em;font-weight:550}
+.coachTip svg{width:1.32em;color:var(--lime);margin-top:.13em}
+.coachDemo{position:absolute;left:var(--gl);width:41%;bottom:calc(var(--gb) + var(--strip) + 4.4vh);color:white}
+.coachRead{display:flex;align-items:baseline;gap:.7em;margin-bottom:.5em;text-shadow:0 2px 8px #011935b8}
+#coachValue{font-size:2em;font-style:italic;font-weight:950;line-height:1.2;font-variant-numeric:tabular-nums}
+#coachUnit{font-weight:800;letter-spacing:.09em}
+.coachTimeline{display:flex;gap:1em;align-items:center}
+#academy .coachTimeline button{height:2.5em;min-width:2.5em;background:#051d3a96;border:1px solid #caf0ff66;border-radius:50%}
+#coachPlay svg{width:1.2em}
+#coachPlay:is(.stopped) svg:first-child,#coachPlay:not(.stopped) svg:last-child{display:none}
+#academy #coachRate{border-radius:.22em;min-width:3.6em;height:2.25em;font-style:italic}
+#coachSeek{margin:0;border:none;border-radius:0;appearance:none;-webkit-appearance:none;padding:0;min-width:0;flex:1;height:2em;cursor:pointer;
+ background:linear-gradient(to right,var(--aqua) var(--played),#dcf3ff70 var(--played)) center/100% .25em no-repeat;touch-action:none}
+#coachSeek::-webkit-slider-thumb{width:12px;height:12px;appearance:none;-webkit-appearance:none;background:white;box-shadow:0 0 9px #73fff3;transform:rotate(45deg)}
+#coachSeek::-moz-range-thumb{width:12px;height:12px;border:none;background:white;transform:rotate(45deg);border-radius:0}
+.coachBottom{bottom:var(--gb);height:var(--strip);gap:2vw}
+#coachTabs{display:flex;transform:skew(-9deg);flex:1;height:100%;gap:.24em}
+#academy #coachTabs button{flex:1;flex-direction:column;gap:.46em;color:#c3d7eb;background:linear-gradient(#264869db,#152e49e6);
+ font-size:.9em;letter-spacing:.07em;border-bottom:3px solid #335875}
+#coachTabs svg{width:2.12em;height:2.12em;transform:skew(9deg);stroke-width:2.35}
+#academy #coachTabs [aria-pressed=true]{color:#052437;background:var(--aqua);border-bottom-color:#2f9fb1}
+#academy #coachPractice{flex:none;align-self:stretch;width:19%;gap:.55em;clip-path:polygon(.58em 0,100% 0,calc(100% - .58em) 100%,0 100%);
+ font-size:1.36em;font-style:italic;font-weight:950;color:#09202e;background:linear-gradient(130deg,#e7ff67,#caff27);box-shadow:inset 0 -.2em #8bb843}
+#coachPractice svg{width:1.16em;stroke-width:4}
+@media(hover:hover){#academy #coachBack:hover,#academy #coachTabs button:hover,#academy .coachDevice button:hover,#academy #coachSteps button:hover{filter:brightness(1.2)}}
+#academy #coachPractice:hover{filter:brightness(1.1)}
+#pauseGuide{color:#a5e4ff;min-height:2.5em;white-space:nowrap}
+@media(max-height:565px) and (min-aspect-ratio:104/100){
+ #academy{--gt:max(3.1vh,env(safe-area-inset-top));--gb:max(3.4vh,env(safe-area-inset-bottom));
+  --gl:max(3.5vw,env(safe-area-inset-left));--gr:max(3.5vw,env(safe-area-inset-right));--type:clamp(11px,min(1.63vw,3.25vh),17px);--strip:15vh}
+ .coachLesson{left:50.5%;right:var(--gr);top:calc(var(--gt) + 2.25em);bottom:calc(var(--gb) + var(--strip) + .4em)}
+ #academy #coachTitle{font-size:2.25em;margin:.15em 0 .29em}
+ .coachIndex{font-size:.83em}
+ #academy #coachSteps button{min-height:3.04em;padding-inline:1em 1.22em;gap:.58em}
+ #coachSteps{gap:.22em}
+ .coachTip{margin-top:.72em;line-height:1.4;min-height:2.8em;font-size:.94em}
+ .coachDemo{bottom:calc(var(--gb) + var(--strip) + 3vh)}
+ #coachValue{font-size:1.65em}
+ .coachRead{margin-bottom:.16em}
+ .coachDevice{font-size:.94em}
+ #academy #coachPractice{width:17.5%;font-size:1.2em}
+ #coachTabs svg{width:1.75em;height:1.75em}
+ #academy #coachTabs button{gap:.25em;border-bottom-width:2px}
+}
+@media(max-aspect-ratio:104/100){
+ #academy{--gt:max(2.5vh,env(safe-area-inset-top));--gb:max(2.4vh,env(safe-area-inset-bottom));--type:clamp(11px,min(3.5vw,1.73vh),21px);--strip:13vh;
+  background:linear-gradient(0deg,#04162f 0%,#051e38 52%,#04182eeb 58%,#03152d88 66%,transparent 77%,#01163680)}
+ #academy:before{mask-image:linear-gradient(0deg,black,transparent 64%)}
+ #academy .coachDevice button{padding:0 .86em;font-size:.92em}
+ .coachBar{gap:.5em}
+ .coachBar>strong{font-size:1.21em}
+ .coachDemo{bottom:58.4%;width:auto;right:var(--gr)}
+ .coachRead{margin-bottom:0}
+ #coachValue{font-size:1.65em}
+ .coachTimeline{gap:.86em}
+ .coachLesson{top:42%;left:var(--gl);right:var(--gr);bottom:calc(var(--gb) + var(--strip) + .45em)}
+ #academy #coachTitle{font-size:2.45em;margin:.15em 0 .4em}
+ #coachSteps{gap:.35em}
+ #academy #coachSteps button{min-height:3.45em;gap:.7em;padding-inline:1em 1.3em}
+ .coachTip{margin:.9em .28em 0;line-height:1.5;min-height:3em;font-size:.96em}
+ .coachBottom{gap:2.4vw}
+ #coachTabs{display:grid;grid-template-columns:repeat(4,1fr);transform:skew(-6deg)}
+ #academy #coachTabs button{flex-direction:row;border-bottom-width:2px;gap:.24em;letter-spacing:0;font-size:.92em}
+ #coachTabs svg{width:1.42em;height:1.42em;transform:skew(6deg)}
+ #academy #coachPractice{font-size:1.12em;flex-direction:column;gap:.4em;width:22%;clip-path:polygon(.34em 0,100% 0,calc(100% - .34em) 100%,0 100%)}
+}
+@media(max-aspect-ratio:104/100) and (max-height:700px){
+ #academy #coachSteps button{min-height:3.1em}
+ #academy #coachTitle{font-size:2.1em;margin:.12em 0 .26em}
+ .coachTip{margin-top:.64em}
+}
+@media(prefers-reduced-motion:no-preference){
+ #academy{animation:resultFade .22s ease-out}
+ #coachTabs [aria-pressed=true]{animation:coachSelect .2s ease-out}
+ @keyframes coachSelect{from{transform:translateY(6px)}}
+}
 </style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
@@ -874,7 +988,7 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
  <button id="school"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zm4 3v5q6 5 12 0v-5m4-2v6"/></svg>新手课</button>
  <button id="closet"><svg viewBox="0 0 24 24"><path d="M9 4c0 4 6 4 6 0l7 4-3 5-2-1v8H7v-8l-2 1-3-5z"/></svg>装备箱</button>
  <button id="profile"><svg viewBox="0 0 24 24"><path d="m4 4 4 8m12-8-4 8M8 4h8l-4 6z"/><circle cx="12" cy="16" r="5"/></svg><span id="rankName"></span></button>
- </div><button class="link" id="openHelp">查看操作　↗</button></div>
+ </div><button class="link" id="openHelp">动作教学　↗</button></div>
 </div>
 <div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="panelName"></h2><button class="close" id="dismiss" aria-label="关闭面板"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div><div id="details"></div></div></div>
 <div id="netNames" hidden></div>
@@ -885,7 +999,7 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
 <header><div id="logo"><svg viewBox="0 0 48 28"><g fill="none" stroke="#8effef" stroke-width="4.2" stroke-linecap="round"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3"/></g></svg>WHITE ARC<em>白弧</em></div>
 <nav><button id="phone" hidden aria-label="手机扫码" title="手机扫码"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM21 14v4M14 21h3M20 21h1"/></svg></button><button id="prefs" aria-label="设置" title="设置"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button><button title="声音 M" aria-label="声音" id="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8Q19 12 15.5 16M18.5 5Q25 12 18.5 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
 <button id="view" title="切换镜头 Tab" aria-label="切换镜头" hidden><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="14" rx="3"/><path d="M8 6L9.5 3H14.5L16 6"/><circle cx="12" cy="13" r="4"/></svg></button>
-<button id="help" aria-label="操作说明" title="按键 H"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-1 .6-2 1.1-2 3M12 18V18.1"/></svg></button>
+<button id="help" aria-label="动作教学" title="按键 H"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-1 .6-2 1.1-2 3M12 18V18.1"/></svg></button>
 <button id="pause" title="暂停 P" aria-label="暂停" hidden><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3.2"/></svg></button></nav></header>
 <div id="race" hidden><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
@@ -947,10 +1061,41 @@ body :is(#panel,#veil) .close:hover{background:#366486;color:white}
   <button id="finishNext"><span></span><svg viewBox="0 0 28 24"><path fill="currentColor" stroke="none" d="M2 3h7l6 9-9 9h-7l9-9zm12 0h7l6 9-9 9h-7l9-9z"/></svg></button>
  </div>
 </section>
+<section id="academy" hidden aria-label="动作教学">
+ <div class="coachBar">
+  <button id="coachBack" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg></button>
+  <strong>动作教学</strong>
+  <div class="coachDevice" role="group" aria-label="显示操作方式">
+   <button id="coachKeys"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></svg>键盘</button>
+   <button id="coachTouch"><svg viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="2.5"/><path d="M10 19h4"/></svg>触控</button>
+  </div>
+ </div>
+ <div class="coachDemo">
+  <div class="coachRead"><span id="coachValue"></span><small id="coachUnit"></small></div>
+  <div class="coachTimeline">
+   <button id="coachPlay" aria-label="暂停示范">
+    <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
+   </button>
+   <input id="coachSeek" type="range" min="0" max="1000" value="0" aria-label="示范进度">
+   <button id="coachRate" aria-label="切换播放速度">0.5×</button>
+  </div>
+ </div>
+ <div class="coachLesson">
+  <div class="coachIndex"><i aria-hidden="true"></i><span id="coachNumber"></span><span id="coachEn"></span></div>
+  <h2 id="coachTitle"></h2>
+  <div id="coachSteps" role="group" aria-label="选择示范步骤"></div>
+  <div class="coachTip"><svg viewBox="0 0 24 24"><path d="M12 2L23 21H1Z"/><path d="M12 9v5m0 3v.2"/></svg><span id="coachNote"></span></div>
+ </div>
+ <div class="coachBottom">
+  <div id="coachTabs" role="group" aria-label="动作选择"></div>
+  <button id="coachPractice"><span></span><svg viewBox="0 0 30 24"><path d="M4 4l7 8-7 8m11-16 7 8-7 8"/></svg></button>
+ </div>
+</section>
 
 <div id="veil" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="title"></h2><button class="close" aria-label="关闭" id="close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div>
-<p id="intro"></p><div id="hotkeys"></div><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
-<div class="tail"><button id="back" class="other">回到起点</button><button id="reviewBtn" hidden>动作回看　½×</button><button class="go" id="continue">继续滑行</button></div></div></div>
+<p id="intro"></p><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
+<div class="tail"><button id="back" class="other">回到起点</button><button id="pauseGuide">动作教学</button><button id="reviewBtn" hidden>动作回看　½×</button><button class="go" id="continue">继续滑行</button></div></div></div>
 <script>
 // This small first script runs before the 3D engine or player data arrive.
 const startLoad=performance.now();
@@ -983,7 +1128,7 @@ setTimeout(()=>{
 
 // The Pages edition downloads a complete playable rig first. The HD rig and
 // textures are independent of the start screen and can fail without blocking it.
-const arcFiles={"engine": "static/game.js?v=905dea8098ec1c", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=c9e34e4b78c078", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress){
  return new Promise((resolve,reject)=>{

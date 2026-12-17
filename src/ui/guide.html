@@ -1,0 +1,31 @@
+<section id="academy" hidden aria-label="动作教学">
+ <div class="coachBar">
+  <button id="coachBack" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg></button>
+  <strong>动作教学</strong>
+  <div class="coachDevice" role="group" aria-label="显示操作方式">
+   <button id="coachKeys"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></svg>键盘</button>
+   <button id="coachTouch"><svg viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="2.5"/><path d="M10 19h4"/></svg>触控</button>
+  </div>
+ </div>
+ <div class="coachDemo">
+  <div class="coachRead"><span id="coachValue"></span><small id="coachUnit"></small></div>
+  <div class="coachTimeline">
+   <button id="coachPlay" aria-label="暂停示范">
+    <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
+   </button>
+   <input id="coachSeek" type="range" min="0" max="1000" value="0" aria-label="示范进度">
+   <button id="coachRate" aria-label="切换播放速度">0.5×</button>
+  </div>
+ </div>
+ <div class="coachLesson">
+  <div class="coachIndex"><i aria-hidden="true"></i><span id="coachNumber"></span><span id="coachEn"></span></div>
+  <h2 id="coachTitle"></h2>
+  <div id="coachSteps" role="group" aria-label="选择示范步骤"></div>
+  <div class="coachTip"><svg viewBox="0 0 24 24"><path d="M12 2L23 21H1Z"/><path d="M12 9v5m0 3v.2"/></svg><span id="coachNote"></span></div>
+ </div>
+ <div class="coachBottom">
+  <div id="coachTabs" role="group" aria-label="动作选择"></div>
+  <button id="coachPractice"><span></span><svg viewBox="0 0 30 24"><path d="M4 4l7 8-7 8m11-16 7 8-7 8"/></svg></button>
+ </div>
+</section>

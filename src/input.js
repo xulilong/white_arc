@@ -145,7 +145,7 @@ function heads(){vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  if(ready)useHD();
  vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('fitting',ready&&screenMode==='fit');
- vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='help'||mode==='pause');
+ vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
  vis('finishScreen',mode==='finish'||mode==='netwait');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||ready);updateAudio(state);
 }
@@ -183,7 +183,7 @@ function drawReview(dt){
 function play(computer=false){
  if(matchType==='race'&&computer!==true){menuRaces();return}
  if(online()&&!multi.room)return;
- settled=null;lesson=0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
+ practiceDrill=null;settled=null;lesson=0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals();vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
  clip=[];clipClock=0;initAudio();clearKeys();state=setupCourse();clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;heads();pulse(450,.18,.056)}
 function reset(){hideOpponents();if(matchType==='school')matchType='free';refreshHome();clip=[];clipClock=0;clearKeys();state=setupCourse();clearParticles();mode='ready';drawNow=true;heads()}
@@ -192,36 +192,27 @@ function resume(){
  if(previous==='ready'){reset();return}
  clearKeys();mode='run';acc=0;prior=performance.now();heads();initAudio()
 }
-const guide=[
- ['回弹 / 冲刺','J','按住 Shift 持续蓄能，刻滑更快，干净换刃加 20。换刃后 1.18 秒内松刃回中可回弹，蓄满按 J 冲刺。','按住「刃」蓄能，刻滑更快，干净换刃加 20。松刃回中可回弹。蓄满点「冲」，或从「刃」上滑到「冲」。'],
- ['搓雪 / 控速','A D','左右转向，W 收身，S 横板刹停。停下后按 W 起滑。','方向杆左右转向，上推收身，下拉刹车。'],
- ['走刃 / 刻滑','Shift + A D','按住 Shift 带方向，稳住约一秒，再换到另一侧。X 小幅转向。','按住「刃」，方向杆平顺换边。搓雪后先回中再压新刃。'],
- ['平花压转','V B + A D','V 压板头，B 压板尾。保持约 0.35 秒后给方向，转到 180° 再松手。','轻点板头或板尾练平衡。长按约 0.3 秒再左右拖动，或横推方向杆，到 180° 松手。'],
- ['起跳 / 回弹','Space','按住蓄力，松开起跳。压板后 0.22 秒内开始蓄力，可接 Ollie 或 Nollie。','按跳蓄力，松手腾空。松开压板后迅速按跳可接回弹。'],
- ['空中转体','Q E / Z C','蓄满 0.6 秒，按住 Q 或 E 松空格转半圈，Z 或 C 转一圈。A/D 修角，G 抓板。','按跳横拖后松手，满蓄半幅转半圈，满幅一圈。方向杆修角，点抓板。'],
- ['避免摔倒','松刃 回中','搓雪未停就反压刃会卡刃。别长按 F 过压。落地偏角超过 55° 会摔，空中先修正。','横滑时别反压，冰面别满舵，平花转够半圈再松手。落地偏角超过 55° 会摔。'],
- ['镜头 / 重试','Tab R P','Tab 切镜头，R 重滑，P 暂停，H 查看操作。','右上角切镜头、暂停、重滑。建议横屏体验。']
-];
+function clearHeldTricks(){
+ state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()
+}
 function overlay(view){
  if(online()){if(mode==='run')netQuit(true);return}
- if(mode!=='help'&&mode!=='pause')previous=mode;
- if(previous==='run'){state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()}
+ if(mode!=='pause')previous=mode;
+ if(previous==='run')clearHeldTricks();
  clearKeys();mode=view;heads();
  if(view==='finish'){showFinish(state);return}
  menuIdentity();
- let h=view==='help',s=state;
- vis('feelbar',!h);vis('reviewBtn',!h&&clip.length>6);vis('back',previous!=='ready');vis('stats',!h);vis('hotkeys',h);
- ui('title',h?'滑行操作':'已暂停');
- ui('intro',h?'穿门得 100 分并补充能量。摔倒会丢失尚未结算的连招分。':course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
- ui('continue',previous==='ready'?'知道了':'继续滑行');
- if(h)$('hotkeys').innerHTML=guide.map(([n,k,z,m])=>'<div class="line"><b>'+n+'</b><span>'+k.split(' ').map(t=>['+','/'].includes(t)?t+' ':'<kbd>'+t+'</kbd>').join('')+'</span><div>'+(touchUI?m:z)+'</div></div>').join('');
- else $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
+ let s=state;
+ vis('feelbar',true);vis('reviewBtn',clip.length>6);vis('back',true);vis('stats',true);
+ ui('title','已暂停');
+ ui('intro',course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
+ $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
  if(view==='pause'&&matchType==='race')ui('intro',course.name+'　·　'+liveRaceText());
  $('veil').querySelector('.sheet').scrollTop=0
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
 function toggleAudio(){soundOn=save.audio=!soundOn;commit();$('sound').classList.toggle('off',!soundOn);if(soundOn)initAudio();updateAudio(state)}
-$('go').onclick=play;$('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('openHelp').onclick=()=>overlay('help');$('view').onclick=changeView;
+$('go').onclick=play;$('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('openHelp').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
 $('continue').onclick=resume;$('back').onclick=reset;$('close').onclick=resume;
 const keysValid='Space Enter KeyJ ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
@@ -230,6 +221,8 @@ window.addEventListener('keydown',e=>{
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();return}
  if(panelOpen){if(k==='Escape')closePanel();return}
+ if(mode==='help'){guideKey(e);return}
+ if(mode==='pause'&&e.target===$('pauseGuide')&&['Space','Enter'].includes(k))return;
  if(mode==='finish'||mode==='netwait'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
   if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())reset();return}
@@ -250,7 +243,7 @@ window.addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey||!keysValid.includes(k))return;
  if(k==='Tab'&&mode!=='run')return;e.preventDefault();if(e.repeat)return;
  if(k==='KeyM'){toggleAudio();return}
- if(k==='KeyH'&&mode!=='finish'){mode==='help'?resume():overlay('help');return}
+ if(k==='KeyH'){openGuide();return}
  if(k==='KeyR'&&mode!=='ready'){if(!online())play(true);return}
  if(mode==='ready'&&['Space','Enter','KeyW','ArrowUp'].includes(k)){play();if(k==='Space'||k==='Enter')return}
  if(mode==='run'){
@@ -304,6 +297,7 @@ function update(s,u){
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story);
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',mapID===0?'平花':mapID===1?'落地':'冲线'][i]:i===2&&mapID===2?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',mapID===0?'平花':'落地'][i]+' '+a.value+'/'+a.req).join('　'));
+ if(practiceDrill&&!danger&&!gauge)txt=practiceCue(s);
  vis('hint',!!txt);if(txt)ui('hint',txt);
  if(touchUI){
   $('knob').style.transform='translate('+(-50+u.x*82)+'%,'+(-50+u.y*82)+'%)';
@@ -325,12 +319,13 @@ function frame(now){
  if(mode==='ready')prevReady=now;prevNetDraw=now;
 
  let dt=prior?clamp((now-prior)/1000,0,.075):DT;prior=now;
+ if(!lost&&mode==='help'){renderGuide(dt);requestAnimationFrame(frame);return}
  if(!lost&&mode==='review'){drawReview(dt);requestAnimationFrame(frame);return}
  if(!lost&&(mode==='ready'||mode==='run'||drawNow)){
   clockT+=dt;let u=input(),s=state;
   if(mode==='run'){
    if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,oldRush=s.boosts,lastEnergy=s.energy,comb=s.combo,passed=s.pass,wasAir=s.air;
-   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);step(s,u);rushTap=false;u.boost=false;trainingStep(s);remember(s);acc-=DT}
+   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);step(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trainingStep(s);remember(s);acc-=DT}
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb)pulse(610,.12,.035,844);
    if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
    if(wasAir&&!s.air)pulse(108,.16,.13,44);

@@ -46,6 +46,9 @@ function checks(){
   }
   console.log(kind,'button boost, nose/tail taps, swipes, 180° by single and dual pointer, cancel, V/B passed')
  }
+ freshRun();matchType='race';setTrack(1);state.energy=100;state.releaseTime=1;
+ down('edge',40,145);move('edge',40,50);runTicks(.04);
+ assert.equal(state.links,1);assert.equal(state.boostTotal,2.8);assert.equal(state.boosts,1);up('edge',40,50);
  freshRun();state.energy=99;down('charge',4,4);runTicks(.05);assert.equal(state.boosts,0);assert(state.tip.includes('99'));
  state.energy=100;pressed.add('KeyS');down('charge',4,4);runTicks(.06);assert.equal(state.boosts,0);assert.equal(state.energy,100);pressed.delete('KeyS');down('charge',4,4);runTicks(.08);assert.equal(state.boosts,1);
 }

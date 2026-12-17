@@ -3,7 +3,7 @@ const {createService}=require('../build/multiplayer.cjs');
 let now=0;
 const service=createService(()=>now),call=q=>JSON.parse(JSON.stringify(service.dispatch(q)));
 const go=(v,op='sync',data={})=>call({op,id:v.id,token:v.token,...data});
-function create(map=1,password=''){return call({op:'create',map,password,nick:'山风'})}
+function create(map=1,password=''){return call({op:'create',map,password,nick:'山风',riderLevel:16})}
 function join(r,password='',i=0){return call({op:'join',id:r.id,password,nick:'小雪'+i,worn:i%4})}
 const gear=call({op:'create',map:0,worn:29,legs:11,board:14,helm:10,lensID:12,pad:4,ribbon:3,cover:5});
 const guest=call({op:'join',id:gear.id,worn:30,legs:22,board:-1,helm:15,lensID:25,pad:6,ribbon:1.2,cover:-2});
@@ -17,7 +17,7 @@ assert.throws(()=>join(h),/密码/);assert.throws(()=>join(h,'wrong'),/密码/);
 const v=join(h,'alpha');assert(!JSON.stringify(v).includes(h.token));assert.throws(()=>go(v,'map',{map:2}),/房主/);
 assert.throws(()=>go(v,'start'),/房主/);assert.throws(()=>go({...h,token:'other'}),/离开/);
 go(h,'map',{map:2});assert.equal(go(v).map,2);go(h,'leave');assert.equal(go(v).host,v.me);go(v,'leave');
-for(const [count,id] of [[2,0],[6,1],[3,2]]){
+for(const [count,id] of [[2,0],[6,1],[3,2],[2,3],[3,4],[2,5],[4,6],[6,7]]){
  const room=create(id),clients=[room];for(let i=1;i<count;i++)clients.push(join(room,'',i));
  if(count===6)assert.throws(()=>join(room),/已满/);
  const launch=go(room,'start');
@@ -44,3 +44,21 @@ const quit=create(),survive=join(quit);go(quit,'start');go(quit,'leave');assert.
 const q=join(survive);go(survive,'start');now+=5000;go(q,'leave');assert(go(survive).players.find(p=>p.id===q.me).out);
 now+=50000;service.clean();assert.equal(call({op:'list'}).rooms.length,0);
 console.log('access, public, password, privacy, 2–6 players, map change, host transfer, cancellation, disconnect, rematch and expiry OK')
+// Two real control streams. The chaser steers into line and then peels out.
+// Changing packet order must not turn an acceleration into an instant pass.
+for(const first of [false,true]){
+ const front=create(),chaser=join(front),launch=go(front,'start');
+ for(let i=0;i<50;i++){
+  now=launch.start+(i+1)*100;
+  for(const client of first?[front,chaser]:[chaser,front]){
+   const keys=client===front?{}:{y:i<1?1:-1,x:i>=4&&i<9?-.47:i>=22&&i<26?1:0};
+   const r=go(client,'sync',{round:launch.round,frames:[[i*12,i*12+12,keys]],slings:9,windPasses:9});
+   if(client===front){assert.equal(r.self.slings,0);continue}
+   if(i===20)assert(r.self.windReady>0);
+   if(i===25){assert.equal(r.self.slings,1);assert.equal(r.self.windPasses,0)}
+   if(i===45){assert.equal(r.self.windPasses,1);assert(r.self.d>r.players[0].d)}
+  }
+ }
+ go(front,'leave');go(chaser,'leave')
+}
+console.log('Room wake and actual overtake in both packet orders OK')

@@ -16,6 +16,8 @@ cat src/motion.js tests/moretests.js | node
 (mock_storage; cat src/motion.js; sed -n '/^let raceTrack=/,$p' src/race.js; cat src/game.js src/finish.js tests/rankchecks.js) | node
 node tests/check-tags.cjs
 node tests/online-checks.cjs
+node tests/trails.cjs
+cat src/motion.js tests/racing-moves.js | node
 if [[ "${1:-}" == "--http" ]]; then
   node tests/pages-server-check.cjs
 fi

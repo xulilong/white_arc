@@ -18,15 +18,17 @@ function helmetArt(suit=0,lens=0){
 }
 let artNo=0;
 function courseArt(n){
- const id='mountain'+(++artNo),colors=[['#052768','#408eef','#a3f1ff'],['#392951','#eb886c','#ffe4a2'],['#21182e','#9e4741','#ffc87c']][n];
+ const id='mountain'+(++artNo),colors=[['#052768','#408eef','#a3f1ff'],['#392951','#eb886c','#ffe4a2'],['#21182e','#9e4741','#ffc87c'],['#083657','#55b9b8','#c7ffef'],['#614484','#f493ae','#ffefd8'],['#244372','#83bbde','#feedbe'],['#100f44','#14677c','#79ffd5'],['#21113d','#7248be','#fcc6fd']][n];
  let b='<defs><linearGradient id="'+id+'" x2="0%" y2="100%"><stop stop-color="'+colors[0]+'"/><stop offset=".65" stop-color="'+colors[1]+'"/><stop offset="1" stop-color="'+colors[2]+'"/></linearGradient><linearGradient id="'+id+'s" x2="0%" y2="100%"><stop stop-color="#deefff"/><stop offset="1" stop-color="#5185b3"/></linearGradient></defs>';
  b+='<rect width="360" height="160" fill="url(#'+id+')"/>';
- const x=[256,108,273][n];
+ const x=[256,108,273,190,105,251,174,277][n];
  for(let k=3;k>0;k--)b+='<circle cx="'+x+'" cy="47" r="'+(20+k*11)+'" fill="'+colors[2]+'" opacity=".072"/>';
  b+='<circle cx="'+x+'" cy="47" r="19" fill="#fffcdc"/>';
  for(let i=0;i<40;i++)b+='<circle cx="'+(i*137%360)+'" cy="'+(i*67%65)+'" r="'+(.4+i%3*.29)+'" fill="#fff" opacity=".6"/>';
  b+='<path fill="#28466d" d="M0 77 42 38l20 14 12-5 55 40 47-58 29 26 8-3 24 24 68-40 55 49v75H0z"/><path fill="#e3f6ff" d="m0 77 42-39 20 14 12-5 20 15-21-8-9 8-25-16-6 13-8-1zm129 10 47-58 29 26 8-3 24 24-30-14-13 3-16-22-4 15-7-4-14 19zm108-11 68-40 55 49-55-36-12 14-8-5-15 11z"/>';
  b+='<path fill="#142942" d="M0 44 76 81l78 15 99-8 107-41v113H0z"/><path fill="url(#'+id+'s)" d="m0 91 115 11 61-8 98-1 86-17v84H0z"/>';
+ if(n===6)b+='<path d="M0 52Q80 5 156 37T360 14" stroke="#82ffe5" opacity=".59" stroke-width="14" fill="none"/>';
+ if(n===7)b+='<path d="m23 45 57-27m16 38 53-28m81 3 50-23" stroke="#efceff" stroke-width="2"/>';
  if(n===2){
   b+='<g stroke="#151b2b" fill="#292332" stroke-width="4"><path d="M0 60h91v49H0zm283 9h77v29h-77zM30 12h10v55H30zM54 25h9v45h-9zM311 16h11v60h-11z"/><path fill="none" d="M0 57h360M0 68h360M103 53v55m157-56v54M90 68l57-11 23 11 29-11 28 11 38-11"/></g>';
   for(let i=0;i<6;i++)b+='<path stroke="#ffc363" stroke-width="5" d="M'+(i*14)+' 79h8m-8 11h8M'+(279+i*14)+' 83h8"/>';
@@ -44,8 +46,8 @@ function courseArt(n){
 }
 function gameLook(){
  $('portraitBadge').innerHTML=helmetArt(save.worn,save.lensID);
- $('storyStars').textContent=allStars()+' / 9';
- $('hubSki').innerHTML=symbolArt('bag');$('hubLearn').innerHTML=symbolArt('school');$('hubRace').innerHTML=symbolArt('flag');const stage=stations.find(m=>save.stars[m]!==7)??1;
+ $('storyStars').textContent=allStars()+' / '+MAPS.length*3;
+ $('hubSki').innerHTML=symbolArt('bag');$('hubLearn').innerHTML=symbolArt('school');$('hubRace').innerHTML=symbolArt('flag');const stage=firstStory();
  $('hubMountain').innerHTML=courseArt(stage);
  ui('currentChapter','0'+(stations.indexOf(stage)+1)+'　'+MAPS[stage].name);
  $('hubGuide').onclick=openGuide;

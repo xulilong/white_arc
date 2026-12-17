@@ -6,7 +6,11 @@ const {performance}=require('node:perf_hooks');
 const key=()=>crypto.randomBytes(18).toString('hex');
 const password=(pwd,salt)=>crypto.scryptSync(pwd,salt,32,{N:8192,r:8,p:1});
 function buildRoomEngine({createCourse,key,password,matchPassword,roomNumber}){
-const validMap=id=>Number.isInteger(id)&&id>=0&&id<=2;
+const trackLevels=createCourse(null);
+const validMap=id=>Number.isInteger(id)&&id>=0&&id<trackLevels.length;
+// Friend matches use the host's local progress. Previous clients only know the three original tracks.
+const accessOf=data=>({lv:Number.isInteger(data.riderLevel)?Math.max(1,Math.min(50,data.riderLevel)):1,legacy:data.legacyTracks===true||data.riderLevel==null});
+const canHost=(pass,id)=>validMap(id)&&(pass.lv>=trackLevels[id]||pass.legacy&&id<3);
 const fail=(error,code='invalid')=>{throw Object.assign(new Error(error),{code,public:true})};
 const num=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)?Math.max(a,Math.min(b,x)):0;
 function profile(data){
@@ -22,14 +26,19 @@ const elapsed=(r,now)=>Math.max(0,Math.floor((now-r.start)*.12));
 function createService(clock=()=>performance.now()){
  const rooms=new Map(),attempts=new Map();
  function addPlayer(r,data,now){
-  const p={id:key().slice(0,10),token:key(),seen:now,info:profile(data),feel:[.77,1,1.22].includes(data.feel)?data.feel:1};
+  const p={id:key().slice(0,10),token:key(),seen:now,info:profile(data),pass:accessOf(data),feel:[.77,1,1.22].includes(data.feel)?data.feel:1};
   r.members.push(p);if(!r.host)r.host=p.id;return p
  }
  function roster(r){return r.members.filter(p=>!p.left)}
  function summary(r){
   return {id:r.id,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
  }
+ function checkHostTrail(r){
+  const owner=r.members.find(p=>p.id===r.host);
+  if(owner&&!canHost(owner.pass,r.map))r.map=trackLevels.indexOf(1)
+ }
  function resetRoom(r){
+  checkHostTrail(r);
   r.members=roster(r);
   for(const p of r.members){delete p.state;delete p.out;delete p.input;delete p.rank;delete p.line;delete p.score;p.tick=0}
   r.phase='waiting';r.start=0;r.until=0;r.game=null;
@@ -51,7 +60,7 @@ function createService(clock=()=>performance.now()){
    if(next&&next[0]<=p.tick){p.input=next[2];p.inputAt=p.tick}
    else if(p.tick-p.inputAt>24)p.input=r.game.blank();
    else if(p.input.boost)p.input={...p.input,boost:false};
-   r.game.advance(p.state,p.input,p.feel);
+   r.game.advance(p.state,p.input,p.feel,r.members);
    p.tick++;
   }
   if(p.state.finished)r.until=Math.min(r.until,r.start+p.tick/0.12+60000);
@@ -75,7 +84,7 @@ function createService(clock=()=>performance.now()){
   p.left=true;
   if(r.phase==='waiting')r.members=r.members.filter(x=>x!==p);
   else if(!p.state.finished)p.out=true;
-  if(p.id===r.host)r.host=roster(r)[0]?.id;
+  if(p.id===r.host){r.host=roster(r)[0]?.id;if(r.phase==='waiting')checkHostTrail(r)}
   if(!r.host)rooms.delete(r.id)
  }
  function advance(r,now){
@@ -111,7 +120,7 @@ function createService(clock=()=>performance.now()){
   const pwd=typeof data.password==='string'?data.password:'';
   if(pwd.length>32)fail('密码最多 32 个字符');
   if(op==='create'){
-   if(!validMap(data.map))fail('请选择有效雪道');
+   if(!canHost(accessOf(data),data.map))fail('请选择已解锁的雪道');
    if(rooms.size>=100)fail('房间已满，请稍后再试');
    let id;do{id=roomNumber()}while(rooms.has(id));
    const salt=key(),r={id,salt,hash:pwd?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
@@ -145,7 +154,11 @@ function createService(clock=()=>performance.now()){
    if(p.id!==r.host)fail('只有房主可以操作');
    if(op==='again'&&r.phase==='complete'){resetRoom(r)}
    else if(r.phase!=='waiting')fail('本局已经开始');
-   else if(op==='map'&&validMap(data.map)){r.map=data.map}
+   else if(op==='map'&&validMap(data.map)){
+    if(data.riderLevel!=null)p.pass=accessOf(data);
+    if(!canHost(p.pass,data.map))fail('房主尚未解锁该雪道');
+    r.map=data.map
+   }
    else if(op==='start')launch(r,now);
    else fail('不支持的操作')
   }

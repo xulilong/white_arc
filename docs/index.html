@@ -183,6 +183,11 @@ body.touch #load.inAir{height:var(--pressW);border-radius:50%;bottom:calc(var(--
 .racing #scorebox .pts{font-size:clamp(16px,2.2vw,29px)}
 @media(orientation:landscape) and (max-width:670px){.racing #objective{font-size:10px;padding:3px 6px}}
 @media(orientation:portrait) and (max-width:390px){.racing #objective{font-size:10px;max-width:97vw;padding:4px 6px}}
+/* The cyan charge ring switches to a timed lime arc for a linked release. */
+body #charge.ready.linked{background:radial-gradient(closest-side,#eaff65 82%,transparent 84%),conic-gradient(white var(--link),#3b5e313d 0);animation:none;box-shadow:0 0 6px 2px #c3ff62,0 0 32px #b8fa4990}
+body #charge.linked #spark{font-size:1.16em;line-height:1.4}
+#run #hint.wake{background:linear-gradient(to right,#72fff5 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#051e38da;box-shadow:none;min-width:9em;justify-content:center;color:#adfff5;font-style:italic;font-weight:850;letter-spacing:.1em}
+#run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}
 #boot{z-index:40;background:radial-gradient(ellipse at 50% 84%,#183957,#091d34 55%,#051122);transition:opacity .28s ease}#boot.fade{opacity:0;pointer-events:none}.splash>svg{width:99px;display:block;margin:0 auto 14px}.splash path{stroke-dasharray:97;animation:drawArc 1s ease-out both}.splash path:nth-child(2){animation-delay:.09s}.splash path:nth-child(3){animation-delay:.18s}@keyframes drawArc{from{stroke-dashoffset:97}to{stroke-dashoffset:0}}
 #boot h2{font-size:clamp(52px,6vw,82px);font-weight:900;font-style:italic;letter-spacing:9px;margin:0 0 7px 6px;line-height:1.2}#boot b{letter-spacing:5px;font-size:14px}#loadline{height:3px;background:#98b1cf44;margin:44px auto 0;width:220px}#loadingBar{background:var(--sea);display:block;width:6%;height:100%;transition:width .36s;box-shadow:0 0 15px #76f9fa}#boot #boottext{font-size:13px;letter-spacing:1.5px}
 #fitting,#hub{position:fixed;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,#04182c88,transparent 44%),linear-gradient(0deg,#03142d9c,transparent 36%)}#fitting{background:linear-gradient(270deg,#03152996,transparent 66%)}#hub button,#build,#myPage{pointer-events:auto}
@@ -532,7 +537,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  <button id="hubStory"><span id="hubMountain"></span><span><small>生涯赛　★ <b id="storyStars"></b></small><strong>雪刃之上</strong><em id="currentChapter"></em></span><i>›</i></button>
  <button id="hubShop"><span>雪具大厅</span><b id="hubCoins"></b></button>
  <div id="bagArea"><button id="locker"><span id="hubSki"></span><span>装备箱<small id="wearing"></small></span></button><button id="classroom"><span id="hubLearn"></span>新手课</button><button id="hubGuide"><svg viewBox="0 0 32 32"><path d="M3 26C23 21-1 11 21 5M11 26C31 21 7 11 29 5"/></svg>动作教学</button></div>
- <div id="depart"><button id="fields">选择雪道</button><button id="hubQuickRace" aria-label="竞速大厅"><span id="hubRace"></span><span><small>真人联机 / 电脑</small>竞速大厅</span><i>»</i></button></div>
+ <div id="depart"><button id="fields">雪道图</button><button id="hubQuickRace" aria-label="竞速大厅"><span id="hubRace"></span><span><small>真人联机 / 电脑</small>竞速大厅</span><i>»</i></button></div>
  <span id="turnTip">‹　拖动查看滑手　›</span>
 </section>
 <section id="fitting" hidden>
@@ -600,6 +605,37 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
   </div>
  </div>
 </section>
+<dialog id="trailMap" aria-labelledby="trailHeading">
+ <div class="atlasWorld">
+  <div id="atlasPan">
+   <svg id="atlasArt" aria-hidden="true" preserveAspectRatio="none"></svg>
+   <div id="atlasPins" role="group" aria-label="山域雪道"></div>
+  </div>
+  <div class="atlasHead">
+   <button id="atlasClose" type="button" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7"><path d="M20 12H4l7-7m-7 7 7 7"/></svg></button>
+   <h2 id="trailHeading">白弧雪场</h2>
+  </div>
+  <div class="atlasPassport"><b id="atlasCount"></b><div id="atlasSeals" aria-hidden="true"></div></div>
+  <div class="atlasLegend"><span>● 初级</span><span>■ 中级</span><span>▲ 高级</span><span>◆ 黑道</span></div>
+  <div class="atlasData" aria-live="polite">
+   <div id="atlasGrade"></div>
+   <div class="atlasTitle"><h3 id="atlasName"></h3><div id="atlasProfile"></div></div>
+   <div id="atlasMeta"></div>
+  </div>
+  <div class="atlasLaunch">
+   <div id="atlasRecord"></div>
+   <div class="atlasActions">
+    <button type="button" id="atlasWatch"><svg viewBox="0 0 24 24"><path d="M3 6V3h5m8 0h5v3M3 18v3h5m8 0h5v-3M9 8l7 4-7 4z"/></svg>巡线</button>
+    <button type="button" id="atlasSection">分段练习</button>
+    <button type="button" id="atlasGo"></button>
+   </div>
+  </div>
+  <div id="flightHUD" hidden>
+   <div><b id="flightName"></b><span id="flightRead"></span></div>
+   <input type="range" min="0" max="1000" value="0" id="flightBar" aria-label="巡线进度">
+  </div>
+ </div>
+</dialog>
 <div id="start" hidden><button id="myPage">‹　返回大厅</button>
  <div id="modes"><button data-type="free" class="active">自由滑</button><button data-type="career">生涯赛</button><button data-type="race">竞速赛</button></div>
  <div id="hero"><div class="kicker" id="subname"></div>
@@ -778,7 +814,7 @@ setTimeout(()=>{
 
 // The Pages edition downloads a complete playable rig first. The HD rig and
 // textures are independent of the start screen and can fail without blocking it.
-const arcFiles={"engine": "static/game.js?v=85f6c19e75bb42", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=2f6f3eb3906462", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress){
  return new Promise((resolve,reject)=>{

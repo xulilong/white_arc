@@ -4,11 +4,11 @@ function showPause(s){
  vis('reviewBtn',clip.length>6);
  ui('pauseMode',({race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
  ui('pauseMap',course.name);ui('pauseSegment',SECTIONS[s.section]);
- $('pauseFill').style.width=(s.d/TOTAL*100)+'%';
- all('.pauseTrack i',(b,i)=>b.style.left=starts[i+1]/TOTAL*100+'%');
+ $('pauseFill').style.width=(mileage(s.d)/survey().length*100)+'%';
+ all('.pauseTrack i',(b,i)=>b.style.left=mileage(starts[i+1])/survey().length*100+'%');
  const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
-  matchType==='school'?'课程 '+Math.min(lesson+1,lessons.length)+' / '+lessons.length:'已滑 '+Math.max(0,Math.round(s.d-starts[startID]))+' m';
- ui('intro',extra+'　·　剩余 '+Math.round(TOTAL-s.d)+' m');
+  matchType==='school'?'课程 '+Math.min(lesson+1,lessons.length)+' / '+lessons.length:'已滑 '+Math.round(s.snowMeters)+' m';
+ ui('intro',extra+'　·　剩余 '+remainingMetres(s.d)+' m');
  $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
  pausePage(false);drawNow=true
 }

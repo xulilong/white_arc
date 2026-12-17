@@ -39,9 +39,10 @@ function finishRows(r){
 }
 function finishStats(s){
  const values=[['技巧与旗门',(s.points+s.chain).toLocaleString('en-US')],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['最高连门','×'+s.bestStreak],
-  ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],['出弯回弹',s.bonus],
+  ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],s.carveGates?['紫门提速',s.carveGates]:['出弯回弹',s.bonus],
   ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
-  ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.max(0,Math.round(s.d-starts[startID]))+' m']];
+  ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.round(s.snowMeters)+' m']];
+ if(matchType==='race'||matchType==='lan')values.push(['回弹连冲',s.links],['借风超越',s.windPasses+' / '+s.slings],['落地加速',s.pumps]);
  return '<div class="finishMetrics">'+values.map(([n,v])=>'<div>'+n+'<b>'+safeName(v)+'</b></div>').join('')+'</div>'
 }
 function finishSolo(s){
@@ -94,18 +95,19 @@ function showFinish(s,room=null,updating=false){
  $('detailView').innerHTML=finishStats(s);
  const xp=awarded?settled.xp:0,progress=level()===50?100:save.xp%300/3;
  const previousLevel=Math.min(50,1+Math.floor((save.xp-xp)/300));
- const earned=level()>previousLevel?'升级 · ':'';
+ const opened=stations.filter(i=>canRide(i)&&MAPS[i].unlock>previousLevel&&!(i<3&&save.legacyTracks));
+ const earned=opened.length?'解锁 '+MAPS[opened.at(-1)].name+' · ':level()>previousLevel?'升级 · ':'';
  $('finishProgress').innerHTML=awarded?
   '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP　+'+(settled.coins||0)+' 雪币</b></div>'+
   '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':save.xp%300+' / 300 XP'):'未能保存进度')+'</span>':
-  '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线，最终名次以总成绩为准')+'</div>';
+  '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线')+'</div>';
  const next=$('finishNext'),back=$('finishBack');
  back.querySelector('span').textContent=room?'退出房间':'回到起点';
  back.onclick=room?()=>exitRoom():reset;
  vis('finishReplay',!room&&clip.length>6);
  $('finishReplay').onclick=watch;
  next.disabled=!!room&&(!complete||!isHost(room));
- next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?'下一站':matchType==='school'?'回到雪场':'再滑一趟';
+ next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextStation(mapID)===mapID?'回到起点':'下一站'):matchType==='school'?'回到雪场':'再滑一趟';
  next.onclick=room?()=>roomAction('again'):resume;
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }

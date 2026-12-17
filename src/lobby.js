@@ -1,41 +1,49 @@
 function canScan(){return location.hostname==='127.0.0.1'&&location.port==='39931'&&location.pathname==='/'}
-const stations=[1,0,2];
+function nearbyMaps(chosen){
+ const next=nextStation(chosen);
+ return next===chosen?[chosen]:[chosen,next]
+}
+function trailButton(){
+ return '<button type="button" class="allTrails">'+symbolArt('peaks')+'<strong>雪道图</strong><small>'+openStations().length+' / '+MAPS.length+' 已开</small></button>'
+}
 const starsFor=id=>[0,1,2].map(i=>save.stars[id]&(1<<i)?'★':'☆').join(' ');
 const all=(query,fn)=>document.querySelectorAll(query).forEach(fn);
 function refreshHome(){
  let fr=matchType==='free',cr=matchType==='career',idx=stations.indexOf(mapID)+1;
  all('#modes button',b=>{b.classList.toggle('active',b.dataset.type===matchType);b.setAttribute('aria-pressed',b.dataset.type===matchType)});
- ui('subname',cr?'雪刃之上　/　0'+idx:course.en+'　/　0'+(mapID+1));
+ ui('subname',cr?'雪刃之上　/　0'+idx:course.en+'　/　0'+idx);
  ui('mapName',course.name);ui('rankName',grade()+' Lv.'+level());
- $('terrainInfo').innerHTML=course.grade+'<i></i>'+(TOTAL/1000).toFixed(2)+' km<i></i>落差 '+course.drop+' m<i></i>'+course.theme;
+ $('terrainInfo').innerHTML=course.grade+'<i></i>'+(survey().length/1000).toFixed(2)+' km<i></i>落差 '+course.drop+' m<i></i>'+course.theme;
  vis('launchSpots',fr);vis('chapter',!fr);
- ui('spotLength',startID?'剩余 '+(TOTAL-starts[startID])+' m':'全程');
+ ui('spotLength',startID?'剩余 '+remainingMetres(starts[startID])+' m':'全程');
  const spots=$('where');
  if(spots.dataset.map!==String(mapID)){
   spots.dataset.map=mapID;
   spots.innerHTML=SECTIONS.map((p,i)=>'<button data-spot="'+i+'"><i></i>'+p+'</button>').join('');
  }
  all('#where button',(b,i)=>b.setAttribute('aria-pressed',String(i===startID)));
- const order=cr?stations:[0,1,2];
- if($('mountains').dataset.order!==String(order)){
-  $('mountains').dataset.order=String(order);
-  $('mountains').innerHTML=order.map(i=>'<button data-slope="'+i+'">'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><small></small></button>').join('')
+ const order=nearbyMaps(mapID);
+ const stamp=order.join(',')+'@'+openStations().length;
+ if($('mountains').dataset.order!==stamp){
+  $('mountains').dataset.order=stamp;
+  $('mountains').innerHTML=order.map(i=>'<button data-slope="'+i+'">'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><small></small></button>').join('')+trailButton()
  }
- all('#mountains button',b=>{
+ all('#mountains [data-slope]',b=>{
   const i=+b.dataset.slope;
   b.setAttribute('aria-pressed',String(i===mapID));
-  b.querySelector('small').textContent=cr?starsFor(i):MAPS[i].grade+'　'+(MAPS[i].len/1000).toFixed(2)+' km'
+  b.querySelector('small').textContent=cr?starsFor(i):MAPS[i].grade+'　'+(survey(i).length/1000).toFixed(2)+' km'
  });
  ui('chapter',cr?starsFor(mapID)+'　章节任务　›':'弧线竞速　·　玩法　›');
- ui('goal',fr?'穿过 '+(gates.length-gates.filter(g=>g.d<starts[startID]).length)+' 道旗门，滑向'+SECTIONS[3]:cr?course.goals.find((_,i)=>!(save.stars[mapID]&(1<<i)))||'本站已获三星，挑战更高分':'按住蓄能，换刃加成，穿金门抢先');
+ ui('goal',fr?'穿过 '+(gates.length-gates.filter(g=>g.d<starts[startID]).length)+' 道旗门，滑向'+SECTIONS[3]:cr?course.goals.find((_,i)=>!(save.stars[mapID]&(1<<i)))||'本站已获三星，挑战更高分':'跟滑借风　·　换刃连冲　·　落地加速');
  ui('launchText',fr?'开始滑行':cr?'开始挑战':'竞速大厅');
- all('#race i',(e,i)=>e.style.left=starts[i+1]/TOTAL*100+'%')
+ all('#race i',(e,i)=>e.style.left=mileage(starts[i+1])/survey().length*100+'%')
 }
 function setMap(id){
+ if(!canRide(id)&&multi.room?.map!==id)id=1;
  startID=0;if(id!==mapID||!!gates[0]?.racing!==isRace()){setTrack(id);rebuild()}
  clearParticles();state=setupCourse();drawNow=true;refreshHome()
 }
-function choose(delta){let order=matchType==='career'?stations:[0,1,2];setMap(order[(order.indexOf(mapID)+delta+3)%3])}
+function choose(delta){setMap(nextStation(mapID,delta))}
 function menuIdentity(){
  ui('menuNick',save.nick);ui('menuLevel',grade()+'　LV.'+level())
 }
@@ -62,14 +70,15 @@ function overview(){
   return '<div class="quest'+(met?' met':'')+'"><i>'+(met?'★':'☆')+'</i><b>'+t+'</b><small>'+(met?'已达成':('0'+(i+1)))+'</small></div>'
  }).join('');
  const rules=[
-  ['flag','抢线过门','穿过旗门得 100 分并蓄能。漏一道门罚时 1.5 秒，冲线用时加罚时决定最终名次。'],
-  ['peaks','连续换刃','按住'+(touchUI?'「刃」':' Shift ')+'直滑每秒蓄 6 点，稳定刻滑每秒 18 点。干净换刃再加 20 点，松刃回中可短暂提速。'],
-  ['plus','冲刺超越','能量满 100 后，'+(touchUI?'点「冲」或从「刃」上滑到「冲」':'按 J')+'加速 2.35 秒。直线加速最快，刹车会打断冲刺。'],
-  ['crown','花式金门','蓝门和金门二选一。金门前 28 米内完成至少 180° 压转或空转并落稳，穿金门立即提速并充满能量。']
+  ['flag','抢线过门','过门 +100 分　漏门 +1.5 秒　按含罚用时排名'],
+  ['peaks','回弹连冲','换刃 → 松刃回中 → 满能'+(touchUI?'点冲':'按 J')+'　+0.45 秒'],
+  ['plus','借风超越','跟滑 0.8 秒 → 左右变线'],
+  ['peaks','双线出弯','蓝门抄近道　紫门向弯内刻滑 3.5 米提速'],
+  ['crown','花式金门','180° 落稳 → 收身提速 → 28 米内穿金门满能']
  ];
  panel(cr?'雪刃之上':'竞速规则',cr?
   '<div class="chapterArt">'+courseArt(mapID)+'<div><small>CHAPTER　0'+(stations.indexOf(mapID)+1)+'</small><b>'+course.name+'</b></div><em>'+starsFor(mapID)+'</em></div>'+
-  '<p class="chapterStory">'+course.story+'</p>'+quests+'<p class="chapterTip">每个目标奖励 1 颗星，可分多次完成。</p>':
+  '<p class="chapterStory">'+course.story+'</p>'+quests+'<p class="chapterTip">每项 1 ★　可分次完成</p>':
   '<div class="briefIntro">真人 2–6 人　 /　电脑 3 名对手　 /　标准板</div>'+
   rules.map(([icon,name,text])=>'<div class="raceRule">'+symbolArt(icon)+'<div><b>'+name+'</b><p>'+text+'</p></div></div>').join(''),
   'brief');
@@ -79,14 +88,14 @@ function overview(){
 function showProfile(){
  const stars=allStars(),max=level()===50;
  const track=levels.map(([points,title])=>'<span class="'+(points<=stars?'passed ':'')+(grade()===title?'now':'')+'"><i></i>'+title+'<small>'+points+' ★</small></span>').join('');
- const records=stations.map(i=>{
-  const best=save.times[i+'-race-0'];
-  return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):'未完赛')+'</b></div>'
+ const records=openStations().map(i=>{
+  const best=save.times[i+'-race-0'],prior=save.priorTimes?.[i+'-race-0'];
+  return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):prior?'旧版 '+strtime(prior):'未完赛')+'</b></div>'
  }).join('');
  panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>LV. '+level()+'　'+(max?'MAX':save.xp%300+' / 300 XP')+'</small>'+
-  '<div class="meter"><em style="width:'+(max?100:save.xp%300/3)+'%"></em></div></div><strong>'+grade()+'<small>★ '+stars+' / 9</small></strong></div>'+
+  '<div class="meter"><em style="width:'+(max?100:save.xp%300/3)+'%"></em></div></div><strong>'+grade()+'<small>★ '+stars+' / '+MAPS.length*3+'</small></strong></div>'+
   '<div class="rankTrail">'+track+'</div><div class="passStats">'+
-  [['完赛',save.runs],['总里程',(save.total/1000).toFixed(2)+' km'],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
+  [['累计雪时',snowTime()],['累计里程',odometer()],['完赛',save.runs],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
   '<div class="recordTitle">生涯星数　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+
   '<small class="localHint">'+(stored?'进度保存在当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
 }
@@ -123,9 +132,9 @@ function initLobby(){
   const b=e.target.closest('[data-spot]');if(!b)return;
   startID=Number(b.dataset.spot);state=setupCourse();drawNow=true;clearParticles();refreshHome()
  };
- $('mountains').onclick=e=>{const b=e.target.closest('[data-slope]');if(b&&+b.dataset.slope!==mapID)setMap(+b.dataset.slope)};
+ $('mountains').onclick=e=>{if(e.target.closest('.allTrails'))return openTrails('choose');const b=e.target.closest('[data-slope]');if(b&&+b.dataset.slope!==mapID)setMap(+b.dataset.slope)};
  $('prev').onclick=()=>choose(-1);$('next').onclick=()=>choose(1);
- all('#modes button',btn=>btn.onclick=()=>{if(btn.dataset.type==='race'){menuRaces();return}if(matchType===btn.dataset.type)return;matchType=btn.dataset.type;setMap(matchType==='career'?(stations.find(m=>save.stars[m]!==7)??1):mapID)});
+ all('#modes button',btn=>btn.onclick=()=>{if(btn.dataset.type==='race'){menuRaces();return}if(matchType===btn.dataset.type)return;matchType=btn.dataset.type;setMap(matchType==='career'?firstStory():mapID)});
  $('chapter').onclick=overview;$('prefs').onclick=settings;$('profile').onclick=showProfile;$('closet').onclick=showGear;
  $('dismiss').onclick=backPanel;$('panel').onclick=e=>{if(e.target===$('panel'))backPanel()};
  $('phone').onclick=()=>panel('手机试玩','<img class="qrcode" src="/phone.png" alt="同一局域网试玩二维码"><p>手机连接这台电脑所在的 Wi-Fi，扫码后用浏览器打开。请保持电脑唤醒和试玩服务运行。</p>');

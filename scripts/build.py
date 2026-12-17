@@ -38,8 +38,9 @@ def room_code():
     shared = engine[engine.index("function buildRoomEngine("):engine.index("// End of shared engine.")]
     course = """function courseEngine(id){
 """ + read(SRC / "motion.js") + """
+if(id===null)return MAPS.map(m=>m.unlock);
 matchType='lan';setTrack(id);
-return {fresh,blank,advance(s,u,f){feel=f;step(s,u)},total:TOTAL};
+return {fresh,blank,advance(s,u,f,pack){feel=f;step(s,u,DT,pack)},total:TOTAL};
 }
 """
     (BUILD / "snow-motion.cjs").write_text("'use strict';\nmodule.exports=" + course, encoding="utf-8")
@@ -63,7 +64,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("motion", "terrain", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("motion", "terrain", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return page
@@ -73,7 +74,22 @@ def data(file):
     return b64encode(file.read_bytes()).decode("ascii")
 
 
+def resort_art(page, online=False):
+    # Keep both large panoramas off the initial Pages download. The small
+    # fallback remains behind each panorama on slow or intermittent links.
+    for tag, name in (("WIDE", "resort.webp"), ("TALL", "resort-tall.webp")):
+        main = ASSETS / name
+        if online:
+            layers = [publish_asset(name, main.read_bytes()),
+                      "data:image/webp;base64," + data(QUICK / name)]
+        else:
+            layers = ["data:image/webp;base64," + data(main)]
+        page = page.replace("@@ATLAS_" + tag + "@@", json.dumps(layers))
+    return page
+
+
 def standalone(page):
+    page = resort_art(page)
     page = page.replace("@@THREE@@", three_js())
     page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
     page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
@@ -120,7 +136,7 @@ def player_file(name, raw, compress=True):
 
 
 def fast_pages(page, rooms):
-    page = pages_rules(page)
+    page = resort_art(pages_rules(page), online=True)
     shell, program = page.split("bootProgress(21,'正在准备雪场');")
     _, body = program.split("<script>", 1)
     body = body.split("</script>", 1)[0]

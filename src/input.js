@@ -84,7 +84,8 @@ function input(){
  let swipe=0;
  for(let k of hands.values()){
   if(k.id==='pad'){u.x=abs(k.x)>.12?k.x:0;u.y=k.y}
-  if(k.id==='edge')u.edge=true;
+  // Sliding the edge thumb onto the charged button releases the edge for one tick.
+  if(k.id==='edge')u.edge=!(rushTap&&k.boostSent&&state.releaseTime>0);
   if(k.id==='load'){
    if(k.grab)u.grab=true;
    else {u.load=k.dir*.72;if(abs(k.x)>.51)swipe=sg(k.x)}
@@ -182,14 +183,16 @@ function drawReview(dt){
  renderer.render(scene,cam);repaint=false
 }
 function play(computer=false){
+ if(!online()&&!canRide(mapID))return;
+ flushSnow();
  if(matchType==='race'&&computer!==true){menuRaces();return}
  if(online()&&!multi.room)return;
  practiceDrill=null;settled=null;lesson=0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals();vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
  clip=[];clipClock=0;initAudio();clearKeys();state=setupCourse();clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;heads();pulse(450,.18,.056)}
-function reset(){hideOpponents();if(matchType==='school')matchType='free';refreshHome();clip=[];clipClock=0;clearKeys();state=setupCourse();clearParticles();mode='ready';drawNow=true;heads()}
+function reset(){flushSnow();hideOpponents();if(matchType==='school')matchType='free';refreshHome();clip=[];clipClock=0;clearKeys();state=setupCourse();clearParticles();mode='ready';drawNow=true;heads()}
 function resume(){
- if(mode==='finish'){if(matchType==='career'){setMap([2,0,1][mapID]);reset()}else if(matchType==='school'){reset()}else play(true);return}
+ if(mode==='finish'){if(matchType==='career'){setMap(nextStation(mapID));reset()}else if(matchType==='school'){reset()}else play(true);return}
  if(previous==='ready'){reset();return}
  clearKeys();mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
 }
@@ -197,6 +200,7 @@ function clearHeldTricks(){
  state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()
 }
 function overlay(view){
+ flushSnow();
  if(online()){if(mode==='run')netQuit(true);return}
  if(mode!=='pause')previous=mode;
  if(view==='pause')pausedPose={...state};
@@ -212,7 +216,7 @@ $('continue').onclick=resume;$('back').onclick=reset;
 const keysValid='Space Enter KeyJ ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if(!$('boot').hidden)return;
+ if(!$('boot').hidden||$('trailMap').open)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
@@ -227,7 +231,7 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat&&['Enter','Space','KeyR'].includes(k)){e.preventDefault();$('finishNext').click()}
   return
  }
- if(mode==='ready'&&screenMode==='home'&&e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){e.preventDefault();navTo('maps');return}
+ if(mode==='ready'&&screenMode==='home'&&e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){e.preventDefault();$('fields').click();return}
  if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
  if(mode==='ready'&&screenMode==='maps'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&['ArrowLeft','ArrowRight'].includes(k)){
   e.preventDefault();if(!e.repeat)choose(k==='ArrowLeft'?-1:1);return
@@ -257,11 +261,12 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>balanceUp(e.code));
 window.addEventListener('blur',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
+window.addEventListener('pagehide',flushSnow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
 host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);ui('boottext','图形设备已暂停，正在等待恢复')});
 host.addEventListener('webglcontextrestored',()=>{lost=false;vis('boot',false);drawNow=true});
 function update(s,u){
- ui('velocity',Math.round(s.speed*3.6));ui('timer',strtime(s.t));ui('remaining',Math.round(TOTAL-s.d).toLocaleString('en-US')+' m');ui('stage',SECTIONS[s.section]);$('progress').style.width=(s.d/TOTAL*100)+'%';
+ ui('velocity',Math.round(s.speed*3.6));ui('timer',strtime(s.t));ui('remaining',remainingMetres(s.d).toLocaleString('en-US')+' m');ui('stage',SECTIONS[s.section]);$('progress').style.width=(mileage(s.d)/survey().length*100)+'%';
  ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gate',s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
  ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.tactic);
  let danger=s.fall||s.warning||s.delay||(s.air&&abs(s.angle)>35);
@@ -295,7 +300,7 @@ function update(s,u){
  }else if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story);
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
- if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',mapID===0?'平花':mapID===1?'落地':'冲线'][i]:i===2&&mapID===2?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',mapID===0?'平花':'落地'][i]+' '+a.value+'/'+a.req).join('　'));
+ if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',({flip:'平花',air:'落地',time:'冲线',arc:'刻滑'})[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',({flip:'平花',air:'落地',arc:'刻滑 m'})[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
  if(practiceDrill&&!danger&&!gauge)txt=practiceCue(s);
  vis('hint',!!txt);if(txt)ui('hint',txt);
  if(touchUI){
@@ -313,8 +318,19 @@ function endBoot(){
  launchDone=true;bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
  setTimeout(()=>{if(!lost){$('boot').classList.add('fade');setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},300)}},Math.max(80,550-(performance.now()-startLoad)))
 }
+// Sample the same CPU trajectories used by the on-screen riders. The
+// authoritative server recomputes wake eligibility; no client reward is sent.
+function stepRace(s,u){
+ let pack=null;
+ if((Math.round(s.t*120)+1)%6===0){
+  if(matchType==='race')pack=getBots(s.t+DT);
+  if(online())pack=multi.room.players.filter(p=>p.id!==multi.room.me)
+ }
+ step(s,u,DT,pack)
+}
 function frame(now){
- if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||now-prevReady<1000/15))||(online()&&mode==='run'&&now-prevNetDraw<1000/52))){requestAnimationFrame(frame);return}
+ if(atlasFlight&&!lost&&mode==='ready'){if(!document.hidden)drawFlight(now);requestAnimationFrame(frame);return}
+ if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||trailMap.open||now-prevReady<1000/15))||(online()&&mode==='run'&&now-prevNetDraw<1000/52))){requestAnimationFrame(frame);return}
  if(mode==='ready')prevReady=now;prevNetDraw=now;
 
  let dt=prior?clamp((now-prior)/1000,0,.075):DT;prior=now;
@@ -324,10 +340,13 @@ function frame(now){
  if(!lost&&(mode==='ready'||mode==='run'||drawNow)){
   clockT+=dt;let u=input(),s=state;
   if(mode==='run'){
-   if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,oldRush=s.boosts,lastEnergy=s.energy,comb=s.combo,passed=s.pass,wasAir=s.air;
-   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);step(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trainingStep(s);remember(s);acc-=DT}
+   if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps,comb=s.combo,passed=s.pass,wasAir=s.air;
+   const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
+   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trainingStep(s);remember(s);acc-=DT}
+   if(!online())logSnow(s.snowTicks-beforeTicks,s.snowMeters-beforeMeters);
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb)pulse(610,.12,.035,844);
-   if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
+   if(s.slings+s.links+s.pumps>oldMoves){pulse(292,.27,.077,1170);pulse(112,.43,.083,432)}
+   else if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
    if(wasAir&&!s.air)pulse(108,.16,.13,44);
    if(online())netOpponents(s,dt);moveRivals(s);updateAudio(s);update(s,u);
    if(save.detail==='auto'&&resolution>.64){slowTime=Math.max(0,slowTime+(dt>.036?dt:-dt*.55));if(slowTime>1.35){slowTime=0;resolution=Math.max(.63,resolution-.125);resize()}}
@@ -358,24 +377,38 @@ function requestBoost(){
 $('charge').onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();requestBoost()};
 $('charge').onclick=e=>{if(e.detail===0||!window.PointerEvent)requestBoost()};
 function raceHUD(s,danger,gauge,u){
- const next=gates[s.checked],d=next?next.d-s.d:TOTAL-s.d,hasGold=next?.gold!=null;
+ const next=gates[s.checked],d=next?next.d-s.d:TOTAL-s.d,hasGold=next?.gold!=null,outer=next?.carve!=null;
  let arrow=x=>Math.abs(x-s.x)<1.9?'↑':x<s.x?'↖':'↗';
  const reason=boostBlock(s,u),can=!reason;
- $('charge').style.setProperty('--fill',(s.boost?s.boost/2.35:(s.energy+s.energyRemainder)/100)*360+'deg');
+ $('charge').style.setProperty('--fill',(s.boost?s.boost/s.boostTotal:(s.energy+s.energyRemainder)/100)*360+'deg');
  $('charge').classList.toggle('ready',can);$('charge').classList.toggle('flying',!!s.boost);
  $('charge').classList.toggle('filling',s.flowRate>0);
- ui('spark',s.boost?s.boost.toFixed(1):can?'冲':s.energy);
- ui('boostName',s.boost?'冲刺中':can?(touchUI?'点击':'J 冲刺'):s.flowRate?'+'+s.flowRate+'/秒':reason==='蓄能'?'冲刺蓄能':reason);
+ const link=can&&s.linkTime>0;
+ $('charge').classList.toggle('linked',link);
+ $('charge').style.setProperty('--link',s.linkTime/.65*360+'deg');
+ ui('spark',s.boost?s.boost.toFixed(1):link?'连冲':can?'冲':s.energy);
+ ui('boostName',s.boost?(s.boostTotal>2.35?'连冲中':'冲刺中'):link?'+0.45 s':can?(touchUI?'点击':'J 冲刺'):s.flowRate?'+'+s.flowRate+'/秒':reason==='蓄能'?'冲刺蓄能':reason);
  if(touchUI)ui('edgeTip',can?'↑ 上滑冲刺':s.boost?'转向减速':'按住蓄能');
- ui('gateCue',(next?'蓝 '+arrow(next.x)+(hasGold?'　金 '+arrow(next.gold):''):'终点')+'　'+Math.ceil(d)+' m');
- $('gateCue').classList.toggle('double',hasGold);
+ ui('gateCue',(next?'蓝 '+arrow(next.x)+(hasGold?'　金 '+arrow(next.gold):outer?'　紫 '+arrow(next.carve):''):'终点')+'　'+Math.ceil(mileage(next?.d??TOTAL)-mileage(s.d))+' m');
+ $('gateCue').classList.toggle('double',hasGold);$('gateCue').classList.toggle('outer',outer);
  vis('rushFX',s.boostFX>.025);$('rushFX').style.opacity=s.boostFX*.88;
+ const wake=!danger&&!gauge&&!link&&s.windTime>0;
+ $('hint').classList.toggle('wake',wake);
+ $('hint').classList.toggle('peel',wake&&s.windReady>0);
+ if(wake)$('hint').style.setProperty('--wake',(s.windReady?s.windReady/1.4:s.windTime/WIND_TIME)*100+'%');
  if(danger||gauge)return '';
+ if(link)return touchUI?'点冲  »  回弹连冲':'J  »  回弹连冲';
+ if(s.pumpTime>0)return touchUI?'上推一次  ↑  落地加速':'点按 W  ↑  落地加速';
+ if(wake)return s.windReady?'‹‹   变线超车   ››':'跟滑蓄势';
+ if(s.releaseTime>0&&!s.boost&&can)return touchUI?'回中  »  刃上滑连冲':'松刃回中  »  接冲刺';
  if(s.stop)return touchUI?'上推方向杆重新起滑':'按 W 重新起滑';
+ if(outer&&d<65)return d>21?'蓝门抄近道　紫门刻滑提速':(next.inward<0?'紫门 ← 向左刻滑':'紫门 → 向右刻滑');
+ if(hasGold&&d>10)return next.d-s.cleanAt<=28?'金门已点亮':'蓝门稳过　金门前转体 180°';
  if(can)return touchUI?(u.edge?'向上滑到「冲」即可加速':'能量已满，点「冲」加速'):'能量已满，按 J 冲刺';
  if(s.releaseTime>0&&!s.boost)return '松刃回中，出弯提速';
- if(hasGold&&s.d-s.cleanAt<=28&&next.d-s.cleanAt<=28)return '已完成转体，穿金门充满';
- if(hasGold&&d>10)return '蓝门稳过　·　金门前完成 180° 充满';
- if(isRace()&&s.t<7&&!s.boost)return touchUI?'按住「刃」蓄能，换刃和穿门加成':'按住 Shift 蓄能，连弯和穿门加成';
+
+ if(s.surge||s.boost)return '';
+ if(isRace()&&s.t<4)return touchUI?'按住刃  ›  换刃  ›  冲':'Shift  ›  换刃  ›  J';
+ if(isRace()&&s.t>=4&&s.t<7&&ranking>1&&!s.boost)return '跟住前方滑手  ›  变线超车';
  return ''
 }

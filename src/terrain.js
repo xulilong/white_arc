@@ -29,7 +29,22 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  co=mix(co,vec3(.012,.033,.091),smoothstep(.64,1.20,alt));
  float low=1.-smoothstep(-.16,.38,alt);
  if(resort>.5&&resort<1.5){co=mix(co,co*vec3(2.1,1.14,.93)+vec3(.45,.134,.028)*low*low,.83);co+=vec3(.17,.075,.04)*exp(-abs(alt-.11)*5.);}
- if(resort>1.5){co=co*vec3(.9,.55,.52)+vec3(.41,.075,.01)*low*low;}
+ if(resort>1.5&&resort<2.5){co=co*vec3(.9,.55,.52)+vec3(.41,.075,.01)*low*low;}
+ if(resort>2.5&&resort<3.5)co=mix(co*vec3(.74,1.24,1.12),vec3(.63,.86,.89),.38*low+.06);
+ if(resort>3.5&&resort<4.5)co=co*vec3(1.75,1.03,1.03)+vec3(.53,.16,.11)*low+vec3(.15,.05,.1);
+ if(resort>4.5&&resort<5.5)co=mix(co*vec3(1.,1.24,1.16),vec3(.85,.91,1.),.46*low+.16);
+ if(resort>5.5){
+  float stars=fract(sin(dot(floor(vec2(az*181.,alt*190.)),vec2(54.19,19.28)))*19357.13);
+  co=co*vec3(.68,.65,.89)+smoothstep(.996,1.,stars)*smoothstep(.12,.22,alt)*.74;
+  if(resort<6.5){
+   float a=alt-.23-.09*sin(az*6.)-.048*cos(az*13.);
+   co+=vec3(.02,.62,.38)*exp(-abs(a)*14.)*(.74+.19*cos(az*83.)+.07*cos(az*151.));
+   co+=vec3(.16,.02,.31)*exp(-abs(a-.102)*11.);
+  }else{
+   co+=vec3(.22,.02,.31)*exp(-abs(alt-.17-.18*sin(az*1.45))*5.);
+   co+=vec3(.24,.12,.27)*exp(-abs(fract((alt-.35*az)*6.)-.4)*160.)*pow(.5+.5*sin(az*24.),12.)*smoothstep(.12,.21,alt);
+  }
+ }
  gl_FragColor=vec4(co,1.);}`,{pano:skyImg,resort:0},{depthWrite:false,side:T.BackSide}));
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
@@ -69,7 +84,12 @@ const groundFS=`
  c*=1.-.36*exp(-dot(vv2*vec2(3.5,1.55),vv2*vec2(3.5,1.55)))*rider.y;
  c=mix(c,vec3(.29,.52,.736),smoothstep(14.,211.,dist)*.9);
  if(theme>.5&&theme<1.5)c=c*vec3(1.08,.969,.927)+vec3(.128,.02,0.)*pool;
- if(theme>1.5){c=c*vec3(.93,.814,.82)+vec3(.295,.062,0.)*pool;c*=.86+.14*smoothstep(.0,1.45,abs(mod(d+24.,48.)-24.));}
+ if(theme>2.5&&theme<3.5)c=mix(c*vec3(.95,1.14,1.02),vec3(.71,.85,.89),.27*smoothstep(26.,144.,dist));
+ if(theme>3.5&&theme<4.5)c=c*vec3(1.13,.99,1.02)+vec3(.19,.045,.09)*pool;
+ if(theme>4.5&&theme<5.5)c=c*vec3(1.09,1.1,1.08)+vec3(.15,.10,.025)*pool;
+ if(theme>5.5&&theme<6.5)c=c*vec3(.75,.92,.95)+vec3(.06,.21,.16)*pool;
+ if(theme>6.5)c=c*vec3(.95,.77,1.)+vec3(.23,.028,.21)*pool;
+ if(theme>1.5&&theme<2.5){c=c*vec3(.93,.814,.82)+vec3(.295,.062,0.)*pool;c*=.86+.14*smoothstep(.0,1.45,abs(mod(d+24.,48.)-24.));}
  gl_FragColor=vec4(c,1.);
  }`;
 const snowMat=shader(groundVS,groundFS,{theme:0,grain:dust,rider:new V(),shadowAxis:new V()});
@@ -167,9 +187,10 @@ function makeSection(from,to){
    main.box(x,y,-d,.19,h,.2,steel);main.box(x,y,-d,.41,1.87,.4,navy);
    main.tube([x,y+7.9,z],[lx,y+h,z],.15,steel,true);
    main.box(lx,y+h-.23,z,1.36,.38,.54,navy);
-   for(let r of [-1,1]){main.box(lx+r*.34,y+h-.18,z+.18,.61,.28,.23,white);emit(lx+r*.34,y+h-.1,z+.38,5.4,(mapID===1?[1,.69,.28]:mapID===2?[1,.37,.11]:[.61,.82,1]))}
+   for(let r of [-1,1]){main.box(lx+r*.34,y+h-.18,z+.18,.61,.28,.23,white);emit(lx+r*.34,y+h-.1,z+.38,5.4,(mapID===1?[1,.69,.28]:mapID===2?[1,.37,.11]:course.tint?mint:[.61,.82,1]))}
   }
-  for(let n=0;n<(mapID===2?1:smallDevice?2:3);n++)for(let d=from+rand()*3;d<to;d+=1.45+rand()*2.7){
+  for(let n=0;n<(mapID===2||mapID>=5?1:smallDevice?2:3);n++)for(let d=from+rand()*3;d<to;d+=1.45+rand()*2.7){
+   if((mapID===5&&side<0)||(mapID>=6&&Math.sin(d/43+side)>.06))continue;
    if(!mapID&&side<0&&d>835&&d<1190&&n!==2)continue;
    let x=edgeX(d)+side*(4.5+n*11+rand()*11),y=heightAt(d)+.05,z=-d,h=(6.1+rand()*13)*(1+n*.13),r=h*.206;
    let k=Math.floor(rand()*4),c=dim([.74,.91,1.06],.64+rand()*.5);
@@ -178,7 +199,7 @@ function makeSection(from,to){
     trees.q([x-u,y,z-v],[x+u,y,z+v],[x+u,y+h,z+v],[x-u,y+h,z-v],c,k*.25+.002,k*.25+.248)
    }
   }
-  if(mapID!==2)for(let d=from+16;d<to;d+=mapID===1?40:50){
+  if(mapID!==2&&mapID<5)for(let d=from+16;d<to;d+=mapID===1?40:50){
    if(side>0&&d<90||side<0&&d>820&&d<1250||d>1520)continue;
    lodge(edgeX(d)+side*(8+rand()*8),heightAt(d)+.33,-d,6+rand()*5,side);
   }
@@ -199,11 +220,48 @@ function makeSection(from,to){
    if(tint[0]>.9)emit(tx,ty+.58,z+3.62,2.5,[.52,.22,.08])
   }
  }
- if(mapID!==2)for(let d=Math.ceil((from-28)/60)*60+28;d<to;d+=60){
-  let x=centerAt(d)-23.1,y=heightAt(d),z=-d;
+ if(mapID>=3){
+  for(let d=Math.ceil(from/32)*32;d<to;d+=32){
+   const y=heightAt(d),z=-d;
+   for(const side of [-1,1]){
+    let x=centerAt(d)+side*(halfAt(d)+1.7);
+    if(mapID===3){
+     if(side>0)continue;
+     // A frozen brook runs outside the marked trail.
+     const bx=t=>centerAt(t)-halfAt(t)-2;
+     for(let a=d;a<d+32;a+=4){
+      const y0=heightAt(a)+.94,y1=heightAt(a+4)+.94;
+      main.q([bx(a),y0,-a],[bx(a)-5,y0,-a],[bx(a+4)-5,y1,-a-4],[bx(a+4),y1,-a-4],col(0x559fa8))
+     }
+     continue
+    }
+    if(mapID===4||mapID===5){
+     const h=mapID===4?3.9:5.4;
+     main.box(x,y,z,.105,h,.105,steel);
+     for(let k=0;k<4;k++)main.box(x+side*(k+.5)*.57,y+h-.59-.11*k,z,.58,.78-.125*k,.09,k%2?white:mint);
+    }else if(mapID===6){
+     const rock=col(0x394e73),h=9+Math.sin(d/29+side)*4;
+     for(let j=0;j<3;j++){
+      const px=x+side*(9+3*j),pz=z-9*j,H=h+Math.sin(d/11+j)*4;
+      const a=[px-side*4,y-3,pz+7],b=[px-side*5,y-3,pz-7],c=[px+side*6,y-3,pz-6];
+      const summit=[px+side*3,y+H,pz-1],left=[px,y+H*.64,pz+4],right=[px+side*1.8,y+H*.55,pz-4];
+      main.q(a,b,right,left,dim(rock,.89+j*.08));main.q(b,c,summit,right,dim(rock,.61));
+      main.q(left,right,summit,[px+side*3,y+H*.83,pz+3],dim(snowWhite,.75));
+      main.q(a,left,summit,[px+side*4,y-2,pz+7],rock)
+     }
+    }else{
+     main.tube([x,y+.2,z],[x-side*2,y+5.8,z],.19,mint,true);
+     main.tube([x-side*2,y+5.8,z],[x-side*5,y+7.9,z],.19,mint,true);
+     emit(x-side*2,y+5.8,z,4,mint)
+    }
+   }
+  }
+ }
+ if(mapID!==2&&mapID<5)for(let d=Math.ceil((from-28)/60)*60+28;d<to;d+=60){
+  const setback=mapID===0?29:mapID>=3?27:23.1;let x=centerAt(d)-setback,y=heightAt(d),z=-d;
   main.box(x,y,z,.47,12.4,.52,steel);main.box(x,y+11.83,z,6.9,.35,.31,navy);
   for(let e of [-1,1]){
-   const cable=(t)=>[mix(x,centerAt(d+60)-23.1,t)+e*2.99,mix(y,heightAt(d+60),t)+12-1.69*Math.sin(t*PI),z-60*t];
+   const cable=(t)=>[mix(x,centerAt(d+60)-setback,t)+e*2.99,mix(y,heightAt(d+60),t)+12-1.69*Math.sin(t*PI),z-60*t];
    for(let i=0;i<10;i++)main.tube(cable(i/10),cable((i+1)/10),.046,navy,true);
    for(let phase of [.23,.69]){
     let [a,b,c]=cable(phase);
@@ -260,9 +318,18 @@ function makeSection(from,to){
  }
 
  for(let g of gates)if(g.racing&&g.d>=from&&g.d<to){
-  for(let [mid,r,gold] of [[g.x,g.r,false],[g.gold,3.05,true]]){
+  for(let [mid,r,gold,outer] of [[g.x,g.r,false],[g.gold,3.05,true],[g.carve,carveRadius,false,true]]){
    if(mid==null)continue;
-   let hue=gold?col(0xffac28):col(0x2ae9ff),deep=gold?col(0xb15a0a):col(0x075eac),h=heightAt(g.d),z=-g.d;
+   let hue=outer?col(0xe29aff):gold?col(0xffac28):col(0x2ae9ff),deep=outer?col(0x8534d5):gold?col(0xb15a0a):col(0x075eac),h=heightAt(g.d),z=-g.d;
+   if(outer){
+    for(let e of [-1,1]){
+     const x=mid+e*r;
+     main.box(x,h,z,.19,3.05,.19,deep);main.box(x,h+.85,z+.11,.2,2.19,.14,hue);
+     emit(x,h+3,z,3.3,[.8,.22,1]);
+     main.tube([mid+g.inward*.55,h+2.82,z],[mid-g.inward*.38,h+2.82+e*.62,z],.17,hue,true)
+    }
+    for(let j=-4;j<4;j++)main.tube([mid+j*.9,h+3.94-.06*j*j,z],[mid+(j+1)*.9,h+3.94-.06*(j+1)*(j+1),z],.14,hue,true)
+   }
    if(gold)for(let e of [-1,1]){
     let x=mid+e*r;
     main.box(x,h,z,.18,3.04,.16,deep);main.box(x,h+1.1,z+.09,.2,1.95,.09,hue);
@@ -271,7 +338,7 @@ function makeSection(from,to){
     main.tube([mid,h+3.7,z],[mid+e*.8,h+2.9,z],.19,hue,true);
     main.tube([mid+e*.8,h+2.9,z],[mid,h+2.1,z],.19,hue,true)
    }
-   for(let e of [-1,1]){
+   if(!outer)for(let e of [-1,1]){
     main.tube([mid,h+3.02,z],[mid+e*.6,h+3.61,z],.127,gold?white:hue,true);
     if(!gold)main.tube([mid,h+3.44,z],[mid+e*.6,h+4.03,z],.127,hue,true);
    }
@@ -310,7 +377,7 @@ function makeSection(from,to){
 
 function rebuild(){
  for(const ch of chunks){ch.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(ch.group)}
- chunks.length=0;seed=11191+mapID*17;mint=col([0x68faff,0xffdc8a,0xff9729][mapID]);
+ chunks.length=0;seed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=mapID;snowMat.uniforms.theme.value=mapID;
  for(let d=-80;d<TOTAL+140;d+=80)makeSection(d,d+80)
 }

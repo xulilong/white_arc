@@ -2,42 +2,105 @@ const PI=Math.PI,TWO=2*PI,rad=PI/180,clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x)
 let feel=1;
 const DT=1/120;
 const MAPS=[
- {name:'蓝调湾',en:'BLUE HOUR',theme:'月光冰湖',grade:'进阶',len:1680,drop:215,ng:22,start:[0,323,852,1276],sections:['月台','双月弯','镜湖','蓝屋码头'],goals:['穿过 12 道旗门','完成 4 次换刃','压转 180° 滑出'],req:[12,4,1],par:125,tip:'镜湖中央较滑，保持小角度或绕到外侧。',story:'在月光下穿过镜湖。小满想拍一条由两道刻滑弧线接入平花的长镜头。'},
- {name:'松灯里',en:'LANTERN RUN',theme:'暮色松林',grade:'入门',len:920,drop:95,ng:13,start:[0,190,420,680],sections:['老缆车','教练坡','灯塔弯','放映场'],goals:['穿过 6 道旗门','完成 2 次换刃','完成 1 次起跳并落稳'],req:[6,2,1],par:80,tip:'缓坡上练习换刃，接近旗门再开始下一个弯。',story:'老雪场的灯重新亮了。先跟着灯带学会连弯，再为雪场电影拍下第一次腾空。'},
- {name:'铸火厂',en:'FOUNDRY 07',theme:'工业夜场',grade:'挑战',len:1440,drop:242,ng:23,start:[0,310,718,1090],sections:['冷却塔','钢架桥','运煤槽','机修库'],goals:['穿过 14 道旗门','完成 5 次换刃','115 秒内完赛'],req:[14,5,115],par:115,tip:'在收窄处先搓雪控速，穿过钢梁再收身提速。',story:'最后一卷胶片要在熔炉熄灭前送到机修库。钢梁下面的窄弯考验你的入弯时机。'}
+ {name:'蓝调湾',en:'BLUE HOUR',theme:'月光冰湖',grade:'中级道',unlock:3,len:1680,drop:365,ng:22,start:[0,323,852,1276],sections:['月台','双月弯','镜湖','蓝屋码头'],goals:['穿过 12 道旗门','完成 4 次换刃','压转 180° 滑出'],req:[12,4,1],par:125,tip:'镜湖中央较滑，保持小角度或绕到外侧。',story:'在月光下穿过镜湖。小满想拍一条由两道刻滑弧线接入平花的长镜头。'},
+ {name:'松灯里',en:'LANTERN RUN',theme:'暮色松林',grade:'初级道',unlock:1,len:920,drop:95,ng:13,start:[0,190,420,680],sections:['老缆车','教练坡','灯塔弯','放映场'],goals:['穿过 6 道旗门','完成 2 次换刃','完成 1 次起跳并落稳'],req:[6,2,1],par:80,tip:'缓坡上练习换刃，接近旗门再开始下一个弯。',story:'老雪场的灯重新亮了。先跟着灯带学会连弯，再为雪场电影拍下第一次腾空。'},
+ {name:'铸火厂',en:'FOUNDRY 07',theme:'工业夜场',grade:'高级道',unlock:7,len:1440,drop:534,ng:23,start:[0,310,718,1090],sections:['冷却塔','钢架桥','运煤槽','机修库'],goals:['穿过 14 道旗门','完成 5 次换刃','115 秒内完赛'],req:[14,5,115],par:115,tip:'在收窄处先搓雪控速，穿过钢梁再收身提速。',story:'最后一卷胶片要在熔炉熄灭前送到机修库。钢梁下面的窄弯考验你的入弯时机。'},
+ {name:'雾凇溪',en:'FROST BROOK',theme:'薄雾杉林',grade:'初级道',unlock:2,len:1080,drop:144,ng:15,start:[0,260,550,830],sections:['杉林站','双溪弯','白桦坡','木栈桥'],goals:['穿过 9 道旗门','完成 3 次换刃','一次刻滑 12 米'],req:[9,3,12],goal:'arc',par:95,tip:'拉长弧线，出弯时回中。',story:'跟着溪流转两个长弯，留下一条完整的雪痕。',width:21,spread:1.4,raceGates:20,radius:5.9,shift:6.4,waves:[.8,1.1],bends:[[12,92],[6,52]],tint:0x8bffe1},
+ {name:'晴雪坪',en:'SUNLIT GLADE',theme:'玫瑰晨光',grade:'中级道',unlock:5,len:1260,drop:323,ng:19,start:[0,290,600,970],sections:['晨光台','花坡','日晕弯','红顶屋'],goals:['穿过 12 道旗门','完成 4 次换刃','完成 2 次起跳并落稳'],req:[12,4,2],goal:'air',par:106,tip:'宽缓区蓄力，直跳落稳。',story:'晨光掠过山腰，趁雪道开阔拍下两次直跳。',width:18.9,spread:2.5,raceGates:25,radius:5.1,shift:7.2,waves:[1.75,1.3],bends:[[14,72],[7,42],[4,94]],tint:0xffaacf},
+ {name:'长风岭',en:'WIND RIDGE',theme:'云海风脊',grade:'高级道',unlock:10,len:1580,drop:626,ng:25,start:[0,360,730,1190],sections:['风车站','回风谷','鹰嘴弯','山脊站'],goals:['穿过 16 道旗门','完成 6 次换刃','一次刻滑 22 米'],req:[16,6,22],goal:'arc',par:123,tip:'弯前收速，贴内线换刃。',story:'顺着风向旗，在山脊划出一条干净的长弧。',width:19.5,spread:2.8,raceGates:32,radius:4.35,shift:7.5,waves:[3.6,1.6],bends:[[18,71],[9,40],[4,28]],tint:0xffe585},
+ {name:'极夜北壁',en:'POLAR FACE',theme:'极光陡壁',grade:'黑道',unlock:13,len:1720,drop:798,ng:29,start:[0,387,830,1260],sections:['极光站','折刃坡','鸦翼弯','北岩湾'],goals:['穿过 20 道旗门','完成 8 次换刃','125 秒内完赛'],req:[20,8,125],goal:'time',par:125,tip:'陡坡前减速，短弧过弯。',story:'北壁极光亮起，赶在最后一班缆车前下山。',width:18.4,spread:2.4,raceGates:36,radius:4,shift:6.7,waves:[6.55,3.8],bends:[[16,52],[11,43],[5,28]],tint:0xa595ff},
+ {name:'逐星线',en:'STAR CHASER',theme:'星轨竞速',grade:'黑道',unlock:16,len:1960,drop:1015,ng:33,start:[0,430,940,1480],sections:['星门','银河弯','星陨坡','终夜台'],goals:['穿过 24 道旗门','完成 9 次换刃','135 秒内完赛'],req:[24,9,135],goal:'time',par:135,tip:'收住连续弯，出口冲刺。',story:'沿着星轨穿过最后的连续弯，在终夜台冲线。',width:21.8,spread:2.8,raceGates:41,radius:4.1,shift:7.1,waves:[8.4,4.8],bends:[[19,63],[10,36],[7,32]],tint:0xff81f1},
 ];
+const stations=MAPS.map((_,id)=>id).sort((a,b)=>MAPS[a].unlock-MAPS[b].unlock);
+const goalType=id=>MAPS[id].goal||['flip','air','time'][id];
 let mapID=0,course=MAPS[0],TOTAL=0,SECTIONS=[],starts=[],gates=[],boardID=0,matchType='free',selectedSuit=0;
 const part=d=>d<starts[1]?0:d<starts[2]?1:d<starts[3]?2:3;
-const heightAt=d=>-course.drop/TOTAL*d+(mapID===1?.82:1.58)*Math.sin(PI*12*d/TOTAL)+1.34*Math.sin(PI*6*d/TOTAL)+.112*Math.sin(PI*(mapID===1?38:70)*d/TOTAL);
+const elevation=(course,d)=>course.waves? -course.drop/course.len*d+course.waves[0]*Math.sin(PI*10*d/course.len)+course.waves[1]*Math.sin(PI*6*d/course.len)+.10*Math.sin(PI*40*d/course.len):-course.drop/course.len*d+(course===MAPS[1]?.82:1.58)*Math.sin(PI*12*d/course.len)+1.34*Math.sin(PI*6*d/course.len)+.112*Math.sin(PI*(course===MAPS[1]?38:70)*d/course.len);
+const heightAt=d=>elevation(course,d);
 const slopeAt=d=>(heightAt(d+.15)-heightAt(d-.15))/.3;
-function centerAt(d){
- if(mapID===1)return 7.2*Math.sin(d/84)+3.7*Math.sin(d/51)+7*Math.sin(d/43)*smooth(210,460,d);
- if(mapID===2)return 12*Math.sin(d/67)+5.3*Math.sin(d/37)+14*Math.sin(d/56)*smooth(100,292,d)*smooth(1130,920,d)+10*Math.sin(d/32)*smooth(920,1190,d);
+function centerAt(d,id=mapID){
+ const course=MAPS[id];
+ if(course.bends){
+  let x=0;for(const [a,b] of course.bends)x+=a*Math.sin(d/b);
+  return x*smooth(-10,180,d)
+ }
+ if(id===1)return 7.2*Math.sin(d/84)+3.7*Math.sin(d/51)+7*Math.sin(d/43)*smooth(210,460,d);
+ if(id===2)return 12*Math.sin(d/67)+5.3*Math.sin(d/37)+14*Math.sin(d/56)*smooth(100,292,d)*smooth(1130,920,d)+10*Math.sin(d/32)*smooth(920,1190,d);
  return 8*Math.sin(d/95)+2.8*Math.sin(d/53)+29*Math.sin((d-290)/77)*smooth(267,399,d)*smooth(843,714,d)-14*Math.sin((d-1090)/97)*smooth(1070,1310,d)
 }
-const halfAt=d=>mapID===1?19.9+1.7*Math.sin(d/62):mapID===2?14.9+2.65*Math.sin(d/65):17.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
+const halfAt=(d,id=mapID)=>MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
+// Sample the same world-space centreline used to render the snow. d is the
+// longitudinal coordinate, not the length travelled along a winding descent.
+const trailSurvey=[];
+function survey(id=mapID){
+ if(trailSurvey[id])return trailSurvey[id];
+ const m=MAPS[id],chain=new Float64Array(m.len+1);
+ let narrow=Infinity,wide=0,maximum=0,steepAt=0;
+ for(let d=0;d<=m.len;d++){
+  const width=2*halfAt(d,id);
+  narrow=Math.min(narrow,width);wide=Math.max(wide,width);
+  if(!d)continue;
+  const dx=centerAt(d,id)-centerAt(d-1,id),dy=elevation(m,d-1)-elevation(m,d);
+  chain[d]=chain[d-1]+Math.hypot(1,dx,dy);
+  const angle=Math.atan2(dy,Math.hypot(1,dx))/rad;
+  if(angle>maximum){maximum=angle;steepAt=d}
+ }
+ const length=chain[m.len],avg=Math.asin(m.drop/length)/rad;
+ return trailSurvey[id]={chain,length,narrow,wide,avg,maximum,steepAt}
+}
+function mileage(d){
+ const a=survey().chain,t=clamp(d,0,TOTAL),i=Math.floor(t);
+ return i===TOTAL?a[i]:mix(a[i],a[i+1],t-i)
+}
+const remainingMetres=d=>Math.round(survey().length-mileage(d));
 const icy=(x,d)=>mapID===0&&d>=870&&d<=1170&&abs(x-centerAt(d))<4.85;
+// Two lines through the same timed gate. Choose bends where the direct chord
+// between adjacent blue gates sits on the inside of the centreline curve.
+const carveRadius=3.6;
+function setPassingLines(){
+ for(const [lo,hi] of [[.16,.46],[.56,.87]]){
+  let best=null;
+  for(let i=1;i<gates.length-1;i++){
+   const g=gates[i],a=gates[i-1],b=gates[i+1],mid=centerAt(g.d);
+   if(g.gold!=null||g.d<lo*TOTAL||g.d>hi*TOTAL)continue;
+   const t=(g.d-a.d)/(b.d-a.d),bend=mix(centerAt(a.d),centerAt(b.d),t)-mid;
+   const chord=mix(a.x,b.x,t)-mid;
+   if(bend*chord<=0)continue;
+   const inward=sg(bend),inside=mid+inward*clamp(abs(chord),3.2,5.4);
+   const outside=mid-inward*Math.min(9.2,halfAt(g.d)-carveRadius-1.5);
+   const via=x=>Math.hypot(x-a.x,g.d-a.d)+Math.hypot(b.x-x,b.d-g.d);
+   const cost=via(outside)-via(inside);
+   if(cost<.55)continue;
+   const merit=Math.min(abs(bend),6)-abs(cost-3.2)*.8;
+   if(!best||merit>best.merit)best={g,inside,outside,inward,merit}
+  }
+  if(best)Object.assign(best.g,{x:best.inside,carve:best.outside,inward:best.inward})
+ }
+}
 function setTrack(id){
  mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
  if(matchType==='race'||matchType==='lan'){
-  let count=[34,18,31][id];
+  let count=course.raceGates||[34,18,31][id];
   gates=Array.from({length:count},(_,i)=>{
    let d=32+Math.round((TOTAL-90)*i/(count-1)+5.4*Math.sin(i*1.6));
-   let side=i%2?1:-1,mid=centerAt(d),space=halfAt(d),r=[4.9,5.8,4.2][id];
-   let off=Math.min(space-r-1.5,[7.4,6.8,7.3][id]+Math.sin(i*.92)*1.1);
+   let side=i%2?1:-1,mid=centerAt(d),space=halfAt(d),r=course.radius||[4.9,5.8,4.2][id];
+   let off=Math.min(space-r-1.5,course.shift||[7.4,6.8,7.3][id]+Math.sin(i*.92)*1.1);
    let g={d,x:mid+(i?side*off:0),r,racing:true};
    if(i%5===3)g.gold=mid-side*Math.min(space-4.6,off+1.6);
    return g
-  });return
+  });setPassingLines();return
  }
  gates=Array.from({length:course.ng},(_,i)=>{
   let d=34+Math.round((TOTAL-95)*i/(course.ng-1)+4.6*Math.sin(i*1.4));
+  if(course.width)return {d,x:centerAt(d)+(i?(i%2?1:-1)*course.shift*.78:0),r:course.radius+.6};
   return {d,x:centerAt(d)+(i===0?0:(i%2===1?1:-1)*(mapID===1?4.4:mapID===2?5.65:i<4?5.1:7.1)),r:mapID===1?6.8:mapID===2?4.7:i<4?5.8:5.3}
  })
 }
 setTrack(0);
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,load:0,grab:false});
-function fresh(){return {t:0,x:0,d:0,energy:0,boost:0,boosts:0,burst:0,boostFX:0,streak:0,bestStreak:0,bonus:0,goldCount:0,flowRate:0,energyRemainder:0,releaseTime:0,cleanAt:-100,
+function fresh(){return {
+ windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
+ boostTotal:2.35,slings:0,links:0,pumps:0,snowTicks:0,snowMeters:0,carveGates:0,lineBoost:0,t:0,x:0,d:0,energy:0,boost:0,boosts:0,burst:0,boostFX:0,streak:0,bestStreak:0,bonus:0,goldCount:0,flowRate:0,energyRemainder:0,releaseTime:0,cleanAt:-100,
  speed:8.7,yaw:0,slip:0,edge:0,drive:0,stance:0,switchF:0,
     points:0,arc:0,turns:0,bestArc:0,arcSide:0,arcLen:0,arcHelp:0,turnGate:0,turnTime:-9,
     fall:0,fallDir:0,fallSide:1,fails:0,why:'',rescue:'',safe:0,jolt:0,delay:0,
@@ -71,8 +134,8 @@ function edgeCharge(s,rate,dt){
 }
 function gateResult(s,g,gx,prev){
  let gold=g.gold!=null&&abs(gx-g.gold)<=3.05;
- let blue=abs(gx-g.x)<=g.r;
- if(prev>g.d||(!blue&&!gold)){
+ let blue=abs(gx-g.x)<=g.r,outer=g.carve!=null&&abs(gx-g.carve)<=carveRadius;
+ if(prev>g.d||(!blue&&!gold&&!outer)){
   s.turnGate=-1;
   if(g.racing){s.streak=0;note(s,'漏门 +1.5 s','下一道重新连门',.89)}
   return
@@ -80,15 +143,19 @@ function gateResult(s,g,gx,prev){
  s.pass++;s.points+=100;s.turnGate=1;
 
  s.streak++;s.bestStreak=Math.max(s.bestStreak,s.streak);
- let stunt=gold&&s.d-s.cleanAt<=28,precise=abs(gx-(gold?g.gold:g.x))<1.95;
+ let stunt=gold&&s.d-s.cleanAt<=28,precise=abs(gx-(gold?g.gold:outer?g.carve:g.x))<1.95;
  const income=stunt?100:(precise?30:19)+Math.min(s.streak-1,3)*5;
  gain(s,income);
- if(stunt){s.goldCount++;s.burst=1.05;note(s,'金门飞跃','冲刺充满 · 立即提速',1.02)}
+ if(outer){
+  if(s.edge*g.inward>.27&&s.arcSide===g.inward&&abs(s.slip)<.14&&s.arcLen>=3.5&&!s.charging&&!s.air&&!s.foot&&!s.fall&&!s.delay){
+   s.carveGates++;s.lineBoost=1.1;note(s,'外线出弯','刻滑提速',.95)
+  }else note(s,'紫门通过','向弯内刻滑可提速',.8)
+ }else if(stunt){s.goldCount++;s.burst=1.05;note(s,'金门飞跃','冲刺充满 · 立即提速',1.02)}
  else note(s,(precise?'精准穿门':'穿门')+(s.streak>1?' ×'+s.streak:''),'能量 +'+income+(s.energy>=100?'　可冲刺':''),.82)
 }
 function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall)return;
- s.flowRate=s.boost=s.burst=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
+ resetSurges(s);s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
  s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
  s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
@@ -105,12 +172,83 @@ function boostBlock(s,u){
  if(s.speed<=1.8||s.stop)return '先起滑';
  return '';
 }
-function step(s,u,dt=DT){
+// Authoritative room physics and the predicted client both use rider positions.
+// Test in the leader's frame so following a curved line still works. At 20 Hz
+// project the last snapshot only over the room's short input jitter buffer.
+function wakeTarget(s,pack){
+ let best=null,nearest=Infinity;
+ for(const rider of pack||[]){
+  const a=rider.state||rider;
+  if(a===s||rider.out||a.done||a.finished||a.fall||a.air||a.speed<6)continue;
+  const lag=s.t-(rider.tick==null?s.t:rider.tick/120);
+  if(abs(lag)>.32)continue;
+  const yaw=a.yaw??a.y,dx=a.x-s.x+Math.sin(yaw)*a.speed*lag,
+        dz=a.d-s.d+Math.cos(yaw)*a.speed*lag;
+  if(dz<=0||dz>15||abs(s.yaw-yaw)>.48)continue;
+  const gap=dz*Math.cos(yaw)+dx*Math.sin(yaw);
+  if(gap<1.6||gap>14||gap>=nearest||abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))>1.6)continue;
+  nearest=gap;best={id:rider.id??rider.idBot}
+ }
+ return best
+}
+function clearWake(s){
+ s.windId=null;s.windTime=s.windReady=0
+}
+function resetSurges(s){
+ clearWake(s);s.linkTime=s.pumpTime=s.tuckTap=s.surge=s.surgeCap=0
+}
+const WIND_TIME=.8;
+function raceMoves(s,u,dt,pack,engaged){
+ s.windLock=Math.max(0,s.windLock-dt);
+ // A burst is an opportunity. Only award the pass after crossing the
+ // drafted rider's longitudinal position, with a small margin for jitter.
+ if(s.passTime>0){
+  s.passTime=Math.max(0,s.passTime-dt);
+  if(pack&&Math.round(s.t*120)%6===0){
+   const rider=pack.find(p=>(p.id??p.idBot)===s.passId),a=rider?.state||rider;
+   if(!rider||rider.out||a.finished||a.done)s.passTime=0;
+   else{
+    const lag=rider.tick==null?0:s.t-rider.tick/120;
+    if(abs(lag)<=.32&&s.d>a.d+Math.cos(a.yaw??a.y)*a.speed*lag+.65){
+     s.windPasses++;s.passTime=0;note(s,'借风超越','完成超车',.92)
+    }
+   }
+  }
+ }
+ if(!engaged||s.stop||s.bank||s.speed<6||s.boost||s.danger>.35){
+  clearWake(s);return
+ }
+ if(s.pumpTime>0&&s.tuckTap>0&&u.y<-.62&&abs(u.x)<.34){
+  s.pumpTime=s.tuckTap=0;s.pumps++;s.surge=Math.max(s.surge,.9);clearWake(s);
+  s.surgeCap=Math.min(23.5,s.speed+4.5);
+  note(s,'落地加速','收身滑出',.82)
+ }
+ if(s.windLock>0||s.surge>0)return;
+ if(s.windReady>0){
+  s.windReady=Math.max(0,s.windReady-dt);
+  if(abs(u.x)>.32&&(s.yaw-s.windYaw)*sg(u.x)>.13){
+   s.slings++;s.surge=1.15;s.surgeCap=Math.min(23.5,s.speed+6);s.windLock=4;s.passTime=2.6;s.passId=s.windId;
+   note(s,'借风提速','变线加速',.85);clearWake(s)
+  }else if(!s.windReady)clearWake(s);
+  return
+ }
+ if(Math.round(s.t*120)%6!==0)return;
+ const target=wakeTarget(s,pack);
+ if(!target){clearWake(s);return}
+ if(target.id!==s.windId){clearWake(s);s.windId=target.id}
+ s.windTime=Math.min(WIND_TIME,s.windTime+6*DT);
+ if(s.windTime>=WIND_TIME){
+  s.windReady=1.4;s.windYaw=s.yaw
+ }
+}
+function step(s,u,dt=DT,pack=null){
+ const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
 
- s.boost=Math.max(0,s.boost-dt);s.burst=Math.max(0,s.burst-dt);s.releaseTime-=dt;
- s.boostFX=approach(s.boostFX,s.boost?1:s.burst?.51:0,7,dt);
+ s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
+ s.lineBoost=Math.max(0,s.lineBoost-dt);s.boost=Math.max(0,s.boost-dt);s.burst=Math.max(0,s.burst-dt);s.releaseTime-=dt;
+ s.boostFX=approach(s.boostFX,s.boost?1:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
  s.t+=dt;s.safe=Math.max(0,s.safe-dt);s.tipT-=dt;s.ttl-=dt;s.jolt=Math.max(0,s.jolt-4.2*dt);s.landing=Math.max(0,s.landing-2*dt);s.rebound-=dt;s.err=Math.max(0,s.err-2.85*dt);s.stumble=approach(s.stumble,0,12,dt);
  if(s.fall){
   s.fall=Math.max(0,s.fall-dt);
@@ -127,14 +265,23 @@ function step(s,u,dt=DT){
  // press only for held tricks, which would otherwise launch on recovery.
  if(s.blocked&&!(u.jump||u.load))s.blocked=false;
  let x=clamp(u.x,-1,1),y=u.y,brake=y>=.6&&!s.air,ax=abs(x),edge=u.edge&&!s.blocked&&!brake,jump=u.jump&&!s.blocked&&!brake,load=s.blocked||brake||jump?0:u.load;
+ // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
+ // straight through the whole jump cannot repeatedly trigger a pump.
+ s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
  s.ice=icy(s.x,s.d);
  {
-  if(brake){s.boost=s.burst=s.releaseTime=0}
+  if(brake){resetSurges(s);s.passTime=0;s.boost=s.burst=s.releaseTime=s.lineBoost=0}
   if(s.releaseTime>0&&!edge&&abs(x)<.4&&!brake&&!s.air&&!load&&!jump){
-   s.burst=.78;s.releaseTime=0;s.bonus++;note(s,'出弯回弹','松刃提速',.72)
+   s.burst=Math.max(s.burst,.78);s.releaseTime=0;s.bonus++;
+   if(!s.boost)s.linkTime=.65;
+   note(s,'出弯回弹',s.energy===100&&s.linkTime?'接冲刺':'松刃提速',.72)
   }
   if(u.boost&&!s.old.boost&&!boostBlock(s,u)){
-   s.energy=s.energyRemainder=0;s.boost=2.35;s.boosts++;note(s,'冲刺','直线提速 · 刹车可中断',.9)
+   const linked=s.linkTime>0;
+   s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;
+   resetSurges(s);
+   if(linked){s.links++;note(s,'回弹连冲','冲刺 +0.45 s',.9)}
+   else note(s,'冲刺','直线提速 · 刹车可中断',.9)
   }
  }
  let risk='',limit=1,advice='',why='',fallDir=1;
@@ -198,7 +345,7 @@ function step(s,u,dt=DT){
    else{
     let imperfect=angle>15||u.grab,grab=s.grabTime>.23;
     if(imperfect){s.speed*=.78;s.stumble=.7;s.chain=Math.round(s.chain*.7)}
-    add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab)s.cleanAt=s.d;s.cleanAir=(s.cleanAir||0)+1;
+    add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}s.cleanAir=(s.cleanAir||0)+1;
    }
   }
  }else if(s.delay>0){
@@ -243,6 +390,7 @@ function step(s,u,dt=DT){
    s.lastArc=sign;s.turnTime=s.t;s.arcHelp=1;s.arc++;
   }
  }else if(!hard||abs(s.edge)<.14){s.arcLen=0;s.arcHelp=0;s.arcSide=0}
+ if(racing&&!brake)raceMoves(s,u,dt,pack,engaged);
  if(engaged){
   let turn=(hard?s.edge:go*.72)*speedRatio;
   let damp=brake?2.25:abs(turn)<.1?1.39:hard?.87:1.6;
@@ -251,10 +399,11 @@ function step(s,u,dt=DT){
   s.wallLock=Math.max(0,s.wallLock-dt);
   s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.17):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
   s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4:abs(s.slip)*4.2)-abs(s.edge)*.36),0,26);
-  if((s.boost||s.burst)&&!brake){
-   let max=mix(s.boost?24.3:20.9,16.6,clamp(abs(s.edge)*1.18));
+  if((s.boost||s.burst||s.lineBoost||s.surge)&&!brake){
+   const target=s.boost?24.3:Math.max(s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
+   const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));
    let drag=Math.max(.28,1-abs(s.edge)*.7-abs(s.slip)*.6);
-   s.speed=approach(s.speed,max,(s.boost?1.77:1.49)*drag,dt)
+   if(s.speed<max)s.speed=approach(s.speed,max,(s.boost?1.77:s.surge?1.9:1.49)*drag,dt)
   }
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&!(y<-.3||ax>.12))s.speed=0;else s.stop=false;
@@ -264,7 +413,13 @@ function step(s,u,dt=DT){
   s.edge=approach(s.edge,0,10,dt);if(s.charging)s.tactic='蓄力起跳';
  }
  const prev=s.d,oldX=s.x;
- s.x+=Math.sin(s.yaw)*s.speed*dt;s.d+=Math.cos(s.yaw)*s.speed*dt;s.peak=Math.max(s.peak,s.speed);
+ const cosYaw=Math.cos(s.yaw),run=s.speed*dt/Math.hypot(1,cosYaw*slopeAt(prev));
+ s.x+=Math.sin(s.yaw)*run;s.d+=cosYaw*run;s.peak=Math.max(s.peak,s.speed);
+ // Do not count recovery movement or correction after hitting a rail.
+ if(s.speed>.2&&!s.stop){
+  s.snowTicks++;
+  s.snowMeters+=s.speed*dt*Math.min(1,(TOTAL-prev)/(s.d-prev||1));
+ }
  const offset=contact(s),space=halfAt(s.d)-abs(offset);
  const futureD=s.d+Math.cos(s.yaw)*s.speed*.64;
  const nextSide=abs(s.x+Math.sin(s.yaw)*s.speed*.64-centerAt(futureD));

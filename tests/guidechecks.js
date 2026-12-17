@@ -4,7 +4,7 @@ function pulse(){}
 let tested=0;
 assert.equal(drills.length,8);
 for(matchType of ['free','career','school','race']){
- for(const map of [0,1,2])for(boardID of [0,1,2])for(feel of [.77,1,1.22]){
+ for(const map of stations)for(boardID of [0,1,2])for(feel of [.77,1,1.22]){
   setTrack(map);
   const track=JSON.stringify(gates);
   for(const [index,d] of drills.entries()){

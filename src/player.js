@@ -12,7 +12,7 @@ function navTo(dest){
  if(dest==='home'){
   gameLook();
   ui('hubCoins',save.coins+' 雪币');ui('nickname',save.nick);ui('medal',grade()+'　Lv.'+level());ui('experience',level()===50?'MAX':(save.xp%300)+' / 300 XP');
-  ui('hubRecord',save.runs+' 次完赛　·　'+(save.total/1000).toFixed(2)+' km　·　'+allStars()+' / 9 ★');
+  ui('hubRecord','雪时 '+snowTime()+'　·　'+odometer());
   $('levelProgress').style.width=(level()===50?100:save.xp%300/3)+'%';
   ui('wearing',(save.avatar==='woman'?'女滑手':'男滑手')+' · '+(leadSign===1?'右脚':'左脚')+'在前 · '+deckNames[baseBoard(save.board)]);
  }
@@ -53,7 +53,7 @@ function showKit(){
  function check(b,v){b.classList.toggle('chosen',v);b.setAttribute('aria-pressed',String(v))}
  all('[data-avatar]',b=>check(b,preview.avatar===b.dataset.avatar));
  all('[data-foot]',b=>check(b,preview.lead===b.dataset.foot));
- ui('stanceNote',!preview.lead?'选择站姿后，前后刃方向和摸雪的手会跟着改变。':preview.lead==='left'?'左脚领滑时，向右转是前刃，右手掠雪。向左转是后刃，左手掠雪。':'右脚领滑时，向左转是前刃，左手掠雪。向右转是后刃，右手掠雪。');
+ ui('stanceNote',!preview.lead?'选一只脚领滑':preview.lead==='left'?'左转 · 后刃左手　　右转 · 前刃右手':'左转 · 前刃左手　　右转 · 后刃右手');
  const locked=lockedParts(preview).length;
  const incomplete=!preview.avatar||!preview.lead;
  all('[data-tab]',b=>b.disabled=!save.joined&&+b.dataset.tab>(incomplete?0:kitTab+1));
@@ -76,7 +76,7 @@ function initPlayer(){
   commit();applyKit(save);preview=null;refreshHome();navTo(first?'home':originView);checkInvitation()
  };
  $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
- $('fields').onclick=()=>navTo('maps');
+ $('fields').onclick=()=>openTrails('free');
  $('classroom').onclick=()=>{navTo('maps');$('school').click()};
  $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;$('myPage').onclick=()=>navTo('home');
  host.addEventListener('pointerdown',e=>{

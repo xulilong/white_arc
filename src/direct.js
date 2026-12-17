@@ -123,7 +123,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  function check(r,s){
   const index=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
-  if(!r||r.id!==s.id||!index(r.map,2)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
+  if(!r||r.id!==s.id||!index(r.map,7)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
     [p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&

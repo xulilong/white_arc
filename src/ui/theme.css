@@ -129,3 +129,8 @@ body.touch #load.inAir{height:var(--pressW);border-radius:50%;bottom:calc(var(--
 .racing #scorebox .pts{font-size:clamp(16px,2.2vw,29px)}
 @media(orientation:landscape) and (max-width:670px){.racing #objective{font-size:10px;padding:3px 6px}}
 @media(orientation:portrait) and (max-width:390px){.racing #objective{font-size:10px;max-width:97vw;padding:4px 6px}}
+/* The cyan charge ring switches to a timed lime arc for a linked release. */
+body #charge.ready.linked{background:radial-gradient(closest-side,#eaff65 82%,transparent 84%),conic-gradient(white var(--link),#3b5e313d 0);animation:none;box-shadow:0 0 6px 2px #c3ff62,0 0 32px #b8fa4990}
+body #charge.linked #spark{font-size:1.16em;line-height:1.4}
+#run #hint.wake{background:linear-gradient(to right,#72fff5 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#051e38da;box-shadow:none;min-width:9em;justify-content:center;color:#adfff5;font-style:italic;font-weight:850;letter-spacing:.1em}
+#run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}

@@ -115,7 +115,13 @@ for(let i=0;i<5;i++){
   attribute vec3 shade; varying vec3 tint;varying float dist;
   void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.,regionID);}
  `,`varying vec3 tint;varying float dist;
- void main(){gl_FragColor=vec4(mix(tint,vec3(.358,.545,.76),smoothstep(24.,98.,dist)),smoothstep(1.4,3.7,dist)*(1.-smoothstep(62.,108.,dist)));}`,uniformLook([1,2,4,3,0][i]),{transparent:true});
+ // Use one coverage mask across both sides of every triangle. Layered
+ // transparent jacket/boot faces used to obscure the rider during a pass.
+ void main(){
+  float coverage=smoothstep(2.95,4.35,dist)*(1.-smoothstep(62.,108.,dist));
+  if(coverage<1. && coverage<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
+  gl_FragColor=vec4(mix(tint,vec3(.358,.545,.76),smoothstep(24.,98.,dist)),1.);
+ }`,uniformLook([1,2,4,3,0][i]));
  let body=new T.Mesh(botGeos[1],mat),root=new T.Group();
  let dark=new T.Mesh(new T.CircleGeometry(1,16),new T.MeshBasicMaterial({color:0x1c3851,transparent:true,opacity:.31,depthWrite:false}));
  dark.rotation.x=-PI/2;dark.scale.set(.29,.92,1);dark.position.y=.021;body.frustumCulled=false;root.add(body,dark);root.visible=false;scene.add(root);
@@ -129,12 +135,12 @@ function makeRivals(){
  raceTrack=botNames.map((name,index)=>{
   let s=fresh(),track=[],g=0;
   s.x=[-3.65,3.65,6.8][index];s.speed=[8.3,8.1,7.8][index];
-  const sample=()=>track.push({x:s.x,d:s.d,y:s.yaw,e:s.edge,p:s.pass,g:s.checked,t:s.t});
+  const sample=()=>track.push({x:s.x,d:s.d,v:s.speed,f:s.fall,y:s.yaw,e:s.edge,p:s.pass,g:s.checked,t:s.t});
   sample();
   const pace=[14.95,13.5,12.25][index],lateral=[-1.38,1.38,2.56][index];let prior=0;
   for(let tick=0;tick<26000&&!s.finished;tick++){
     const u=blank(),goal=gates[s.checked]||{x:centerAt(TOTAL),d:TOTAL+8},dp=Math.max(6,goal.d-s.d);
-    let target=goal.x+lateral+Math.sin(s.d*.044+index)*.55;
+    let target=(index===1&&goal.carve!=null?goal.carve:goal.x)+lateral+Math.sin(s.d*.044+index)*.55;
     let a0=Math.atan2(target-s.x,dp);
     let predicted=centerAt(s.d+13)+lateral;
     let blend=clamp((dp-13)/30)*.69;
@@ -155,7 +161,7 @@ function getBots(time){
  return raceTrack.map((bot,i)=>{
   const last=bot.track.length-1,j=time>=bot.time?last:clamp(Math.floor(time*20),0,last-1);
   const a=bot.track[j],b=bot.track[Math.min(j+1,last)],q=a===b?0:clamp((time-a.t)/(b.t-a.t));
-  return {x:mix(a.x,b.x,q),d:mix(a.d,b.d,q),y:mix(a.y,b.y,q),e:mix(a.e,b.e,q),pass:a.p,checked:a.g,t:bot.time,name:bot.name,done:time>=bot.time,final:bot.final,suit:[1,2,4][i]}
+  return {idBot:i+1,fall:a.f,speed:mix(a.v,b.v,q),x:mix(a.x,b.x,q),d:mix(a.d,b.d,q),y:mix(a.y,b.y,q),e:mix(a.e,b.e,q),pass:a.p,checked:a.g,t:bot.time,name:bot.name,done:time>=bot.time,final:bot.final,suit:[1,2,4][i]}
  })
 }
 // Keep visible positions and live standings on the exact same simulation clock.

@@ -1,0 +1,31 @@
+<dialog id="trailMap" aria-labelledby="trailHeading">
+ <div class="atlasWorld">
+  <div id="atlasPan">
+   <svg id="atlasArt" aria-hidden="true" preserveAspectRatio="none"></svg>
+   <div id="atlasPins" role="group" aria-label="山域雪道"></div>
+  </div>
+  <div class="atlasHead">
+   <button id="atlasClose" type="button" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7"><path d="M20 12H4l7-7m-7 7 7 7"/></svg></button>
+   <h2 id="trailHeading">白弧雪场</h2>
+  </div>
+  <div class="atlasPassport"><b id="atlasCount"></b><div id="atlasSeals" aria-hidden="true"></div></div>
+  <div class="atlasLegend"><span>● 初级</span><span>■ 中级</span><span>▲ 高级</span><span>◆ 黑道</span></div>
+  <div class="atlasData" aria-live="polite">
+   <div id="atlasGrade"></div>
+   <div class="atlasTitle"><h3 id="atlasName"></h3><div id="atlasProfile"></div></div>
+   <div id="atlasMeta"></div>
+  </div>
+  <div class="atlasLaunch">
+   <div id="atlasRecord"></div>
+   <div class="atlasActions">
+    <button type="button" id="atlasWatch"><svg viewBox="0 0 24 24"><path d="M3 6V3h5m8 0h5v3M3 18v3h5m8 0h5v-3M9 8l7 4-7 4z"/></svg>巡线</button>
+    <button type="button" id="atlasSection">分段练习</button>
+    <button type="button" id="atlasGo"></button>
+   </div>
+  </div>
+  <div id="flightHUD" hidden>
+   <div><b id="flightName"></b><span id="flightRead"></span></div>
+   <input type="range" min="0" max="1000" value="0" id="flightBar" aria-label="巡线进度">
+  </div>
+ </div>
+</dialog>

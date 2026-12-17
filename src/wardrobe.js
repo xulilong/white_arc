@@ -1,7 +1,7 @@
 // Vector kit illustrations. Each instance has its own paint and clipping IDs.
 function kitArt(item,slot=false){
  if(item.col>=5)return accessoryArt(item);
- const {col,id,color,accent}=item,uid=(slot?'slot':'tile')+col+'x'+id;
+ const {col,id,color,accent}=item,uid=(slot==='shop'?'goods':slot?'slot':'tile')+col+'x'+id;
  let body='',shape='',fill=color,trim=accent;
  const path=(d,c,extra='')=>'<path d="'+d+'" fill="'+c+'" '+extra+'/>';
  const line=(d,c='#0b1d32',w=1.45)=>path(d,'none','stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"');
@@ -72,22 +72,24 @@ let rack,swipe;
 function originalLook(avatar){
  return normalizeGear({...firstLook(avatar),...(avatar===save.avatar?save:save.looks[avatar])})
 }
-function resetRack(shop=false){
- rack={shop,zoom:false,category:-1,page:0,owned:false,focus:null,signature:'',confirm:null,message:''};
+function resetRack(){
+ rack={zoom:false,category:-1,page:0,focus:null,signature:''};
  swipe=null
 }
 function chooseCategory(col,focus=null){
- rack.category=col;rack.page=0;rack.confirm=null;rack.message='';
+ rack.category=col;
  if(col===1||col===2||col===5)rack.zoom=false;
- const key=slotKeys[Math.max(0,col)],items=rackContents(col,rack.owned,rack.shop);
+ const key=slotKeys[Math.max(0,col)],items=rackContents(col);
  const current=getPiece(key,preview[key]);
- rack.focus=focus||(items.includes(current)?current:items[0]||current||rackContents(col,false,false)[0]);
+ rack.focus=items.includes(focus)?focus:items.includes(current)?current:items[0]||null;
  rack.page=Math.max(0,Math.floor(items.indexOf(rack.focus)/rackSize));
  if(kitTab)renderRack()
 }
 function turnRack(amount){
- const items=rackContents(rack.category,rack.owned,rack.shop),pages=Math.ceil(items.length/rackSize);
- if(pages>1){rack.page=(rack.page+amount+pages)%pages;rack.focus=items[rack.page*rackSize];rack.confirm=null;rack.message='';renderRack()}
+ const items=rackContents(rack.category),pages=Math.ceil(items.length/rackSize);
+ if(pages>1){
+  rack.page=(rack.page+amount+pages)%pages;rack.focus=items[rack.page*rackSize];renderRack()
+ }
 }
 function rackKey(e){
  if(e.altKey||e.ctrlKey||e.metaKey)return;
@@ -99,75 +101,66 @@ function pieceType(g){
  return g.col===0?jacketCuts[jacketDesigns[g.id][0]]:g.col===2?deckNames[baseBoard(g.id)]:g.type
 }
 function renderRack(){
- const {category,owned,page,focus,shop}=rack;
- const full=rackContents(category,false,shop),have=full.filter(hasGear);
- const items=owned?have:full,pages=Math.ceil(items.length/rackSize);
- const wearing=preview[focus.key]===focus.id,locked=!hasGear(focus);
- ui('fitTitle',shop?'雪具大厅':save.joined?'装备箱':kitTab===1?'选择穿搭':'选择装饰');
- ui('fitType',shop?'单板　/　完赛赚雪币':'单板　/　LV.'+level()+'　/　'+save.coins+' 雪币');
- ui('swapShop',shop?'‹ 装备箱':'雪具大厅 ›');vis('swapShop',save.joined);
- ui('collectionCount',shop?'余额 '+save.coins+' 雪币':'已拥有 '+have.length+' / '+full.length);
+ const {category,page,focus}=rack;
+ const items=rackContents(category),pages=Math.ceil(items.length/rackSize);
+ ui('fitTitle',save.joined?'装备箱':kitTab===1?'选择穿搭':'选择装饰');
+ ui('fitType','单板　/　LV.'+level()+'　/　'+(preview.lead==='left'?'左脚':'右脚')+'在前');
+ vis('swapShop',save.joined);
+ ui('collectionCount','已拥有　'+items.length+' 件');
  ui('gearIndex',String(page+1).padStart(2,'0')+' / '+String(pages).padStart(2,'0'));
- vis('gearPages',pages>1);vis('ownedOnly',!shop);
- $('ownedOnly').setAttribute('aria-pressed',String(owned));
+ vis('gearPages',pages>1);
  all('#rackTabs button',b=>b.setAttribute('aria-pressed',String(+b.dataset.col===category)));
- const signature=[category,owned,page,shop,level(),save.owned.length].join('/');
+ const visible=items.slice(page*rackSize,(page+1)*rackSize);
+ const signature=category+'/'+visible.map(g=>g.code).join(',');
  if(rack.signature!==signature){
   rack.signature=signature;
-  const visible=items.slice(page*rackSize,(page+1)*rackSize);
   $('gearGrid').dataset.size=visible.length;
   $('gearGrid').dataset.rows=Math.max(1,Math.ceil(visible.length/5));
-  $('gearGrid').innerHTML=visible.map(g=>{
-   const lock=!hasGear(g),badge=lock?(g.price?g.price+' 币':'Lv.'+g.level):'';
-   return '<button type="button" class="piece" style="--dye:'+g.color+'" data-field="'+g.key+'" data-idx="'+g.id+'" aria-label="'+g.name+' '+pieceType(g)+(lock?'，'+badge+'，可试穿':'')+'">'+
-    kitArt(g)+'<span>'+g.name+'</span>'+(badge?'<small class="'+(g.price?'price':'level')+'">'+badge+'</small>':'')+'</button>'
-  }).join('')||'<div class="emptyGear">还没有这类装备<br>取消「只看已有」可以试穿</div>'
+  $('gearGrid').innerHTML=visible.map(g=>'<button type="button" class="piece" style="--dye:'+g.color+'" data-field="'+g.key+'" data-idx="'+g.id+'" aria-label="'+g.name+' '+pieceType(g)+'">'+
+    kitArt(g)+'<span>'+g.name+'</span></button>').join('')||
+    '<div class="emptyGear">'+symbolArt('bag')+'<strong>这里还没有装备</strong><span>'+(save.joined?'到雪具大厅挑一件吧':'完成滑行，升级解锁更多装备')+'</span></div>'
  }
  all('#gearGrid button',b=>{
   const {field,idx}=b.dataset;
   b.setAttribute('aria-pressed',String(preview[field]===+idx));
-  b.classList.toggle('examined',focus.key===field&&+idx===focus.id)
+  b.classList.toggle('examined',focus?.key===field&&+idx===focus.id)
  });
  all('#wornSlots button',b=>{
   const col=+b.dataset.col,key=slotKeys[col],g=getPiece(key,preview[key]);
-  b.hidden=(col>=5)!==(category>=5||focus.col>=5);
+  b.hidden=(col>=5)!==(category>=5||focus?.col>=5);
   if(b.dataset.id!==String(preview[key])){
-   b.innerHTML=g?kitArt(g,true):['护具','飘带','盔套'][col-5];b.dataset.id=preview[key];
+   b.innerHTML=g&&hasGear(g)?kitArt(g,true):['护具','飘带','盔套'][col-5]||'';
+   b.dataset.id=preview[key];
    b.setAttribute('aria-label',g?g.type+' · '+g.name:b.textContent)
   }
-  b.classList.toggle('trial',!!g&&!hasGear(g));b.setAttribute('aria-pressed',String(focus.col===col))
+  b.setAttribute('aria-pressed',String(focus?.col===col))
  });
  ui('gearZoom',rack.zoom?'看全身':'看上身');
  $('gearZoom').setAttribute('aria-pressed',String(rack.zoom));
  ui('hairSwitch',preview.hair?'发型 · 编发':'发型 · 束发');
  $('hairSwitch').setAttribute('aria-pressed',String(!!preview.hair));
+ $('restoreKit').disabled=Object.entries(originalLook(preview.avatar)).every(([key,value])=>preview[key]===value);
+ if(!focus){
+  ui('gearName',category===6?'饰品':'护具');ui('gearNote','尚未获得');
+  vis('trySet',false);return
+ }
+ const wearing=preview[focus.key]===focus.id;
  ui('gearName',focus.name+'　'+pieceType(focus));
- const other=lockedParts(preview).find(g=>g!==focus);
- const state=!wearing?'可试穿':originalLook(preview.avatar)[focus.key]===focus.id?'已装备':'试穿中';
- let note=focus.col===2?['均衡回弹','转向更快','滞空更久'][baseBoard(focus.id)]+' · 竞速统一性能':
-  focus.col>=5?state+' · 仅改变外观':focus.series+'系列　/　'+state;
- if(locked)note=focus.price?(shop?(save.coins<focus.price?'完赛赚雪币 · 还差 '+(focus.price-save.coins):'售价 '+focus.price+' 雪币'):'雪具大厅 · '+focus.price+' 雪币'):'Lv.'+focus.level+' 解锁 · 差 '+Math.max(0,300*(focus.level-1)-save.xp)+' XP';
- else if(other)note=other.name+'尚未解锁';
- if(rack.confirm)note='购买后剩余 '+(save.coins-focus.price)+' 雪币';
- ui('gearNote',rack.message||note);
- $('gearNote').classList.toggle('trial',locked||!!other);
- const offer=save.joined&&locked&&focus.price&&wearing;
- vis('buyPiece',!!offer&&items.length>0);vis('trySet',!offer&&items.length>0);
- ui('trySet',!wearing?'试穿':focus.col<5?'试穿整套':'卸下');
- ui('buyPiece',!shop?'去购买':rack.confirm?'确认购买':save.coins<focus.price?'余额不足':'购买 '+focus.price);
- $('buyPiece').disabled=shop&&save.coins<focus.price;
- ui('restoreKit',rack.confirm?'取消':'还原');
- $('restoreKit').disabled=!rack.confirm&&Object.entries(originalLook(preview.avatar)).every(([key,value])=>preview[key]===value);
- ui('cancelFit',shop?'返回大厅':'取消');
- if(save.joined)ui('apply',lockedParts(preview).length?'试穿中 · 未解锁':'保存装备　→')
+ const state=!wearing?'已拥有':originalLook(preview.avatar)[focus.key]===focus.id?'已装备':'待保存';
+ ui('gearNote',focus.col===2?['均衡回弹','转向更快','滞空更久'][baseBoard(focus.id)]+' · 竞速统一性能':
+  focus.col>=5?state+' · 仅改变外观':focus.series+'系列　/　'+state);
+ vis('trySet',!wearing||focus.col>=5||!!ownedSet(focus));
+ ui('trySet',!wearing?'穿戴':focus.col<5?'穿戴整套':'卸下')
 }
-function tryPiece(g){
- rack.message='';rack.confirm=null;rack.focus=g;
- if(g.col===1||g.col===2||g.col===5)rack.zoom=false;
- preview[g.key]=g.id;
- if(g.col>=5)spinPreview=(g.col===7?-1.32:1.75)*leadSign;
- else if(g.col===0||g.col===3||g.col===4)spinPreview=-.75*leadSign;
- showKit()
+function turnToPiece(g){
+ if(g.col>=5)return g.col===7?-1.32:1.75;
+ return g.col===2?-.97:-.75
+}
+function wearPiece(g){
+ if(!hasGear(g))return;
+ if([1,2,5].includes(g.col))rack.zoom=false;
+ rack.focus=g;preview[g.key]=g.id;
+ spinPreview=turnToPiece(g)*leadSign;showKit()
 }
 function initRack(){
  const tab=(name,col)=>'<button type="button" data-col="'+col+'">'+name+'</button>';
@@ -176,58 +169,31 @@ function initRack(){
  all('#rackTabs button',b=>b.onclick=()=>chooseCategory(+b.dataset.col));
  all('#wornSlots button',b=>b.onclick=()=>{
   const col=+b.dataset.col,k=slotKeys[col];
-  if(rack.shop||rack.owned){rack.shop=false;rack.owned=false}
   chooseCategory(Math.min(6,col),getPiece(k,preview[k]))
  });
- $('swapShop').onclick=()=>{
-  rack.shop=!rack.shop;rack.owned=false;
-  chooseCategory(rack.category);showKit()
- };
- $('buyPiece').onclick=()=>{
-  const g=rack.focus;
-  if(!rack.shop){
-   rack.shop=true;rack.owned=false;
-   chooseCategory(Math.min(6,g.col),g);tryPiece(g);return
-  }
-  if(!hasGear(g)&&g.price&&save.coins>=g.price){
-   if(rack.confirm!==g.code){rack.confirm=g.code;renderRack();return}
-   rack.confirm=null;
-   if(buyGear(g)){tryPiece(g);rack.message='已入库 · 剩余 '+save.coins+' 雪币'}
-   else rack.message='未完成购买，雪币已保留';
-   showKit()
-  }
- };
+ $('swapShop').onclick=()=>openShop(rack.category);
  $('gearZoom').onclick=()=>{rack.zoom=!rack.zoom;drawNow=true;renderRack()};
  $('editRider').onclick=()=>openStep(0);
  $('toRack').onclick=()=>openStep(1);
  $('hairSwitch').onclick=()=>{preview.hair=+!preview.hair;showKit()};
- $('ownedOnly').onclick=()=>{rack.owned=!rack.owned;chooseCategory(rack.category)};
  $('gearPrev').onclick=()=>turnRack(-1);
  $('gearNext').onclick=()=>turnRack(1);
  $('trySet').onclick=()=>{
   const g=rack.focus;
-  if(preview[g.key]!==g.id)return tryPiece(g);
-  if(g.col>=5){
-   preview[g.key]=0;rack.message='已卸下';showKit();return
-  }
-  for(const field of gearFields)preview[field]=g.set;
-  if(g.col===0)preview.worn=g.id;
-  rack.message='';showKit()
+  if(!hasGear(g))return;
+  if(preview[g.key]!==g.id)return wearPiece(g);
+  if(g.col>=5)preview[g.key]=0;
+  else for(const item of ownedSet(g)||[])preview[item.key]=item.id;
+  showKit()
  };
  $('restoreKit').onclick=()=>{
-  if(rack.confirm){rack.confirm=null;renderRack();return}
   Object.assign(preview,originalLook(preview.avatar));
   chooseCategory(rack.category);showKit()
  };
  const grid=$('gearGrid');
  grid.onclick=e=>{
   const b=e.target.closest('button');
-  if(!b||!preview)return;
-  const g=getPiece(b.dataset.field,+b.dataset.idx);
-  if(g===rack.focus&&preview[g.key]===g.id&&!hasGear(g)){
-   preview[g.key]=originalLook(preview.avatar)[g.key];rack.confirm=null;rack.message='已取消试穿';showKit();return
-  }
-  tryPiece(g)
+  if(b&&preview)wearPiece(getPiece(b.dataset.field,+b.dataset.idx))
  };
  grid.onpointerdown=e=>{swipe={id:e.pointerId,x:e.clientX,y:e.clientY}};
  grid.onpointercancel=()=>{swipe=null};

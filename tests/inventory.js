@@ -1,15 +1,28 @@
 const assert=require('node:assert/strict'),startID=0;
 initInventory();
-const ownedCount=()=>rackContents(-1,true,false).length;
+const ownedCount=()=>rackContents(-1).length;
 assert.equal(save.sport,'snowboard');
 assert.equal(gearCatalog.length,105);
 assert.equal(byCode.size,gearCatalog.length);
 assert.equal(ownedCount(),12);
 assert.equal(gearCatalog.filter(g=>g.level>1).length,51);
-assert.equal(rackContents(-1,false,true).length,42);
-assert.deepEqual(gearFields.map((_,i)=>rackContents(i,false,false).length),[30,15,15,15,15]);
-assert.equal(rackContents(5,false,false).length,5);
-assert.equal(rackContents(6,false,false).length,10);
+assert.equal(shopContents(-1,false).length,42);
+assert.deepEqual(gearFields.map((_,i)=>categoryItems(i).length),[30,15,15,15,15]);
+assert.equal(categoryItems(5).length,5);
+assert.equal(categoryItems(6).length,10);
+function separateCollections(){
+ for(let i=-1;i<=6;i++){
+  const owned=rackContents(i),goods=shopContents(i,false),prizes=shopContents(i,true);
+  assert(owned.every(hasGear));assert(goods.every(g=>g.price&&!hasGear(g)));assert(prizes.every(g=>g.level&&!hasGear(g)));
+  assert.equal(new Set([...owned,...goods,...prizes]).size,categoryItems(i).length);
+  assert.equal(owned.length+goods.length+prizes.length,categoryItems(i).length)
+ }
+}
+separateCollections();
+assert.equal(shopContents(-1,true).length,51);
+assert.equal(ownedSet(getPiece('board',2)),null);
+assert.equal(ownedSet(getPiece('board',1)).length,5);
+assert.equal(rackContents(6).length,0);
 for(const g of gearCatalog){
  assert.equal(!!g.price,!g.level);
  assert.equal(getPiece(g.key,g.id),g);
@@ -31,14 +44,18 @@ for(let n=1;n<=3;n++){
 }
 assert(hasGear(prize));assert(!buyGear(prize));assert.equal(save.coins,300);
 assert(buyGear(sale));assert(hasGear(sale));assert(!buyGear(sale));assert.equal(save.coins,200);
+separateCollections();
+assert(rackContents(6).includes(sale));assert(rackContents(6).includes(prize));
+assert(!shopContents(6,false).includes(sale));assert(!shopContents(6,true).includes(prize));
 assert.equal(JSON.parse(localStorage.getItem(STORE)).coins,200);
 const write=localStorage.setItem;
 localStorage.setItem=()=>{throw Error('storage full')};
 assert(!buyGear(getPiece('ribbon',4)));assert.equal(save.coins,200);assert(!hasGear(getPiece('ribbon',4)));
 localStorage.setItem=write;
 save.xp=49*300;
-assert.equal(ownedCount(),gearCatalog.length-rackContents(-1,false,true).length+1);
+assert.equal(ownedCount(),gearCatalog.length-shopContents(-1,false).length);
 assert(!hasGear(getPiece('cover',5)));
+separateCollections();assert.equal(shopContents(-1,true).length,0);
 save=oldSave;delete save.owned;initInventory();
 assert.equal(lockedParts(save).length,0);assert(hasGear(getPiece('worn',12)));
 assert(hasGear(getPiece('worn',3)));assert(!hasGear(getPiece('worn',4)));

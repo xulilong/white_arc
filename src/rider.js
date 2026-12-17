@@ -72,6 +72,7 @@ function animatePlayer(s,dt,ready){
   clrs[j]=ka.c[j]*w0+kb.c[j]*w1+kc.c[j]*w2+kd.c[j]*w3;
  }
  vertBuf.needsUpdate=colorBuf.needsUpdate=true;
+ if(ready&&screenMode==='shop')return;
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
  const sweep=s.foot?-.076*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;

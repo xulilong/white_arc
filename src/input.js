@@ -144,10 +144,10 @@ function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code
 function heads(){vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  if(ready)useHD();
- vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('fitting',ready&&screenMode==='fit');
+ vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
  vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
  vis('finishScreen',mode==='finish'||mode==='netwait');
- document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||ready);updateAudio(state);
+ document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));updateAudio(state);
 }
 let clip=[],clipClock=0,replayMode='pause',cursor=0,rolling=false,repaint=false;
 function remember(s){
@@ -214,6 +214,7 @@ window.addEventListener('keydown',e=>{
  let k=e.code;
  if(!$('boot').hidden)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
+ if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
  if(panelOpen){if(k==='Escape')backPanel();return}
  if(mode==='help'){guideKey(e);return}
@@ -330,6 +331,9 @@ function frame(now){
    if(wasAir&&!s.air)pulse(108,.16,.13,44);
    if(online())netOpponents(s,dt);moveRivals(s);updateAudio(s);update(s,u);
    if(save.detail==='auto'&&resolution>.64){slowTime=Math.max(0,slowTime+(dt>.036?dt:-dt*.55));if(slowTime>1.35){slowTime=0;resolution=Math.max(.63,resolution-.125);resize()}}
+  }
+  if(mode==='ready'&&screenMode==='shop'){
+   animatePlayer(s,dt,true);renderStudio();drawNow=false;requestAnimationFrame(frame);return
   }
   cameraFollow(s,dt,mode,drawNow);animatePlayer(s,dt,mode==='ready');snowFX(s,dt,mode==='ready');
   renderer.render(scene,cam);tagOpponents();drawNow=false;endBoot();

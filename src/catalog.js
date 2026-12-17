@@ -84,9 +84,16 @@ for(const g of gearCatalog){
 const getPiece=(key,id)=>byCode.get(key+'-'+id);
 const hasGear=g=>!!g&&((g.level!=null&&level()>=g.level)||save.owned.includes(g.code));
 const lockedParts=look=>slotKeys.map(key=>getPiece(key,look[key])).filter(g=>g&&!hasGear(g));
-function rackContents(category,owned,shop){
- return gearCatalog.filter(g=>(g.sport==='shared'||g.sport===save.sport)&&(category<0||(category===6?g.col>=6:g.col===category))&&
-  (!shop||g.price)&&(!owned||hasGear(g)))
+function categoryItems(category){
+ return gearCatalog.filter(g=>(g.sport==='shared'||g.sport===save.sport)&&
+  (category<0||(category===6?g.col>=6:g.col===category)))
+}
+const rackContents=category=>categoryItems(category).filter(hasGear);
+const shopContents=(category,rewards)=>categoryItems(category).filter(g=>!hasGear(g)&&(rewards?!!g.level:!!g.price));
+function ownedSet(g){
+ if(!g||g.col>=5)return null;
+ const matching=gearSets[g.set].map((part,i)=>i===0&&g.col===0?g:part);
+ return matching.every(hasGear)?matching:null
 }
 function initInventory(){
  normalizeGear(save);

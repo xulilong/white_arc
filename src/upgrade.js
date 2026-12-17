@@ -34,7 +34,7 @@ function useHD(){
  remoteGeos.clear();botGeos.length=0;makeBotShapes();
  for(const op of followers)op.body.geometry=botGeos[1];
  old.dispose();
- const look=screenMode==='fit'&&preview?preview:save;
+ const look=screenMode==='shop'?storefront.look:screenMode==='fit'&&preview?preview:save;
  switchBody(look.avatar,look.hair);
  finishOutfit='';drawNow=true
 }

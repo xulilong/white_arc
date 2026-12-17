@@ -1,0 +1,33 @@
+<section id="boutique" aria-label="雪具大厅" hidden>
+ <div class="shopTop">
+  <button id="shopBack" aria-label="返回"><svg viewBox="0 0 32 32"><path d="M14 6 4 16l10 10M5 16h23"/></svg></button>
+  <strong>雪具大厅</strong>
+  <div class="shopModes"><button id="shopSale">雪币商店</button><button id="shopRewards">等级奖励</button></div>
+  <div class="shopPurse"><i class="snowCoin"></i><b id="shopBalance"></b><span>雪币</span></div>
+  <button id="shopLocker" aria-label="装备箱"></button>
+ </div>
+ <div id="shopCats" role="group" aria-label="选择品类"></div>
+ <div id="shopStage"></div>
+ <div class="studioControls">
+  <button id="shopCompare" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6 0h6V5h-6"/></svg><span>对比原装</span></button>
+  <span class="shopSpin"><svg viewBox="0 0 42 18"><path d="M14 2C-4 4-3 14 19 14s27-10 10-12M14 10l5 4-5 3"/></svg>拖动旋转</span>
+  <button id="shopZoom" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg><span>看细节</span></button>
+ </div>
+ <div id="merch" aria-live="polite">
+  <div class="merchInfo"><div id="shopSeries"></div><strong id="shopName"></strong><div id="shopType"></div><div id="shopCaption"></div></div>
+  <div class="merchActions">
+   <div id="shopCost"></div>
+   <div id="shopXP" hidden><i></i></div>
+   <div id="shopMessage"></div>
+   <div class="shopButtons"><button id="shopNo" hidden>取消</button><button id="shopBuy"></button></div>
+  </div>
+ </div>
+ <div id="shelf">
+  <div class="shelfTitle"><span id="shelfLabel">精选单品</span><span id="shelfCount"></span><i></i></div>
+  <div class="shelfRow">
+   <button id="shelfPrev" aria-label="上一件"><svg viewBox="0 0 32 32"><path d="M21 5 10 16l11 11"/></svg></button>
+   <div id="shopRail" role="group" aria-label="试穿单品"></div>
+   <button id="shelfNext" aria-label="下一件"><svg viewBox="0 0 32 32"><path d="m11 5 11 11-11 11"/></svg></button>
+  </div>
+ </div>
+</section>

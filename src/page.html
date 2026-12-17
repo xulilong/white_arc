@@ -51,14 +51,14 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 #review{position:fixed;inset:0;z-index:6;pointer-events:none}.replaytop,.revrow{position:absolute;display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:8px;background:#06162cce;left:50%;transform:translateX(-50%);white-space:nowrap}.replaytop{top:6%}.replaytop b{color:var(--sea)}.revrow{bottom:5%;pointer-events:auto;width:min(740px,94vw)}#scrub{flex:1;min-width:34px;accent-color:var(--sea)}#live,#reviewBtn{color:var(--sea)}#reviewBtn{padding:11px 13px;border:1px solid #8effef75;border-radius:7px}#reviewBtn:hover{background:#4c8baa42}.revrow button{padding:7px 2px}#revTime{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}
 @@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@BOOT_CSS@@</style>
-<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@</style></head>
+<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@@@SHOP_CSS@@</style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
  <div class="menuBrand"><svg viewBox="0 0 48 28"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3" stroke="currentColor" stroke-width="5" fill="none"/></svg>WHITE ARC</div>
  <div class="menuStatus"><strong id="menuNick"></strong><span id="menuLevel"></span></div>
 </div>
-@@BOOT_HTML@@@@PLAYER_HTML@@<div id="start" hidden><button id="myPage">‹　返回大厅</button>
+@@BOOT_HTML@@@@PLAYER_HTML@@@@SHOP_HTML@@<div id="start" hidden><button id="myPage">‹　返回大厅</button>
  <div id="modes"><button data-type="free" class="active">自由滑</button><button data-type="career">生涯赛</button><button data-type="race">竞速赛</button></div>
  <div id="hero"><div class="kicker" id="subname"></div>
  <div id="mapRow"><h1 id="mapName">蓝调湾</h1><div class="arrows"><button id="prev" aria-label="上一条雪道"><svg viewBox="0 0 22 22"><path d="m14 4-7 7 7 7"/></svg></button><button id="next" aria-label="下一条雪道"><svg viewBox="0 0 22 22"><path d="m8 4 7 7-7 7"/></svg></button></div></div>
@@ -118,6 +118,8 @@ bootProgress(79,'正在装配滑手');
 @@LOBBY@@
 @@PLAYER@@
 @@WARDROBE@@
+@@SHOP@@
+@@STUDIO@@
 @@ART_JS@@
 @@ONLINE_JS@@
 @@UPGRADE_JS@@

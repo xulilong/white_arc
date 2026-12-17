@@ -556,16 +556,49 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  </div>
  <section id="rack" hidden aria-label="装备陈列">
   <div id="rackTabs" aria-label="装备分类"></div>
-  <div class="rackBar"><button type="button" id="swapShop">雪具大厅</button><span id="collectionCount"></span><button type="button" id="ownedOnly" aria-pressed="false">只看已有</button>
+  <div class="rackBar"><span id="collectionCount"></span><button type="button" id="swapShop">去雪具大厅　›</button>
    <div id="gearPages"><button type="button" id="gearPrev" aria-label="上一页">‹</button><span id="gearIndex"></span><button type="button" id="gearNext" aria-label="下一页">›</button></div>
   </div>
   <div id="gearGrid"></div>
   <div class="inspection">
    <div id="gearInfo" aria-live="polite"><strong id="gearName"></strong><span id="gearNote"></span></div>
-   <button type="button" id="buyPiece" hidden>购买</button><button type="button" id="trySet">试穿整套</button><button type="button" id="restoreKit">还原</button>
+   <button type="button" id="trySet">穿戴整套</button><button type="button" id="restoreKit">还原</button>
   </div>
  </section>
  <div class="fitFoot"><button type="button" class="subact" id="toRack" hidden>装备箱</button><button type="button" class="subact" id="cancelFit">取消</button><button type="button" class="subact" id="priorTab" hidden>上一步</button><button class="go" id="apply" type="submit">确认穿搭　→</button></div></form>
+</section>
+<section id="boutique" aria-label="雪具大厅" hidden>
+ <div class="shopTop">
+  <button id="shopBack" aria-label="返回"><svg viewBox="0 0 32 32"><path d="M14 6 4 16l10 10M5 16h23"/></svg></button>
+  <strong>雪具大厅</strong>
+  <div class="shopModes"><button id="shopSale">雪币商店</button><button id="shopRewards">等级奖励</button></div>
+  <div class="shopPurse"><i class="snowCoin"></i><b id="shopBalance"></b><span>雪币</span></div>
+  <button id="shopLocker" aria-label="装备箱"></button>
+ </div>
+ <div id="shopCats" role="group" aria-label="选择品类"></div>
+ <div id="shopStage"></div>
+ <div class="studioControls">
+  <button id="shopCompare" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6 0h6V5h-6"/></svg><span>对比原装</span></button>
+  <span class="shopSpin"><svg viewBox="0 0 42 18"><path d="M14 2C-4 4-3 14 19 14s27-10 10-12M14 10l5 4-5 3"/></svg>拖动旋转</span>
+  <button id="shopZoom" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg><span>看细节</span></button>
+ </div>
+ <div id="merch" aria-live="polite">
+  <div class="merchInfo"><div id="shopSeries"></div><strong id="shopName"></strong><div id="shopType"></div><div id="shopCaption"></div></div>
+  <div class="merchActions">
+   <div id="shopCost"></div>
+   <div id="shopXP" hidden><i></i></div>
+   <div id="shopMessage"></div>
+   <div class="shopButtons"><button id="shopNo" hidden>取消</button><button id="shopBuy"></button></div>
+  </div>
+ </div>
+ <div id="shelf">
+  <div class="shelfTitle"><span id="shelfLabel">精选单品</span><span id="shelfCount"></span><i></i></div>
+  <div class="shelfRow">
+   <button id="shelfPrev" aria-label="上一件"><svg viewBox="0 0 32 32"><path d="M21 5 10 16l11 11"/></svg></button>
+   <div id="shopRail" role="group" aria-label="试穿单品"></div>
+   <button id="shelfNext" aria-label="下一件"><svg viewBox="0 0 32 32"><path d="m11 5 11 11-11 11"/></svg></button>
+  </div>
+ </div>
 </section>
 <div id="start" hidden><button id="myPage">‹　返回大厅</button>
  <div id="modes"><button data-type="free" class="active">自由滑</button><button data-type="career">生涯赛</button><button data-type="race">竞速赛</button></div>
@@ -745,7 +778,7 @@ setTimeout(()=>{
 
 // The Pages edition downloads a complete playable rig first. The HD rig and
 // textures are independent of the start screen and can fail without blocking it.
-const arcFiles={"engine": "static/game.js?v=f4716851bda32f", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=85f6c19e75bb42", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress){
  return new Promise((resolve,reject)=>{

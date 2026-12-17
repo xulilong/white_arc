@@ -7,7 +7,7 @@ const sessionKey=pagesHost?'wa-room:'+roomPath+'@'+pagesBase:'wa-room';
 const friends=directMode?makeDirectRooms({namespace:location.origin+roomPath,onEnd:reason=>{if(multi.key)exitRoom(reason,false)}}):null;
 function inviteNumber(){return /^#room=([1-9]\d{5})$/.exec(location.hash)?.[1]||''}
 function checkInvitation(){
- if(!pagesHost||!inviteNumber()||!save.joined||multi.key||mode!=='ready'||panelOpen||screenMode==='fit')return;
+ if(!pagesHost||!inviteNumber()||!save.joined||multi.key||mode!=='ready'||panelOpen||screenMode==='fit'||screenMode==='shop')return;
  navTo('maps');menuRaces()
 }
 function copyInvite(id){

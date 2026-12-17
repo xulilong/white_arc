@@ -18,14 +18,14 @@ function navTo(dest){
  }
  heads()
 }
-function showGear(shop=false){
+function showGear(){
  originView=screenMode;preview={...save,looks:{...save.looks}};
  if(save.joined)preview.looks[save.avatar]=savedLook(save);
  kitTab=save.joined?1:0;
  if(!save.joined){preview.worn=0;preview.board=0;preview.legs=0;preview.lead=null;preview.avatar=null}
  $('alias').value=save.joined?save.nick:'';
  vis('cancelFit',save.joined);
- resetRack(shop===true&&save.joined);
+ resetRack();
  all('[data-avatar]',b=>b.onclick=()=>{
   if(preview.avatar&&!lockedParts(preview).length)preview.looks[preview.avatar]=savedLook(preview);
   preview.avatar=b.dataset.avatar;Object.assign(preview,normalizeGear({...firstLook(preview.avatar),...preview.looks[preview.avatar]}));
@@ -38,7 +38,6 @@ function showGear(shop=false){
 }
 function openStep(n){
  kitTab=n;
- if(!n){rack.shop=false;rack.confirm=null;ui('cancelFit','取消')}
  $('fitting').classList.toggle('browsing',n>0);
  vis('rack',n>0);vis('gearTools',n>0);vis('wornSlots',n>0);
  vis('editRider',save.joined);vis('toRack',save.joined&&!n);
@@ -65,7 +64,7 @@ function showKit(){
  applyKit(preview)
 }
 function initPlayer(){
- initInventory();initRack();
+ initInventory();initRack();initShop();
  all('#gender button',b=>b.insertAdjacentHTML('afterbegin',b.dataset.avatar==='woman'?helmetArt(3,3):helmetArt(2,0)));
  $('build').onsubmit=e=>{
   e.preventDefault();if(screenMode!=='fit'||!preview?.lead||!preview.avatar||lockedParts(preview).length)return;
@@ -79,7 +78,7 @@ function initPlayer(){
  $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
  $('fields').onclick=()=>navTo('maps');
  $('classroom').onclick=()=>{navTo('maps');$('school').click()};
- $('hubShop').onclick=()=>showGear(true);$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;$('myPage').onclick=()=>navTo('home');
+ $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;$('myPage').onclick=()=>navTo('home');
  host.addEventListener('pointerdown',e=>{
   if(mode==='ready'&&screenMode!=='maps'&&!panelOpen&&spinPointer===null){spinPointer={id:e.pointerId,x:e.clientX,yaw:spinPreview};host.setPointerCapture(e.pointerId)}
  });

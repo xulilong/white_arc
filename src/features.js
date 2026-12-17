@@ -1,0 +1,125 @@
+// Static safety furniture is batched with the surrounding 80 m of trail.
+// The only moving meshes are the animals and their contact shadows.
+const wildlife=[];
+function buildCourseArt(b,group,from,to,emit){
+ const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
+ for(const f of features){
+  const {x,d,r,kind}=f;
+  if(d<from||d>=to)continue;
+  const y=heightAt(d),z=-d;
+  if(kind==='jump'){
+   // Use the exact same curved profile and bevel as the board contact solver.
+   const pt=(u,l,h=0)=>[x+u,heightAt(l)+.009+rampRise(f,l,x+u)+h,-l];
+   const cols=[-r-.7,-r-.35,-r,-r+.21,-r+.35,0,r-.35,r-.21,r,r+.35,r+.7];
+   for(let i=1;i<cols.length;i++){
+    let a=cols[i-1],c=cols[i],k=Math.abs((a+c)/2);
+    for(let j=0;j<18;j++){
+     const n=d-f.len+j*.5,m=n+.5;
+     const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===17?gold:dim(snowWhite,.87+j*.009);
+     b.q(pt(a,n),pt(c,n),pt(c,m),pt(a,m),hue)
+    }
+    b.q(pt(a,d),pt(c,d),[x+c,y,z],[x+a,y,z],steel)
+   }
+   for(const side of [-1,1]){
+    for(const l of [d-2,d-4.1,d-6.2]){
+     b.q(pt(0,l,.025),pt(side*1.39,l-1,.025),pt(side*1.39,l-1.45,.025),pt(0,l-.45,.025),ink)
+    }
+    const ex=x+side*(r+.6);
+    b.box(ex,y,z,.095,2.04,.095,ink);
+    b.box(ex,y+1.48,z,.13,.61,.13,gold);
+    b.q([ex,y+1.93,z],[ex+side*.78,y+1.75,z],[ex+side*.78,y+1.45,z],[ex,y+1.31,z],gold);
+    emit(ex,y+2,z,2.9,[1,.82,.24]);
+    for(let i=0;i<4;i++){
+     const m=d+7+i*2.6;
+     b.q([ex-.08,heightAt(m)+.028,-m],[ex+.08,heightAt(m)+.028,-m],[ex+.08,heightAt(m+1.55)+.028,-m-1.55],[ex-.08,heightAt(m+1.55)+.028,-m-1.55],cyan)
+    }
+   }
+  }else if(kind==='pad'){
+   for(let i=-1;i<=1;i++){
+    const m=x+i*1.29;
+    b.box(m,y-.13,z,1.27,1.05,.83,orange);
+    b.box(m,y+.87,z,1.29,.11,.85,snowWhite);
+    b.box(m,y+.16,z+.423,1.28,.59,.04,ink);
+    for(let h of [-1,1])b.tube([m-.19*f.side,y+.46,z+.45],[m+.17*f.side,y+.46+h*.23,z+.45],.129,white);
+   }
+   for(const side of [-1,1]){
+    const m=x+side*1.93;
+    b.box(m,y,z,.09,1.65,.11,orange);b.box(m,y+1.48,z,.13,.19,.14,gold);
+    emit(m,y+1.61,z,2.6,[1,.31,.04])
+   }
+  }else if(kind==='ice'){
+   for(let l=d-18;l<=d+18;l+=6)for(let side of [-1,1]){
+    const m=centerAt(l)+f.off+side*r,h=heightAt(l);
+    b.box(m,h,-l,.096,.47,.096,ink);
+    b.box(m,h+.3,-l,.115,.18,.115,cyan);
+    emit(m,h+.48,-l,1.38,[.17,.77,1])
+   }
+  }else if(f.animal){
+   const body=new Batch(),legs=new Batch(),shadow=new Batch(),fox=kind==='fox';
+   const coat=fox?col(0xed7026):col(0xdae6ed),belly=fox?col(0xfff0d6):white,boot=fox?col(0x3e2526):col(0x91aac4);
+   // Low-poly fur, articulated hind legs, dark ear tips and an eye catchlight.
+   function oval(part,x,y,z,a,h,w,tilt,color){
+    const coord=(u,v)=>{
+     const p=a*Math.cos(v)*Math.cos(u),q=h*Math.sin(v);
+     return [x+p*Math.cos(tilt)-q*Math.sin(tilt),y+p*Math.sin(tilt)+q*Math.cos(tilt),z+w*Math.cos(v)*Math.sin(u)]
+    };
+    for(let j=-3;j<3;j++)for(let i=0;i<9;i++){
+     const t=i*TWO/9,t1=(i+1)*TWO/9,v=j*PI/6,v1=(j+1)*PI/6;
+     part.q(coord(t,v),coord(t1,v),coord(t1,v1),coord(t,v1),dim(color,.81+.19*Math.sin(v)+.09*Math.sin(t)))
+    }
+   }
+   oval(body,0,.39,0,fox?.47:.35,.246,.218,-.1,coat);
+   oval(body,.31,.54,0,.234,.21,.193,-.22,coat);
+   oval(body,.458,.475,0,.148,.104,.141,-.11,belly);
+   oval(body,.58,.49,0,.04,.037,.051,0,navy);
+   oval(body,fox?-.56:-.32,.416,0,fox?.36:.112,fox?.143:.112,.12,.25,fox?coat:belly);
+   if(fox)oval(body,-.85,.345,0,.12,.089,.095,.25,belly);
+   for(const side of [-1,1]){
+    const z=side*.123;
+    oval(body,.233,fox?.72:.83,z,fox?.085:.071,fox?.15:.29,.067,fox?.09:.34,fox?boot:coat);
+    if(!fox)oval(body,.202,.89,z*1.38,.041,.175,.025,.34,col(0xf2b1ad));
+    oval(body,.407,.576,z*1.38,.032,.034,.022,0,navy);
+    oval(body,.418,.59,z*1.52,.009,.009,.008,0,white);
+    oval(legs,-.215,.24,z,.125,.225,.102,.38,coat);
+    oval(legs,-.15,.072,z,.167,.067,.078,-.1,boot);
+    oval(legs,.238,.185,z,.061,.177,.067,.26,boot)
+   }
+   const root=new T.Group();group.add(root);
+   const feet=legs.build(geoMat,root);body.build(geoMat,root);
+   for(let i=0;i<12;i++){
+    const point=u=>[.52*Math.cos(u),.031,.24*Math.sin(u)];
+    shadow.q([0,.031,0],point(i*PI/6),point((i+1)*PI/6),[0,.031,0],col(0x6685a3))
+   }
+   const shade=shadow.build(geoMat,group);
+   wildlife.push({root,feet,shade,f});
+   root.position.set(crossingX(f,0),y,z);shade.position.copy(root.position);
+   shade.rotation.x=Math.atan(slopeAt(d));
+   for(let side of [-1,1]){
+    let m=centerAt(d)+side*(halfAt(d)-.65);
+    b.box(m,y,z,.094,2,.1,ink);
+    const diamond=k=>[[m-k,y+1.9,z+.05*k],[m,y+1.9+k,z+.05*k],[m+k,y+1.9,z+.05*k],[m,y+1.9-k,z+.05*k]];
+    b.q(...diamond(.78),gold);
+    b.box(m,y+1.61,z+.09,.42,.27,.06,ink);
+    for(let k=-1;k<=1;k++)b.box(m+k*.23,y+1.977-abs(k)*.09,z+.09,.14,.15,.06,ink)
+   }
+  }
+ }
+}
+function animateCrossings(s){
+ for(const {f,root,feet,shade} of wildlife){
+  if(abs(s.d-f.d)>134)continue;
+  let x=crossingX(f,s.t,s.heat);
+  const v=crossingX(f,s.t+.02,s.heat)-x;
+  // The intercept only slows the board. Show the animal darting clear.
+  if(s.yieldAt===f.d){
+   const side=s.yieldSide,room=halfAt(f.d)-.7,c=centerAt(f.d);
+   const clear=s.x+side*Math.max(2.45,side*(x-s.x));
+   x=mix(x,clamp(clear,c-room,c+room),smooth(7,1,abs(s.d-f.d)))
+  }
+  const gait=s.t*(f.kind==='fox'?14:18)+f.d,lift=Math.max(0,Math.sin(gait));
+  root.position.set(x,heightAt(f.d)+lift*.21,-f.d);
+  root.rotation.z=.16*Math.cos(gait);root.scale.x=v<0?-1:1;
+  feet.rotation.z=-.34*Math.cos(gait);
+  shade.position.x=x;shade.scale.setScalar(1-lift*.23)
+ }
+}

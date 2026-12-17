@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),startID=0;
-const followers=Array.from({length:3},()=>({root:{position:{set(){}},rotation:{}},body:{userData:{},rotation:{},scale:{}},dark:{rotation:{}},mat:{}}));
-const botGeos=[0,1,2],uniformLook=()=>({});
+const followers=Array.from({length:3},()=>({root:{position:{set(){}},rotation:{}},body:{userData:{},rotation:{},scale:{}},dark:{rotation:{},position:{},material:{}},mat:{}}));
+const botGeos=[0,1,2,3],uniformLook=()=>({});
 const localBoard={},$=id=>localBoard[id]??={
  dataset:{},classList:{toggle(){}},querySelector(){return this},
  setAttribute(name,value){this[name]=value}
@@ -102,3 +102,28 @@ for(const id of [0,1,2]){
  }
  assert(leadWithMisses>0);console.log(course.name,count,'position checks OK, leading with penalties:',leadWithMisses)
 }
+// Sample the same contact/wake pack as the frame loop. Holding a straight
+// line with automatic boosts must not beat gate-aware steering.
+for(const id of [...stations,'first']){
+ const intro=id==='first';
+ setTrack(intro?1:id);makeRivals(1,intro);
+ const runs=[];
+ for(const aim of [false,true]){
+  const s=fresh();s.heat=1;s.introRace=intro;
+  for(let tick=1;tick<=120*300&&!s.finished;tick++){
+   const u=blank(),g=gates[s.checked]||{x:centerAt(TOTAL),d:TOTAL+10};
+   if(aim){
+    const dist=g.d-s.d;
+    u.x=clamp((Math.atan2(g.x-s.x,Math.max(5,dist))-s.yaw)*4,-.85,.85);
+    u.edge=abs(u.x)>.1;u.y=abs(u.x)>.3?0:-1;
+    u.boost=s.energy===100&&abs(s.yaw)<.21&&dist>19
+   }else{u.y=-1;u.edge=true;u.boost=s.energy===100}
+   step(s,u,DT,tick%6===0?getBots(tick*DT):null)
+  }
+  assert(s.finished);runs.push(raceResults(s,getBots(s.t)))
+ }
+ assert(runs[0].rank>1,course.name+' straight-line win');
+ assert(runs[0].total>runs[1].total,course.name+' missing gate advantage');
+ if(intro)assert.equal(runs[1].rank,1)
+}
+console.log('First race and 8 courses: gate-aware runs beat straight-line boost OK')

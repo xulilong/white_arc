@@ -13,7 +13,7 @@ function refreshCourseHUD(){
 }
 function setMap(id){
  if(!canRide(id)&&multi.room?.map!==id)id=1;
- startID=0;if(id!==mapID||!!gates[0]?.racing!==isRace()){setTrack(id);rebuild()}
+ startID=0;if(id!==mapID||courseStyle!==styleKey()){setTrack(id);rebuild()}
  clearParticles();state=setupCourse();drawNow=true;refreshCourseHUD()
 }
 function menuIdentity(){
@@ -37,9 +37,11 @@ function raceRules(){
  multi.view='rules';
  const rules=[
   ['flag','抢线过门','过门 +100 分　漏门 +1.5 秒　按含罚用时排名'],
+  ['flag','连门追击','落后 16 米以上　连过两门 → '+(touchUI?'上推收身':'点按 W')],
   ['peaks','回弹连冲','换刃 → 松刃回中 → 满能'+(touchUI?'点冲':'按 J')+'　+0.45 秒'],
   ['plus','借风超越','跟滑 0.8 秒 → 左右变线'],
   ['peaks','双线出弯','蓝门抄近道　紫门向弯内刻滑 3.5 米提速'],
+  ['peaks','跳台与避让','踏上跳台可腾空　碰撞松刃回中　冰面轻转'],
   ['crown','花式金门','180° 落稳 → 收身提速 → 28 米内穿金门满能']
  ];
  panel('竞速规则',

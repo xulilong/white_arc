@@ -104,7 +104,7 @@ rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader.replace('vec3 z=c+',
 rideMat.needsUpdate=true;
 const followers=[],botGeos=[];
 function makeBotShapes(){
-for(let i of [2,4,6]){
+for(let i of [2,4,6,11]){
  let geo=new T.BufferGeometry(),frame=keyframes[i];
  geo.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);geo.setAttribute('position',new T.BufferAttribute(frame.p,3));geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));geo.setIndex(riderGeo.index);geo.setDrawRange(0,hairLimit);botGeos.push(geo)
 }
@@ -112,13 +112,15 @@ for(let i of [2,4,6]){
 makeBotShapes();
 for(let i=0;i<5;i++){
  let mat=shader(colorsGL+dyeGL+`
-  attribute vec3 shade; varying vec3 tint;varying float dist;
-  void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.,regionID);}
- `,`varying vec3 tint;varying float dist;
+  attribute vec3 shade; varying vec3 tint;varying float dist;varying float side;
+  void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;side=abs((modelViewMatrix*vec4(0.,0.,0.,1.)).x);gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.,regionID);}
+ `,`varying vec3 tint;varying float dist;varying float side;
  // Use one coverage mask across both sides of every triangle. Layered
  // transparent jacket/boot faces used to obscure the rider during a pass.
  void main(){
-  float coverage=smoothstep(2.95,4.35,dist)*(1.-smoothstep(62.,108.,dist));
+  // Side-by-side rivals stay opaque. Fade only a rider blocking the camera.
+  float nearFade=mix(smoothstep(2.95,4.35,dist),smoothstep(.8,1.65,dist),smoothstep(.4,.84,side));
+  float coverage=nearFade*(1.-smoothstep(62.,108.,dist));
   if(coverage<1. && coverage<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
   gl_FragColor=vec4(mix(tint,vec3(.358,.545,.76),smoothstep(24.,98.,dist)),1.);
  }`,uniformLook([1,2,4,3,0][i]));
@@ -130,25 +132,35 @@ for(let i=0;i<5;i++){
 function hideOpponents(){for(const {root} of followers)root.visible=false}
 let raceTrack=[],rivals=[],ranking=1,gatePenalty=0,raceGap="";
 const botNames=['阿岚','小满','山雀'];
-function makeRivals(){
+function makeRivals(heat=0,intro=false){
  let save=feel;feel=1;
  raceTrack=botNames.map((name,index)=>{
-  let s=fresh(),track=[],g=0;
-  s.x=[-3.65,3.65,6.8][index];s.speed=[8.3,8.1,7.8][index];
-  const sample=()=>track.push({x:s.x,d:s.d,v:s.speed,f:s.fall,y:s.yaw,e:s.edge,p:s.pass,g:s.checked,t:s.t});
+  let s=fresh(),track=[];
+  s.heat=heat;s.x=[-3.65,3.65,6.8][index];s.speed=[8.3,8.1,7.8][index];
+  const sample=()=>track.push({x:s.x,d:s.d,v:s.speed,f:s.fall,y:s.yaw,e:s.edge,h:s.loft+s.lipLift,p:s.pass,g:s.checked,t:s.t});
   sample();
-  const pace=[14.95,13.5,12.25][index],lateral=[-1.38,1.38,2.56][index];let prior=0;
+  const beginner=course.grade==='初级道';
+  const pace=(intro?[15.1,12.8,11.5]:beginner?[16.9,15.4,13.25]:[16.9,15.68,14.15])[index],lateral=[-.84,1.14,1.95][index],phase=(heat%9)*.76+index;
+  let prior=0;
   for(let tick=0;tick<26000&&!s.finished;tick++){
     const u=blank(),goal=gates[s.checked]||{x:centerAt(TOTAL),d:TOTAL+8},dp=Math.max(6,goal.d-s.d);
-    let target=(index===1&&goal.carve!=null?goal.carve:goal.x)+lateral+Math.sin(s.d*.044+index)*.55;
+    let target=(index===1&&goal.carve!=null?goal.carve:goal.x)+lateral+Math.sin(s.d*.044+phase)*.82;
     let a0=Math.atan2(target-s.x,dp);
     let predicted=centerAt(s.d+13)+lateral;
-    let blend=clamp((dp-13)/30)*.69;
+    let blend=clamp((dp-13)/30)*[.22,.49,.61][index];
     let targetYaw=mix(a0,Math.atan2(predicted-s.x,13),blend);
+    for(const f of features){
+     const dist=f.d-s.d;
+     if(dist<1||dist>27||f.kind!=='pad')continue;
+     const side=sg(target-f.x||1);
+     if(abs(s.x+Math.tan(targetYaw)*dist-f.x)<2.9)targetYaw=Math.atan2(f.x+side*3.6-s.x,dist)
+    }
     u.x=clamp((targetYaw-s.yaw)*4.1,-.86,.86);u.edge=abs(u.x)>.1&&(!s.ice||abs(u.x)<.4);
-    if(s.speed>pace&&!s.boost&&!s.burst)s.speed=Math.max(pace,s.speed-.036);
-    u.boost=s.energy>=100&&Math.abs(s.yaw)<.22&&dp>19&&index!==2;
-    if(index===2)u.boost=s.energy>=100&&dp>28&&s.checked%3===0;
+    if(s.impact){u.x=0;u.edge=false}
+    if(s.speed>pace&&!s.boost&&!s.burst)s.speed=Math.max(pace,s.speed-.026);
+    u.boost=s.energy>=100&&Math.abs(s.yaw)<.22&&dp>17+2*Math.sin(phase)&&index!==2;
+    if(index===2)u.boost=s.energy>=100&&dp>24&&s.checked%(beginner?3:2)===0;
+    if(intro&&index!==0&&s.checked%3!==index)u.boost=false;
     u.y=s.speed<pace-.3&&abs(u.x)<.25?-1:0;
     step(s,u);
     if((tick+1)%6===0||s.finished)sample();
@@ -161,7 +173,7 @@ function getBots(time){
  return raceTrack.map((bot,i)=>{
   const last=bot.track.length-1,j=time>=bot.time?last:clamp(Math.floor(time*20),0,last-1);
   const a=bot.track[j],b=bot.track[Math.min(j+1,last)],q=a===b?0:clamp((time-a.t)/(b.t-a.t));
-  return {idBot:i+1,fall:a.f,speed:mix(a.v,b.v,q),x:mix(a.x,b.x,q),d:mix(a.d,b.d,q),y:mix(a.y,b.y,q),e:mix(a.e,b.e,q),pass:a.p,checked:a.g,t:bot.time,name:bot.name,done:time>=bot.time,final:bot.final,suit:[1,2,4][i]}
+  return {idBot:i+1,fall:a.f,air:mix(a.h,b.h,q),speed:mix(a.v,b.v,q),x:mix(a.x,b.x,q),d:mix(a.d,b.d,q),y:mix(a.y,b.y,q),e:mix(a.e,b.e,q),pass:a.p,checked:a.g,t:bot.time,name:bot.name,done:time>=bot.time,final:bot.final,suit:[1,2,4][i]}
  })
 }
 // Keep visible positions and live standings on the exact same simulation clock.
@@ -218,9 +230,13 @@ function moveRivals(s){
   root.position.set(op.x,heightAt(op.d)+.014+(op.air||0),-op.d);
   root.rotation.x=Math.atan(slopeAt(op.d));body.rotation.order='YXZ';body.rotation.y=-op.y-(op.angle||0)-(op.slip||0);
   let leanEdge=op.e*(op.lead||1),a=leanEdge>.37?0:leanEdge<-.37?2:1;
-  body.geometry=op.id?remotePose(op,a):botGeos[a];
+  body.geometry=op.id?remotePose(op,a):botGeos[op.air>.045?3:a];
   if(op.id||body.children?.length)dressExtras(body,op,body.geometry.attributes.position.array,1/14000,op.speed);
   body.rotation.z=op.fall?(op.down||1)*Math.min(1,op.fall*2.5)*.9:-(op.e+(a-1)*.5*(op.lead||1))*.32;
+  const lift=op.air||0;
+  dark.position.y=.021-lift*Math.cos(root.rotation.x);
+  dark.position.z=lift*Math.sin(root.rotation.x);
+  dark.material.opacity=.31/(1+lift*1.8);
   dark.rotation.z=op.y;
  }
 }

@@ -62,3 +62,24 @@ for(const first of [false,true]){
  go(front,'leave');go(chaser,'leave')
 }
 console.log('Room wake and actual overtake in both packet orders OK')
+// The trailing rider catches a braking rider. Send only genuine controls
+// and reverse packet ordering. The leader must never be knocked down.
+for(const reverse of [false,true])for(const release of [false,true]){
+ const leader=create(),tail=join(leader),heat=go(leader,'start');
+ let hit=false,back,ahead;
+ for(let i=0;i<52;i++){
+  now=heat.start+(i+1)*100;
+  for(const client of reverse?[tail,leader]:[leader,tail]){
+   const input=client===leader?{y:i>=38&&i<44?1:0}:
+    {y:i<1?1:-1,x:i>=4&&i<9?-.47:0,edge:i>26&&!(release&&hit)};
+   const r=go(client,'sync',{round:heat.round,frames:[[i*12,i*12+12,input]],contacts:9,savedHits:9});
+   assert.equal(r.self.heat,heat.round);
+   if(client===leader)ahead=r.self;
+   else{back=r.self;if(back.impact)hit=true}
+  }
+ }
+ assert(hit);assert.equal(ahead.fails,0);assert.equal(back.contacts,1);
+ assert.equal(back.savedHits,Number(release));assert.equal(back.fails,Number(!release));
+ go(leader,'leave');go(tail,'leave')
+}
+console.log('Room rear impact, leader protection, save and fall in both packet orders OK')

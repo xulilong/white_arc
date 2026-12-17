@@ -37,8 +37,11 @@ function checks(){
    assert.equal(state.foot,0);assert.equal(state.tricks,1);assert.equal(state.flips,0);
    freshRun();down('load',40,50);move('load',40,50-dir*14);up('load',40,50-dir*14);runTicks(.21);
    assert.equal(state.foot,dir);assert.equal(Math.sign(state.press),dir);
-   freshRun();down('load',40,y);runTicks(.36);move('load',80,y);runTicks(1.05);
-   assert(Math.abs(Math.abs(state.pivot)-PI)<.01);up('load',80,y);runTicks(.12);assert.equal(state.flips,1);assert.equal(state.fails,0);
+   for(const drift of [0,8,-8]){
+    freshRun();down('load',40,y);runTicks(.36);move('load',80,y+drift);runTicks(1.05);
+    assert.equal(state.foot,dir);assert(Math.abs(Math.abs(state.pivot)-PI)<.01);
+    up('load',80,y+drift);runTicks(.12);assert.equal(state.flips,1);assert.equal(state.fails,0)
+   }
    freshRun();down('load',40,y);runTicks(.35);down('pad',12,50,2);runTicks(1.07);up('load',40,y);up('pad',12,50,2);runTicks(.1);
    assert.equal(state.flips,1);assert.equal(state.fails,0);
    freshRun();down('load',40,y);runTicks(.1);$('load').onpointercancel({type:'pointercancel',pointerId:1});runTicks(.25);assert.equal(state.foot,0);assert(!tapBalance);

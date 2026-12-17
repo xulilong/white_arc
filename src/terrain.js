@@ -54,7 +54,7 @@ const groundVS=`
  void main(){wp=position;road=specs;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
  varying vec3 wp;varying vec2 road;varying float dist;
- uniform float theme;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
+ uniform vec3 frostA,frostB;uniform float theme;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
  float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
  void main(){
  float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
@@ -74,6 +74,10 @@ const groundFS=`
   marks+=(1.-smoothstep(.005,.027,abs(t-.03)))*-.09+(1.-smoothstep(.003,.026,abs(t-.074)))*.069;}
  c+=(h+(n1*.089+n2*.078+comb+marks)*near)*(1.-smoothstep(40.,105.,dist));
  float ice=(1.-step(.5,theme))*smoothstep(869.,871.,d)*(1.-smoothstep(1169.,1171.,d))*(1.-smoothstep(4.72,4.92,abs(dx)+h*4.));
+ vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
+ vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.29*sin(d*.91)+h*6.;
+ vec2 coat=(1.-smoothstep(vec2(16.),vec2(18.6),band))*(1.-smoothstep(vec2(3.9),vec2(4.45),edgeIce));
+ ice=max(ice,max(coat.x,coat.y));
  vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
  ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
  c=mix(c,ic,ice*.92);
@@ -92,7 +96,7 @@ const groundFS=`
  if(theme>1.5&&theme<2.5){c=c*vec3(.93,.814,.82)+vec3(.295,.062,0.)*pool;c*=.86+.14*smoothstep(.0,1.45,abs(mod(d+24.,48.)-24.));}
  gl_FragColor=vec4(c,1.);
  }`;
-const snowMat=shader(groundVS,groundFS,{theme:0,grain:dust,rider:new V(),shadowAxis:new V()});
+const snowMat=shader(groundVS,groundFS,{theme:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
  void main(){c=tint;tc=uv;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const fog=`vec3 mist(vec3 c,float d){return mix(c,vec3(.218,.401,.607),.68*smoothstep(10.,196.,d));}`;
@@ -370,6 +374,7 @@ function makeSection(from,to){
   if(d===TOTAL)for(let i=-21;i<=21;i++)for(let j=0;j<2;j++)main.box(x+.74*i,y+.017+j*.08,z+.73*j,.74,.025,.74,(i+j)%2?navy:white)
  }
  if(from<=TOTAL&&to>TOTAL)for(let side of [-1,1])lodge(centerAt(TOTAL)+side*13,heightAt(TOTAL+17),-TOTAL-17,12,side);
+ buildCourseArt(main,group,from,to,emit);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
  group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to,group})
@@ -377,8 +382,9 @@ function makeSection(from,to){
 
 function rebuild(){
  for(const ch of chunks){ch.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(ch.group)}
+ wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
+ for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
  chunks.length=0;seed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=mapID;snowMat.uniforms.theme.value=mapID;
  for(let d=-80;d<TOTAL+140;d+=80)makeSection(d,d+80)
 }
-rebuild();

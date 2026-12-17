@@ -47,7 +47,7 @@ function createService(clock=()=>performance.now()){
   if(r.members.length<2)fail('至少需要 2 名滑手才能开始');
   r.phase='race';r.round++;r.start=now+3600;r.until=r.start+300000;r.game=createCourse(r.map);
   r.members.forEach((p,i)=>{
-   p.state=r.game.fresh();p.state.x=(i-(r.members.length-1)/2)*1.85;
+   p.state=r.game.fresh();p.state.heat=r.round;p.state.x=(i-(r.members.length-1)/2)*1.85;
    p.tick=0;p.out=false;p.input=r.game.blank();p.inputAt=0
   })
  }
@@ -105,7 +105,7 @@ function createService(clock=()=>performance.now()){
    const a={id:p.id,seat:i+1,...p.info};
    if(r.phase==='waiting')return a;
    const s=p.state;
-   return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,speed:s.speed,air:s.loft,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
+   return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
     pass:s.pass,checked:s.checked,done:s.finished,out:!!p.out,left:!!p.left,rank:p.rank,line:p.line,score:p.score}
   });
   return {...summary(r),round:r.round,now,me:me.id,players,start:r.start,until:r.until,self:me.state}

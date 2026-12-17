@@ -1,5 +1,5 @@
 const STORE='whitearc-save-1';
-let save={pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1};
+let save={splits:{},checkpoint:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1};
 let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length>=3){
  Object.assign(save,j);
@@ -10,6 +10,7 @@ try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(
   save.priorTimes={...save.times};save.priorRecords={...save.records};save.times={};save.records={}
  }
 }}catch(e){stored=false}
+if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>6)save.checkpoint=0;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
 // Existing characters predate the discipline selector. Equipment IDs stay independent.
 save.sport='snowboard';
@@ -62,14 +63,23 @@ function objectives(s){
  return o.map((a,i)=>({name:course.goals[i],done:i===2&&goalType(mapID)==='time'?s.finished&&a<=course.req[i]:a>=course.req[i],value:a,req:course.req[i]}))
 }
 let settled=null,lesson=0,lessonEnd=0,lessonPhase=0;
-const lessons=[['减速','下拉方向杆直到停稳','按住 S 停稳'],['出发','向上推杆重新起滑','按住 W 重新起滑'],['走刃','按住刃，方向杆向一侧推约 1 秒','按住 Shift + A 或 D 约 1 秒'],['换刃','保持刃键，再推向另一侧','保持 Shift，换到另一方向'],['平花','长按板头，左右拖动，转满 180° 松手','按住 V 和 D 到 180° 后同时松手'],['起跳','长按跳约半秒，松手后平稳落地','按住空格约半秒，松开直跳并落稳'],['冲刺','能量满 100 后点「冲」','能量满 100 后按 J 冲刺']];
+const lessons=[['减速','下拉方向杆直到停稳','按住 S 停稳'],['出发','向上推杆重新起滑','按住 W 重新起滑'],['走刃','按住刃，向一侧推过半程','按住 Shift + A 或 D 约 1 秒'],['换刃','按住刃，换到另一侧','保持 Shift，换到另一方向'],['平花','按住板头，横拖到 180° 松手','按住 V 和 D 到 180° 后同时松手'],['起跳','长按跳约半秒，松手后平稳落地','按住空格约半秒，松开直跳并落稳'],['冲刺','能量满 100 后点「冲」','能量满 100 后按 J 冲刺']];
 function trainingStep(s){
  if(matchType!=='school')return;
  let counters=[Number(s.stop),Number(s.speed>3),s.arc,s.turns,s.flips,s.cleanAir||0,s.boosts];
  let ok=counters.map((v,i)=>v>(i<2?0:lessonPhase));
- if(lesson<lessons.length&&ok[lesson]){
-  note(s,lessons[lesson][0]+'通过',lesson===lessons.length-1?'现在可以自由练习':'下一项 · '+lessons[lesson+1][0],1.25);
-  lesson++;lessonPhase=counters[lesson]||0;pulse(720,.16,.05,1020);if(lesson===lessons.length){s.finished=true;bank(s)}
+ if(lesson<lessons.length&&ok[lesson]&&!s.fall){
+  const firstClear=!save.schoolDone;
+  if(firstClear){
+   save.checkpoint=(lesson+1)%lessons.length;
+   if(!save.checkpoint){save.schoolDone=true;s.firstLessonClear=true}
+   commit()
+  }
+  note(s,lessons[lesson][0]+'通过',lesson===lessons.length-1?'准备挑战首场竞速':'下一项 · '+lessons[lesson+1][0],1.25);
+  lesson++;lessonPhase=counters[lesson]||0;lessonEnd=s.t;
+  s.lessonsWon=(s.lessonsWon||0)+1;
+  if(lesson===6&&s.energy<75)gain(s,75-s.energy);
+  pulse(720,.16,.05,1020);if(lesson===lessons.length){s.finished=true;bank(s)}
  }
 }
 function settle(s,official=null){
@@ -84,9 +94,10 @@ function settle(s,official=null){
  if(matchType==='career'){
   let mask=goals.reduce((v,g,i)=>v|(g.done?(1<<i):0),0);save.stars[mapID]|=mask;earned=starCount(save.stars[mapID])-starCount(prev)
  }
- let xp=(matchType==='school'?lesson===lessons.length?120:40:startID?40:100)+earned*100+(result?.rank===1?60:0);
+ if(matchType==='race'&&s.splits?.length===gates.length&&actual<bestT)save.splits[mapID]=s.splits;
+ let xp=(matchType==='school'?lesson===lessons.length?(s.firstLessonClear?200:120):Math.min(40,(s.lessonsWon||0)*10):startID?40:100)+earned*100+(result?.rank===1?60:0);
  const coins=xp;save.coins+=coins;
- save.xp+=xp;save.runs++;
+ save.xp+=xp;if(matchType!=='school'||lesson===lessons.length)save.runs++;
  [s.arc,s.turns,s.flips,s.cleanAir||0,s.pass].forEach((n,i)=>save.skill[i]+=n);
  commit();return settled={xp,coins,earned,goals,old,bestT,score,actual,result}
 }

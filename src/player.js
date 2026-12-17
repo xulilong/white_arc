@@ -11,6 +11,8 @@ function navTo(dest){
  document.body.classList.toggle('fitting',dest==='fit');document.body.classList.toggle('inHub',dest==='home');
  if(dest==='home'){
   gameLook();
+  $('classroom').classList.toggle('recommended',!save.schoolDone&&(!save.runs||save.checkpoint>0));
+  ui('classroomName',save.checkpoint?'继续首滑':'新手课');
   ui('hubCoins',save.coins.toLocaleString('zh-CN'));ui('nickname',save.nick);ui('plazaGrade',grade());ui('medal','Lv.'+level());ui('experience',level()===50?'MAX':(save.xp%300)+' / 300 XP');
   ui('hubRecord','雪时 '+snowTime()+'　·　'+odometer());
   $('levelProgress').style.width=(level()===50?100:save.xp%300/3)+'%';
@@ -20,7 +22,7 @@ function navTo(dest){
 }
 // A new rider can revise their draft until the final pass is confirmed.
 // Once created, only equipment, hair and stance flow back from the preview.
-let identityReview=null;
+let identityReview=null,quickRide=false;
 function showGear(){
  originView=screenMode;preview={...save,looks:{...save.looks}};
  if(save.joined)preview.looks[save.avatar]=savedLook(save);
@@ -35,13 +37,14 @@ function openStep(n,review=false){
  if(!preview||n<0||n>2)return;
  if(!save.joined&&(n||review)&&missingRiderField())return;
  identityReview=review&&!save.joined?{nick:$('alias').value.trim(),avatar:preview.avatar,sport:preview.sport}:null;
+ if(!review)quickRide=false;
  kitTab=n;
  const checking=!!identityReview,locked=save.joined||checking;
  $('fitting').classList.toggle('browsing',n>0);
  $('fitting').classList.toggle('checking',checking);
  vis('rack',n>0);vis('gearTools',n>0);vis('wornSlots',n>0);
  vis('editRider',save.joined);vis('toRack',save.joined&&!n);
- vis('fitTabs',!checking);
+ vis('fitTabs',!checking);vis('quickFit',!save.joined&&!n&&!checking);
  vis('riderIdentity',locked);vis('riderChoices',!locked);vis('riderOptions',!checking);
  $('alias').disabled=locked;
  all('[data-avatar],[data-sport="snowboard"]',b=>b.disabled=locked);
@@ -63,6 +66,7 @@ function openStep(n,review=false){
  spinPreview=kitTab?-.75*(preview.lead==='left'?-1:1):0;
  showKit();$('settingsBody').scrollTop=0
 }
+function startSchool(){matchType='school';setMap(1);play()}
 function missingRiderField(){
  if(!$('alias').value.trim())return '请输入昵称';
  if(!preview.avatar)return '请选择性别';
@@ -73,8 +77,8 @@ function kitActions(){
  const locked=lockedParts(preview).length;
  const missing=save.joined||identityReview?'':missingRiderField();
  all('[data-tab]',b=>b.disabled=!save.joined&&+b.dataset.tab>(missing?0:kitTab+1));
- $('apply').disabled=!!missing||!!locked;
- const action=save.joined?(kitTab?'保存装备　→':'保存调整　→'):identityReview?'确认创建　»':['选择穿搭　→','选择装饰　→','核对资料　→'][kitTab];
+ $('apply').disabled=!!missing||!!locked;$('quickFit').disabled=$('apply').disabled;
+ const action=save.joined?(kitTab?'保存装备　→':'保存调整　→'):identityReview?(quickRide?'确认并首滑　»':'确认创建　»'):['选择穿搭　→','选择装饰　→','核对资料　→'][kitTab];
  ui('apply',locked?'有 '+locked+' 件未解锁':missing||action)
 }
 function showKit(){
@@ -108,6 +112,11 @@ function initPlayer(){
  all('[data-tab]',b=>b.onclick=()=>openStep(+b.dataset.tab));
  $('priorTab').onclick=()=>openStep(identityReview?0:kitTab-1);
  all('[data-foot]',b=>b.onclick=()=>{if(!preview||identityReview)return;preview.lead=b.dataset.foot;showKit()});
+ $('quickFit').onclick=()=>{
+  if(save.joined||missingRiderField())return;
+  Object.assign(preview,firstLook(preview.avatar));applyKit(preview);
+  quickRide=true;openStep(0,true)
+ };
  $('build').onsubmit=e=>{
   e.preventDefault();
   if(screenMode!=='fit'||!preview?.lead||!preview.avatar||lockedParts(preview).length)return;
@@ -116,7 +125,9 @@ function initPlayer(){
    if(!identityReview){openStep(kitTab===2?0:kitTab+1,kitTab===2);return}
    if(!createIdentity(identityReview))return;
   }
-  saveOutfit(preview);applyKit(save);preview=null;identityReview=null;navTo(first?'home':originView);checkInvitation()
+  saveOutfit(preview);applyKit(save);preview=null;identityReview=null;navTo(first?'home':originView);checkInvitation();
+  if(first&&quickRide&&!panelOpen)startSchool();
+  quickRide=false
  };
  window.addEventListener('storage',e=>{
   if(e.key!==STORE||save.joined||!e.newValue)return;
@@ -125,7 +136,7 @@ function initPlayer(){
  });
  $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
  $('fields').onclick=()=>openTrails('free');
- $('classroom').onclick=()=>{matchType='school';setMap(1);play()};
+ $('classroom').onclick=startSchool;
  $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;
  host.addEventListener('pointerdown',e=>{
   if(mode==='ready'&&!panelOpen&&spinPointer===null){spinPointer={id:e.pointerId,x:e.clientX,yaw:spinPreview};host.setPointerCapture(e.pointerId)}

@@ -548,7 +548,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
    <svg viewBox="0 0 48 48"><path d="M8 23v17h32V23M5 17l5-10h28l5 10v2a5 5 0 0 1-9.5 0 5 5 0 0 1-9.5 0 5 5 0 0 1-9.5 0A5 5 0 0 1 5 19ZM17 7l-2.5 11M31 7l2.5 11M24 7v12M17 40V29h9v11"/><path class="mint" d="M30 28h6v6h-6z"/></svg>雪具大厅
   </button>
   <button id="classroom">
-   <svg viewBox="0 0 48 48"><path d="M3 18 24 7l21 11-21 11zM11 23v10q13 9 26 0V23M44 19v14"/><path class="mint" d="m15 17 9-5 9 5-9 5Z"/></svg>新手课
+   <svg viewBox="0 0 48 48"><path d="M3 18 24 7l21 11-21 11zM11 23v10q13 9 26 0V23M44 19v14"/><path class="mint" d="m15 17 9-5 9 5-9 5Z"/></svg><span id="classroomName">新手课</span>
   </button>
   <button id="hubGuide">
    <svg viewBox="0 0 48 48"><circle cx="29" cy="8" r="4" fill="currentColor" stroke="none"/><path d="m7 14 10 2 8-2 6 7 10-3M24 16l-7 10 11 3 6 7m-16-9-7 5M3 31q0 4 6 5l26 5q6 1 9-4"/><path class="mint" d="m19 17 6-3 4 6-8 8-6-3z"/></svg>动作教学
@@ -661,7 +661,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
    <button type="button" id="trySet">穿戴整套</button><button type="button" id="restoreKit">还原</button>
   </div>
  </section>
- <div class="fitFoot"><button type="button" class="subact" id="toRack" hidden>装备箱</button><button type="button" class="subact" id="cancelFit">取消</button><button type="button" class="subact" id="priorTab" hidden>上一步</button><button class="go" id="apply" type="submit">确认穿搭　→</button></div></form>
+ <div class="fitFoot"><button type="button" class="subact" id="quickFit" hidden>快速首滑</button><button type="button" class="subact" id="toRack" hidden>装备箱</button><button type="button" class="subact" id="cancelFit">取消</button><button type="button" class="subact" id="priorTab" hidden>上一步</button><button class="go" id="apply" type="submit">确认穿搭　→</button></div></form>
 </section>
 <section id="boutique" aria-label="雪具大厅" hidden>
  <div class="shopTop">
@@ -755,8 +755,8 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 <button id="pause" title="暂停 P" aria-label="暂停" hidden><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3.2"/></svg></button></nav></header>
 <div id="race" hidden><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
-<div id="status"><strong id="velocity">0</strong><small>km/h</small><div id="tech"><b id="edgeRead"></b><span id="move"></span></div></div>
-<div id="scorebox"><div class="pts" id="score">0</div><div class="stat"><span>旗门 <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
+<div id="status"><strong id="velocity">0</strong><small>km/h</small><div id="tech"><b id="edgeRead"></b><span id="move"></span></div><div id="arcLine"><i></i></div></div>
+<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span>旗门 <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
 <div id="call" hidden><b id="award"></b><span id="reason"></span></div>
 <div id="panic" hidden><div id="risk"></div><small id="avoid"></small><div class="meter"><em id="riskbar"></em></div></div>
 <div id="objective" hidden></div><div id="hint" hidden></div><div id="guideMeter" hidden><span id="gText"></span><div class="meter"><em id="gLength"></em></div></div>
@@ -1055,7 +1055,7 @@ watchDownload();
 
 // The Pages edition downloads a complete playable rig first. The HD rig and
 // textures are independent of the start screen and can fail without blocking it.
-const arcFiles={"engine": "static/game.js?v=be527fe04108ed", "friends": "static/friends.js?v=f5674576f06ac1", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=2da12172553650", "friends": "static/friends.js?v=a41e7cea55a57d", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress){
  return new Promise((resolve,reject)=>{

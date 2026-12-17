@@ -42,6 +42,9 @@ function finishStats(s){
   ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],s.carveGates?['紫门提速',s.carveGates]:['出弯回弹',s.bonus],
   ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
   ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.round(s.snowMeters)+' m']];
+ if(s.chases)values.push(['连门追击',s.chases]);
+ if(s.jumps)values.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
+ if(s.contacts||s.savedHits)values.push(['滑手接触',s.contacts],['碰撞救回',s.savedHits]);
  if(matchType==='race'||matchType==='lan')values.push(['回弹连冲',s.links],['借风超越',s.windPasses+' / '+s.slings],['落地加速',s.pumps]);
  return '<div class="finishMetrics">'+values.map(([n,v])=>'<div>'+n+'<b>'+safeName(v)+'</b></div>').join('')+'</div>'
 }
@@ -54,14 +57,14 @@ function finishSolo(s){
   items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
  }else if(school){
   headline=lesson===lessons.length?'课程通过':'继续练习';delta=lesson+' / '+lessons.length+' 项';
-  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]?.[0]||'自由滑行'],['技巧得分',z.score]]
+  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]?.[0]||'首场竞速'],['技巧得分',z.score]]
  }else{
   headline='顺利抵达';delta=z.old&&z.score>z.old?'个人新高':SECTIONS[3];
   items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],['本项最高',Math.max(z.score,z.old).toLocaleString('en-US')+' 分'],['最快用时',strtime(Math.min(z.actual,z.bestT))]]
  }
  ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
  ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',strtime(s.t));ui('finishDelta',delta);
- ui('finishLine','通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ ui('finishLine',school?(s.firstLessonClear?'首次通关奖励　+80 XP 已计入':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
  $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
  $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
 }
@@ -87,7 +90,9 @@ function showFinish(s,room=null,updating=false){
   ui('finishTitle',!r.done?'未完赛':!complete?'已冲线 · 暂计用时':'最终第 '+place+' 名');
   $('finishPlace').innerHTML=place?'<div class="placeNumber p'+place+'"><b>'+place+'</b><i>'+ordinal+'</i></div>':
    '<span class="finishWord">'+(r.done?'FINISH':'DNF')+'</span>';
-  ui('finishTime',r.done?strtime(r.total):'—');ui('finishDelta',finishGap(r));
+  ui('finishTime',r.done?strtime(r.total):'—');
+  const personal=!room&&settled.bestT<1e8&&r.total<settled.bestT;
+  ui('finishDelta',personal?'个人纪录 −'+(settled.bestT-r.total).toFixed(2)+' s':finishGap(r));
   $('finishLine').innerHTML=r.done?((r.lineRank?'冲线第 <b>'+r.lineRank+'</b> 名　·　':'')+(r.miss?'漏 '+r.miss+' 门　罚时 <b>+'+r.penalty.toFixed(1)+' 秒</b>':'全部过门　零罚时')):'本局未计入成绩';
   $('resultView').innerHTML=finishRows(r);
   screen.classList.toggle('fullGrid',r.rows.length>4)
@@ -96,6 +101,7 @@ function showFinish(s,room=null,updating=false){
  const xp=awarded?settled.xp:0,progress=level()===50?100:save.xp%300/3;
  const previousLevel=Math.min(50,1+Math.floor((save.xp-xp)/300));
  const opened=stations.filter(i=>canRide(i)&&MAPS[i].unlock>previousLevel&&!(i<3&&save.legacyTracks));
+ if(!room&&matchType==='race'&&s.introRace&&opened.length)s.nextTrack=opened[0];
  const earned=opened.length?'解锁 '+MAPS[opened.at(-1)].name+' · ':level()>previousLevel?'升级 · ':'';
  $('finishProgress').innerHTML=awarded?
   '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP　+'+(settled.coins||0)+' 雪币</b></div>'+
@@ -107,7 +113,7 @@ function showFinish(s,room=null,updating=false){
  vis('finishReplay',!room&&clip.length>6);
  $('finishReplay').onclick=watch;
  next.disabled=!!room&&(!complete||!isHost(room));
- next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?'再练一次':'再滑一趟';
+ next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':'再滑一趟';
  next.onclick=room?()=>roomAction('again'):resume;
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }

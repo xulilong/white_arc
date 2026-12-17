@@ -29,7 +29,7 @@ function pauseKeys(e){
   list[(i+dir+list.length)%list.length].focus();return
  }
  if(key==='Enter'&&e.target.tagName==='BUTTON')return;
- const action={Escape:pauseBack,KeyP:resume,KeyH:openGuide,KeyM:toggleAudio,Space:resume,Enter:resume,KeyR:()=>play(true)}[key];
+ const action={Escape:pauseBack,KeyP:resume,KeyH:openGuide,KeyM:toggleAudio,Space:resume,Enter:resume,KeyR:()=>play(true,!!state.introRace)}[key];
  if(action){e.preventDefault();if(!e.repeat)action()}
 }
 function drawPause(s){
@@ -45,5 +45,5 @@ function drawPause(s){
 }
 $('pauseDetails').onclick=()=>pausePage(true);
 $('dataBack').onclick=()=>pausePage(false);
-$('pauseRestart').onclick=()=>play(true);
+$('pauseRestart').onclick=()=>play(true,!!state.introRace);
 $('close').onclick=pauseBack;

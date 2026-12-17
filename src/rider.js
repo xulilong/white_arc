@@ -49,6 +49,7 @@ snowMat.fragmentShader=snowMat.fragmentShader.replace('uniform sampler2D grain;'
  c=mix(c,vec3(.29`);
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
 function animatePlayer(s,dt,ready){
+ animateCrossings(s);
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
@@ -57,11 +58,18 @@ function animatePlayer(s,dt,ready){
  let weight=clamp(4-e*4*direction,0,8),a=Math.floor(weight),b=Math.min(8,a+1),k=weight-a;
  let c=0,amt=0;
  if(s.fall){c=s.fallDir*direction<0?16:17;amt=clamp(falling*1.38+.24*(1-fl/1.38))}
- else if(s.air){a=11;b=12;k=clamp(s.grab);c=10;amt=.34*(1-smooth(0,.08,s.airtime-s.air))+.38*smooth(.12,0,s.air)}
- else if(abs(s.press)>.033){c=s.press>0?13:14;amt=clamp(abs(s.press))}
- else if(s.charging||s.landing>.16||s.low>.15){c=10;amt=clamp(Math.max(s.charging/.60,s.landing*.88,s.low*.87))}
- else if(s.stumble>.11||s.danger>.06){c=15;amt=clamp(Math.max(s.stumble,s.danger))}
+ else if(s.air){
+  const p=1-s.air/s.airtime;
+  a=11;b=12;k=clamp(s.grab);c=10;
+  amt=.42*(1-smooth(0,.16,p))+.48*smooth(.76,1,p)
+ }
+ else if(abs(s.press)>.033){c=s.press>0?13:14;amt=clamp(abs(s.press))*(1-.12*Math.sin(abs(s.pivot)))}
+ else if(s.charging||s.landing>.16||s.low>.15||s.lipLift){
+  c=10;amt=clamp(Math.max(s.charging/.60,s.landing*.88,s.low*.87,s.lipLift*.48))
+ }
+ else if(s.impact||s.stumble>.11||s.danger>.06){c=15;amt=clamp(Math.max(s.stumble,s.danger,s.impact/HIT_WINDOW))}
  else if(crouch>.07){c=9;amt=crouch}
+ else if(s.rollOver||s.turnLoad>.45){c=10;amt=.11*s.turnLoad+.19*Math.sin(PI*s.rollOver/.26)}
  else if(!s.edge||abs(s.edge)<.2){c=10;amt=ready?.07+.037*Math.sin(clockT*2):.06+.028*Math.sin(s.d*1.1)}
  let alt=clamp(s.switchF);
  if(s.foot||s.air)alt=abs(Math.round(s.spinStart/PI)%2);
@@ -75,16 +83,16 @@ function animatePlayer(s,dt,ready){
  vertBuf.needsUpdate=colorBuf.needsUpdate=true;
  if(ready&&screenMode==='shop')return;
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
- const sweep=s.foot?-.076*Math.sin(2*s.pivot):0;
+ const sweep=s.foot?-.094*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
  let yaw=home?-2.41*leadSign-spinPreview:ready?(-.48*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
- let tilt=(s.air?.13*Math.sin(2*PI*s.air/s.airtime):0)+.012*Math.sin(clockT*1.92)*(ready?1:0);
+ let tilt=(s.air?(.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4):Math.atan(s.rampPitch))+.012*Math.sin(clockT*1.92)*(ready?1:0);
  let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
  actor.rotation.set(tilt,-yaw,roll,'YXZ');
  let pivot=s.foot?s.foot*.51*clamp(abs(s.press)):0;
  let px=pivot*(Math.sin(s.yaw)-Math.sin(s.yaw+s.pivot+sweep)),pz=pivot*(Math.cos(s.yaw+s.pivot+sweep)-Math.cos(s.yaw));
  pivotX=approach(pivotX,px,s.foot?30:8,dt);pivotZ=approach(pivotZ,pz,s.foot?30:8,dt);
- actor.position.set(pivotX,Math.max(.002,s.loft)+prone*.114,pivotZ);
+ actor.position.set(pivotX,Math.max(.002,s.loft+s.lipLift)+prone*.114,pivotZ);
  if(prone>0){let min=0;
   let m=new T.Matrix4().makeRotationFromEuler(actor.rotation).elements;
   for(let i=0;i<xyz.length;i+=3)min=Math.min(min,xyz[i]*m[1]+xyz[i+1]*m[5]+xyz[i+2]*m[9]);
@@ -113,9 +121,9 @@ let markMat=shader(`varying vec3 world;void main(){world=position;gl_Position=pr
 let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
 function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
 function snowFX(s,dt,ready){
- let factor=s.fall?1.65:clamp(abs(s.slip)*1.67+.16*abs(s.edge)+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
+ let factor=s.fall?1.65:clamp(abs(s.slip)*1.67+.16*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
  const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*sg(s.edge),d=s.d-.46*Math.cos(dir);
- if(!s.air&&!ready&&s.speed>1.2){
+ if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
   let width=.015+.12*abs(s.slip)+s.boostFX*.05;
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
@@ -124,7 +132,7 @@ function snowFX(s,dt,ready){
     ribbon.set([xx-ww,zz,-dd,xx+ww,zz,-dd,x-width,yy,-d,x+width,yy,-d],(trackN++%ns)*12);streakGeom.attributes.position.needsUpdate=true;
    }oldTrack=[x,d,width]
   }
-  emitAcc+=dt*(24+1270*factor+410*s.boostFX)*clamp(s.speed/8);
+  emitAcc+=dt*(lowQuality?.64:1)*(24+1270*factor+410*s.boostFX)*clamp(s.speed/8);
   while(emitAcc>=1){
    emitAcc--;let i=(pIndex++%snowN),j=i*3;
    snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
@@ -140,7 +148,7 @@ function snowFX(s,dt,ready){
 }
 const aim=new V(),eye=new V(),spot=new V();let followHeading=0,viewRoll=0,lens=0;
 function cameraFollow(s,dt,mode,instant){
- let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft,far=lens===1,low=lens===2;
+ let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft+s.lipLift,far=lens===1,low=lens===2;
  let f=instant?1:1-Math.exp(-dt*5.4);
  const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
  let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);

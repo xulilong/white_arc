@@ -53,7 +53,131 @@ function mileage(d){
  return i===TOTAL?a[i]:mix(a[i],a[i+1],t-i)
 }
 const remainingMetres=d=>Math.round(survey().length-mileage(d));
-const icy=(x,d)=>mapID===0&&d>=870&&d<=1170&&abs(x-centerAt(d))<4.85;
+// World-space features. All room clients and the host build the same lines.
+const terrainPlans=[
+ [['jump',.23,1],['fox',.39,-1],['jump',.79,-1]],
+ [['hare',.22,1],['jump',.43,-1],['hare',.74,-1]],
+ [['pad',.15,1],['jump',.32,-1],['pad',.49,-1],['ice',.65,1],['jump',.81,1]],
+ [['fox',.16,-1],['ice',.33,1],['jump',.55,1],['pad',.76,-1]],
+ [['jump',.18,-1],['hare',.34,1],['jump',.53,1],['fox',.78,-1]],
+ [['ice',.14,-1],['jump',.30,1],['pad',.47,1],['fox',.6,1],['jump',.8,-1]],
+ [['pad',.14,-1],['ice',.27,1],['jump',.44,-1],['ice',.63,-1],['pad',.82,1]],
+ [['jump',.12,1],['ice',.27,-1],['pad',.4,1],['jump',.52,-1],['pad',.67,-1],['jump',.83,1]]
+];
+let features=[],courseStyle='';
+const styleKey=()=>matchType==='school'?'school':matchType==='race'||matchType==='lan'?'race':'ride';
+function placeFeatures(){
+ courseStyle=styleKey();features=[];
+ if(courseStyle==='school')return;
+ for(const [kind,fraction,side] of terrainPlans[mapID]){
+  if(kind!=='jump'&&courseStyle!=='race')continue;
+  const jump=kind==='jump',ice=kind==='ice',animal=kind==='hare'||kind==='fox';
+  let d=0,best=Infinity;
+  for(let i=1;i<gates.length;i++){
+   const a=gates[i-1],b=gates[i],mid=Math.round(mix(a.d,b.d,jump?.43:.5));
+   if(starts.some(v=>abs(mid-v)<22)||features.some(e=>abs(e.d-mid)<85))continue;
+   const cost=abs(mid-TOTAL*fraction)+(b.carve!=null||a.carve!=null?22:0);
+   if(cost<best){best=cost;d=mid}
+  }
+  const off=side*(jump?4.4:ice?3:2.8),x=centerAt(d)+off;
+  features.push({kind,d,x,side,off,animal,r:jump?3:ice?4.2:animal?1.3:1.95,
+    height:jump?(mapID===1||mapID===3?.78:1.12):.97,len:ice?36:jump?9:0})
+ }
+ features.sort((a,b)=>a.d-b.d)
+}
+function crossingX(f,t,heat=0){
+ const phase=t*(f.kind==='hare'?.48:.39)+f.d*.27+heat*1.74;
+ return centerAt(f.d)+f.side*(halfAt(f.d)-1.8)*Math.sin(phase)
+}
+const icePatch=(f,d,x)=>f.kind==='ice'&&abs(d-f.d)<=f.len/2&&abs(x-centerAt(d)-f.off)<f.r;
+const icy=(x,d)=>(mapID===0&&d>=870&&d<=1170&&abs(x-centerAt(d))<4.85)||features.some(f=>icePatch(f,d,x));
+function rampRise(f,d,x){
+ return f.height*clamp(1+(d-f.d)/f.len)**1.75*smooth(f.r+.7,f.r-.2,abs(x-f.x))
+}
+function startAir(s,power,lip=0){
+ const flat=.36+.60*power;
+ let air=flat;
+ if(matchType==='free'||matchType==='career'){
+  if(boardID===2&&s.chargeType)air+=.058;
+  if(boardID===1)air-=.025
+ }
+ if(lip){
+  // Lip tangent and pop determine takeoff velocity. Solve the intersection
+  // with the downslope and refine it for the actual landing pitch.
+  const forward=s.speed*Math.cos(s.yaw)/Math.hypot(1,slopeAt(s.d));
+  const v=clamp(forward*.17*lip+power*3.25,1.4,5.55);
+  const rate=slopeAt(s.d)*forward;
+  air=(v+Math.sqrt(v*v+19.62*lip))/9.81;
+  for(let i=0;i<3;i++){
+   const diff=rate*air+heightAt(s.d)-heightAt(s.d+forward*air);
+   air=clamp((v+Math.sqrt(Math.max(0,v*v+19.62*(lip+diff))))/9.81,.46,1.48)
+  }
+ }
+ s.air=s.airtime=air;s.takeoff=lip;s.loft=lip;s.lipLift=s.rampPitch=0;
+ s.rate=s.spin*500*rad*flat/air;s.spinStart=s.stance*PI;s.yawSpin=s.spinStart;s.grabTime=0;s.half=0;
+ s.airName=lip?'跳台':s.chargeType>0?'Nollie':s.chargeType<0?'Ollie':'Pop';
+ s.charging=0;s.jumpLatch=true;s.pivot=s.plant=s.foot=0;s.flipHold=false
+}
+const HIT_WINDOW=.45;
+function impact(s,hard,what,sign){
+ s.contactLock=1.45;s.jolt=hard?.83:.4;s.stumble=hard?1:.52;
+ s.speed*=hard?.66:.92;s.yaw=clamp(s.yaw+sign*(hard?.19:.08),-.98,.98);
+ if(hard){
+  resetSurges(s);s.charging=s.boost=s.lineBoost=s.burst=0;s.impact=HIT_WINDOW;s.impactName=what;s.impactSide=sign;
+  s.releaseTime=0
+ }else note(s,what,'稳住方向',.62)
+}
+function raceContact(s,pack){
+ if(!pack||s.d<38||s.safe||s.contactLock||s.air||s.lipLift||s.speed<3||s.impact)return;
+ for(const p of pack){
+  const a=p.state||p;
+  if(a===s||p.out||a.done||a.finished||a.fall||a.safe||a.air||a.lipLift||a.speed<3)continue;
+  const lag=p.tick==null?0:s.t-p.tick*DT;
+  if(abs(lag)>.23)continue;
+  const yaw=a.yaw??a.y,vx=Math.sin(yaw)*a.speed,vz=Math.cos(yaw)*a.speed;
+  const dx=a.x+vx*lag-s.x,dz=a.d+vz*lag-s.d;
+  if(abs(dz)>1.28||abs(dx)>.86||dx*dx+.45*dz*dz>.81)continue;
+  const across=s.speed*Math.sin(s.yaw)-vx,closing=s.speed*Math.cos(s.yaw)-vz;
+  // Only the rider closing the gap can take a heavy hit. A rider ahead
+  // cannot be knocked down from behind, even by a boosted attacker.
+  if(dx*across+dz*closing<.06)continue;
+  const into=abs(Math.sin(s.yaw)*s.speed)>abs(vx)+.8&&dx*across>0;
+  const hard=s.speed>8&&((dz>.26&&closing>6.2)||(into&&abs(across)>7&&dz>-.22));
+  if(!hard&&dz<-.24&&!into)continue;
+  const side=-sg(dx||s.yaw||1);s.contacts++;
+  impact(s,hard,hard?'碰撞失衡':'擦肩',side);break
+ }
+}
+function slopeEvents(s,u,prev){
+ s.lipLift=s.rampPitch=0;
+ for(const f of features){
+  if(f.d<prev-1||f.d>s.d+11)continue;
+  const dx=s.x-f.x;
+  if(f.kind==='jump'&&!s.air&&!s.fall&&abs(dx)<f.r+.7&&s.d>=f.d-f.len&&prev<f.d){
+   s.lipLift=rampRise(f,s.d,s.x);
+   s.rampPitch=s.lipLift*1.75/Math.max(.25,s.d-f.d+f.len);
+   if(s.d>=f.d){
+    if(s.lipLift>.05){
+     if(!s.charging){s.spin=0;s.chargeType=0}
+     startAir(s,s.charging,s.lipLift);s.jumps++
+    }else s.lipLift=s.rampPitch=0
+   }
+  }else if(f.animal&&prev<f.d-7&&s.d>=f.d-7&&!s.air){
+   const at=crossingX(f,s.t+7/Math.max(5,s.speed),s.heat);
+   const path=s.x+7*Math.tan(s.yaw);
+   if(abs(path-at)<2.15){
+    s.yieldAt=f.d;s.yieldSide=sg(at-path)||f.side;
+    if(abs(path-centerAt(f.d)+s.yieldSide*2.5)>halfAt(f.d)-1)s.yieldSide*=-1;
+    s.speed*=.81;s.stumble=.24;note(s,'礼让穿行','稍收速度',.82)
+   }else if(abs(path-at)<6){gain(s,8);note(s,'安全避让','能量 +8',.72)}
+  }else if(f.kind==='pad'&&prev<f.d&&s.d>=f.d&&abs(dx)<f.r+.34&&s.loft<f.height&&!s.safe){
+   const hard=abs(dx)<f.r-.28&&s.speed>10;
+   if(s.air){crash(s,'跳跃过低','提前绕行缓冲垫',sg(dx||1));return}
+   impact(s,hard,hard?'撞上缓冲垫':'轻擦缓冲垫',sg(dx||1))
+  }
+ }
+}
+
 // Two lines through the same timed gate. Choose bends where the direct chord
 // between adjacent blue gates sits on the inside of the centreline curve.
 const carveRadius=3.6;
@@ -88,17 +212,28 @@ function setTrack(id){
    let g={d,x:mid+(i?side*off:0),r,racing:true};
    if(i%5===3)g.gold=mid-side*Math.min(space-4.6,off+1.6);
    return g
-  });setPassingLines();return
+  });setPassingLines();
+  // Alternate sides without leaving a straight corridor through the whole race.
+  if(id===3)for(let i=2;i<gates.length;i++){
+   const g=gates[i];
+   if(g.gold!=null||g.carve!=null||abs(g.x)>g.r+.8)continue;
+   const mid=centerAt(g.d),side=sg(g.x||mid||1);
+   g.x=mid+clamp(side*(g.r+1)-mid,-halfAt(g.d)+g.r+1.6,halfAt(g.d)-g.r-1.6)
+  }
+  placeFeatures();return
  }
  gates=Array.from({length:course.ng},(_,i)=>{
   let d=34+Math.round((TOTAL-95)*i/(course.ng-1)+4.6*Math.sin(i*1.4));
   if(course.width)return {d,x:centerAt(d)+(i?(i%2?1:-1)*course.shift*.78:0),r:course.radius+.6};
   return {d,x:centerAt(d)+(i===0?0:(i%2===1?1:-1)*(mapID===1?4.4:mapID===2?5.65:i<4?5.1:7.1)),r:mapID===1?6.8:mapID===2?4.7:i<4?5.8:5.3}
  })
+ placeFeatures()
 }
 setTrack(0);
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,load:0,grab:false});
 function fresh(){return {
+ chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
+ heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
  windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
  boostTotal:2.35,slings:0,links:0,pumps:0,snowTicks:0,snowMeters:0,carveGates:0,lineBoost:0,t:0,x:0,d:0,energy:0,boost:0,boosts:0,burst:0,boostFX:0,streak:0,bestStreak:0,bonus:0,goldCount:0,flowRate:0,energyRemainder:0,releaseTime:0,cleanAt:-100,
  speed:8.7,yaw:0,slip:0,edge:0,drive:0,stance:0,switchF:0,
@@ -137,13 +272,16 @@ function gateResult(s,g,gx,prev){
  let blue=abs(gx-g.x)<=g.r,outer=g.carve!=null&&abs(gx-g.carve)<=carveRadius;
  if(prev>g.d||(!blue&&!gold&&!outer)){
   s.turnGate=-1;
-  if(g.racing){s.streak=0;note(s,'漏门 +1.5 s','下一道重新连门',.89)}
+  if(g.racing){s.streak=s.chaseHits=0;note(s,'漏门 +1.5 s','下一道重新连门',.89)}
   return
  }
  s.pass++;s.points+=100;s.turnGate=1;
 
  s.streak++;s.bestStreak=Math.max(s.bestStreak,s.streak);
  let stunt=gold&&s.d-s.cleanAt<=28,precise=abs(gx-(gold?g.gold:outer?g.carve:g.x))<1.95;
+ if(g.racing&&s.pursuing&&!s.chaseLock&&!s.chaseWindow&&!s.fall&&!s.impact){
+  if(++s.chaseHits===2){s.chaseHits=0;s.chaseWindow=2.6}
+ }
  const income=stunt?100:(precise?30:19)+Math.min(s.streak-1,3)*5;
  gain(s,income);
  if(outer){
@@ -156,13 +294,14 @@ function gateResult(s,g,gx,prev){
 function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall)return;
  resetSurges(s);s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
- s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
+ s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
  s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
  s.chain=s.combo=s.ttl=0;
 }
 function contact(s){return s.x-centerAt(s.d)}
 function boostBlock(s,u){
+ if(s.impact>0)return '先稳住';
  if(s.boost>0)return '冲刺中';
  if(s.fall>0)return '起身后';
  if(s.energy<100)return '蓄能';
@@ -184,9 +323,9 @@ function wakeTarget(s,pack){
   if(abs(lag)>.32)continue;
   const yaw=a.yaw??a.y,dx=a.x-s.x+Math.sin(yaw)*a.speed*lag,
         dz=a.d-s.d+Math.cos(yaw)*a.speed*lag;
-  if(dz<=0||dz>15||abs(s.yaw-yaw)>.48)continue;
+  if(dz<=0||dz>17||abs(s.yaw-yaw)>.48)continue;
   const gap=dz*Math.cos(yaw)+dx*Math.sin(yaw);
-  if(gap<1.6||gap>14||gap>=nearest||abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))>1.6)continue;
+  if(gap<1.6||gap>16||gap>=nearest||abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))>1.8+.035*gap)continue;
   nearest=gap;best={id:rider.id??rider.idBot}
  }
  return best
@@ -194,11 +333,37 @@ function wakeTarget(s,pack){
 function clearWake(s){
  s.windId=null;s.windTime=s.windReady=0
 }
-function resetSurges(s){
+function resetSurges(s,keepChase=false){
+ if(!keepChase)s.chaseHits=s.chaseWindow=0;
  clearWake(s);s.linkTime=s.pumpTime=s.tuckTap=s.surge=s.surgeCap=0
 }
 const WIND_TIME=.8;
+// Uses the same snapshot time as drafting. The boost must be earned on snow.
+function trackChase(s,u,dt,pack,engaged){
+ s.chaseLock=Math.max(0,s.chaseLock-dt);s.chaseWindow=Math.max(0,s.chaseWindow-dt);
+ if(pack&&Math.round(s.t*120)%6===0){
+  let gap=Infinity;
+  for(const p of pack){
+   const a=p.state||p;
+   if(a===s||p.out||a.done||a.finished)continue;
+   const lag=p.tick==null?0:s.t-p.tick*DT;
+   if(abs(lag)>.32)continue;
+   const diff=a.d+Math.cos(a.yaw??a.y??0)*a.speed*lag-s.d;
+   if(diff>0)gap=Math.min(gap,diff)
+  }
+  s.pursuing=Number.isFinite(gap)&&gap>=16;
+  if(!s.pursuing)s.chaseHits=0;
+  if(!Number.isFinite(gap))s.chaseWindow=0
+ }
+ if(s.chaseWindow>0&&engaged&&s.tuckTap>0&&u.y<-.62&&abs(u.x)<.34&&!s.bank&&!s.impact&&!s.stop&&s.speed>5){
+  s.chases++;s.chaseHits=s.chaseWindow=s.tuckTap=0;s.chaseLock=8;
+  if(s.boost){s.boost+=.52;s.boostTotal+=.52}
+  else{s.surge=1.48;s.surgeCap=23.5}
+  clearWake(s);note(s,'连门追击','收身提速',.88)
+ }
+}
 function raceMoves(s,u,dt,pack,engaged){
+ trackChase(s,u,dt,pack,engaged);
  s.windLock=Math.max(0,s.windLock-dt);
  // A burst is an opportunity. Only award the pass after crossing the
  // drafted rider's longitudinal position, with a small margin for jitter.
@@ -227,7 +392,7 @@ function raceMoves(s,u,dt,pack,engaged){
  if(s.windReady>0){
   s.windReady=Math.max(0,s.windReady-dt);
   if(abs(u.x)>.32&&(s.yaw-s.windYaw)*sg(u.x)>.13){
-   s.slings++;s.surge=1.15;s.surgeCap=Math.min(23.5,s.speed+6);s.windLock=4;s.passTime=2.6;s.passId=s.windId;
+   s.slings++;s.surge=1.38;s.surgeCap=Math.min(24.1,s.speed+7.4);s.windLock=4;s.passTime=2.6;s.passId=s.windId;
    note(s,'借风提速','变线加速',.85);clearWake(s)
   }else if(!s.windReady)clearWake(s);
   return
@@ -249,6 +414,7 @@ function step(s,u,dt=DT,pack=null){
  s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
  s.lineBoost=Math.max(0,s.lineBoost-dt);s.boost=Math.max(0,s.boost-dt);s.burst=Math.max(0,s.burst-dt);s.releaseTime-=dt;
  s.boostFX=approach(s.boostFX,s.boost?1:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
+ s.contactLock=Math.max(0,s.contactLock-dt);s.rollOver=Math.max(0,s.rollOver-dt);
  s.t+=dt;s.safe=Math.max(0,s.safe-dt);s.tipT-=dt;s.ttl-=dt;s.jolt=Math.max(0,s.jolt-4.2*dt);s.landing=Math.max(0,s.landing-2*dt);s.rebound-=dt;s.err=Math.max(0,s.err-2.85*dt);s.stumble=approach(s.stumble,0,12,dt);
  if(s.fall){
   s.fall=Math.max(0,s.fall-dt);
@@ -264,11 +430,18 @@ function step(s,u,dt=DT,pack=null){
  // A sustained edge is safe to resume after getting up. Require a fresh
  // press only for held tricks, which would otherwise launch on recovery.
  if(s.blocked&&!(u.jump||u.load))s.blocked=false;
- let x=clamp(u.x,-1,1),y=u.y,brake=y>=.6&&!s.air,ax=abs(x),edge=u.edge&&!s.blocked&&!brake,jump=u.jump&&!s.blocked&&!brake,load=s.blocked||brake||jump?0:u.load;
+ if(!u.jump)s.jumpLatch=false;
+ let x=clamp(u.x,-1,1),y=u.y,brake=y>=.6&&!s.air,ax=abs(x),edge=u.edge&&!s.blocked&&!brake,jump=u.jump&&!s.blocked&&!brake&&!s.jumpLatch,load=s.blocked||brake||jump?0:u.load;
  // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
  // straight through the whole jump cannot repeatedly trigger a pump.
  s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
  s.ice=icy(s.x,s.d);
+ if(s.impact>0){
+  s.impact=Math.max(0,s.impact-dt);
+  if(s.impact<HIT_WINDOW-.06&&(!edge&&ax<.3||brake)){
+   s.impact=0;s.savedHits++;s.stumble=.42;note(s,'稳住了','重新压刃',.85)
+  }else if(!s.impact){crash(s,s.impactName,'碰撞时松刃回中或刹车',s.impactSide);return}
+ }
  {
   if(brake){resetSurges(s);s.passTime=0;s.boost=s.burst=s.releaseTime=s.lineBoost=0}
   if(s.releaseTime>0&&!edge&&abs(x)<.4&&!brake&&!s.air&&!load&&!jump){
@@ -278,8 +451,8 @@ function step(s,u,dt=DT,pack=null){
   }
   if(u.boost&&!s.old.boost&&!boostBlock(s,u)){
    const linked=s.linkTime>0;
-   s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;
-   resetSurges(s);
+   s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;s.boostLinked=linked;
+   resetSurges(s,true);
    if(linked){s.links++;note(s,'回弹连冲','冲刺 +0.45 s',.9)}
    else note(s,'冲刺','直线提速 · 刹车可中断',.9)
   }
@@ -292,15 +465,16 @@ function step(s,u,dt=DT,pack=null){
  s.drive=approach(s.drive,brake?0:x,abs(x)>.08?9.3*feel:12.2,dt);
  let go=s.drive;
  if(!s.air&&s.delay<=0){
-  if(!s.foot&&abs(load)>.32&&s.speed>1.8){
+  if(!s.impact&&!s.foot&&abs(load)>.32&&s.speed>1.8){
    s.foot=sg(load);s.pressT=s.pivot=0;s.pivotV=0;s.plant=s.foot*(s.stance%2?-1:1);s.flipHold=false;s.spinStart=s.stance*PI;
   }
   if(s.foot&&s.foot*load>.17){
    s.pressT+=dt;s.press=approach(s.press,s.plant*abs(load)/.72,10,dt);
    if(abs(load)>.9)flag('tip','减小压板幅度',.4,'压板过头','把板端压力收回到七成',s.plant);
-   if(!u.balanceOnly&&s.pressT>.29&&ax>.32&&!s.flipHold){s.pivotV=sg(x)*PI;s.flipHold=true}
+   if(!u.balanceOnly&&s.pressT>.29&&ax>.32&&!s.flipHold){s.pivotV=sg(x)*PI;s.pivotT=0;s.flipHold=true}
    if(s.flipHold){
-    const next=clamp(s.pivot+s.pivotV*dt,-PI,PI);
+    s.pivotT=Math.min(1,s.pivotT+dt);
+    const next=s.pivotV*(s.pivotT-.085*Math.sin(2*PI*s.pivotT));
     if(abs(next)>=PI-.00001&&abs(s.pivot)<PI-.00001){s.half=1;note(s,'压转 180°','松压滑出，或接回弹',.75)}
     s.pivot=next;s.yawSpin=s.spinStart+s.pivot
    }
@@ -317,14 +491,12 @@ function step(s,u,dt=DT,pack=null){
    if(s.pressT>=.35&&!brake)s.rebound=.22;
    s.pivot=0;s.plant=0;s.pressT=0
   }
-  if(jump&&!s.foot){
+  if(jump&&!s.foot&&!s.impact){
    if(!s.old.jump){s.chargeType=s.rebound>0?s.stash:0;s.charging=0}
    s.charging=Math.min(.60,s.charging+dt);s.spin=u.spin
   }else if(s.charging>0){
    if(s.charging>=.15&&!brake&&s.speed>1.7){
-    s.airtime=s.air=.36+.60*s.charging;
-    if(matchType==='free'||matchType==='career'){if(boardID===2&&s.chargeType)s.airtime+=.058;if(boardID===1)s.airtime-=.025}s.rate=s.spin*500*rad*(.36+.60*s.charging)/s.airtime;s.spinStart=s.stance*PI;s.yawSpin=s.spinStart;s.grabTime=0;s.half=0;
-    s.airName=s.chargeType>0?'Nollie':s.chargeType<0?'Ollie':'Pop';
+    startAir(s,s.charging,s.lipLift);if(s.takeoff>.05)s.jumps++;
    }else if(!brake)note(s,'起跳未蓄足','按住至少 0.15 秒再松手',.8);
    s.charging=0;
   }
@@ -333,7 +505,7 @@ function step(s,u,dt=DT,pack=null){
  if(s.air>0){
   let del=Math.min(s.air,dt);s.air=Math.max(0,s.air-dt);
   s.yawSpin+=(s.rate+x*90*rad)*del;
-  let a=1-s.air/s.airtime;s.loft=4*a*(1-a)*(1.226*s.airtime*s.airtime);
+  let a=1-s.air/s.airtime;s.loft=s.takeoff*(1-a)+4*a*(1-a)*(1.226*s.airtime*s.airtime);
   s.grab=approach(s.grab,u.grab?1:0,18,dt);if(u.grab)s.grabTime+=del;
   let pred=s.yawSpin+s.rate*s.air;s.angle=(pred-Math.round(pred/PI)*PI)/rad;
   s.tactic=s.airName+'  '+Math.round(abs(s.yawSpin-s.spinStart)/rad)+'°';
@@ -345,7 +517,10 @@ function step(s,u,dt=DT,pack=null){
    else{
     let imperfect=angle>15||u.grab,grab=s.grabTime>.23;
     if(imperfect){s.speed*=.78;s.stumble=.7;s.chain=Math.round(s.chain*.7)}
-    add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}s.cleanAir=(s.cleanAir||0)+1;
+    add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}if(!imperfect){
+     s.cleanAir=(s.cleanAir||0)+1;
+     if(s.takeoff>.05){s.rampLands++;gain(s,15);if(racing&&!s.boost)s.pumpTime=.55;note(s,'跳台落稳','能量 +15',.72)}
+    }
    }
   }
  }else if(s.delay>0){
@@ -357,15 +532,18 @@ function step(s,u,dt=DT,pack=null){
  if(!s.air&&!s.foot)s.yawSpin=approach(s.yawSpin,s.stance*PI,14,dt);
  s.switchF=approach(s.switchF,abs(s.stance%2),10,dt);
  let hard=edge&&engaged&&ax>.09;let desired=hard?go:0;
+ const roll=hard&&s.edge*go<-.034;
+ if(roll)s.rollOver=.26;
+ s.turnLoad=approach(s.turnLoad,hard?clamp(abs(s.edge)*s.speed/14):0,roll?13:6.8,dt);
  const speedRatio=clamp(s.speed/7.2);
  if(hard&&ax>.45&&s.speed>3.33&&s.slip*x<0&&abs(s.slip)>18*rad)s.bank=sg(x);
  if(!hard||x*s.bank<.45)s.bank=0;
  if(s.bank)flag('catch','松刃 · 方向回中',.24,'换刃卡雪','先松开旧刃，收住横滑再反向压刃',s.bank);
  if(!s.bank)s.slip=approach(s.slip,!engaged?0:brake?(sg(s.slip||s.yaw||1)*1.23):hard?go*.026:go*.61,brake?7.3:9,dt);
- s.edge=approach(s.edge,desired*speedRatio,hard?8.5:10.2,dt);
+ s.edge=approach(s.edge,desired*speedRatio,roll?11.2:hard?8.65-.85*s.turnLoad:10.2,dt);
  let gripSpeed=s.speed;
  {
-  if(hard&&s.speed>16.8)s.speed=approach(s.speed,16.8,4.6*abs(s.edge),dt);
+  if(hard&&s.speed>16.8)s.speed=approach(s.speed,16.8,3.25*abs(s.edge),dt);
   gripSpeed=Math.min(17.6,s.speed);
  }
  let strain=hard?(gripSpeed/(s.ice?14.5:16.65))**2*abs(go)*(s.ice?1.45:1):0;
@@ -377,7 +555,7 @@ function step(s,u,dt=DT,pack=null){
  // Time on edge is independent of gate positions and the render frame rate.
  const flowing=edge&&engaged&&!jump&&!s.boost&&!s.stop&&s.speed>1.8&&!s.bank&&strain<1.07&&abs(s.slip)<.18;
  if(flowing)edgeCharge(s,carving?CHARGE.carve:CHARGE.glide,dt);
- if(carving&&abs(s.edge)>.57){
+ if(carving&&abs(s.edge)>.4){
   if(sign!==s.arcSide){s.arcSide=sign;s.arcLen=0;s.arcHelp=0}
   s.arcLen+=s.speed*dt;s.bestArc=Math.max(s.bestArc,s.arcLen);
   if(!s.arcHelp&&s.arcLen>4.4){
@@ -397,8 +575,8 @@ function step(s,u,dt=DT,pack=null){
   if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
   let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
   s.wallLock=Math.max(0,s.wallLock-dt);
-  s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.17):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
-  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4:abs(s.slip)*4.2)-abs(s.edge)*.36),0,26);
+  s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.11+.11*s.turnLoad):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
+  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
   if((s.boost||s.burst||s.lineBoost||s.surge)&&!brake){
    const target=s.boost?24.3:Math.max(s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
    const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));
@@ -420,6 +598,9 @@ function step(s,u,dt=DT,pack=null){
   s.snowTicks++;
   s.snowMeters+=s.speed*dt*Math.min(1,(TOTAL-prev)/(s.d-prev||1));
  }
+ if(features.length)slopeEvents(s,u,prev);
+ if(racing&&pack&&Math.round(s.t*120)%6===0)raceContact(s,pack);
+ if(s.fall)return;
  const offset=contact(s),space=halfAt(s.d)-abs(offset);
  const futureD=s.d+Math.cos(s.yaw)*s.speed*.64;
  const nextSide=abs(s.x+Math.sin(s.yaw)*s.speed*.64-centerAt(futureD));

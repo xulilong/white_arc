@@ -6,7 +6,8 @@ const localBoard={},$=id=>localBoard[id]??={
  setAttribute(name,value){this[name]=value}
 };
 const safeName=n=>String(n).replaceAll('<','&lt;'),helmetArt=()=>'',clip=[1,2,3,4,5,6,7],gateOffset=0;
-const reset=()=>{},resume=()=>{},watch=()=>{},isHost=r=>r.host===r.me;
+let returned=null;
+const leaveRun=()=>{returned=matchType},resume=()=>{},watch=()=>{},isHost=r=>r.host===r.me;
 drawFinishArt=()=>{};
 const ui=(id,text)=>$(id).textContent=text,vis=(id,visible)=>$(id).hidden=!visible;
 const strtime=t=>t.toFixed(2);
@@ -27,6 +28,9 @@ const z=settle(fin);
 assert.equal(z.result.lineRank,1);assert.equal(z.result.rank,2);assert.equal(z.actual,63);
 assert.equal(z.xp,100);assert.equal(save.times['0-race-0'],63);
 showFinish(fin);
+assert.equal($('finishBack').textContent,'返回竞速大厅');
+$('finishBack').onclick();
+assert.equal(returned,'race');
 assert($('finishTitle').textContent.includes('最终第 2 名'));
 assert($('finishLine').innerHTML.includes('冲线第 <b>1</b> 名'));
 assert($('finishLine').innerHTML.includes('漏 2 门'));

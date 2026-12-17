@@ -17,6 +17,7 @@ cat src/motion.js tests/moretests.js | node
 (cat src/motion.js; sed -n '/^let raceTrack=/,/^function moveRivals/{ /^function moveRivals/!p;}' src/race.js; cat tests/bench.js) | node
 (cat src/motion.js tests/controlchecks.js; sed -n '/^let tapBalance=/,/^function heads()/{ /^function heads()/!p;}' src/input.js; sed -n '/^function requestBoost()/,$p' src/input.js; echo 'checks()') | node
 (mock_storage; cat src/motion.js; sed -n '/^let raceTrack=/,$p' src/race.js; cat src/game.js src/finish.js tests/rankchecks.js) | node
+node tests/navigation.cjs
 node tests/check-tags.cjs
 node tests/online-checks.cjs
 node tests/trails.cjs

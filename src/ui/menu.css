@@ -13,9 +13,12 @@
 .menuStatus strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-weight:850}
 .menuStatus:before{content:"";width:5px;height:1.1em;background:var(--lime);transform:skew(-18deg);flex:none}
 .menuStatus span{font-size:.7em;color:var(--aqua);font-weight:750;white-space:nowrap}
-body:has(#panel:not([hidden])) :is(#hud,#hub,#start){visibility:hidden}
+body:has(#panel:not([hidden])) :is(#hud,#hub){visibility:hidden}
 body:has(#panel:not([hidden])) #menuBackdrop{display:block}
 body:has(#panel:not([hidden])) #viewport{translate:-28vw 0}
+@media(min-aspect-ratio:6/5) and (min-width:701px){
+ body:has(#panel:not([hidden])) #plazaStage{left:50%}
+}
 body #panel,body #panel.online{background:none;backdrop-filter:none;display:flex;justify-content:flex-end;align-items:center;
  padding:0 max(6vw,env(safe-area-inset-right)) 0 max(42vw,env(safe-area-inset-left))}
 body #panel .sheet,body #panel.online .sheet{width:100%;max-width:920px;
@@ -81,7 +84,8 @@ body #panel .close:hover{background:#366486;color:white}
 @media (max-aspect-ratio:4/5) and (min-height:610px){
  body #panel,body #panel.online{padding-top:25dvh;padding-bottom:env(safe-area-inset-bottom)}
  body #panel .sheet,body #panel.online .sheet{max-height:calc(74dvh - env(safe-area-inset-bottom))}
- body:has(#panel:not([hidden])) #viewport{translate:0 -32vh}
+ body:has(#panel:not([hidden])) #viewport{translate:0 -24vh}
+ body:has(#panel:not([hidden])) #plazaStage{left:53%;bottom:38%;height:35vh;width:min(76vw,58vh)}
  #menuBackdrop{background:linear-gradient(180deg,#03122a57,transparent 10%,#071a3196 21%,#06172e 31%);backdrop-filter:none}
  .menuBrand{display:flex;top:max(3.7vh,env(safe-area-inset-top));left:5vw;font-size:12px}
  body #panel .head{margin-bottom:1.6vh}

@@ -10,8 +10,8 @@ body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:pol
 
 .go:not(:disabled):hover,#panel.online #details button:not(:disabled):hover{filter:brightness(1.13);translate:0 -2px}
 .go,#panel.online button{transition:translate .12s,filter .12s}
-#fitTitle,#mapName{font-style:italic;font-weight:950;text-shadow:2px 4px #153e5a,0 6px 26px #0619316e}
-.frontal .kicker,#subname{color:var(--lime)}
+#fitTitle{font-style:italic;font-weight:950;text-shadow:2px 4px #153e5a,0 6px 26px #0619316e}
+.frontal .kicker{color:var(--lime)}
 #build,#panel .sheet,#veil .sheet,#panel.online .sheet{border-radius:0;clip-path:var(--corner);border:0;background:linear-gradient(110deg,#113754f7,#071e37fa 54%,#071a31fa);box-shadow:inset 0 3px var(--aqua),inset 0 -2px #46a3be}
 #build{padding-top:clamp(13px,2vw,25px)}
 #build :is(.pair button,.dyes button,#decks button),#alias{border-radius:3px}
@@ -19,7 +19,7 @@ body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:pol
 #fitTabs button:before{content:'0' attr(data-tab);font:italic 900 11px Arial;letter-spacing:0;margin-right:5px;color:#84b4d1}
 #fitTabs button:nth-child(1):before{content:'01'}#fitTabs button:nth-child(2):before{content:'02'}#fitTabs button:nth-child(3):before{content:'03'}
 #build .chosen{border-color:var(--aqua);background:linear-gradient(125deg,#15616b,#14445c);box-shadow:inset 0 -3px var(--aqua);color:#cbfffb}
-#build .go,#launch .go,#veil .go,#panel .go,#panel.online #details button.primary{border-radius:0;clip-path:var(--slant);border:0;font-weight:900;font-style:italic;background:linear-gradient(115deg,#e6ff68,#cbff32);color:#101f27;box-shadow:inset 0 -4px #99c43f}
+#build .go,#veil .go,#panel .go,#panel.online #details button.primary{border-radius:0;clip-path:var(--slant);border:0;font-weight:900;font-style:italic;background:linear-gradient(115deg,#e6ff68,#cbff32);color:#101f27;box-shadow:inset 0 -4px #99c43f}
 #build .go:disabled,#panel.online #details button.primary:disabled{background:#264153;color:#83a6b9;box-shadow:none}
 #build .pair button:before{content:'';width:8px;height:8px;transform:skewX(-16deg);background:#b4e9ff3d;margin-right:3px}
 #build .pair button.chosen:before{background:var(--lime);box-shadow:3px 0 #4bdacf}
@@ -32,12 +32,6 @@ body.fitting nav button,#panel .close,#veil .close{border-radius:0;clip-path:pol
 #pants i{clip-path:polygon(20% 2%,80% 2%,95% 97%,58% 97%,50% 40%,42% 97%,5% 97%)}
 #build #shells i{border-radius:50% 50% 25% 20%;clip-path:polygon(0 0,100% 0,100% 66%,58% 58%,49% 95%,18% 99%,0 86%)}
 #build #lenses i{border-radius:8px 8px 48% 48%;aspect-ratio:1.6;height:auto;align-self:center}
-#mapName{letter-spacing:-.045em;transform:skew(-5deg)}
-#hero .meta{font-weight:700}
-#modes{gap:3px;transform:translateX(-50%) skew(-9deg);padding:3px 5px;background:#071e36ae;border-bottom:1px solid #e2faff57}
-#modes button{padding:0 clamp(10px,1.7vw,27px);font-weight:800}
-#modes button.active{background:var(--aqua);color:#092039;text-shadow:none}#modes button.active:after{display:none}
-#start #chapter,#learn .actions button,#myPage,#where{border-radius:2px}
 #panel.online{background:linear-gradient(107deg,#001431c7,#021d3b64),repeating-linear-gradient(120deg,transparent 0 13px,#b2d9ff12 13px 14px);backdrop-filter:blur(4px)}
 #panel.online .sheet{width:min(720px,94vw);padding:23px 28px;background:radial-gradient(ellipse at 90% 0%,#214768c9,transparent 46%),linear-gradient(113deg,#0a2945fb,#04182ef5);border:0}
 #panel.online .head h2,#veil .head h2{font-size:clamp(23px,3vw,34px);font-weight:950;font-style:italic;position:relative;padding-left:24px}
@@ -81,13 +75,9 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  #panel .roomHead button{padding:1px 0}
 }
 @media(orientation:landscape) and (max-width:715px){
-
- #modes{left:44%}#modes button{font-size:12px;padding:0 7px}
  #panel.online .roomMaps button{height:61px}#panel .roomCaption{display:none}
 }
 @media(orientation:portrait) and (max-width:840px){
-
-#modes{gap:2px;width:85%;justify-content:space-between}#modes button{flex:1;padding:0 6px}
  #panel.online .sheet{width:94vw;padding:16px 12px}#panel .roomMaps button{padding:8px 5px;height:116px}
  #panel .roomMaps button span{font-size:16px}#panel .roomMaps small{font-size:10px}
  #panel .netChoices button{padding:11px 8px 11px 16px}#panel .netChoices b{font-size:17px}.netChoices .iconArt{width:24px;height:24px;left:auto;right:12px;top:24px}

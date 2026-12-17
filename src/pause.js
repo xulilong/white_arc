@@ -1,6 +1,7 @@
 let pausedPose=null;
 // Pause is a frozen snapshot. Use the existing camera and meshes, without stepping the race.
 function showPause(s){
+ ui('backLabel',returnLabels[matchType]);vis('pauseHome',matchType!=='school');
  vis('reviewBtn',clip.length>6);
  ui('pauseMode',({race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
  ui('pauseMap',course.name);ui('pauseSegment',SECTIONS[s.section]);
@@ -33,6 +34,7 @@ function pauseKeys(e){
 }
 function drawPause(s){
  const tall=innerWidth<=innerHeight*1.04;
+ hideOpponents();
  const y=heightAt(s.d),heading=s.yaw*.62+.66*leadSign;
  const r=tall?7.6:3.93*Math.max(1,1.42/cam.aspect);
  cam.position.set(s.x-Math.sin(heading)*r,y-slopeAt(s.d)*r*Math.cos(heading)+1.1+s.loft*.73,-s.d+Math.cos(heading)*r);

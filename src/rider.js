@@ -77,7 +77,7 @@ function animatePlayer(s,dt,ready){
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
  const sweep=s.foot?-.076*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
- let yaw=home?-2.41*leadSign-spinPreview:ready?((screenMode==='maps'?-.45:-.48)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
+ let yaw=home?-2.41*leadSign-spinPreview:ready?(-.48*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
  let tilt=(s.air?.13*Math.sin(2*PI*s.air/s.airtime):0)+.012*Math.sin(clockT*1.92)*(ready?1:0);
  let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
  actor.rotation.set(tilt,-yaw,roll,'YXZ');
@@ -162,7 +162,6 @@ function cameraFollow(s,dt,mode,instant){
   if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=kitTab?-.61:-.473}
   else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
  }
- if(ready&&screenMode==='maps'&&!portrait)cam.projectionMatrix.elements[9]=-.096;
  cam.lookAt(aim);
  if(ready&&screenMode==='home'){
   // Frame the board on the actual piste. The reserved stage stays clear

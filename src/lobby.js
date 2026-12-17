@@ -8,67 +8,33 @@ function trailButton(){
 }
 const starsFor=id=>[0,1,2].map(i=>save.stars[id]&(1<<i)?'★':'☆').join(' ');
 const all=(query,fn)=>document.querySelectorAll(query).forEach(fn);
-function refreshHome(){
- let fr=matchType==='free',cr=matchType==='career',idx=stations.indexOf(mapID)+1;
- all('#modes button',b=>{b.classList.toggle('active',b.dataset.type===matchType);b.setAttribute('aria-pressed',b.dataset.type===matchType)});
- ui('subname',cr?'雪刃之上　/　0'+idx:course.en+'　/　0'+idx);
- ui('mapName',course.name);ui('rankName',grade()+' Lv.'+level());
- $('terrainInfo').innerHTML=course.grade+'<i></i>'+(survey().length/1000).toFixed(2)+' km<i></i>落差 '+course.drop+' m<i></i>'+course.theme;
- vis('launchSpots',fr);vis('chapter',!fr);
- ui('spotLength',startID?'剩余 '+remainingMetres(starts[startID])+' m':'全程');
- const spots=$('where');
- if(spots.dataset.map!==String(mapID)){
-  spots.dataset.map=mapID;
-  spots.innerHTML=SECTIONS.map((p,i)=>'<button data-spot="'+i+'"><i></i>'+p+'</button>').join('');
- }
- all('#where button',(b,i)=>b.setAttribute('aria-pressed',String(i===startID)));
- const order=nearbyMaps(mapID);
- const stamp=order.join(',')+'@'+openStations().length;
- if($('mountains').dataset.order!==stamp){
-  $('mountains').dataset.order=stamp;
-  $('mountains').innerHTML=order.map(i=>'<button data-slope="'+i+'">'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><small></small></button>').join('')+trailButton()
- }
- all('#mountains [data-slope]',b=>{
-  const i=+b.dataset.slope;
-  b.setAttribute('aria-pressed',String(i===mapID));
-  b.querySelector('small').textContent=cr?starsFor(i):MAPS[i].grade+'　'+(survey(i).length/1000).toFixed(2)+' km'
- });
- ui('chapter',cr?starsFor(mapID)+'　章节任务　›':'弧线竞速　·　玩法　›');
- ui('goal',fr?'穿过 '+(gates.length-gates.filter(g=>g.d<starts[startID]).length)+' 道旗门，滑向'+SECTIONS[3]:cr?course.goals.find((_,i)=>!(save.stars[mapID]&(1<<i)))||'本站已获三星，挑战更高分':'跟滑借风　·　换刃连冲　·　落地加速');
- ui('launchText',fr?'开始滑行':cr?'开始挑战':'竞速大厅');
+function refreshCourseHUD(){
  all('#race i',(e,i)=>e.style.left=mileage(starts[i+1])/survey().length*100+'%')
 }
 function setMap(id){
  if(!canRide(id)&&multi.room?.map!==id)id=1;
  startID=0;if(id!==mapID||!!gates[0]?.racing!==isRace()){setTrack(id);rebuild()}
- clearParticles();state=setupCourse();drawNow=true;refreshHome()
+ clearParticles();state=setupCourse();drawNow=true;refreshCourseHUD()
 }
-function choose(delta){setMap(nextStation(mapID,delta))}
 function menuIdentity(){
  ui('menuNick',save.nick);ui('menuLevel',grade()+'　LV.'+level())
 }
 function panel(title,html,type=''){
  menuIdentity();
- panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0
+ panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0;drawNow=true
 }
-let raceReturn=null;
 function backPanel(){
- if(multi.view==='roomForm'&&!multi.key){menuRaces();return}
  if(multi.key)return;
- const from=raceReturn;
- closePanel();
- if(from){
-  matchType=from.matchType;setMap(from.mapID);
-  startID=from.startID;state=setupCourse();refreshHome();navTo('home')
- }
+ if(multi.view==='roomForm'||multi.view==='rules'){menuRaces();return}
+ closePanel()
 }
-function closePanel(){if(multi.key)return;raceReturn=null;if(multi.sending)friends?.close();multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);refreshHome();drawNow=true}
-function overview(){
- const cr=matchType==='career';
- const quests=course.goals.map((t,i)=>{
-  const met=save.stars[mapID]&(1<<i);
-  return '<div class="quest'+(met?' met':'')+'"><i>'+(met?'★':'☆')+'</i><b>'+t+'</b><small>'+(met?'已达成':('0'+(i+1)))+'</small></div>'
- }).join('');
+function closePanel(){
+ if(multi.key)return;
+ if(multi.sending)friends?.close();
+ multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);drawNow=true
+}
+function raceRules(){
+ multi.view='rules';
  const rules=[
   ['flag','抢线过门','过门 +100 分　漏门 +1.5 秒　按含罚用时排名'],
   ['peaks','回弹连冲','换刃 → 松刃回中 → 满能'+(touchUI?'点冲':'按 J')+'　+0.45 秒'],
@@ -76,14 +42,12 @@ function overview(){
   ['peaks','双线出弯','蓝门抄近道　紫门向弯内刻滑 3.5 米提速'],
   ['crown','花式金门','180° 落稳 → 收身提速 → 28 米内穿金门满能']
  ];
- panel(cr?'雪刃之上':'竞速规则',cr?
-  '<div class="chapterArt">'+courseArt(mapID)+'<div><small>CHAPTER　0'+(stations.indexOf(mapID)+1)+'</small><b>'+course.name+'</b></div><em>'+starsFor(mapID)+'</em></div>'+
-  '<p class="chapterStory">'+course.story+'</p>'+quests+'<p class="chapterTip">每项 1 ★　可分次完成</p>':
+ panel('竞速规则',
   '<div class="briefIntro">真人 2–6 人　 /　电脑 3 名对手　 /　标准板</div>'+
   rules.map(([icon,name,text])=>'<div class="raceRule">'+symbolArt(icon)+'<div><b>'+name+'</b><p>'+text+'</p></div></div>').join(''),
   'brief');
- $('details').insertAdjacentHTML('beforeend','<button id="confirmPlay" class="go">'+(cr?'开始挑战':'竞速大厅')+'　»</button>');
- $('confirmPlay').onclick=()=>{closePanel();play()}
+ $('details').insertAdjacentHTML('beforeend','<button id="confirmPlay" class="go">返回竞速大厅　›</button>');
+ $('confirmPlay').onclick=menuRaces
 }
 function showProfile(){
  const stars=allStars(),max=level()===50;
@@ -129,17 +93,9 @@ function settings(){
 }
 function initLobby(){
  applySettings();applyKit(save);
- $('where').onclick=e=>{
-  const b=e.target.closest('[data-spot]');if(!b)return;
-  startID=Number(b.dataset.spot);state=setupCourse();drawNow=true;clearParticles();refreshHome()
- };
- $('mountains').onclick=e=>{if(e.target.closest('.allTrails'))return openTrails('choose');const b=e.target.closest('[data-slope]');if(b&&+b.dataset.slope!==mapID)setMap(+b.dataset.slope)};
- $('prev').onclick=()=>choose(-1);$('next').onclick=()=>choose(1);
- all('#modes button',btn=>btn.onclick=()=>{if(btn.dataset.type==='race'){menuRaces();return}if(matchType===btn.dataset.type)return;matchType=btn.dataset.type;setMap(matchType==='career'?firstStory():mapID)});
- $('chapter').onclick=overview;$('prefs').onclick=settings;$('profile').onclick=showProfile;$('closet').onclick=showGear;
+ $('prefs').onclick=settings;
  $('dismiss').onclick=backPanel;$('panel').onclick=e=>{if(e.target===$('panel'))backPanel()};
  $('phone').onclick=()=>panel('手机试玩','<img class="qrcode" src="/phone.png" alt="同一局域网试玩二维码"><p>手机连接这台电脑所在的 Wi-Fi，扫码后用浏览器打开。请保持电脑唤醒和试玩服务运行。</p>');
- $('school').onclick=()=>{matchType='school';setMap(1);play()};
- refreshHome()
+ refreshCourseHUD()
 }
 

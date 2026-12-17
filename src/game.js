@@ -30,6 +30,12 @@ const canRide=i=>!!MAPS[i]&&(level()>=MAPS[i].unlock||i<3&&save.legacyTracks);
 const openStations=()=>stations.filter(canRide);
 const firstStory=()=>openStations().find(i=>save.stars[i]!==7)??1;
 const nextStation=(i,dir=1)=>{const ids=openStations();return ids[(ids.indexOf(i)+dir+ids.length)%ids.length]};
+// A mode owns its selection screen. The hub is always one level behind it.
+const returnLabels={free:'返回雪道图',career:'返回生涯',race:'返回竞速大厅',school:'返回主大厅'};
+function nextChapter(){
+ const next=nextStation(mapID);
+ return stations.indexOf(next)>stations.indexOf(mapID)?next:null
+}
 const snowTime=()=>{
  const s=Math.floor(save.snowTicks/120);
  return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')

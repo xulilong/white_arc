@@ -73,3 +73,5 @@
  .seat span{gap:1px}.seat small{font-size:10px}.roomActions{margin-top:9px;padding-top:8px}.roomMaps small{font-size:10px}.roomMaps button span{font-size:14px}
  #panel .roomActions button{padding:7px 12px}
 }
+#panel.raceMenu #details .raceCaption{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-block:.25em .48em}
+#panel.raceMenu #details #raceRules{color:var(--aqua);font-size:1em;font-weight:850;padding:.45em .9em;clip-path:var(--slant);background:#26507396}

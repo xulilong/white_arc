@@ -11,9 +11,11 @@ function rider(data){
 const evaluate=rider();
 assert.equal(evaluate('openStations().join()'),'1');
 assert.equal(evaluate('nextStation(1)'),1);
+assert.equal(evaluate('mapID=1;nextChapter()'),null);
 for(const [lv,count] of [[1,1],[2,2],[3,3],[4,3],[5,4],[7,5],[10,6],[13,7],[16,8],[50,8]]){
  assert.equal(evaluate('save.xp='+((lv-1)*300)+';openStations().length'),count);
- assert(evaluate('openStations().every(i=>canRide(nextStation(i))&&canRide(nextStation(i,-1)))'))
+ assert(evaluate('openStations().every(i=>canRide(nextStation(i))&&canRide(nextStation(i,-1)))'));
+ assert(evaluate('openStations().every((id,i,ids)=>{mapID=id;return nextChapter()===(ids[i+1]??null)})'))
 }
 assert.equal(evaluate('stations.map(i=>MAPS[i].grade).join()'),'初级道,初级道,中级道,中级道,高级道,高级道,黑道,黑道');
 const legacy=rider({joined:true,avatar:'woman',total:2732,times:{'2-race-0':91},stars:[4,3,0],xp:10});

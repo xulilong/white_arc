@@ -124,18 +124,52 @@ body.scouting .atlasWorld:after{background:linear-gradient(0deg,#020f29b8,transp
 @media(prefers-reduced-motion:reduce){#atlasPan,#atlasPins span{transition:none}#atlasArt .lit .sparkle,#atlasPins button[aria-pressed=true] i:after{animation:none}}
 
 #panel .roomMaps.guestMap{grid-template-columns:1fr}
-#mountains:has(button:nth-child(2):last-child),#panel .roomMaps:not(.guestMap):has(button:nth-child(2):last-child){grid-template-columns:1.4fr 1fr}
+#panel .roomMaps:not(.guestMap):has(button:nth-child(2):last-child){grid-template-columns:1.4fr 1fr}
 #panel .roomMaps .allTrails{font-size:14px}
-#start #mountains .allTrails,#panel .roomMaps .allTrails{justify-content:flex-end;background:linear-gradient(125deg,#235074,#0a203c);color:#a7fff0}
-#mountains .allTrails .iconArt,#panel .roomMaps .allTrails .iconArt{position:absolute;inset:auto -3% 0 auto;width:75%;height:90%;color:#63dce848;z-index:-1}
+#panel .roomMaps .allTrails{justify-content:flex-end;background:linear-gradient(125deg,#235074,#0a203c);color:#a7fff0}
+#panel .roomMaps .allTrails .iconArt{position:absolute;inset:auto -3% 0 auto;width:75%;height:90%;color:#63dce848;z-index:-1}
 #panel .roomMaps .allTrails strong{font-size:1.14em;font-style:italic}
 #panel .passStats{display:grid;grid-template-columns:repeat(4,1fr);row-gap:8px}
 #panel .passStats div:nth-child(-n+2) b{color:var(--aqua)}
 @media(max-width:690px){
 
  #panel .passStats{grid-template-columns:repeat(3,1fr)}
- #start #mountains strong,#panel .roomMaps strong{font-size:13px}
- #start #mountains small,#panel .roomMaps small{font-size:9px;letter-spacing:0}
+ #panel .roomMaps strong{font-size:13px}
+ #panel .roomMaps small{font-size:9px;letter-spacing:0}
 }
 
 #gateCue.outer{color:#f2caff;background:#341858e8}
+
+/* Route-specific launch controls stay on the mountain map. */
+#trailBrief{color:#f5fbff;background:transparent;border:0;outline:0;padding:0;overflow:auto;
+ font-size:clamp(14px,min(1.42vw,2.68vh),25px);width:min(92vw,26em);max-width:none;
+ margin:auto max(4.6vw,env(safe-area-inset-right)) auto auto;max-height:94vh}
+#trailBrief::backdrop{background:linear-gradient(100deg,#03142e21,#03142e96 50%,#041832eb)}
+.briefRail{background:linear-gradient(110deg,#0c3c61ed,#051831f7 84%);padding:1.7em 1.6em;position:relative;
+ clip-path:polygon(0 0,calc(100% - 1.4em) 0,100% 1.4em,100% 100%,1.4em 100%,0 calc(100% - 1.4em));box-shadow:inset 0 .19em var(--aqua)}
+#briefClose{position:absolute;right:1em;top:1.06em;display:grid;place-items:center;width:3em;height:2.75em;clip-path:var(--slant);background:#24547aa1}
+#briefKicker{color:var(--aqua);font-size:.8em;font-weight:900;letter-spacing:.08em;font-style:italic}
+#briefHeading{font-size:2.5em;font-weight:950;font-style:italic;margin:.16em 0 .45em;line-height:1.21}
+#briefStory{margin:-.4em 0 1em;color:#cfdfed;font-size:.9em;line-height:1.55}
+#briefRoutes{display:grid;gap:.42em}
+.briefRow{display:flex;align-items:center;gap:1em;min-height:3.36em;clip-path:var(--slant);background:linear-gradient(112deg,#255374dc,#143553bc);padding:0 1.25em;text-align:left;font-weight:850}
+.briefRow strong,.briefRow b{color:var(--aqua);font:italic 950 1.24em Arial}
+.briefRow b{font-size:1.7em}
+.briefRow small{margin-left:auto;font-size:.8em;color:#ccdeef}
+.briefRow.achieved :is(strong,small){color:#ffe171}
+#briefPlay{display:block;width:100%;margin:1em 0 0;min-height:3em;clip-path:var(--slant);font:italic 950 1.16em sans-serif;color:#081e2e;box-shadow:inset 0 -.16em #97c440;background:linear-gradient(114deg,#effe85,var(--lime))}
+#trailBrief button:focus-visible,#trailBrief button:hover{box-shadow:inset .4em 0 var(--aqua);filter:brightness(1.25)}
+@media (max-aspect-ratio:9/10){
+ #trailBrief{margin:auto auto max(3.2vh,env(safe-area-inset-bottom));width:92vw;font-size:clamp(13px,3.95vw,23px)}
+ #trailBrief::backdrop{background:linear-gradient(#04183236,#041832d9)}
+}
+@media (max-height:480px){
+ #trailBrief{font-size:clamp(12px,3.5vh,15px);width:min(54vw,27em)}
+ .briefRail{padding:1.1em 1.25em}
+ #briefHeading{font-size:2em;margin-bottom:.38em}
+ .briefRow{min-height:2.94em}
+ #briefPlay{margin-top:.55em}
+}
+@media(prefers-reduced-motion:no-preference){
+ #trailBrief[open] .briefRail{animation:rowIn .19s ease-out}
+}

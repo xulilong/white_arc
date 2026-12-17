@@ -116,7 +116,7 @@ function initPlayer(){
    if(!identityReview){openStep(kitTab===2?0:kitTab+1,kitTab===2);return}
    if(!createIdentity(identityReview))return;
   }
-  saveOutfit(preview);applyKit(save);preview=null;identityReview=null;refreshHome();navTo(first?'home':originView);checkInvitation()
+  saveOutfit(preview);applyKit(save);preview=null;identityReview=null;navTo(first?'home':originView);checkInvitation()
  };
  window.addEventListener('storage',e=>{
   if(e.key!==STORE||save.joined||!e.newValue)return;
@@ -125,10 +125,10 @@ function initPlayer(){
  });
  $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
  $('fields').onclick=()=>openTrails('free');
- $('classroom').onclick=()=>{navTo('maps');$('school').click()};
- $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;$('myPage').onclick=()=>navTo('home');
+ $('classroom').onclick=()=>{matchType='school';setMap(1);play()};
+ $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;
  host.addEventListener('pointerdown',e=>{
-  if(mode==='ready'&&screenMode!=='maps'&&!panelOpen&&spinPointer===null){spinPointer={id:e.pointerId,x:e.clientX,yaw:spinPreview};host.setPointerCapture(e.pointerId)}
+  if(mode==='ready'&&!panelOpen&&spinPointer===null){spinPointer={id:e.pointerId,x:e.clientX,yaw:spinPreview};host.setPointerCapture(e.pointerId)}
  });
  host.addEventListener('pointermove',e=>{if(spinPointer?.id===e.pointerId)spinPreview=spinPointer.yaw+(e.clientX-spinPointer.x)*.014});
  host.addEventListener('lostpointercapture',()=>spinPointer=null);

@@ -22,7 +22,7 @@ async function prepareFriends(){
 function inviteNumber(){return /^#room=([1-9]\d{5})$/.exec(location.hash)?.[1]||''}
 function checkInvitation(){
  if(care.guarded||!pagesHost||!inviteNumber()||!save.joined||multi.key||mode!=='ready'||panelOpen||screenMode==='fit'||screenMode==='shop')return;
- navTo('maps');menuRaces()
+ closeTrails();menuRaces()
 }
 function copyInvite(id){
  const button=$('copyInvite'),box=$('inviteBox'),link=new URL(location.href);
@@ -98,12 +98,13 @@ function menuRaces(){
  if(multi.sending)friends?.close();
  if(matchType!=='race'){matchType='race';setMap(mapID)}
  sheetNet('raceMenu','竞速大厅',
-  '<div class="roomCaption">选择雪道</div>'+mapList(mapID)+
+  '<div class="roomCaption raceCaption">选择雪道<button id="raceRules" type="button">竞速规则　›</button></div>'+mapList(mapID)+
   '<div class="netChoices"><button class="primary" id="makeRoom">'+symbolArt('team')+'<b>真人联机</b><span>创建房间 · 2–6 人</span></button><button id="soloRace">'+symbolArt('cpu')+'<b>电脑竞速</b><span>单人 · 3 名电脑对手</span></button></div>'+
   '<div class="roomHead"><b>加入房间</b>'+(directMode?'<span class="peerBadge">好友直连</span>':'<button id="reloadList">刷新列表</button>')+'</div>'+
   '<form id="findRoom" class="roomRow"><input id="roomNumber" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="房间号" placeholder="输入 6 位房号"><button>加入</button></form>'+
   '<div id="roomList" aria-live="polite"></div>');
  bindRoomMaps();
+ $('raceRules').onclick=raceRules;
  $('soloRace').onclick=()=>{closePanel();play(true)};
  if(care.guarded){
   $('makeRoom').disabled=true;
@@ -186,7 +187,7 @@ async function enterRoom(action){
   if(!panelOpen||$('details').firstElementChild!==current||care.guarded)return;
   const data=await roomRequest({...netProfile(),...action});
   if(!panelOpen||$('details').firstElementChild!==current){roomRequest({op:'leave',id:data.id,token:data.token}).catch(()=>{});return}
-  raceReturn=null;multi.key={id:data.id,token:data.token};multi.rev++;rememberSession(multi.key);acceptRoom(data);scheduleSync()
+  multi.key={id:data.id,token:data.token};multi.rev++;rememberSession(multi.key);acceptRoom(data);scheduleSync()
  }catch(e){
   if(current!==$('details').firstElementChild||!panelOpen)return;
   if(e.code==='password'&&!$('roomPwd'))joinForm({id:action.id},'请输入房间密码');
@@ -251,7 +252,7 @@ function exitRoom(message='',notify=true){
  Object.assign(multi,{room:null,key:null,stamp:'',round:0,failSince:0,queue:[],settled:0,sending:false,view:''});
  for(const id of ['netWarning','netExit','netCount','netNames'])vis(id,false);
  vis('dismiss',true);panelOpen=false;vis('panel',false);hideOpponents();clearKeys();
- mode='ready';matchType='race';navTo('maps');setMap(mapID);heads();menuRaces();
+ mode='ready';matchType='race';setMap(mapID);navTo('home');menuRaces();
  if(message)onlineError(message)
 }
 function acceptRoom(r){
@@ -259,7 +260,7 @@ function acceptRoom(r){
  if(r.phase==='waiting'){
   if(old?.phase!=='waiting'){
    clearKeys();hideOpponents();mode='ready';matchType='race';multi.queue=[];multi.round=r.round;
-   navTo('maps');setMap(r.map);heads();
+   setMap(r.map);navTo('home');
    for(const id of ['netExit','netCount','netNames'])vis(id,false)
   }else if(mapID!==r.map)setMap(r.map);
   const stamp=JSON.stringify([r.id,r.phase,r.host,r.map,r.players.map(p=>p.id)]);
@@ -270,7 +271,7 @@ function acceptRoom(r){
  if(!old||old.phase==='waiting'||multi.round!==r.round){
   closeTrails();
   multi.round=r.round;multi.queue=[];multi.stamp='';multi.view='run';panelOpen=false;
-  vis('panel',false);vis('dismiss',true);matchType='lan';navTo('maps');setMap(r.map);play(true);
+  vis('panel',false);vis('dismiss',true);matchType='lan';setMap(r.map);play(true);
   state=r.self;vis('netNames',true)
  }
  reconcileRace(r);

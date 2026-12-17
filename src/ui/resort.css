@@ -1,99 +1,6 @@
-/* The map strip uses the same illustrations and order as the race lobby. */
-#start{--gutter:max(4.4vw,env(safe-area-inset-left));--right:max(4.4vw,env(safe-area-inset-right));--base:max(5.4vh,env(safe-area-inset-bottom));--cards:clamp(76px,15.4vh,155px);
- font-size:clamp(13px,min(1.28vw,2.32vh),24px);
- background:linear-gradient(90deg,#031932bf,transparent 42%,transparent 74%,#0416314d),linear-gradient(0deg,#001730e0,transparent 40%,transparent 79%,#03122bd1)}
-body:has(#start:not([hidden])) #logo{display:none}
-body:has(#start:not([hidden])) header{justify-content:flex-end}
-#start #myPage{left:var(--gutter);right:auto;top:max(3.7vh,env(safe-area-inset-top));border:none;background:#122f4eaa;clip-path:var(--slant);font-weight:800;font-style:italic;font-size:1em;padding:.68em 1.38em}
-#start #modes{left:50%;right:auto;top:max(3.7vh,env(safe-area-inset-top));width:auto;gap:3px;padding:0;border:0}
-#start #modes button{letter-spacing:.08em;font-size:1.02em;line-height:2.7;padding:0 1.67em;background:#1e3c5dbd}
-#start #modes button.active{background:var(--aqua)}
-#start #hero{left:var(--gutter);top:44%;transform:translateY(-50%)}
-#start #subname{font-size:.84em}
-#start #mapName{font-size:4.98em;line-height:1.2;margin:.14em 0}
-#start .arrows{display:none}
-#start #terrainInfo{font-size:.98em;gap:.72em;color:#f2fbff}
-#start #launchSpots{display:block;background:none;padding:0;margin:2em 0 0;color:#d2edff;font-size:.96em}
-.spotCaption{display:flex;align-items:center;font-size:.91em;gap:1em;font-weight:800}
-#spotLength{font-weight:650;color:var(--aqua)}
-#start #where{position:relative;background:none;display:flex;isolation:isolate;width:min(32vw,26em);border:none;padding:0;margin:.38em 0 0 -.65em}
-#where:before{content:"";background:#b2e0ff77;position:absolute;left:12%;right:12%;height:2px;top:.97em;z-index:-1}
-#where button{flex:1;display:grid;justify-items:center;gap:.56em;padding:.6em .06em .52em;color:#d2e6f7;white-space:nowrap;
- font-size:.95em;font-weight:750;text-shadow:0 1px 4px #03233f}
-#where button i{width:.88em;height:.88em;transform:rotate(45deg);background:#15375b;border:2px solid #b7d5f5}
-#where button[aria-pressed=true]{color:var(--lime);font-weight:900}
-#where button[aria-pressed=true] i{border-color:var(--lime);background:var(--lime);box-shadow:0 0 0 .18em #effc7370,0 0 .8em #e0ff5e94}
-#start #chapter{margin:1.5em 0 0;display:flex;align-items:center;font-size:1em;padding:.8em 1.55em;border:0;clip-path:var(--slant);background:linear-gradient(120deg,#19506ce6,#072143c4);color:var(--lime)}
-#start #mountains{position:absolute;bottom:var(--base);left:var(--gutter);width:55vw;display:flex;gap:.64em;pointer-events:auto;
- height:var(--cards);transform:skew(-8deg)}
-#mountains button{flex:1;min-width:0;position:relative;overflow:hidden;text-align:left;isolation:isolate;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;
- padding:.73em 1.03em;font-size:1em;box-shadow:inset 0 0 0 1px #c2e5ff52;color:#ddedff;background:#123452}
-#mountains button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#03152ef2,transparent 82%)}
-#mountains button svg{transform:skew(8deg) scale(1.15);filter:brightness(.81);transition:transform .3s}
-#mountains button[aria-pressed=true]{box-shadow:inset 0 0 0 .16em var(--lime);color:white}
-#mountains button[aria-pressed=true] svg{filter:brightness(1.18)}
-#mountains button[aria-pressed=true]:after,#build .chosen:after{content:"✓";position:absolute;width:1.6em;height:1.38em;top:0;right:0;
+#build .chosen:after{content:"✓";position:absolute;width:1.6em;height:1.38em;top:0;right:0;
  font-size:1em;font-weight:950;text-align:center;line-height:1.24;background:var(--lime);color:#0a2134;clip-path:polygon(0 0,100% 0,100% 100%,20% 100%)}
-#mountains strong{font-size:1.35em;font-weight:950}
-#mountains small{font:.79em/1.6 'PingFang SC',sans-serif;font-weight:700;letter-spacing:.02em}
-#start #launch{bottom:var(--base);left:auto;right:var(--right);width:24vw;gap:.72em;align-items:flex-end}
-#start #launch #go{justify-content:space-between;gap:0;width:100%;height:calc(var(--cards)*.74);font-size:1.48em;min-width:0;padding:0 1.4em}
-#start #launch small{position:absolute;bottom:calc(100% + .5em);right:.67em;font-size:.8em}
-#start #learn{top:43%;bottom:auto;right:var(--right);transform:translateY(-45%);gap:.6em}
-#start #learn .actions{display:grid;gap:.44em}
-#start #learn .actions button,#start #openHelp{font-size:.98em;color:#f1f9ff;clip-path:var(--slant);border:0;min-height:2.98em;
- display:flex;gap:.66em;background:linear-gradient(100deg,#0c284695,#062340d1);align-items:center;justify-content:flex-start;padding:0 1.4em;width:100%;border-radius:0}
-#start #learn .actions svg,#start #openHelp svg{display:block;stroke:var(--aqua);stroke-width:1.8;fill:none;width:1.42em;height:1.42em}
-#start #mapRow{gap:0}
-#start #learn .actions{font-size:inherit}
-#start #openHelp{display:none}
-#start .spotCaption,#start #where button{text-shadow:0 2px 6px #031b37}
-@media(hover:hover){
- #mountains button:hover svg{transform:skew(8deg) scale(1.25);filter:brightness(1.12)}
- #start #where button:hover,#start #learn button:hover,#start #myPage:hover{color:var(--lime)}
-}
-@media(max-height:550px) and (min-aspect-ratio:104/100){
- #start{--base:max(4vh,env(safe-area-inset-bottom));--cards:17vh;font-size:clamp(11px,min(1.55vw,3.1vh),15px)}
- #start #mapName{font-size:3.6em}
- #start #hero{top:42%}
- #start #mountains{width:55vw}
- #start #modes button{padding:0 1.23em}
- #start #launchSpots{margin-top:1.2em}
- #start #launch #go{font-size:1.34em;padding:0 1.1em;height:calc(var(--cards)*.85)}
- #start #learn{top:40%}
- #start #learn .actions button{min-height:2.85em}
- #mountains button{padding:.33em .7em}
- #mountains strong{font-size:1.17em}
- #start #launch small{display:none}
-}
-@media(max-aspect-ratio:104/100){
- #start{--base:max(3.8vh,env(safe-area-inset-bottom));--cards:10.1vh;font-size:clamp(11px,min(3.32vw,1.7vh),21px);
-  background:linear-gradient(0deg,#00142cf0,transparent 36%,transparent 60%,#00132aab 88%)}
- #start #modes{top:calc(max(3.7vh,env(safe-area-inset-top)) + 3.5em);width:89%;display:flex}
- #start #modes button{flex:1;padding:0 .4em}
- #start #hero{top:calc(max(3.7vh,env(safe-area-inset-top)) + 7.55em);transform:none;left:6vw}
- #start #mapName{font-size:3.5em;margin:.03em 0}
- #start #terrainInfo{font-size:.95em}
- #start #launchSpots{margin-top:.86em}
- #start #where{width:59vw}
- #start #chapter{margin-top:.8em}
- #start #mountains{bottom:calc(var(--base) + 5.4em);width:auto;left:6vw;right:6vw;gap:.48em}
- #mountains button{padding:.46em .74em}
- #mountains strong{font-size:1.15em}
- #mountains small{font-size:.76em;line-height:1.36}
- #start #launch{width:auto;right:6vw;left:6vw}
- #start #launch #go{height:3em;font-size:1.43em}
- #start #launch small{display:none}
- #start #learn{top:51%;right:4.3vw}
- #start #learn .actions{gap:.55em}
- #start #learn .actions button{justify-content:center;padding:0;clip-path:var(--corner);font-size:0;width:clamp(38px,10.6vw,63px);min-height:clamp(38px,10.6vw,63px)}
- #start #learn .actions svg{width:5.2vw;height:5.2vw}
-}
-@media(max-width:420px) and (max-height:700px){
- #start #hero{top:calc(max(3.7vh,env(safe-area-inset-top)) + 6.8em)}
- #start #mapName{font-size:3.04em}
- #start #launchSpots{margin-top:.44em}
-}
+
 /* Equipment selections are laid out next to the live, rotatable rider. */
 #fitting{background:linear-gradient(102deg,#03142a44,transparent 28%,#061a314d 41%,#03172ee8 57%,#04162ef7 83%),
  linear-gradient(0deg,#01122996,transparent 29%,transparent 80%,#02132a77)}
@@ -159,9 +66,7 @@ body:has(#start:not([hidden])) header{justify-content:flex-end}
  #fitSpin{display:none}
  #build .chosen:after{font-size:9px}
 }
-#start #launch #goal{font-size:.94em;font-weight:680;text-align:right;white-space:nowrap;text-shadow:0 1px 6px #051734;color:#e3f5ff}
-#start #launch small{display:none}
-@media(max-aspect-ratio:104/100),(max-height:500px){#start #launch #goal{display:none}}
+
 /* Common visual language for lobby, in-run HUD and touch controls. */
 body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%);border:0;background:linear-gradient(120deg,#183a55e6,#09233ec9);box-shadow:inset 0 -2px #78eaff73}
 
@@ -180,8 +85,6 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
  #run #guideMeter{max-width:80%}
 }
 /* Career pass, chapter goals and settings use the same course colors as the lobby. */
-
-#start #learn .actions button{background:linear-gradient(110deg,#123859db,#04192de0)}
 #panel:is(.profilePage,.brief,.setupPage) #details{font-size:clamp(13px,min(1.25vw,2.34vh),21px)}
 #panel .riderCard{display:flex;align-items:center;padding:.65em 1.4em;gap:1em;
  background:linear-gradient(105deg,#276179a8,#163d63ab);clip-path:var(--corner)}
@@ -205,22 +108,13 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
 .passStats b{display:block;color:#fff;font:italic 900 1.34em/1.65 Arial;white-space:nowrap}
 .recordTitle,.briefIntro{font-weight:750;color:#c5e3f9;font-size:.9em;margin-bottom:.7em}
 .records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em}
-.records>div,.chapterArt{position:relative;isolation:isolate;overflow:hidden;clip-path:var(--corner);background:#17395b;
+.records>div{position:relative;isolation:isolate;overflow:hidden;clip-path:var(--corner);background:#17395b;
  text-shadow:0 1px 4px #00162c;padding:1em;min-height:7.3em;display:flex;flex-direction:column;justify-content:flex-end}
-.records>div:after,.chapterArt:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(14deg,#02152f 6%,#021a3299 54%,transparent)}
+.records>div:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(14deg,#02152f 6%,#021a3299 54%,transparent)}
 .records strong{font-size:1.2em;font-style:italic;font-weight:900}
-.records span,.chapterArt em{font-weight:900;color:var(--lime);line-height:1.6}
+.records span{font-weight:900;color:var(--lime);line-height:1.6}
 .records b{font-size:.87em}
 #panel .localHint{display:block;color:#93b9d3;margin-top:1em;font-size:.8em}
-#panel .chapterArt{flex-direction:row;justify-content:space-between;align-items:flex-end;min-height:8em;padding-inline:1.47em}
-.chapterArt b{display:block;font-size:1.95em;font-weight:950;font-style:italic;line-height:1.2}
-.chapterArt small{font:italic 900 .84em/1.6 Arial;color:var(--aqua);letter-spacing:.14em}
-.chapterArt em{font-size:1.48em}
-#panel #details .chapterStory,#panel #details .chapterTip{line-height:1.68;margin:1em 0;font-size:.93em;color:#d0e5f8}
-.quest{display:flex;align-items:center;gap:1em;padding:.65em 1.2em;margin:.35em 0;background:linear-gradient(100deg,#21415fed,#16324d59);clip-path:var(--slant)}
-.quest i{color:var(--aqua);font:900 1.15em Arial}
-.quest.met i{color:var(--lime)}
-.quest small{margin-left:auto;color:#a3c5de;font-weight:800;font-style:italic}
 .raceRule{display:flex;gap:.95em;margin:1em 0;line-height:1.4}
 .raceRule svg{color:var(--aqua);flex:none;width:1.8em;height:1.8em}
 #details .raceRule p{font-size:.9em;line-height:1.56;margin:.25em 0;color:#b4d2e8}
@@ -250,7 +144,7 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
  .riderCard .helmetArt{width:3.04em}
  .rankTrail,.passStats{margin:.81em 0}
  .passStats{padding:.45em 0}
- .records>div,#panel .chapterArt{min-height:5.5em;padding:.56em .98em}
+ .records>div{min-height:5.5em;padding:.56em .98em}
  #panel.setupPage #details .options{margin-bottom:.48em}
  .raceRule{margin:.66em 0}
  #panel #details #settingHint{margin:.66em 0;min-height:1.8em}
@@ -258,9 +152,6 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
 }
 
 @media(orientation:portrait) and (max-width:840px){
-
- #start #learn{left:auto;width:auto}
- #start #learn .actions button{clip-path:polygon(0 0,78% 0,100% 22%,100% 100%,22% 100%,0 78%)}
  #panel.setupPage #details .options b{font-size:.89em;gap:.4em;white-space:nowrap}
  .setupPage .options b svg{width:1.15em}
  .records>div{padding:.65em;min-height:7.5em}
@@ -288,7 +179,7 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
 }
 
 @media(prefers-reduced-motion:no-preference){
- #mountains button[aria-pressed=true],#build button.chosen{animation:arcPick .19s ease-out}
+ #build button.chosen{animation:arcPick .19s ease-out}
  @keyframes arcPick{from{translate:0 4px;filter:brightness(1.48)}}
 }
 @media(orientation:portrait) and (max-height:700px){

@@ -143,7 +143,7 @@ function leaveGuide(practice=false){
  mode=origin;coach.clip=[];clearParticles();clearKeys();drawNow=true;prior=performance.now();
  followers.forEach((op,i)=>op.root.visible=coach.opponents[i]);
  if(practice&&origin==='ready'){
-  matchType='free';navTo('maps');setMap(mapID);play();
+  matchType='free';setMap(mapID);play();
   practiceDrill={index:coach.index,lens};
   const [,,key,mobile]=drills[coach.index].steps[0];
   note(state,drills[coach.index].title+'练习',touchUI?mobile:key,2.4);return

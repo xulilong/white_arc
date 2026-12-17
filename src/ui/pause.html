@@ -8,7 +8,9 @@
    <button id="pauseGuide"><svg viewBox="0 0 24 24"><path d="m1 9 11-6 11 6-11 6zM6 12v6q6 5 12 0v-6m4-2v7"/></svg>动作教学</button>
    <button id="pauseDetails"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>本局数据与设置</button>
    <button id="pauseRestart"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 3v7h7"/></svg>重新出发</button>
-   <button id="back"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12M16 7l5 5-5 5"/></svg>返回雪场</button>
+   <div class="pauseExits"><button id="back"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12M16 7l5 5-5 5"/></svg><b id="backLabel"></b></button>
+    <button id="pauseHome" aria-label="返回主大厅"><svg viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 9v12h5v-7h4v7h5V9"/></svg>主大厅</button>
+   </div>
   </div>
   <div id="pauseData" hidden>
    <div id="stats"></div>

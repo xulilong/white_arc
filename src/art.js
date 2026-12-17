@@ -52,10 +52,8 @@ function gameLook(){
  ui('hubOpen',openStations().length+' / '+MAPS.length);
  ui('currentChapter',MAPS[stage].name);
  $('hubGuide').onclick=openGuide;
- $('hubQuickRace').onclick=()=>{
-  raceReturn={mapID,matchType,startID};navTo('maps');menuRaces()
- };
- $('hubStory').onclick=()=>{navTo('maps');document.querySelector('#modes [data-type="career"]').click()};
+ $('hubQuickRace').onclick=menuRaces;
+ $('hubStory').onclick=()=>openTrails('career',firstStory());
 }
 
 // Render a small portrait after the outfit is posed, once per appearance or

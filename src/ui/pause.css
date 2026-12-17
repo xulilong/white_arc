@@ -23,7 +23,6 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
 #veil .pauseMenu small,#veil .pauseMenu span{margin-left:auto}
 #veil .pauseMenu small{color:var(--aqua);font-family:Arial;font-weight:900}
 #veil .pauseMenu span{font:900 1.58em/.8 Arial}
-#veil .pauseMenu #back{background:none;color:#b9d0e6}
 #veil svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
 .pauseMenu svg{width:1.23em;height:1.23em;color:var(--aqua);transform:skew(9deg)}
 #continue svg,#back svg{color:inherit}
@@ -74,9 +73,8 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
  #veil .pauseMenu button{clip-path:polygon(.63em 0,100% 0,calc(100% - .63em) 100%,0 100%);gap:.6em;justify-content:center;
   font-size:.93em;min-height:3.5em;padding:0 .85em}
  #veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{translate:0}
- #veil .pauseMenu #continue,#veil .pauseMenu #back{grid-column:1/-1}
+ #veil .pauseMenu #continue{grid-column:1/-1}
  #veil .pauseMenu #continue{padding:0 1.45em;min-height:2.85em}
- #veil .pauseMenu #back{min-height:2.5em}
  #veil .pauseMenu button small{display:none}
  .pauseRoute{left:var(--px);right:var(--pr);width:auto;bottom:54%}
  .pauseTag{position:fixed;top:var(--pt);left:var(--px);line-height:2.6em}
@@ -97,3 +95,12 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
  #veil .pauseMenu button:nth-child(5){animation-delay:.14s}
  #veil .pauseMenu button:nth-child(6){animation-delay:.175s}
 }
+/* Keep mode return and home distinct from retry. */
+.pauseExits{display:flex;gap:.35em;grid-column:1/-1}
+#veil .pauseExits button{flex:1;min-width:0;justify-content:center;gap:.52em;font-size:.9em;min-height:3.02em;padding:0 .42em}
+#veil .pauseExits #back{flex:1.35;color:#ccf9ff;background:linear-gradient(105deg,#177081af,#1c4b6499);box-shadow:inset 0 -.13em #60d3da}
+#veil .pauseExits #pauseHome{background:#1b385677;color:#c2d9ec}
+#veil .pauseExits button:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
+#veil .pauseExits button:hover,#veil .pauseExits button:focus-visible{translate:0}
+#veil .pauseExits svg{color:inherit;flex:none}
+@media(max-width:630px) and (orientation:landscape){#veil .pauseExits button{font-size:.96em;gap:.3em}#veil .pauseExits svg{display:none}}

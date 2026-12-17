@@ -102,12 +102,12 @@ function showFinish(s,room=null,updating=false){
   '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':save.xp%300+' / 300 XP'):'未能保存进度')+'</span>':
   '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线')+'</div>';
  const next=$('finishNext'),back=$('finishBack');
- back.querySelector('span').textContent=room?'退出房间':'回到起点';
- back.onclick=room?()=>exitRoom():reset;
+ back.querySelector('span').textContent=room?'退出房间':returnLabels[matchType];
+ back.onclick=room?()=>exitRoom():()=>leaveRun();
  vis('finishReplay',!room&&clip.length>6);
  $('finishReplay').onclick=watch;
  next.disabled=!!room&&(!complete||!isHost(room));
- next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextStation(mapID)===mapID?'回到起点':'下一站'):matchType==='school'?'回到雪场':'再滑一趟';
+ next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?'再练一次':'再滑一趟';
  next.onclick=room?()=>roomAction('again'):resume;
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }

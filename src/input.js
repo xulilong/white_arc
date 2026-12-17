@@ -145,7 +145,7 @@ function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code
 function heads(){vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  if(ready)useHD();
- vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
+ vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
  vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
  vis('finishScreen',mode==='finish'||mode==='netwait');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));updateAudio(state);
@@ -189,11 +189,24 @@ function play(computer=false){
  if(online()&&!multi.room)return;
  practiceDrill=null;settled=null;lesson=0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals();vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
- clip=[];clipClock=0;initAudio();clearKeys();state=setupCourse();clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;heads();pulse(450,.18,.056)}
-function reset(){flushSnow();hideOpponents();if(matchType==='school')matchType='free';refreshHome();clip=[];clipClock=0;clearKeys();state=setupCourse();clearParticles();mode='ready';drawNow=true;heads()}
+ clip=[];clipClock=0;initAudio();clearKeys();state=setupCourse();clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');pulse(450,.18,.056)}
+function leaveRun(target=matchType,id=mapID){
+ if(online())return;
+ flushSnow();hideOpponents();clearKeys();clearParticles();
+ clip=[];clipClock=0;practiceDrill=null;pausedPose=null;rivals=[];
+ mode='ready';startID=0;
+ if(matchType==='school')matchType='free';
+ state=setupCourse();navTo('home');
+ if(target==='race')menuRaces();
+ else if(target==='free'||target==='career')openTrails(target,id)
+}
 function resume(){
- if(mode==='finish'){if(matchType==='career'){setMap(nextStation(mapID));reset()}else if(matchType==='school'){reset()}else play(true);return}
- if(previous==='ready'){reset();return}
+ if(mode==='finish'){
+  const next=matchType==='career'?nextChapter():null;
+  if(next!==null)leaveRun('career',next);else play(true);
+  return
+ }
+ if(previous==='ready'){leaveRun('home');return}
  clearKeys();mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
 }
 function clearHeldTricks(){
@@ -211,8 +224,8 @@ function overlay(view){
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
 function toggleAudio(){soundOn=save.audio=!soundOn;commit();$('sound').classList.toggle('off',!soundOn);if(soundOn)initAudio();updateAudio(state)}
-$('go').onclick=play;$('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('openHelp').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
-$('continue').onclick=resume;$('back').onclick=reset;
+$('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
+$('continue').onclick=resume;$('back').onclick=()=>leaveRun();$('pauseHome').onclick=()=>leaveRun('home');
 const keysValid='Space Enter KeyJ ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
  let k=e.code;
@@ -225,7 +238,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='pause'){pauseKeys(e);return}
  if(mode==='finish'||mode==='netwait'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
-  if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())reset();return}
+  if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())leaveRun();return}
   if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();selectFinishTab(k==='ArrowRight');return}
   if(e.target.tagName==='BUTTON'&&$('finishScreen').contains(e.target)&&(k==='Space'||k==='Enter'))return;
   if(!e.repeat&&['Enter','Space','KeyR'].includes(k)){e.preventDefault();$('finishNext').click()}
@@ -245,11 +258,6 @@ window.addEventListener('keydown',e=>{
   }
  }
  if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
- if(mode==='ready'&&screenMode==='maps'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&['ArrowLeft','ArrowRight'].includes(k)){
-  e.preventDefault();if(!e.repeat)choose(k==='ArrowLeft'?-1:1);return
- }
- if(mode==='ready'&&k==='Escape'){navTo('home');return}
- if(mode==='ready'&&e.target.tagName==='BUTTON'&&k==='Enter')return;
  if(mode==='review'){
   if(k==='Escape'||k==='KeyP'){e.preventDefault();leaveReview()}
   if(k==='Space'&&!e.repeat){e.preventDefault();$('playback').click()}
@@ -260,7 +268,6 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyH'){openGuide();return}
  if(k==='KeyR'&&mode!=='ready'){if(!online())play(true);return}
- if(mode==='ready'&&['Space','Enter','KeyW','ArrowUp'].includes(k)){play();if(k==='Space'||k==='Enter')return}
  if(mode==='run'){
   if(k==='KeyJ'){requestBoost();return}
   if(k==='ShiftLeft'||k==='ShiftRight')tapBalance=null;

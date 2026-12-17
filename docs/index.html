@@ -63,11 +63,11 @@ body{--m:max(clamp(19px,3.3vw,62px),env(safe-area-inset-left),env(safe-area-inse
 #panel.gear{justify-items:end;background:linear-gradient(90deg,transparent 42%,#0211216a);backdrop-filter:none;padding:0 var(--m)}
 #panel.gear .sheet{width:min(418px,42vw);padding:23px}
 #details .go{margin-top:15px;font-size:15px;padding:11px 17px;min-width:150px}
-.garments,.boardlist,.resultline,.tasks,.options{display:flex;gap:7px}
+.garments,.boardlist,.resultline,.options{display:flex;gap:7px}
 .garments button,.boardlist button,.options button{background:#162f47;border-radius:9px;padding:8px 4px;border:1px solid #698eac52;font-size:14px;flex:1}
 .garments button i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 6px;border:1px solid #e5edfa7a}.garments small{display:block;min-height:16px;font-size:10px;letter-spacing:0}.garments button:disabled{cursor:default;opacity:.7}.garments button:disabled small{color:#fed293}
 .boardlist{flex-direction:column}.boardlist button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 10px}.boardlist b{white-space:nowrap}.boardlist span{font-size:12px;color:#c9deee}
-#panel .chosen{border-color:var(--sea);background:#104255;color:var(--sea)}.options{align-items:center;margin-top:14px}.options b{flex-basis:96px}.mission p{border-bottom:1px solid #6389a24a;padding:6px 0;margin:6px 0}.reward,.won,.mission b,#details .won,#details .reward{color:var(--sea)}.resultline,.tasks{flex-wrap:wrap;margin:10px 0 16px}.resultline span,.tasks div{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:6px;font-size:13px;padding:6px 9px}#record{margin:12px 0}.qrcode{display:block;width:min(252px,57vw,52vh);margin:12px auto;border-radius:9px}
+#panel .chosen{border-color:var(--sea);background:#104255;color:var(--sea)}.options{align-items:center;margin-top:14px}.options b{flex-basis:96px}.mission p{border-bottom:1px solid #6389a24a;padding:6px 0;margin:6px 0}.reward,.won,.mission b,#details .won,#details .reward{color:var(--sea)}.resultline{flex-wrap:wrap;margin:10px 0 16px}.resultline span{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:6px;font-size:13px;padding:6px 9px}.qrcode{display:block;width:min(252px,57vw,52vh);margin:12px auto;border-radius:9px}
 #objective{position:absolute;top:max(81px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);border-radius:6px;background:#05203cbc;padding:6px 14px;font-size:14px;color:#b1fff4;font-weight:650;white-space:nowrap}
 #pad{left:max(5%,env(safe-area-inset-left));bottom:max(6.3%,env(safe-area-inset-bottom))}
 body.flip #touch,body.flip #pad,body.flip .action{transform:scaleX(-1)}body.large{--b:clamp(63px,min(9vw,18vh),104px);--d:clamp(125px,min(20vw,36vh),190px)}
@@ -78,7 +78,7 @@ body.touch #openHelp{display:none}body.touch #learn .actions{display:flex}
 @media(max-height:560px) and (orientation:landscape){
  #modes{top:max(10px,env(safe-area-inset-top))}#modes button{font-size:14px;line-height:36px}#hero{top:36%;left:var(--m)}#launch{left:var(--m);bottom:max(7%,env(safe-area-inset-bottom))}#learn{right:var(--m);bottom:max(7%,env(safe-area-inset-bottom))}#learn b{display:none}#learn .actions button{font-size:12px;padding:7px 9px}#where{height:34px}#chapter{margin-top:10px;padding:7px 12px;font-size:12px}#hero h1{font-size:clamp(35px,12vh,56px)}#launchSpots{margin-top:9px}.arrows{gap:6px}nav button{height:36px;width:36px}
  #race{width:33%}#race .meter{margin:6px 0}#objective{top:calc(max(10px,env(safe-area-inset-top)) + 35px);font-size:11px;padding:4px 9px}#call,#panic{top:21%}#status small{font-size:11px}
- .sheet{padding:14px 19px}.sheet h2{font-size:20px}.sheet p{margin:6px 0;font-size:13px}.sheet .close{width:33px;height:33px}.options{margin-top:9px}.boardlist button{padding:7px}.garments button{padding:4px 2px;font-size:12px}.garments button i{width:23px;height:23px}.resultline,.tasks{margin:6px 0}.tail button{font-size:13px}.garments{gap:4px}#scorebox .stat{flex-wrap:wrap;max-width:145px}
+ .sheet{padding:14px 19px}.sheet h2{font-size:20px}.sheet p{margin:6px 0;font-size:13px}.sheet .close{width:33px;height:33px}.options{margin-top:9px}.boardlist button{padding:7px}.garments button{padding:4px 2px;font-size:12px}.garments button i{width:23px;height:23px}.resultline{margin:6px 0}.tail button{font-size:13px}.garments{gap:4px}#scorebox .stat{flex-wrap:wrap;max-width:145px}
 }
 @media(max-width:660px) and (orientation:landscape){#learn .actions svg{display:none}#modes{left:45%;gap:4px}nav{gap:3px}#logo em{display:none}#hero .meta{font-size:11px}#panel.gear .sheet{width:56vw}#race{left:43%;width:35%}.timebar b{font-size:12px}.timebar span{font-size:16px}.timebar{gap:3px}#call span{font-size:11px}#learn .actions button{padding:6px}.arrows button{width:31px;height:31px}}
 @media(orientation:portrait) and (max-width:730px){
@@ -180,24 +180,8 @@ body.touch #load.inAir{height:var(--pressW);border-radius:50%;bottom:calc(var(--
 @media(orientation:landscape) and (max-width:670px){.racing #objective{max-width:60vw}}
 .racing #objective{font-variant-numeric:tabular-nums}
 .racing #scorebox .pts{font-size:clamp(16px,2.2vw,29px)}
-#standings{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#standings th,#standings td{padding:7px 6px;text-align:right;border-bottom:1px solid #acdfff22}
-#standings th{font-weight:500;font-size:12px;color:#c0d6e7}
-#standings :is(th,td):nth-child(-n+2){text-align:left}
-#standings td:last-child{font-weight:750}
-#standings .personal{background:#1f615f80;color:#98fff2;font-weight:700}
-#standings:not([hidden])~#stats{margin:16px 0 8px;gap:8px}
-#standings:not([hidden])~#stats div{font-size:12px;padding:5px 0;border:0}
-#standings:not([hidden])~#stats b{font-size:18px}
-@media(max-width:540px),(max-height:470px){
- #standings,#standings th{font-size:clamp(11px,3.3vw,13px)}
- #standings th,#standings td{padding:5px 2px}
- #standings:not([hidden])~#stats{margin:9px 0 6px}
-}
 @media(orientation:landscape) and (max-width:670px){.racing #objective{font-size:10px;padding:3px 6px}}
 @media(orientation:portrait) and (max-width:390px){.racing #objective{font-size:10px;max-width:97vw;padding:4px 6px}}
-
-#intro:has(+ #standings:not([hidden])){text-wrap:balance;font-size:clamp(12px,3.5vw,15px)}
 #boot{z-index:40;background:radial-gradient(ellipse at 50% 84%,#183957,#091d34 55%,#051122);transition:opacity .28s ease}#boot.fade{opacity:0;pointer-events:none}.splash>svg{width:99px;display:block;margin:0 auto 14px}.splash path{stroke-dasharray:97;animation:drawArc 1s ease-out both}.splash path:nth-child(2){animation-delay:.09s}.splash path:nth-child(3){animation-delay:.18s}@keyframes drawArc{from{stroke-dashoffset:97}to{stroke-dashoffset:0}}
 #boot h2{font-size:clamp(52px,6vw,82px);font-weight:900;font-style:italic;letter-spacing:9px;margin:0 0 7px 6px;line-height:1.2}#boot b{letter-spacing:5px;font-size:14px}#loadline{height:3px;background:#98b1cf44;margin:44px auto 0;width:220px}#loadingBar{background:var(--sea);display:block;width:6%;height:100%;transition:width .36s;box-shadow:0 0 15px #76f9fa}#boot #boottext{font-size:13px;letter-spacing:1.5px}
 #fitting,#hub{position:fixed;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,#04182c88,transparent 44%),linear-gradient(0deg,#03142d9c,transparent 36%)}#fitting{background:linear-gradient(270deg,#03152996,transparent 66%)}#hub button,#build,#myPage{pointer-events:auto}
@@ -298,15 +282,11 @@ body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-
 #netNames{inset:0;z-index:2}
 #netNames span{position:absolute;transform:translate(-50%,-100%);font-size:12px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 6px;background:#021b32b8;border-radius:4px;border-left:3px solid;color:#fff;font-weight:620}
 #pos3{top:calc(50% - 3px)}#pos4{top:calc(50% + 3px)}
-.netTable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
-.netTable :is(td,th){text-align:right;padding:8px 3px;border-bottom:1px solid #e7faff27}
-.netTable :is(td,th):nth-child(-n+2){text-align:left;max-width:104px;overflow:hidden;text-overflow:ellipsis}
-.netTable th{font-size:12px;color:#aecae0}.netTable .own{color:var(--sea);background:#69ffdd17;font-weight:700}
 @media(max-width:550px){
  #panel.online .sheet{padding:16px;width:calc(100vw - 22px)}.netChoices button:after{display:none}
  #panel .netChoices button{padding:12px 9px}.netChoices b{font-size:16px}.netChoices span,.roomMaps small,.seat small{font-size:10px}
  .roomMaps,.netChoices,.seats{gap:6px}.seat{padding:8px 6px;gap:5px}.seat i{width:22px;height:22px}
- #panel .roomMaps span{font-size:14px}.netTable,.netTable th{font-size:11px}.netTable :is(td,th):nth-child(2){max-width:72px}
+ #panel .roomMaps span{font-size:14px}
  #netNames span{font-size:10px;max-width:77px}
 }
 @media(orientation:landscape) and (max-height:510px){
@@ -319,7 +299,7 @@ body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-
  .roomRow{margin:4px 0 6px}.online input,#panel .roomRow button{padding:7px 11px}.seats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;gap:6px}
  .seat{padding:4px 6px;gap:5px}.seat.empty{min-height:43px}.seat i{height:22px;width:22px}.seat b{font-size:12px}
  .seat span{gap:1px}.seat small{font-size:10px}.roomActions{margin-top:9px;padding-top:8px}.roomMaps small{font-size:10px}.roomMaps button span{font-size:14px}
- #panel .roomActions button{padding:7px 12px}.netTable :is(td,th){padding:5px 4px}
+ #panel .roomActions button{padding:7px 12px}
 }
 /* White Arc / competition livery */
 body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
@@ -486,9 +466,351 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 #panel .roomActions .primary,#panel.online #details #makeRoom{color:#0c2530}
 #inviteBox input{font-size:13px}
 @media(orientation:landscape) and (max-height:500px){.peerHint{font-size:10.5px;line-height:1.4}.raceMenu #roomList{margin-top:-3px}}
+/* Results use the whole display. Keep all three actions clear of touch safe areas. */
+#finishScreen{
+ --left:max(4.6vw,env(safe-area-inset-left));--right:max(5.2vw,env(safe-area-inset-right));
+ --bottom:max(3.9vh,env(safe-area-inset-bottom));--bar:clamp(54px,8.4vh,84px);
+ --ui:clamp(12px,min(1.27vw,2.3vh),22px);
+ position:fixed;inset:0;z-index:8;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 74% 6%,#153457 0,transparent 55%),linear-gradient(149deg,#0a2243,#040f23 78%);
+ font-size:var(--ui);font-variant-numeric:tabular-nums;color:#f3faff
+}
+#finishScreen:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
+ background:repeating-linear-gradient(117deg,#94c6ff09 0 1px,transparent 1px 10px);
+ mask-image:linear-gradient(140deg,#000 25%,transparent 59%,#000 114%)}
+.finishArt{position:absolute;inset:0 45% 0 0;container-type:size;pointer-events:none;z-index:-1}
+.finishSky,.finishGlow,.finishTrails,#finishSpray{position:absolute;inset:0;width:100%;height:100%}
+.finishSky{width:128%;background-position:45% 50%;background-size:cover;filter:saturate(1.32) brightness(1.48);
+ mask-image:linear-gradient(90deg,black 49%,transparent 96%)}
+#finishScreen[data-course="1"] .finishSky{filter:hue-rotate(39deg) saturate(1.2) brightness(1.48)}
+#finishScreen[data-course="2"] .finishSky{filter:hue-rotate(133deg) saturate(1.4) brightness(1.55)}
+.finishGlow{width:126%;background:radial-gradient(ellipse 43% 38% at 39% 52%,#269aff75,transparent 96%),
+ radial-gradient(ellipse 38% 27% at 38% 61%,#a4faff70,#0876b53d 59%,transparent),
+ linear-gradient(0deg,#031026 2%,#031127d6 18%,transparent 42%,transparent 76%,#0719367a);
+ mask-image:linear-gradient(90deg,black 57%,transparent)}
+.finishTrails,#finishSpray{mask-image:linear-gradient(90deg,#000 58%,transparent 98%);opacity:.82}
+.finishTrails{filter:drop-shadow(0 0 6px #25d6ff)}
+#finishSpray{mask-image:linear-gradient(0deg,transparent 9%,#000 36%,#000 58%,transparent 98%);opacity:.78}
+#finishRider{position:absolute;top:42%;left:68%;width:min(72cqw,79cqh);height:auto;translate:-50% -50%;
+ transform:scaleY(-1);filter:drop-shadow(-5px -15px 18px #01123447)}
+.finishPlace{position:absolute;left:8.8%;top:22%;font-size:min(38cqw,38cqh);line-height:.82;font-family:Arial,Helvetica,sans-serif;
+ font-weight:1000;transform:skewX(-11deg) rotate(-3deg);filter:drop-shadow(-.012em .024em 0 #0b5c93) drop-shadow(0 .03em .08em #01225078)}
+.placeNumber{display:flex;align-items:start;gap:.025em}
+.placeNumber b{display:block;letter-spacing:-.035em;line-height:.8;padding:0 .04em .035em 0;
+ background:linear-gradient(172deg,#fff 12%,#f1ffff 47%,#b4e6fc 48%,#ecfeff 70%,#7bd7f1);
+ background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:.011em #ecfcff}
+.placeNumber.p1 b{background-image:linear-gradient(172deg,#fff6be 0%,#fff370 42%,#ffbd30 43%,#fff791 89%);-webkit-text-stroke-color:#fff7b2}
+.placeNumber i{display:block;font-size:.19em;line-height:1.04;font-style:normal;letter-spacing:-.07em;
+ color:var(--lime);border-bottom:.1em solid currentColor;margin:.12em 0 0 .04em}
+.finishWord{display:block;font-size:.257em;letter-spacing:-.055em;line-height:.9;color:#efffff}
+.finishEvent{position:absolute;top:max(env(safe-area-inset-top),6vh);left:var(--left);display:flex;align-items:center;gap:.7em;line-height:1.2;white-space:nowrap}
+.finishEvent svg{width:2.6em;height:1.65em;color:var(--aqua)}
+.finishEvent b{font:italic 950 1.25em Arial,sans-serif;letter-spacing:.015em}
+.finishEvent i{height:1em;border-left:1px solid #b2e5ff63;transform:skew(-17deg);margin:0 .55em}
+.finishEvent span{font-size:.94em;font-weight:680;letter-spacing:.08em}
+#finishMode{color:#b6d5eb;font-size:.83em;font-weight:500}
+.finishCaption{position:absolute;bottom:calc(var(--bar) + var(--bottom) + 8vh);left:var(--left);text-shadow:0 3px 15px #05132c}
+#finishTitle{margin:0;display:flex;align-items:center;gap:.5em;font-size:1.05em;line-height:1.25;color:var(--aqua);font-style:italic;font-weight:860;letter-spacing:.085em}
+#finishTitle:before{content:"";display:block;width:1.67em;height:1em;transform:skewX(-18deg);background:conic-gradient(#a5fff7 25%,transparent 0 50%,#a5fff7 0 75%,transparent 0) 0 0/.67em .67em}
+@media(min-height:561px){
+ .officialTime #finishTitle:after{content:" /　总成绩";margin-left:.5em}
+}
+.finishClock{display:flex;align-items:center;gap:1.15em;white-space:nowrap;margin:.23em 0 .34em}
+#finishTime{font:italic 950 clamp(32px,min(5.15vw,8.4vh),106px)/1.09 Arial,Helvetica,sans-serif;letter-spacing:-.052em}
+#finishDelta{position:relative;display:block;color:var(--lime);font-size:1em;font-weight:780;white-space:nowrap;margin-top:.65em;text-shadow:0 1px 5px #001027,0 0 16px #041125}
+#finishLine{font-size:.94em;color:#cce4fc;font-weight:550;white-space:nowrap}
+#finishLine b{color:#fff;font-weight:800}
+.finishBoard{position:absolute;top:max(14.5vh,env(safe-area-inset-top));left:51%;right:var(--right);
+ bottom:calc(var(--bar) + var(--bottom) + 8vh);display:flex;flex-direction:column;gap:2.3vh}
+.finishTabs{display:flex;align-items:stretch;gap:2.2em;box-shadow:inset 0 -1px #8aaacf48}
+.finishTabs button{position:relative;display:flex;align-items:center;gap:.35em;font-size:1.32em;font-weight:800;
+ font-style:italic;padding:.26em .18em .59em 0;color:#94aec6;letter-spacing:.03em;white-space:nowrap}
+.finishTabs svg{fill:currentColor;width:1.12em;height:1.1em;transform:skew(-10deg)}
+.finishTabs button[aria-pressed="true"]{color:white}
+.finishTabs button[aria-pressed="true"] svg{color:var(--lime)}
+.finishTabs button[aria-pressed="true"]:after{content:"";position:absolute;bottom:0;left:0;right:0;background:var(--lime);height:3px;transform:skewX(-20deg);box-shadow:0 0 16px #daff4536}
+.finishContent{min-height:0;flex:1;display:flex}
+#resultView,#detailView{flex:1;min-width:0}
+.finishList{height:100%;display:grid;grid-template-rows:1.5em repeat(var(--entries),minmax(0,1fr));gap:clamp(4px,1.1vh,12px);
+ max-height:calc(var(--entries)*10.6vh + 1.5em)}
+.finishColumns,.finishEntry{display:grid;grid-template-columns:10% minmax(0,1fr) 20% 15% 23%;align-items:center;padding:0 3.4% 0 1%;
+ text-align:right;white-space:nowrap;position:relative}
+.finishColumns{color:#c1d5e3;font-size:.8em;font-weight:550;letter-spacing:.015em}
+.finishColumns>:first-child,.finishEntry>b{text-align:center}
+.finishColumns>:nth-child(2){text-align:left;padding-left:.97em}
+.finishEntry{isolation:isolate;font-family:Arial,'PingFang SC','Microsoft YaHei',sans-serif;color:#c4daed}
+.finishEntry:before{content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(104deg,#284968c9,#102c4cbd 52%,#1d38549c);
+ clip-path:polygon(.77em 0,100% 0,calc(100% - .77em) 100%,0 100%);
+ box-shadow:inset 0 1px #c3f0ff22,inset 0 -1px #769bc121}
+.finishEntry.mine{color:#0a2c39}
+.finishEntry.mine:before{inset:0 -.38em;background:linear-gradient(110deg,#edff90 0,#d6ff3e 35%,#bbf536);
+ box-shadow:inset 0 1px #fff99c,inset 0 -3px #a0d32b}
+.finishEntry>b{font:bold italic 1.48em/1 Arial,sans-serif;color:white;letter-spacing:-.04em}
+.finishEntry>b[data-rank="1"]{color:#ffe177}
+.finishEntry>b[data-rank="2"]{color:#d7e6ff}
+.finishEntry>b[data-rank="3"]{color:#fca882}
+.finishEntry>strong{font:bold italic 1.24em/1 Arial,sans-serif;letter-spacing:-.03em;color:white}
+.finishEntry .timePenalty{font-size:.94em}.timePenalty:after{content:" s";font-size:.86em}
+.finishName{display:flex;align-items:center;gap:.54em;min-width:0;text-align:left;margin-left:.46em;font-size:1.03em;font-weight:750;color:white}
+.finishName .helmetArt{width:min(2.1em,5.1vh);flex:none;clip-path:polygon(0 0,100% 0,100% 89%,83% 100%,17% 100%,0 89%)}
+.finishName span{overflow:hidden;text-overflow:ellipsis}.finishName small{flex:none}
+.finishName small{font-size:.69em;padding:.05em .3em;background:#10273a;color:#dfff50;transform:skew(-7deg)}
+.finishEntry.mine :is(b,strong,.finishName){color:#091d32}
+.finishPending{grid-column:3/-1;font-size:.9em}
+#finishProgress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.26em 1em}
+.xpLabel{display:flex;align-items:baseline;gap:.55em;font-weight:700;color:#c2dbed;font-size:.91em}
+.xpLabel strong{font:bold italic 1.34em Arial,sans-serif;color:white}
+.xpLabel b{margin-left:auto;color:var(--aqua);font:bold italic 1.14em Arial,sans-serif}
+.finishTrack{height:.38em;transform:skewX(-19deg);background:#43617f70;grid-row:2}
+.finishTrack i{display:block;height:100%;background:var(--aqua);box-shadow:0 0 10px #5bfce775;transform-origin:left}
+#finishProgress>span{grid-row:2;font:600 .72em Arial,sans-serif;color:#abc7e1}
+.finishWait{color:var(--aqua);font-size:.9em}
+#finishError{color:#ffd09d;font-size:.88em}
+.finishActions{display:flex;position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);height:var(--bar);gap:.53em}
+.finishActions button{display:flex;align-items:center;justify-content:center;gap:.57em;font-size:1.11em;font-weight:790;white-space:nowrap;line-height:1.18}
+.finishActions svg{width:1.24em;height:1.24em;stroke:currentColor;stroke-width:2.2;fill:none}
+#finishBack{margin-right:auto;color:#d8edff;padding:0 .4em 0 0;font-size:1em}
+#finishReplay,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}
+#finishReplay small{color:var(--aqua);font:italic bold .91em Arial}
+#finishNext{color:#0a2430;background:linear-gradient(105deg,#edff77 0%,#ceff38 67%,#b7f834 100%);
+ font-size:1.4em;font-weight:950;min-width:10.6em;letter-spacing:.03em;box-shadow:inset 0 -4px #95c335,inset 0 2px #faffb6}
+#finishNext svg{width:1.08em}
+#finishNext:disabled{background:#193951;color:#b7cdde;box-shadow:none;cursor:default;font-size:1.14em}
+#finishNext:disabled svg{display:none}
+#finishScreen button:not(:disabled):hover{filter:brightness(1.15);color:var(--aqua)}
+#finishScreen #finishNext:not(:disabled):hover{color:#0a2430;filter:brightness(1.1)}
+.finishMetrics,.finishGoals{height:100%;display:grid;gap:.45em;grid-template-columns:repeat(3,1fr)}
+.finishMetrics>div,.finishGoals>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ background:linear-gradient(110deg,#254664aa,#122f48aa);color:#b2cce3;padding:0 1.05em;font-size:.85em;min-height:0}
+.finishMetrics b,.finishGoals b{font:italic 800 1.45em Arial,'PingFang SC',sans-serif;color:#fff;margin-top:.15em}
+.finishGoals{grid-template-columns:1fr;max-height:31vh}
+.finishGoals>div{font-size:1.03em;flex-direction:row;align-items:center;justify-content:space-between;clip-path:var(--slant);padding:0 1.6em}
+.finishGoals b{font-size:1.18em;margin:0}
+.finishGoals .met b{color:var(--lime)}
+@media(min-aspect-ratio:12/5){
+ .finishBoard{left:48%;right:8%}
+ .finishArt{right:51%}
+ #finishRider{left:64%}
+ .finishPlace{left:15%}
+}
+@media (max-height:560px) and (orientation:landscape){
+ #finishScreen{--bar:clamp(38px,11.6vh,54px);--ui:clamp(10.5px,min(1.55vw,3.25vh),15px);--bottom:max(3.1vh,env(safe-area-inset-bottom));--right:max(3.6vw,env(safe-area-inset-right))}
+ .finishBoard{top:max(7vh,env(safe-area-inset-top));left:48%;gap:1.9vh;bottom:calc(var(--bar) + var(--bottom) + 4.5vh)}
+ .finishArt{right:48%}
+ .finishCaption{bottom:calc(var(--bar) + var(--bottom) + 4vh)}
+ #finishTime{font-size:min(5.1vw,9.6vh)}
+ .finishClock{gap:.85em}
+ .finishList{gap:1vh;max-height:calc(var(--entries)*11.6vh + 1.5em)}
+ .finishName{gap:.35em}.finishName .helmetArt{width:1.62em}
+ .finishMetrics>div{padding:0 .75em}
+ #finishScreen.fullGrid .finishBoard{top:max(3.2vh,env(safe-area-inset-top));gap:1.3vh}
+ .fullGrid .finishList{gap:.62vh}
+ .fullGrid .finishTabs button{font-size:1.12em;padding-bottom:.38em}
+ .fullGrid .finishName .helmetArt{width:1.48em}
+ .finishWord{font-size:.23em}
+}
+@media (max-aspect-ratio:6/5){
+ #finishScreen{--bar:clamp(42px,6.7vh,72px);--left:max(5vw,env(safe-area-inset-left));--right:max(5vw,env(safe-area-inset-right));--bottom:max(2.5vh,env(safe-area-inset-bottom));--ui:clamp(11px,min(3.42vw,1.87vh),21px)}
+ .finishArt{inset:0 0 49% 0}
+ .finishArt:after{content:"";position:absolute;inset:60% 0 0;background:linear-gradient(transparent,#081a31 86%,transparent)}
+ .finishSky,.finishGlow{width:100%;mask-image:linear-gradient(#000 64%,transparent)}
+ .finishEvent{top:max(3.3vh,env(safe-area-inset-top));gap:.55em;font-size:.93em}
+ .finishEvent i{margin:0 .28em}
+ .finishPlace{top:23%;left:8%;font-size:min(38cqw,38cqh)}
+ #finishRider{top:41%;left:69%;width:min(69cqw,77cqh)}
+ .finishCaption{bottom:auto;top:31%}
+ #finishTitle{font-size:.93em}
+ .finishClock{gap:1em;margin:.17em 0}
+ #finishTime{font-size:min(9vw,5.2vh)}
+ #finishLine{font-size:.91em}
+ #finishDelta{font-size:.91em;margin-top:.29em}
+ .finishBoard{top:44.4%;left:var(--left);bottom:calc(var(--bottom) + var(--bar) + 2.9vh);gap:1.45vh}
+ .finishTabs button{font-size:1.18em;padding:.25em .3em .52em 0}
+ .finishTabs{gap:2.05em}
+ .finishList{gap:.72vh;max-height:calc(var(--entries)*7.3vh + 1.4em);grid-template-rows:1.4em repeat(var(--entries),minmax(0,1fr))}
+ .finishEntry,.finishColumns{grid-template-columns:10% minmax(0,1fr) 20% 14% 22.5%;padding:0 3.5% 0 1.2%}
+ .finishEntry>strong{font-size:1.09em}
+ .finishEntry>b{font-size:1.28em}
+ .finishEntry>span{font-size:.91em}
+ .finishColumns{font-size:.84em}
+ .finishName{gap:.34em;font-size:.94em;margin-left:.33em}
+ .finishName .helmetArt{width:1.85em}
+ .finishName small{padding:.1em .24em}
+ .finishEntry.mine:before{inset:0 -.27em}
+ .finishActions{gap:.3em}
+ #finishNext,#finishReplay{padding:0 1.13em;min-width:0}
+ #finishNext{font-size:1.2em;flex:1.16}
+ #finishReplay{font-size:1em;flex:1}
+ #finishBack{font-size:.94em;margin-right:.3em}
+ #finishNext:only-child,#finishReplay[hidden]+#finishNext{flex:none;margin-left:auto;min-width:10em}
+ #finishReplay small{display:none}
+ .finishActions button{gap:.29em}
+ .finishMetrics{gap:.43em}
+ .finishMetrics>div{padding:0 .81em}
+ .finishMetrics b{font-size:1.3em}
+ .fullGrid .finishList{gap:.42vh}
+ .fullGrid .finishName .helmetArt{width:min(1.62em,3.17vh)}
+ .fullGrid .finishBoard{top:42.6%;gap:1.15vh}
+ .fullGrid .finishCaption{top:30.1%}
+}
+@media (max-width:365px) and (orientation:portrait),(max-width:720px) and (orientation:landscape){
+ .finishName .helmetArt{display:none}
+ #finishReplay small{display:none}
+}
+@media(max-width:365px),(max-width:785px) and (orientation:landscape){
+ .finishEntry .timePenalty{font-size:.85em}
+ #finishDelta,#finishLine{font-size:.86em}
+ .finishClock{gap:.64em}
+}
+@media (prefers-reduced-motion:no-preference){
+ #finishScreen{animation:resultFade .27s ease-out}
+ .finishPlace{animation:placeIn .45s cubic-bezier(.22,.85,.3,1.16) both}
+ #finishRider{animation:grabIn .6s cubic-bezier(.18,.81,.29,1) both}
+ #finishSpray{animation:powderIn .82s ease-out both}
+ .finishEntry{animation:rowIn .34s calc(.14s + .055s * var(--order)) ease-out both}
+ .finishCaption,.finishActions,.finishMetrics,.finishGoals{animation:finishUp .34s ease-out both}
+ .finishTrack i{animation:gainXP .75s .37s ease-out both}
+ .finishActions button{transition:filter .15s,transform .14s}
+ @keyframes resultFade{from{opacity:0}}
+ @keyframes placeIn{from{translate:-11% 3%;opacity:0;scale:1.6}}
+ @keyframes grabIn{from{translate:-36% -43%;scale:.78;opacity:0}}
+ @keyframes powderIn{from{scale:.8;opacity:0}}
+ @keyframes rowIn{from{translate:11% 0;opacity:0}}
+ @keyframes finishUp{from{translate:0 10px;opacity:0}}
+ @keyframes gainXP{from{transform:scaleX(0)}}
+}
+/* In-game menus frame the existing 3D scene, including the live track preview. */
+#menuBackdrop{display:none;position:fixed;inset:0;z-index:7;pointer-events:none;isolation:isolate;
+ background:linear-gradient(90deg,transparent 9%,#03152b30 21%,#06172eea 44%,#06172e 65%),
+ linear-gradient(0deg,#031127e8,transparent 28%,transparent 70%,#021632ab)}
+#menuBackdrop:before{content:"";position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(ellipse at 78% 6%,#27609836,transparent 49%),
+ repeating-linear-gradient(117deg,#94c6ff08 0 1px,transparent 1px 10px);mask-image:linear-gradient(90deg,transparent 24%,black 80%)}
+.menuBrand,.menuStatus{position:absolute;left:max(5vw,env(safe-area-inset-left));display:flex;align-items:center;
+ font-size:clamp(13px,1.48vw,24px);gap:.5em;text-shadow:0 3px 14px #02132ed9}
+.menuBrand{top:max(6vh,env(safe-area-inset-top));font-family:Arial,sans-serif;font-weight:950;font-style:italic}
+.menuBrand svg{width:2em;color:var(--aqua)}
+.menuStatus{bottom:max(7vh,env(safe-area-inset-bottom));gap:.9em;max-width:33vw}
+.menuStatus strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-weight:850}
+.menuStatus:before{content:"";width:5px;height:1.1em;background:var(--lime);transform:skew(-18deg);flex:none}
+.menuStatus span{font-size:.7em;color:var(--aqua);font-weight:750;white-space:nowrap}
+body:has(:is(#panel,#veil):not([hidden])) :is(#hud,#hub,#start){visibility:hidden}
+body:has(:is(#panel,#veil):not([hidden])) #menuBackdrop{display:block}
+body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:-28vw 0}
+body #panel,body #panel.online,body #veil{background:none;backdrop-filter:none;display:flex;justify-content:flex-end;align-items:center;
+ padding:0 max(6vw,env(safe-area-inset-right)) 0 max(42vw,env(safe-area-inset-left))}
+body #panel .sheet,body #panel.online .sheet,body #veil .sheet{width:100%;max-width:920px;
+ max-height:calc(100dvh - max(2vh,env(safe-area-inset-top)) - max(2vh,env(safe-area-inset-bottom)));
+ margin-inline:auto;background:none;border:0;clip-path:none;box-shadow:none;padding:2.6vh .45em;
+ scrollbar-width:thin;scrollbar-color:#6894ad55 transparent}
+body :is(#panel,#veil) .head{margin-bottom:clamp(10px,2.7vh,28px)}
+body :is(#panel,#veil) .head h2,body #panel.online .head h2{position:relative;font-size:clamp(26px,min(3.55vw,6.2vh),62px);
+ line-height:1.24;letter-spacing:.035em;font-weight:950;font-style:italic;padding:0}
+body :is(#panel,#veil) .head h2:before,body #panel.online .head h2:before{display:none}
+body :is(#panel,#veil) .head h2:after{content:"";display:block;margin-top:.23em;width:1.74em;height:4px;
+ background:linear-gradient(90deg,var(--lime) 68%,transparent 68% 74%,var(--aqua) 74% 84%,transparent 84% 90%,var(--aqua) 90%);transform:skew(-25deg)}
+body :is(#panel,#veil) .close{background:#30537877;box-shadow:none;color:#c6e7ff;clip-path:var(--corner)}
+body :is(#panel,#veil) .close:hover{background:#366486;color:white}
+#panel #details .options button,#panel #details .roomActions button,#panel #details .roomRow button,#veil :is(#feelbar button,#reviewBtn){
+ border:none;border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+ background:linear-gradient(112deg,#234765,#142f50);box-shadow:inset 0 1px #9fdcff36;color:#cbe4fa;font-weight:680}
+#panel #details .options button.chosen,#veil #feelbar button.sel,#panel.online #details .roomActions .primary{
+ color:#0a2331;background:linear-gradient(110deg,#e5ff72,#bdff32);box-shadow:inset 0 -3px #8cae32}
+#panel #details .options button{min-height:42px}
+#panel .roomMaps button{height:clamp(110px,19vh,214px)}
+#panel #details .netChoices button{min-height:clamp(80px,11vh,120px)}
+#panel #details .roomActions .primary:disabled{color:#c2d8eb;background:#1d3a56;box-shadow:none}
+#panel .roomMaps button:not(:disabled):hover{filter:brightness(1.2)}
+#panel.online .peerHint{color:#acc5da;line-height:1.65}
+#veil #stats{margin:1.5em 0}
+#veil #stats div{border:0;background:linear-gradient(120deg,#2145658a,#1b355280);padding:.75em 1em}
+#veil #stats b{color:#f5fdff}
+#veil #feelbar{border:none}
+#veil .tail{gap:.6em;margin-top:1.6em}
+#veil .tail .go{justify-content:center;min-width:30%;font-size:1.16em}
+#veil #reviewBtn{padding-inline:1.4em}
+#veil .line{grid-template-columns:1fr 1.7fr 3.3fr}
+#veil .line b{color:#e7f6ff}
+#veil .line kbd{border-radius:2px;border:0;box-shadow:inset 0 -2px #5f8eac;background:#244462}
+#veil .line div{font-size:.93em}
+@media (max-aspect-ratio:8/5){
+ body #panel,body #panel.online,body #veil{padding-right:max(4vw,env(safe-area-inset-right));padding-left:36vw}
+ #menuBackdrop{background:linear-gradient(90deg,#03152b20 6%,#06172eeb 36%,#06172e 62%),linear-gradient(0deg,#031127da,transparent 28%)}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:-32vw 0}
+ .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left))}
+}
+@media(orientation:landscape) and (max-height:560px){
+ body #panel,body #panel.online,body #veil{padding-left:32vw;padding-right:max(3.6vw,env(safe-area-inset-right))}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:-34vw 0}
+ #menuBackdrop{background:linear-gradient(90deg,#03152b30 12%,#06172ee8 32%,#06172e 60%),linear-gradient(0deg,#031127da,transparent 28%)}
+ .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left));max-width:26vw}
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{padding:1.5vh .35em}
+ body :is(#panel,#veil) .head{margin-bottom:1.8vh}
+ body :is(#panel,#veil) .head h2,body #panel.online .head h2{font-size:clamp(20px,5.9vh,30px)}
+ #panel .roomMaps button{height:clamp(60px,20vh,112px)}
+ #panel #details .netChoices button{min-height:0}
+ #panel #details .options button{min-height:34px}
+ #panel #details .peerHint{font-size:10px;line-height:1.45}
+ #panel .netChoices b{font-size:16px}
+ #panel .netChoices span{font-size:10px}
+ #veil #stats{margin:.7em 0}
+ #veil #stats div{padding:.4em .65em}
+ #veil #stats b{font-size:17px}
+ #veil .tail{margin-top:.78em}
+ #veil .tail .go{font-size:14px;padding:10px 13px}
+}
+@media(max-aspect-ratio:6/5),(max-width:700px){
+ body #panel,body #panel.online,body #veil{padding:0 max(5vw,env(safe-area-inset-right)) 0 max(5vw,env(safe-area-inset-left))}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:0 0}
+ #menuBackdrop{background:linear-gradient(150deg,#071d3abf,#03142aee 49%,#06172e 92%);backdrop-filter:blur(3px)}
+ .menuBrand,.menuStatus{display:none}
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{padding-inline:0}
+ #veil .line{grid-template-columns:1fr 1.5fr}
+ #veil .line div{grid-column:1/-1}
+ #veil #reviewBtn{padding-inline:1em}
+ #veil .tail .go{font-size:14px}
+}
+@media(orientation:portrait) and (max-width:550px){
+ #panel .roomMaps button{height:clamp(92px,16vh,158px)}
+ #panel #details .netChoices button{min-height:73px}
+ #panel .netChoices .iconArt{top:24px;width:20px;height:20px}
+ #panel .netChoices b{font-size:16px}
+ #panel .netChoices button:after{display:none}
+ #panel .roomMaps button span{font-size:15px}
+ #panel #details .options b{flex-basis:74px}
+ #veil #stats div{padding:.65em .45em;font-size:12px}
+ #veil #stats b{font-size:16px}
+ #veil .tail{gap:.22em}#veil #reviewBtn{padding-inline:.78em}
+ #veil #intro{font-size:13px}
+}
+@media (max-aspect-ratio:4/5) and (min-height:610px){
+ body #panel,body #panel.online,body #veil{padding-top:25dvh;padding-bottom:env(safe-area-inset-bottom)}
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{max-height:calc(74dvh - env(safe-area-inset-bottom))}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:0 -32vh}
+ #menuBackdrop{background:linear-gradient(180deg,#03122a57,transparent 10%,#071a3196 21%,#06172e 31%);backdrop-filter:none}
+ .menuBrand{display:flex;top:max(3.7vh,env(safe-area-inset-top));left:5vw;font-size:12px}
+ body :is(#panel,#veil) .head{margin-bottom:1.6vh}
+}
+@media (prefers-reduced-motion:no-preference){
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{animation:rowIn .23s ease-out both}
+}
+
+/* A live race keeps moving during the exit confirmation. */
+#netExit{background:linear-gradient(transparent,#031329d4 32%,#031329ed 68%,transparent);backdrop-filter:blur(4px)}
+#netExit section{width:min(92vw,520px);text-align:center;box-shadow:none;background:none;border:0;padding:1em 0}
+#netExit h2{font-size:clamp(23px,4.2vw,40px);font-weight:900;font-style:italic}
+#netExit .roomActions{border:none;justify-content:center}
+#netExit .roomActions button{clip-path:var(--slant);background:#234362;border:0;border-radius:0;
+ min-width:42%;padding:.85em 1.5em;font-weight:800;font-style:italic}
+#netExit .roomActions .primary{background:var(--lime);color:#081f27}
 </style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
+<div id="menuBackdrop" aria-hidden="true">
+ <div class="menuBrand"><svg viewBox="0 0 48 28"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3" stroke="currentColor" stroke-width="5" fill="none"/></svg>WHITE ARC</div>
+ <div class="menuStatus"><strong id="menuNick"></strong><span id="menuLevel"></span></div>
+</div>
 <div id="boot"><div class="splash">
  <svg viewBox="0 0 160 80" aria-hidden="true"><g stroke-linecap="round" fill="none" stroke="#90fbeb" stroke-width="8"><path d="M18 69Q56 57 74 9M49 69Q87 57 105 9M80 69Q118 57 136 9"/></g></svg>
  <h2>白弧</h2><b>WHITE ARC</b>
@@ -550,7 +872,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 <div id="netNames" hidden></div>
 <div id="netCount" hidden><span id="netTrack"></span><b id="netDigit"></b></div>
 <div id="netWarning" hidden>正在重连…</div>
-<div id="netExit" hidden><section><h2>退出本场竞速？</h2><p>联机比赛仍在继续，退出后本局记为未完赛。</p><div class="roomActions"><button id="exitNet">退出房间</button><button class="primary" id="stayNet">继续比赛</button></div></section></div>
+<div id="netExit" hidden><section><h2>退出本场竞速？</h2><p id="exitMessage">联机比赛仍在继续，退出后本局记为未完赛。</p><div class="roomActions"><button id="exitNet">退出房间</button><button class="primary" id="stayNet">继续比赛</button></div></section></div>
 <div id="hud">
 <header><div id="logo"><svg viewBox="0 0 48 28"><g fill="none" stroke="#8effef" stroke-width="4.2" stroke-linecap="round"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3"/></g></svg>WHITE ARC<em>白弧</em></div>
 <nav><button id="phone" hidden aria-label="手机扫码" title="手机扫码"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM21 14v4M14 21h3M20 21h1"/></svg></button><button id="prefs" aria-label="设置" title="设置"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button><button title="声音 M" aria-label="声音" id="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8Q19 12 15.5 16M18.5 5Q25 12 18.5 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
@@ -570,8 +892,56 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 <button id="jump" class="action">跳<small>松手跳</small></button></div></div>
 </div>
 <div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
+<section id="finishScreen" aria-labelledby="finishTitle" hidden>
+ <div class="finishArt" aria-hidden="true">
+  <div class="finishSky"></div>
+  <div class="finishGlow"></div>
+  <svg class="finishTrails" viewBox="0 0 800 800" preserveAspectRatio="none">
+   <defs><linearGradient id="iceTrail" x2="1" y2="0"><stop stop-color="#7feaff" stop-opacity=".05"/><stop offset=".48" stop-color="#70f7ff"/><stop offset="1" stop-color="#4094ff" stop-opacity="0"/></linearGradient></defs>
+   <g fill="none" stroke="url(#iceTrail)">
+    <path d="M-30 674Q440 555 776 115" stroke-width="1.8"/><path d="M-30 680Q439 542 776 127" stroke-width="5"/>
+    <path d="M-30 696Q430 565 776 130" stroke-width="1"/><path d="M-30 712Q415 578 776 112" stroke-width="1"/>
+    <path d="M-30 636Q490 521 780 80" stroke-width="1" opacity=".6"/>
+   </g>
+  </svg>
+  <div class="finishPlace" id="finishPlace"></div>
+  <canvas id="finishRider"></canvas>
+  <canvas id="finishSpray" width="1140" height="960"></canvas>
+ </div>
+ <div class="finishEvent">
+  <svg viewBox="0 0 48 28" aria-hidden="true"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3" stroke="currentColor" stroke-width="5" fill="none"/></svg>
+  <b>WHITE ARC</b><i></i><span id="finishCourse"></span><span id="finishMode"></span>
+ </div>
+ <div class="finishCaption">
+  <h2 id="finishTitle"></h2>
+  <div class="finishClock"><strong id="finishTime"></strong><span id="finishDelta"></span></div>
+  <div id="finishLine"></div>
+ </div>
+ <div class="finishBoard">
+  <div class="finishTabs" role="group" aria-label="切换赛后数据">
+   <button id="resultTab" aria-controls="resultView" aria-pressed="true">
+    <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M1 21h8V10H1zm10 0h7V3h-7zm9 0h7v-8h-7z"/></svg><span id="resultLabel">竞速排名</span>
+   </button>
+   <button id="detailTab" aria-controls="detailView" aria-pressed="false">
+    <svg viewBox="0 0 28 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.7" d="M1 14h6l4-10 5 16 4-10 2 4h5"/></svg>技术统计
+   </button>
+  </div>
+  <div class="finishContent">
+   <div id="resultView"></div>
+   <div id="detailView" hidden></div>
+  </div>
+  <div id="finishProgress"></div>
+  <div id="finishError" role="alert" hidden></div>
+ </div>
+ <div class="finishActions">
+  <button id="finishBack"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M4 12h17"/></svg><span></span></button>
+  <button id="finishReplay"><svg viewBox="0 0 24 24"><path d="M4 10a9 9 0 1 1 .6 6M4 4v6h6"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg>动作回看<small>½×</small></button>
+  <button id="finishNext"><span></span><svg viewBox="0 0 28 24"><path fill="currentColor" stroke="none" d="M2 3h7l6 9-9 9h-7l9-9zm12 0h7l6 9-9 9h-7l9-9z"/></svg></button>
+ </div>
+</section>
+
 <div id="veil" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="title"></h2><button class="close" aria-label="关闭" id="close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div>
-<p id="intro"></p><table id="standings" aria-label="竞速成绩" hidden></table><div id="hotkeys"></div><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div><div id="record"></div>
+<p id="intro"></p><div id="hotkeys"></div><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
 <div class="tail"><button id="back" class="other">回到起点</button><button id="reviewBtn" hidden>动作回看　½×</button><button class="go" id="continue">继续滑行</button></div></div></div>
 <script>
 /* PeerJS 1.5.5
@@ -2176,7 +2546,7 @@ function roadPosition(s,others){
 // All CPU runs are simulated to the finish. Only use their finish times at settlement.
 function raceResults(s,others){
  const penalty=missPenalty(s),me={name:'你',time:s.t,penalty,final:s.t+penalty,player:true};
- const rows=[me,...others.map(op=>({name:op.name,time:op.t,penalty:op.final-op.t,final:op.final}))];
+ const rows=[me,...others.map(op=>({name:op.name,suit:op.suit,time:op.t,penalty:op.final-op.t,final:op.final}))];
  const lineRank=1+others.filter(op=>op.t<s.t).length;
  rows.sort((a,b)=>a.final-b.final||a.time-b.time);
  for(let i=0;i<rows.length;i++){
@@ -2266,28 +2636,186 @@ function settle(s,official=null){
  [s.arc,s.turns,s.flips,s.cleanAir||0,s.pass].forEach((n,i)=>save.skill[i]+=n);
  commit();return settled={xp,earned,goals,old,bestT,score,actual,result}
 }
-function podium(s){
- if(!settled)return;
- const z=settled,duel=matchType==='race'||matchType==='lan';
- let head=matchType==='career'?'雪刃之上　·　'+course.name:matchType==='school'?(lesson===lessons.length?'新手课通过':'还差 '+(lessons.length-lesson)+' 个动作'):z.result?'最终第 '+z.result.rank+' 名':duel?'完赛 · 第 '+ranking+' 名':'抵达'+SECTIONS[3];
- ui('title',head);
- let lines='<div class="reward">LV.'+level()+'　+'+z.xp+' 经验　·　'+grade()+'　'+(stored?'本机已保存':'本次进度仅在当前页保留')+'</div>';
- if(matchType==='career')lines+='<div class="tasks">'+z.goals.map((g,i)=>'<div class="'+(g.done?'won':'')+'">'+(g.done?'★ ':'☆ ')+g.name+'</div>').join('')+'</div>';
- if(duel){
-  lines+='<div class="tasks"><div>最高连门 ×'+s.bestStreak+'</div><div>出弯回弹 '+s.bonus+'</div><div>冲刺 '+s.boosts+'</div><div>花式金门 '+s.goldCount+'</div></div>';
-  if(z.result){
-   const r=z.result;
-   ui('intro',course.name+' · 冲线第 '+r.lineRank+' 名 · 漏 '+(s.checked-s.pass)+' 门，罚时 +'+r.penalty.toFixed(1)+' 秒');
-   $('standings').innerHTML='<thead><tr><th>名次</th><th>滑手</th><th>冲线用时</th><th>罚时</th><th>总成绩</th></tr></thead><tbody>'+
-    r.rows.map(a=>'<tr'+(a.player?' class="personal"':'')+'><td>'+a.rank+'</td><td>'+a.name+'</td><td>'+strtime(a.time)+'</td><td>+'+a.penalty.toFixed(1)+' s</td><td>'+strtime(a.final)+'</td></tr>').join('')+'</tbody>';
-   vis('standings',true);
-   if(rivals.some(op=>!op.done))lines+='<p>电脑滑手的成绩按完整赛程模拟计算。</p>'
-  }else{
-   lines+='<p>用时 '+strtime(s.t)+'　漏门加时 '+gatePenalty.toFixed(1)+' 秒　合计 '+strtime(z.actual)+'</p>';
-  }
+
+// Normalise CPU times (seconds) and authoritative room ticks without re-ranking a race.
+function finishRace(s,room){
+ if(!room){
+  const r=settled.result;
+  return {...r,complete:true,done:true,miss:s.checked-s.pass,rows:r.rows.map(a=>({
+   ...a,done:true,suit:a.player?save.worn:a.suit,lens:a.player?save.lensID:0,name:a.player?save.nick:a.name
+  }))}
  }
- if(!duel)lines+='<p>出弯回弹 '+s.bonus+' 次　·　冲刺 '+s.boosts+' 次</p><p>本项最高 '+Math.max(z.old,z.score)+' 分　·　最高时速 '+(s.peak*3.6).toFixed(1)+' km/h</p>';
- $('record').innerHTML=lines;ui('continue',matchType==='career'?'下一站':matchType==='school'?'回到雪场':'再滑一趟');
+ const complete=room.phase==='complete';
+ const rows=room.players.map(p=>({
+  name:p.nick,player:p.id===room.me,suit:p.suit,lens:p.lens,done:p.done,out:p.out,
+  rank:complete?Number(p.rank)||null:null,lineRank:Number(p.line)||null,d:p.d,miss:p.checked-p.pass,
+  time:p.tick/120,penalty:(p.checked-p.pass)*1.5,final:p.done?p.score/120:Infinity
+ })).sort((a,b)=>a.final-b.final||(a.done?a.time-b.time:Number(a.out)-Number(b.out)||b.d-a.d));
+ const me=rows.find(a=>a.player);
+ return {...me,total:me.final,complete,rows}
+}
+function finishGap(r){
+ if(!r.complete)return r.rows.filter(a=>a.done).length+' / '+r.rows.length+' 人冲线';
+ if(!r.done)return '';
+ const best=r.rows[0].final,next=r.rows[1];
+ if(r.rank===1&&next?.rank===1)return '并列冠军';
+ if(r.rank===1&&!next?.done)return '冠军';
+ const diff=r.rank===1?next.final-best:r.total-best;
+ return (r.rank===1?'领先 ':'距冠军 ')+(diff<.01?'不足 0.01':diff.toFixed(2))+' 秒'
+}
+function finishRows(r){
+ const labels=['名次','滑手','冲线用时','罚时','总成绩'];
+ return '<div class="finishList" role="table" aria-label="竞速成绩" style="--entries:'+r.rows.length+'">'+
+  '<div class="finishColumns" role="row">'+labels.map(k=>'<span role="columnheader">'+k+'</span>').join('')+'</div>'+
+  r.rows.map((a,i)=>{
+   const rank=a.rank||'–';
+   return '<div class="finishEntry'+(a.player?' mine':'')+'" role="row" style="--order:'+i+'">'+
+    '<b role="cell" data-rank="'+rank+'">'+rank+'</b>'+
+    '<div role="cell" class="finishName">'+helmetArt(a.suit,a.lens)+'<span>'+safeName(a.name)+'</span>'+(a.player?'<small>你</small>':'')+'</div>'+
+    (a.done?'<span role="cell">'+strtime(a.time)+'</span><span role="cell" class="timePenalty">+'+a.penalty.toFixed(1)+'</span><strong role="cell">'+strtime(a.final)+'</strong>':
+     '<span role="cell" aria-colspan="3" class="finishPending">'+(a.out?'未完赛':'滑行中…')+'</span>')+'</div>'
+  }).join('')+'</div>'
+}
+function finishStats(s){
+ const values=[['技巧与旗门',(s.points+s.chain).toLocaleString('en-US')],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['最高连门','×'+s.bestStreak],
+  ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],['出弯回弹',s.bonus],
+  ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
+  ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.max(0,Math.round(s.d-starts[startID]))+' m']];
+ return '<div class="finishMetrics">'+values.map(([n,v])=>'<div>'+n+'<b>'+safeName(v)+'</b></div>').join('')+'</div>'
+}
+function finishSolo(s){
+ const story=matchType==='career',school=matchType==='school',z=settled;
+ const title=story?'生涯挑战':school?'新手课程':'自由滑行';
+ let items,headline,delta;
+ if(story){
+  headline='挑战完成';delta=z.earned?'新获 '+z.earned+' 颗星':'本站 '+starCount(save.stars[mapID])+' / 3 星';
+  items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
+ }else if(school){
+  headline=lesson===lessons.length?'课程通过':'继续练习';delta=lesson+' / '+lessons.length+' 项';
+  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]?.[0]||'自由滑行'],['技巧得分',z.score]]
+ }else{
+  headline='顺利抵达';delta=z.old&&z.score>z.old?'个人新高':SECTIONS[3];
+  items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],['本项最高',Math.max(z.score,z.old).toLocaleString('en-US')+' 分'],['最快用时',strtime(Math.min(z.actual,z.bestT))]]
+ }
+ ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
+ ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',strtime(s.t));ui('finishDelta',delta);
+ ui('finishLine','通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
+ $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
+}
+function selectFinishTab(details){
+ $('resultTab').setAttribute('aria-pressed',String(!details));$('detailTab').setAttribute('aria-pressed',String(details));
+ vis('resultView',!details);vis('detailView',details)
+}
+function showFinish(s,room=null,updating=false){
+ const race=(room||matchType==='race')?finishRace(s,room):null;
+ const complete=!race||race.complete,awarded=complete&&(!race||race.done);
+ const screen=$('finishScreen');
+ screen.classList.toggle('officialTime',!!race&&awarded);
+ if(!updating){
+  selectFinishTab(false);vis('finishError',false);
+  screen.dataset.course=mapID;
+  drawFinishArt();
+ }
+ ui('finishCourse',course.name);
+ if(race){
+  const r=race,place=r.rank,ordinal=['','ST','ND','RD'][place]||'TH';
+  ui('finishMode',room?'真人联机':'电脑竞速');
+  ui('resultLabel',complete?'竞速排名':'冲线进度');
+  ui('finishTitle',!r.done?'未完赛':!complete?'已冲线 · 暂计用时':'最终第 '+place+' 名');
+  $('finishPlace').innerHTML=place?'<div class="placeNumber p'+place+'"><b>'+place+'</b><i>'+ordinal+'</i></div>':
+   '<span class="finishWord">'+(r.done?'FINISH':'DNF')+'</span>';
+  ui('finishTime',r.done?strtime(r.total):'—');ui('finishDelta',finishGap(r));
+  $('finishLine').innerHTML=r.done?((r.lineRank?'冲线第 <b>'+r.lineRank+'</b> 名　·　':'')+(r.miss?'漏 '+r.miss+' 门　罚时 <b>+'+r.penalty.toFixed(1)+' 秒</b>':'全部过门　零罚时')):'本局未计入成绩';
+  $('resultView').innerHTML=finishRows(r);
+  screen.classList.toggle('fullGrid',r.rows.length>4)
+ }else{screen.classList.remove('fullGrid');finishSolo(s)}
+ $('detailView').innerHTML=finishStats(s);
+ const xp=awarded?settled.xp:0,progress=level()===50?100:save.xp%300/3;
+ const previousLevel=Math.min(50,1+Math.floor((save.xp-xp)/300));
+ const earned=level()>previousLevel?'升级 · ':'';
+ $('finishProgress').innerHTML=awarded?
+  '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP</b></div>'+
+  '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':save.xp%300+' / 300 XP'):'未能保存进度')+'</span>':
+  '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线，最终名次以总成绩为准')+'</div>';
+ const next=$('finishNext'),back=$('finishBack');
+ back.querySelector('span').textContent=room?'退出房间':'回到起点';
+ back.onclick=room?()=>exitRoom():reset;
+ vis('finishReplay',!room&&clip.length>6);
+ $('finishReplay').onclick=watch;
+ next.disabled=!!room&&(!complete||!isHost(room));
+ next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?'下一站':matchType==='school'?'回到雪场':'再滑一趟';
+ next.onclick=room?()=>roomAction('again'):resume;
+ $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
+}
+
+// A single offscreen portrait using the equipped mesh, the actual grab pose and
+// the same dye shader. Keep the live race geometry and replay camera untouched.
+let finishOutfit='';
+function drawFinishArt(){
+ const outfit=JSON.stringify([save.avatar,save.lead,...Object.values(savedLook(save))]);
+ if(finishOutfit===outfit)return;
+ const art=$('finishRider'),size=smallDevice?740:1080;
+ const frame=keyframes[12],geo=new T.BufferGeometry();
+ const portraitStage=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,8);
+ const mat=rideMat.clone();
+ const rt=new T.WebGLRenderTarget(size,size,{samples:smallDevice?0:4});
+ const old=renderer.getRenderTarget(),color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+ try{
+  geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(frame.p,x=>x/14000),3));
+  geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));
+  geo.setAttribute('regionID',new T.BufferAttribute(gearBytes,1));
+  geo.setIndex(new T.BufferAttribute(riderGeo.index.array,1));geo.setDrawRange(0,riderGeo.drawRange.count);
+  mat.uniforms.lumi.value=1.13;
+  mat.fragmentShader=mat.fragmentShader.replace('gl_FragColor=vec4(z,1.);',`
+   z=mix(z,z*vec3(.88,.97,1.07),.58);
+   z+=vec3(.15,.36,.54)*pow(rim,.7)*(.46+.54*abs(n.y));
+   gl_FragColor=vec4(z,1.);`);
+  const hero=new T.Mesh(geo,mat);hero.scale.x=leadSign;portraitStage.add(hero);
+  const angle=leadSign===1?-2.34:-1.23;
+  camera.position.set(leadSign*Math.sin(angle)*2.47,.05,Math.cos(angle)*2.47);
+  camera.lookAt(0,.65,0);camera.rotateZ(.47);
+  renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.render(portraitStage,camera);
+  renderer.setRenderTarget(old);
+  const pixels=new Uint8Array(size*size*4);
+  renderer.readRenderTargetPixels(rt,0,0,size,size,pixels);
+  art.width=art.height=size;
+  art.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),size,size),0,0);
+  finishOutfit=outfit;
+ }catch(e){console.warn('未能绘制结算滑手',e)}
+ finally{
+  renderer.setRenderTarget(old);renderer.setClearColor(color,alpha);
+  rt.dispose();mat.dispose();geo.dispose()
+ }
+ if(!$('finishSpray').dataset.ready){
+  document.querySelector('.finishSky').style.backgroundImage='url("'+skyImg.image.src+'")';
+  finishSnow($('finishSpray'))
+ }
+}
+function finishSnow(canvas){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ let seed=91;
+ const random=()=>((seed=1664525*seed+1013904223>>>0)/4294967296);
+ const gaussian=()=>random()+random()+random()+random()-2;
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<2800;i++){
+  const p=random(),u=gaussian(),v=gaussian(),x=p*w,y=(.81-.47*p**2+.076*u)*h;
+  const cloud=i<160,fleck=i>=2400;
+  const size=cloud?random()*94+8:random()**5*3.4+.45;
+  const a=cloud?.045:random()*.81;
+  c.save();c.translate(x,fleck?random()*h:y+v*(cloud?40:120));
+  c.rotate(-.08-p*.82);
+  if(cloud){
+   const grad=c.createRadialGradient(0,0,0,0,0,size);
+   grad.addColorStop(0,'rgba(135,204,255,'+a+')');grad.addColorStop(1,'rgba(76,166,255,0)');
+   c.scale(2.3,.63);c.fillStyle=grad;c.fillRect(-size,-size,2*size,2*size);
+  }else{
+   c.fillStyle='rgba(199,238,255,'+a+')';
+   c.beginPath();c.ellipse(0,0,size*(random()*2+1),size*.65,0,0,Math.PI*2);c.fill()
+  }
+  c.restore()
+ }
+ canvas.dataset.ready='true'
 }
 
 const $=id=>document.getElementById(id),pressed=new Set(),hands=new Map();
@@ -2436,7 +2964,8 @@ function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code
 function heads(){vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('fitting',ready&&screenMode==='fit');
- vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',['help','pause','finish'].includes(mode));
+ vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='help'||mode==='pause');
+ vis('finishScreen',mode==='finish'||mode==='netwait');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||ready);updateAudio(state);
 }
 let clip=[],clipClock=0,replayMode='pause',cursor=0,rolling=false,repaint=false;
@@ -2496,14 +3025,17 @@ function overlay(view){
  if(online()){if(mode==='run')netQuit(true);return}
  if(mode!=='help'&&mode!=='pause')previous=mode;
  if(previous==='run'){state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()}
- clearKeys();mode=view;heads();let h=view==='help',fin=view==='finish',s=state;
- vis('close',!fin);vis('feelbar',!h&&!fin);vis('reviewBtn',!h&&clip.length>6);vis('back',previous!=='ready'||fin);vis('stats',!h);vis('record',fin);vis('hotkeys',h);
- ui('title',h?'滑行操作':fin?'冲线':'已暂停');
- ui('intro',h?'穿门得 100 分并补充能量。摔倒会丢失尚未结算的连招分。':fin?course.name+'　/　'+((TOTAL-starts[startID])/1000).toFixed(2)+' km　·　'+strtime(s.t):course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
- ui('continue',fin?'再滑一趟':previous==='ready'?'知道了':'继续滑行');
+ clearKeys();mode=view;heads();
+ if(view==='finish'){showFinish(state);return}
+ menuIdentity();
+ let h=view==='help',s=state;
+ vis('feelbar',!h);vis('reviewBtn',!h&&clip.length>6);vis('back',previous!=='ready');vis('stats',!h);vis('hotkeys',h);
+ ui('title',h?'滑行操作':'已暂停');
+ ui('intro',h?'穿门得 100 分并补充能量。摔倒会丢失尚未结算的连招分。':course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
+ ui('continue',previous==='ready'?'知道了':'继续滑行');
  if(h)$('hotkeys').innerHTML=guide.map(([n,k,z,m])=>'<div class="line"><b>'+n+'</b><span>'+k.split(' ').map(t=>['+','/'].includes(t)?t+' ':'<kbd>'+t+'</kbd>').join('')+'</span><div>'+(touchUI?m:z)+'</div></div>').join('');
  else $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
- vis('standings',false);if(view==='pause'&&matchType==='race')ui('intro',course.name+'　·　'+liveRaceText());if(fin)podium(s);
+ if(view==='pause'&&matchType==='race')ui('intro',course.name+'　·　'+liveRaceText());
  $('veil').querySelector('.sheet').scrollTop=0
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
@@ -2517,6 +3049,14 @@ window.addEventListener('keydown',e=>{
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();return}
  if(panelOpen){if(k==='Escape')closePanel();return}
+ if(mode==='finish'||mode==='netwait'){
+  if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
+  if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())reset();return}
+  if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();selectFinishTab(k==='ArrowRight');return}
+  if(e.target.tagName==='BUTTON'&&$('finishScreen').contains(e.target)&&(k==='Space'||k==='Enter'))return;
+  if(!e.repeat&&['Enter','Space','KeyR'].includes(k)){e.preventDefault();$('finishNext').click()}
+  return
+ }
  if(mode==='ready'&&screenMode==='home'&&e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){e.preventDefault();navTo('maps');return}
  if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
  if(mode==='ready'&&k==='Escape'){navTo('home');return}
@@ -2683,7 +3223,11 @@ function setMap(id){
  clearParticles();state=setupCourse();drawNow=true;refreshHome()
 }
 function choose(delta){let order=matchType==='career'?stations:[0,1,2];setMap(order[(order.indexOf(mapID)+delta+3)%3])}
+function menuIdentity(){
+ ui('menuNick',save.nick);ui('menuLevel',grade()+'　LV.'+level())
+}
 function panel(title,html,type=''){
+ menuIdentity();
  panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0
 }
 function closePanel(){if(multi.key)return;if(multi.sending)friends?.close();multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);refreshHome();drawNow=true}
@@ -2906,7 +3450,7 @@ const seatColors=['#fd9151','#69dcff','#ed94dc','#ffe386','#94f8c4','#beabff'];
 const isHost=r=>r.me===r.host;
 const badge=(locked)=>locked?'密码房':'公开房';
 function onlineError(message){
- const el=$('netError');if(el){el.hidden=!message;el.textContent=message||''}
+ const el=$(mode==='netwait'?'finishError':'netError');if(el){el.hidden=!message;el.textContent=message||''}
 }
 async function roomRequest(payload){
  const start=performance.now();
@@ -3110,9 +3654,9 @@ function netFinish(r){
  const complete=r.phase==='complete',me=r.players.find(p=>p.id===r.me);
  const stamp=JSON.stringify([r.phase,r.host,r.players.map(p=>[p.done,p.out,p.left,p.rank])]);
  if(stamp===multi.stamp)return;multi.stamp=stamp;
- mode='netwait';heads();clearKeys();hideOpponents();
+ const updating=mode==='netwait';
+ mode='netwait';multi.view='netResult';panelOpen=false;vis('panel',false);heads();clearKeys();hideOpponents();
  for(const id of ['netCount','netExit','netNames'])vis(id,false);
- const order=[...r.players].sort((a,b)=>(a.score??Infinity)-(b.score??Infinity)||b.d-a.d);
  if(complete&&me.done&&multi.settled!==r.round){
   multi.settled=r.round;
   const receipt=r.id+'-'+r.me+'-'+r.round;
@@ -3122,10 +3666,7 @@ function netFinish(r){
    save.latestRace={receipt,xp:result.xp};commit();pulse(720,.3,.09,960)
   }
  }
- const text=complete?(me.done?'冲线第 '+me.line+' 名 · 漏门 '+(me.checked-me.pass)+' 次 · +'+(settled?.xp||0)+' 经验':'本局未完赛'):('已冲线 '+r.players.filter(p=>p.done).length+' / '+r.players.length+'　·　等待其余滑手');
- const table='<table class="netTable"><thead><tr><th>名次</th><th>滑手</th><th>用时</th><th>罚时</th><th>总成绩</th></tr></thead><tbody>'+order.map(p=>'<tr class="'+(p.id===r.me?'own':'')+'"><td>'+(p.rank||'–')+'</td><td>'+safeName(p.nick)+(p.id===r.me?' · 你':'')+'</td>'+(p.done?'<td>'+strtime(p.tick/120)+'</td><td>+'+((p.checked-p.pass)*1.5).toFixed(1)+'</td><td>'+strtime(p.score/120)+'</td>':'<td colspan="3">'+(p.out?'未完赛':'滑行中')+'</td>')+'</tr>').join('')+'</tbody></table>';
- sheetNet('netResult',complete?(me.done?'最终第 '+me.rank+' 名':'比赛结束'):'已冲线', '<p>'+text+'</p>'+table+'<div class="roomActions"><button id="leaveRoom">退出房间</button><button class="primary" id="rematch" '+(complete&&isHost(r)?'':'disabled')+'>'+(complete?(isHost(r)?'回到房间':'等待房主返回房间'):'等待结算')+'</button></div>',true);
- $('leaveRoom').onclick=()=>exitRoom();$('rematch').onclick=()=>roomAction('again');
+ showFinish(r.self,r,updating);
 }
 // Predict locally at the same 120 Hz as the server. Reapply unacknowledged inputs
 // over authoritative snapshots, including momentary jump, press and boost actions.
@@ -3212,7 +3753,11 @@ function drawPlaces(){
   if(op&&!op.out){dot.style.left=100*op.d/TOTAL+'%';dot.style.backgroundColor=online()?seatColors[op.seat-1]:''}
  }
 }
-function netQuit(show){clearKeys();vis('netExit',show)}
+function netQuit(show){
+ clearKeys();vis('netExit',show);
+ if(show)ui('exitMessage',directMode&&multi.room&&isHost(multi.room)?
+  '你是直连房主，退出会关闭房间，所有滑手都将结束比赛。':'联机比赛仍在继续，退出后本局记为未完赛。')
+}
 function initOnline(){
  $('stayNet').onclick=()=>netQuit(false);$('exitNet').onclick=()=>exitRoom();
  for(let i=0;i<5;i++)$('netNames').insertAdjacentHTML('beforeend','<span id="netName'+i+'" hidden></span>');

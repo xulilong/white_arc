@@ -1,0 +1,180 @@
+// Normalise CPU times (seconds) and authoritative room ticks without re-ranking a race.
+function finishRace(s,room){
+ if(!room){
+  const r=settled.result;
+  return {...r,complete:true,done:true,miss:s.checked-s.pass,rows:r.rows.map(a=>({
+   ...a,done:true,suit:a.player?save.worn:a.suit,lens:a.player?save.lensID:0,name:a.player?save.nick:a.name
+  }))}
+ }
+ const complete=room.phase==='complete';
+ const rows=room.players.map(p=>({
+  name:p.nick,player:p.id===room.me,suit:p.suit,lens:p.lens,done:p.done,out:p.out,
+  rank:complete?Number(p.rank)||null:null,lineRank:Number(p.line)||null,d:p.d,miss:p.checked-p.pass,
+  time:p.tick/120,penalty:(p.checked-p.pass)*1.5,final:p.done?p.score/120:Infinity
+ })).sort((a,b)=>a.final-b.final||(a.done?a.time-b.time:Number(a.out)-Number(b.out)||b.d-a.d));
+ const me=rows.find(a=>a.player);
+ return {...me,total:me.final,complete,rows}
+}
+function finishGap(r){
+ if(!r.complete)return r.rows.filter(a=>a.done).length+' / '+r.rows.length+' 人冲线';
+ if(!r.done)return '';
+ const best=r.rows[0].final,next=r.rows[1];
+ if(r.rank===1&&next?.rank===1)return '并列冠军';
+ if(r.rank===1&&!next?.done)return '冠军';
+ const diff=r.rank===1?next.final-best:r.total-best;
+ return (r.rank===1?'领先 ':'距冠军 ')+(diff<.01?'不足 0.01':diff.toFixed(2))+' 秒'
+}
+function finishRows(r){
+ const labels=['名次','滑手','冲线用时','罚时','总成绩'];
+ return '<div class="finishList" role="table" aria-label="竞速成绩" style="--entries:'+r.rows.length+'">'+
+  '<div class="finishColumns" role="row">'+labels.map(k=>'<span role="columnheader">'+k+'</span>').join('')+'</div>'+
+  r.rows.map((a,i)=>{
+   const rank=a.rank||'–';
+   return '<div class="finishEntry'+(a.player?' mine':'')+'" role="row" style="--order:'+i+'">'+
+    '<b role="cell" data-rank="'+rank+'">'+rank+'</b>'+
+    '<div role="cell" class="finishName">'+helmetArt(a.suit,a.lens)+'<span>'+safeName(a.name)+'</span>'+(a.player?'<small>你</small>':'')+'</div>'+
+    (a.done?'<span role="cell">'+strtime(a.time)+'</span><span role="cell" class="timePenalty">+'+a.penalty.toFixed(1)+'</span><strong role="cell">'+strtime(a.final)+'</strong>':
+     '<span role="cell" aria-colspan="3" class="finishPending">'+(a.out?'未完赛':'滑行中…')+'</span>')+'</div>'
+  }).join('')+'</div>'
+}
+function finishStats(s){
+ const values=[['技巧与旗门',(s.points+s.chain).toLocaleString('en-US')],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['最高连门','×'+s.bestStreak],
+  ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],['出弯回弹',s.bonus],
+  ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
+  ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.max(0,Math.round(s.d-starts[startID]))+' m']];
+ return '<div class="finishMetrics">'+values.map(([n,v])=>'<div>'+n+'<b>'+safeName(v)+'</b></div>').join('')+'</div>'
+}
+function finishSolo(s){
+ const story=matchType==='career',school=matchType==='school',z=settled;
+ const title=story?'生涯挑战':school?'新手课程':'自由滑行';
+ let items,headline,delta;
+ if(story){
+  headline='挑战完成';delta=z.earned?'新获 '+z.earned+' 颗星':'本站 '+starCount(save.stars[mapID])+' / 3 星';
+  items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
+ }else if(school){
+  headline=lesson===lessons.length?'课程通过':'继续练习';delta=lesson+' / '+lessons.length+' 项';
+  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]?.[0]||'自由滑行'],['技巧得分',z.score]]
+ }else{
+  headline='顺利抵达';delta=z.old&&z.score>z.old?'个人新高':SECTIONS[3];
+  items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],['本项最高',Math.max(z.score,z.old).toLocaleString('en-US')+' 分'],['最快用时',strtime(Math.min(z.actual,z.bestT))]]
+ }
+ ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
+ ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',strtime(s.t));ui('finishDelta',delta);
+ ui('finishLine','通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
+ $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
+}
+function selectFinishTab(details){
+ $('resultTab').setAttribute('aria-pressed',String(!details));$('detailTab').setAttribute('aria-pressed',String(details));
+ vis('resultView',!details);vis('detailView',details)
+}
+function showFinish(s,room=null,updating=false){
+ const race=(room||matchType==='race')?finishRace(s,room):null;
+ const complete=!race||race.complete,awarded=complete&&(!race||race.done);
+ const screen=$('finishScreen');
+ screen.classList.toggle('officialTime',!!race&&awarded);
+ if(!updating){
+  selectFinishTab(false);vis('finishError',false);
+  screen.dataset.course=mapID;
+  drawFinishArt();
+ }
+ ui('finishCourse',course.name);
+ if(race){
+  const r=race,place=r.rank,ordinal=['','ST','ND','RD'][place]||'TH';
+  ui('finishMode',room?'真人联机':'电脑竞速');
+  ui('resultLabel',complete?'竞速排名':'冲线进度');
+  ui('finishTitle',!r.done?'未完赛':!complete?'已冲线 · 暂计用时':'最终第 '+place+' 名');
+  $('finishPlace').innerHTML=place?'<div class="placeNumber p'+place+'"><b>'+place+'</b><i>'+ordinal+'</i></div>':
+   '<span class="finishWord">'+(r.done?'FINISH':'DNF')+'</span>';
+  ui('finishTime',r.done?strtime(r.total):'—');ui('finishDelta',finishGap(r));
+  $('finishLine').innerHTML=r.done?((r.lineRank?'冲线第 <b>'+r.lineRank+'</b> 名　·　':'')+(r.miss?'漏 '+r.miss+' 门　罚时 <b>+'+r.penalty.toFixed(1)+' 秒</b>':'全部过门　零罚时')):'本局未计入成绩';
+  $('resultView').innerHTML=finishRows(r);
+  screen.classList.toggle('fullGrid',r.rows.length>4)
+ }else{screen.classList.remove('fullGrid');finishSolo(s)}
+ $('detailView').innerHTML=finishStats(s);
+ const xp=awarded?settled.xp:0,progress=level()===50?100:save.xp%300/3;
+ const previousLevel=Math.min(50,1+Math.floor((save.xp-xp)/300));
+ const earned=level()>previousLevel?'升级 · ':'';
+ $('finishProgress').innerHTML=awarded?
+  '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP</b></div>'+
+  '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':save.xp%300+' / 300 XP'):'未能保存进度')+'</span>':
+  '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线，最终名次以总成绩为准')+'</div>';
+ const next=$('finishNext'),back=$('finishBack');
+ back.querySelector('span').textContent=room?'退出房间':'回到起点';
+ back.onclick=room?()=>exitRoom():reset;
+ vis('finishReplay',!room&&clip.length>6);
+ $('finishReplay').onclick=watch;
+ next.disabled=!!room&&(!complete||!isHost(room));
+ next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?'下一站':matchType==='school'?'回到雪场':'再滑一趟';
+ next.onclick=room?()=>roomAction('again'):resume;
+ $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
+}
+
+// A single offscreen portrait using the equipped mesh, the actual grab pose and
+// the same dye shader. Keep the live race geometry and replay camera untouched.
+let finishOutfit='';
+function drawFinishArt(){
+ const outfit=JSON.stringify([save.avatar,save.lead,...Object.values(savedLook(save))]);
+ if(finishOutfit===outfit)return;
+ const art=$('finishRider'),size=smallDevice?740:1080;
+ const frame=keyframes[12],geo=new T.BufferGeometry();
+ const portraitStage=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,8);
+ const mat=rideMat.clone();
+ const rt=new T.WebGLRenderTarget(size,size,{samples:smallDevice?0:4});
+ const old=renderer.getRenderTarget(),color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+ try{
+  geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(frame.p,x=>x/14000),3));
+  geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));
+  geo.setAttribute('regionID',new T.BufferAttribute(gearBytes,1));
+  geo.setIndex(new T.BufferAttribute(riderGeo.index.array,1));geo.setDrawRange(0,riderGeo.drawRange.count);
+  mat.uniforms.lumi.value=1.13;
+  mat.fragmentShader=mat.fragmentShader.replace('gl_FragColor=vec4(z,1.);',`
+   z=mix(z,z*vec3(.88,.97,1.07),.58);
+   z+=vec3(.15,.36,.54)*pow(rim,.7)*(.46+.54*abs(n.y));
+   gl_FragColor=vec4(z,1.);`);
+  const hero=new T.Mesh(geo,mat);hero.scale.x=leadSign;portraitStage.add(hero);
+  const angle=leadSign===1?-2.34:-1.23;
+  camera.position.set(leadSign*Math.sin(angle)*2.47,.05,Math.cos(angle)*2.47);
+  camera.lookAt(0,.65,0);camera.rotateZ(.47);
+  renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.render(portraitStage,camera);
+  renderer.setRenderTarget(old);
+  const pixels=new Uint8Array(size*size*4);
+  renderer.readRenderTargetPixels(rt,0,0,size,size,pixels);
+  art.width=art.height=size;
+  art.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),size,size),0,0);
+  finishOutfit=outfit;
+ }catch(e){console.warn('未能绘制结算滑手',e)}
+ finally{
+  renderer.setRenderTarget(old);renderer.setClearColor(color,alpha);
+  rt.dispose();mat.dispose();geo.dispose()
+ }
+ if(!$('finishSpray').dataset.ready){
+  document.querySelector('.finishSky').style.backgroundImage='url("'+skyImg.image.src+'")';
+  finishSnow($('finishSpray'))
+ }
+}
+function finishSnow(canvas){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ let seed=91;
+ const random=()=>((seed=1664525*seed+1013904223>>>0)/4294967296);
+ const gaussian=()=>random()+random()+random()+random()-2;
+ c.globalCompositeOperation='lighter';
+ for(let i=0;i<2800;i++){
+  const p=random(),u=gaussian(),v=gaussian(),x=p*w,y=(.81-.47*p**2+.076*u)*h;
+  const cloud=i<160,fleck=i>=2400;
+  const size=cloud?random()*94+8:random()**5*3.4+.45;
+  const a=cloud?.045:random()*.81;
+  c.save();c.translate(x,fleck?random()*h:y+v*(cloud?40:120));
+  c.rotate(-.08-p*.82);
+  if(cloud){
+   const grad=c.createRadialGradient(0,0,0,0,0,size);
+   grad.addColorStop(0,'rgba(135,204,255,'+a+')');grad.addColorStop(1,'rgba(76,166,255,0)');
+   c.scale(2.3,.63);c.fillStyle=grad;c.fillRect(-size,-size,2*size,2*size);
+  }else{
+   c.fillStyle='rgba(199,238,255,'+a+')';
+   c.beginPath();c.ellipse(0,0,size*(random()*2+1),size*.65,0,0,Math.PI*2);c.fill()
+  }
+  c.restore()
+ }
+ canvas.dataset.ready='true'
+}

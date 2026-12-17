@@ -144,7 +144,8 @@ function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code
 function heads(){vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  vis('start',ready&&screenMode==='maps');vis('hub',ready&&screenMode==='home');vis('fitting',ready&&screenMode==='fit');
- vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',['help','pause','finish'].includes(mode));
+ vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='help'||mode==='pause');
+ vis('finishScreen',mode==='finish'||mode==='netwait');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||ready);updateAudio(state);
 }
 let clip=[],clipClock=0,replayMode='pause',cursor=0,rolling=false,repaint=false;
@@ -204,14 +205,17 @@ function overlay(view){
  if(online()){if(mode==='run')netQuit(true);return}
  if(mode!=='help'&&mode!=='pause')previous=mode;
  if(previous==='run'){state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()}
- clearKeys();mode=view;heads();let h=view==='help',fin=view==='finish',s=state;
- vis('close',!fin);vis('feelbar',!h&&!fin);vis('reviewBtn',!h&&clip.length>6);vis('back',previous!=='ready'||fin);vis('stats',!h);vis('record',fin);vis('hotkeys',h);
- ui('title',h?'滑行操作':fin?'冲线':'已暂停');
- ui('intro',h?'穿门得 100 分并补充能量。摔倒会丢失尚未结算的连招分。':fin?course.name+'　/　'+((TOTAL-starts[startID])/1000).toFixed(2)+' km　·　'+strtime(s.t):course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
- ui('continue',fin?'再滑一趟':previous==='ready'?'知道了':'继续滑行');
+ clearKeys();mode=view;heads();
+ if(view==='finish'){showFinish(state);return}
+ menuIdentity();
+ let h=view==='help',s=state;
+ vis('feelbar',!h);vis('reviewBtn',!h&&clip.length>6);vis('back',previous!=='ready');vis('stats',!h);vis('hotkeys',h);
+ ui('title',h?'滑行操作':'已暂停');
+ ui('intro',h?'穿门得 100 分并补充能量。摔倒会丢失尚未结算的连招分。':course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
+ ui('continue',previous==='ready'?'知道了':'继续滑行');
  if(h)$('hotkeys').innerHTML=guide.map(([n,k,z,m])=>'<div class="line"><b>'+n+'</b><span>'+k.split(' ').map(t=>['+','/'].includes(t)?t+' ':'<kbd>'+t+'</kbd>').join('')+'</span><div>'+(touchUI?m:z)+'</div></div>').join('');
  else $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
- vis('standings',false);if(view==='pause'&&matchType==='race')ui('intro',course.name+'　·　'+liveRaceText());if(fin)podium(s);
+ if(view==='pause'&&matchType==='race')ui('intro',course.name+'　·　'+liveRaceText());
  $('veil').querySelector('.sheet').scrollTop=0
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
@@ -225,6 +229,14 @@ window.addEventListener('keydown',e=>{
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();return}
  if(panelOpen){if(k==='Escape')closePanel();return}
+ if(mode==='finish'||mode==='netwait'){
+  if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
+  if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())reset();return}
+  if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();selectFinishTab(k==='ArrowRight');return}
+  if(e.target.tagName==='BUTTON'&&$('finishScreen').contains(e.target)&&(k==='Space'||k==='Enter'))return;
+  if(!e.repeat&&['Enter','Space','KeyR'].includes(k)){e.preventDefault();$('finishNext').click()}
+  return
+ }
  if(mode==='ready'&&screenMode==='home'&&e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){e.preventDefault();navTo('maps');return}
  if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
  if(mode==='ready'&&k==='Escape'){navTo('home');return}

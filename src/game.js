@@ -39,26 +39,3 @@ function settle(s,official=null){
  [s.arc,s.turns,s.flips,s.cleanAir||0,s.pass].forEach((n,i)=>save.skill[i]+=n);
  commit();return settled={xp,earned,goals,old,bestT,score,actual,result}
 }
-function podium(s){
- if(!settled)return;
- const z=settled,duel=matchType==='race'||matchType==='lan';
- let head=matchType==='career'?'雪刃之上　·　'+course.name:matchType==='school'?(lesson===lessons.length?'新手课通过':'还差 '+(lessons.length-lesson)+' 个动作'):z.result?'最终第 '+z.result.rank+' 名':duel?'完赛 · 第 '+ranking+' 名':'抵达'+SECTIONS[3];
- ui('title',head);
- let lines='<div class="reward">LV.'+level()+'　+'+z.xp+' 经验　·　'+grade()+'　'+(stored?'本机已保存':'本次进度仅在当前页保留')+'</div>';
- if(matchType==='career')lines+='<div class="tasks">'+z.goals.map((g,i)=>'<div class="'+(g.done?'won':'')+'">'+(g.done?'★ ':'☆ ')+g.name+'</div>').join('')+'</div>';
- if(duel){
-  lines+='<div class="tasks"><div>最高连门 ×'+s.bestStreak+'</div><div>出弯回弹 '+s.bonus+'</div><div>冲刺 '+s.boosts+'</div><div>花式金门 '+s.goldCount+'</div></div>';
-  if(z.result){
-   const r=z.result;
-   ui('intro',course.name+' · 冲线第 '+r.lineRank+' 名 · 漏 '+(s.checked-s.pass)+' 门，罚时 +'+r.penalty.toFixed(1)+' 秒');
-   $('standings').innerHTML='<thead><tr><th>名次</th><th>滑手</th><th>冲线用时</th><th>罚时</th><th>总成绩</th></tr></thead><tbody>'+
-    r.rows.map(a=>'<tr'+(a.player?' class="personal"':'')+'><td>'+a.rank+'</td><td>'+a.name+'</td><td>'+strtime(a.time)+'</td><td>+'+a.penalty.toFixed(1)+' s</td><td>'+strtime(a.final)+'</td></tr>').join('')+'</tbody>';
-   vis('standings',true);
-   if(rivals.some(op=>!op.done))lines+='<p>电脑滑手的成绩按完整赛程模拟计算。</p>'
-  }else{
-   lines+='<p>用时 '+strtime(s.t)+'　漏门加时 '+gatePenalty.toFixed(1)+' 秒　合计 '+strtime(z.actual)+'</p>';
-  }
- }
- if(!duel)lines+='<p>出弯回弹 '+s.bonus+' 次　·　冲刺 '+s.boosts+' 次</p><p>本项最高 '+Math.max(z.old,z.score)+' 分　·　最高时速 '+(s.peak*3.6).toFixed(1)+' km/h</p>';
- $('record').innerHTML=lines;ui('continue',matchType==='career'?'下一站':matchType==='school'?'回到雪场':'再滑一趟');
-}

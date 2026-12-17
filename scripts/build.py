@@ -56,7 +56,7 @@ def build_game():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("motion", "terrain", "rider", "race", "game", "input", "lobby", "player", "art", "online"):
+    for name in ("motion", "terrain", "rider", "race", "game", "finish", "input", "lobby", "player", "art", "online"):
         tag = name.upper() + ("_JS" if name in {"art", "online"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     for key, file in {"SKY": "sky.jpg", "TREE": "tree.webp", "RIG": "rider.bin",

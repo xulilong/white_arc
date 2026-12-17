@@ -30,7 +30,7 @@ const seatColors=['#fd9151','#69dcff','#ed94dc','#ffe386','#94f8c4','#beabff'];
 const isHost=r=>r.me===r.host;
 const badge=(locked)=>locked?'密码房':'公开房';
 function onlineError(message){
- const el=$('netError');if(el){el.hidden=!message;el.textContent=message||''}
+ const el=$(mode==='netwait'?'finishError':'netError');if(el){el.hidden=!message;el.textContent=message||''}
 }
 async function roomRequest(payload){
  const start=performance.now();
@@ -234,9 +234,9 @@ function netFinish(r){
  const complete=r.phase==='complete',me=r.players.find(p=>p.id===r.me);
  const stamp=JSON.stringify([r.phase,r.host,r.players.map(p=>[p.done,p.out,p.left,p.rank])]);
  if(stamp===multi.stamp)return;multi.stamp=stamp;
- mode='netwait';heads();clearKeys();hideOpponents();
+ const updating=mode==='netwait';
+ mode='netwait';multi.view='netResult';panelOpen=false;vis('panel',false);heads();clearKeys();hideOpponents();
  for(const id of ['netCount','netExit','netNames'])vis(id,false);
- const order=[...r.players].sort((a,b)=>(a.score??Infinity)-(b.score??Infinity)||b.d-a.d);
  if(complete&&me.done&&multi.settled!==r.round){
   multi.settled=r.round;
   const receipt=r.id+'-'+r.me+'-'+r.round;
@@ -246,10 +246,7 @@ function netFinish(r){
    save.latestRace={receipt,xp:result.xp};commit();pulse(720,.3,.09,960)
   }
  }
- const text=complete?(me.done?'冲线第 '+me.line+' 名 · 漏门 '+(me.checked-me.pass)+' 次 · +'+(settled?.xp||0)+' 经验':'本局未完赛'):('已冲线 '+r.players.filter(p=>p.done).length+' / '+r.players.length+'　·　等待其余滑手');
- const table='<table class="netTable"><thead><tr><th>名次</th><th>滑手</th><th>用时</th><th>罚时</th><th>总成绩</th></tr></thead><tbody>'+order.map(p=>'<tr class="'+(p.id===r.me?'own':'')+'"><td>'+(p.rank||'–')+'</td><td>'+safeName(p.nick)+(p.id===r.me?' · 你':'')+'</td>'+(p.done?'<td>'+strtime(p.tick/120)+'</td><td>+'+((p.checked-p.pass)*1.5).toFixed(1)+'</td><td>'+strtime(p.score/120)+'</td>':'<td colspan="3">'+(p.out?'未完赛':'滑行中')+'</td>')+'</tr>').join('')+'</tbody></table>';
- sheetNet('netResult',complete?(me.done?'最终第 '+me.rank+' 名':'比赛结束'):'已冲线', '<p>'+text+'</p>'+table+'<div class="roomActions"><button id="leaveRoom">退出房间</button><button class="primary" id="rematch" '+(complete&&isHost(r)?'':'disabled')+'>'+(complete?(isHost(r)?'回到房间':'等待房主返回房间'):'等待结算')+'</button></div>',true);
- $('leaveRoom').onclick=()=>exitRoom();$('rematch').onclick=()=>roomAction('again');
+ showFinish(r.self,r,updating);
 }
 // Predict locally at the same 120 Hz as the server. Reapply unacknowledged inputs
 // over authoritative snapshots, including momentary jump, press and boost actions.
@@ -336,7 +333,11 @@ function drawPlaces(){
   if(op&&!op.out){dot.style.left=100*op.d/TOTAL+'%';dot.style.backgroundColor=online()?seatColors[op.seat-1]:''}
  }
 }
-function netQuit(show){clearKeys();vis('netExit',show)}
+function netQuit(show){
+ clearKeys();vis('netExit',show);
+ if(show)ui('exitMessage',directMode&&multi.room&&isHost(multi.room)?
+  '你是直连房主，退出会关闭房间，所有滑手都将结束比赛。':'联机比赛仍在继续，退出后本局记为未完赛。')
+}
 function initOnline(){
  $('stayNet').onclick=()=>netQuit(false);$('exitNet').onclick=()=>exitRoom();
  for(let i=0;i<5;i++)$('netNames').insertAdjacentHTML('beforeend','<span id="netName'+i+'" hidden></span>');

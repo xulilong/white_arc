@@ -1,7 +1,13 @@
 const assert=require('node:assert/strict'),startID=0;
 const followers=Array.from({length:3},()=>({root:{position:{set(){}},rotation:{}},body:{userData:{},rotation:{},scale:{}},dark:{rotation:{}},mat:{}}));
 const botGeos=[0,1,2],uniformLook=()=>({});
-const localBoard={},$=id=>localBoard[id]??={};
+const localBoard={},$=id=>localBoard[id]??={
+ dataset:{},classList:{toggle(){}},querySelector(){return this},
+ setAttribute(name,value){this[name]=value}
+};
+const safeName=n=>String(n).replaceAll('<','&lt;'),helmetArt=()=>'',clip=[1,2,3,4,5,6,7],gateOffset=0;
+const reset=()=>{},resume=()=>{},watch=()=>{},isHost=r=>r.host===r.me;
+drawFinishArt=()=>{};
 const ui=(id,text)=>$(id).textContent=text,vis=(id,visible)=>$(id).hidden=!visible;
 const strtime=t=>t.toFixed(2);
 matchType='race';
@@ -20,7 +26,37 @@ rivals=[sprint(61),sprint(62,1),sprint(65)];
 const z=settle(fin);
 assert.equal(z.result.lineRank,1);assert.equal(z.result.rank,2);assert.equal(z.actual,63);
 assert.equal(z.xp,100);assert.equal(save.times['0-race-0'],63);
-podium(fin);assert.equal($('title').textContent,'最终第 2 名');assert($('intro').textContent.includes('冲线第 1 名'));assert($('standings').innerHTML.includes('class="personal"><td>2</td>'));
+showFinish(fin);
+assert($('finishTitle').textContent.includes('最终第 2 名'));
+assert($('finishLine').innerHTML.includes('冲线第 <b>1</b> 名'));
+assert($('finishLine').innerHTML.includes('漏 2 门'));
+assert.equal($('finishDelta').textContent,'距冠军 2.00 秒');
+assert($('resultView').innerHTML.includes('class="finishEntry mine"'));
+assert.equal($('finishReplay').hidden,false);
+$('detailTab').onclick();assert($('resultView').hidden);assert(!$('detailView').hidden);
+assert($('detailView').innerHTML.includes('干净换刃'));
+$('resultTab').onclick();assert(!$('resultView').hidden);
+const shown={complete:true,done:true,rank:2,total:111.88,rows:[{final:111.62},{final:111.88}]};
+assert.equal(finishGap(shown),'距冠军 0.26 秒');
+const group={phase:'race',host:'u1',me:'u1',players:Array.from({length:6},(_,i)=>({
+  id:'u'+i,nick:'<player>'+i,tick:(60+i)*120,score:(60+i)*120,done:i<3,out:i===5,d:TOTAL-i,checked:34,pass:34
+}))};
+showFinish(fin,group);
+assert.equal($('finishDelta').textContent,'3 / 6 人冲线');
+assert($('finishNext').disabled);assert($('finishReplay').hidden);
+assert(!$('resultView').innerHTML.includes('<player>'));
+assert($('resultView').innerHTML.includes('滑行中'));
+assert($('resultView').innerHTML.includes('未完赛'));
+assert(!/<b role="cell" data-rank="1"/.test($('resultView').innerHTML));
+group.phase='complete';group.players.forEach((p,i)=>{p.done=i<5;p.rank=p.done?i+1:null;p.line=p.rank});
+showFinish(fin,group,true);assert(!$('finishNext').disabled);
+assert.equal($('finishDelta').textContent,'距冠军 1.00 秒');
+group.me='u5';showFinish(fin,group,true);
+assert.equal($('finishTitle').textContent,'未完赛');assert($('finishNext').disabled);
+assert(!$('finishProgress').innerHTML.includes('XP'));
+group.me='u1';group.players[1].rank=1;group.players[1].score=7200;
+assert.equal(finishGap(finishRace(fin,group)),'并列冠军');
+console.log('Post-race standings, penalty gap, tie, waiting, rematch, safe names and DNF OK');
 settled=null;rivals=[sprint(59,2),sprint(62),sprint(70)];
 const win=settle({...fin,pass:12});
 assert.equal(win.result.lineRank,2);assert.equal(win.result.rank,1);assert.equal(win.xp,160);assert.equal(win.actual,60);

@@ -10,11 +10,11 @@ body{--m:max(clamp(19px,3.3vw,62px),env(safe-area-inset-left),env(safe-area-inse
 #panel.gear{justify-items:end;background:linear-gradient(90deg,transparent 42%,#0211216a);backdrop-filter:none;padding:0 var(--m)}
 #panel.gear .sheet{width:min(418px,42vw);padding:23px}
 #details .go{margin-top:15px;font-size:15px;padding:11px 17px;min-width:150px}
-.garments,.boardlist,.resultline,.tasks,.options{display:flex;gap:7px}
+.garments,.boardlist,.resultline,.options{display:flex;gap:7px}
 .garments button,.boardlist button,.options button{background:#162f47;border-radius:9px;padding:8px 4px;border:1px solid #698eac52;font-size:14px;flex:1}
 .garments button i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 6px;border:1px solid #e5edfa7a}.garments small{display:block;min-height:16px;font-size:10px;letter-spacing:0}.garments button:disabled{cursor:default;opacity:.7}.garments button:disabled small{color:#fed293}
 .boardlist{flex-direction:column}.boardlist button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 10px}.boardlist b{white-space:nowrap}.boardlist span{font-size:12px;color:#c9deee}
-#panel .chosen{border-color:var(--sea);background:#104255;color:var(--sea)}.options{align-items:center;margin-top:14px}.options b{flex-basis:96px}.mission p{border-bottom:1px solid #6389a24a;padding:6px 0;margin:6px 0}.reward,.won,.mission b,#details .won,#details .reward{color:var(--sea)}.resultline,.tasks{flex-wrap:wrap;margin:10px 0 16px}.resultline span,.tasks div{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:6px;font-size:13px;padding:6px 9px}#record{margin:12px 0}.qrcode{display:block;width:min(252px,57vw,52vh);margin:12px auto;border-radius:9px}
+#panel .chosen{border-color:var(--sea);background:#104255;color:var(--sea)}.options{align-items:center;margin-top:14px}.options b{flex-basis:96px}.mission p{border-bottom:1px solid #6389a24a;padding:6px 0;margin:6px 0}.reward,.won,.mission b,#details .won,#details .reward{color:var(--sea)}.resultline{flex-wrap:wrap;margin:10px 0 16px}.resultline span{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:6px;font-size:13px;padding:6px 9px}.qrcode{display:block;width:min(252px,57vw,52vh);margin:12px auto;border-radius:9px}
 #objective{position:absolute;top:max(81px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);border-radius:6px;background:#05203cbc;padding:6px 14px;font-size:14px;color:#b1fff4;font-weight:650;white-space:nowrap}
 #pad{left:max(5%,env(safe-area-inset-left));bottom:max(6.3%,env(safe-area-inset-bottom))}
 body.flip #touch,body.flip #pad,body.flip .action{transform:scaleX(-1)}body.large{--b:clamp(63px,min(9vw,18vh),104px);--d:clamp(125px,min(20vw,36vh),190px)}
@@ -25,7 +25,7 @@ body.touch #openHelp{display:none}body.touch #learn .actions{display:flex}
 @media(max-height:560px) and (orientation:landscape){
  #modes{top:max(10px,env(safe-area-inset-top))}#modes button{font-size:14px;line-height:36px}#hero{top:36%;left:var(--m)}#launch{left:var(--m);bottom:max(7%,env(safe-area-inset-bottom))}#learn{right:var(--m);bottom:max(7%,env(safe-area-inset-bottom))}#learn b{display:none}#learn .actions button{font-size:12px;padding:7px 9px}#where{height:34px}#chapter{margin-top:10px;padding:7px 12px;font-size:12px}#hero h1{font-size:clamp(35px,12vh,56px)}#launchSpots{margin-top:9px}.arrows{gap:6px}nav button{height:36px;width:36px}
  #race{width:33%}#race .meter{margin:6px 0}#objective{top:calc(max(10px,env(safe-area-inset-top)) + 35px);font-size:11px;padding:4px 9px}#call,#panic{top:21%}#status small{font-size:11px}
- .sheet{padding:14px 19px}.sheet h2{font-size:20px}.sheet p{margin:6px 0;font-size:13px}.sheet .close{width:33px;height:33px}.options{margin-top:9px}.boardlist button{padding:7px}.garments button{padding:4px 2px;font-size:12px}.garments button i{width:23px;height:23px}.resultline,.tasks{margin:6px 0}.tail button{font-size:13px}.garments{gap:4px}#scorebox .stat{flex-wrap:wrap;max-width:145px}
+ .sheet{padding:14px 19px}.sheet h2{font-size:20px}.sheet p{margin:6px 0;font-size:13px}.sheet .close{width:33px;height:33px}.options{margin-top:9px}.boardlist button{padding:7px}.garments button{padding:4px 2px;font-size:12px}.garments button i{width:23px;height:23px}.resultline{margin:6px 0}.tail button{font-size:13px}.garments{gap:4px}#scorebox .stat{flex-wrap:wrap;max-width:145px}
 }
 @media(max-width:660px) and (orientation:landscape){#learn .actions svg{display:none}#modes{left:45%;gap:4px}nav{gap:3px}#logo em{display:none}#hero .meta{font-size:11px}#panel.gear .sheet{width:56vw}#race{left:43%;width:35%}.timebar b{font-size:12px}.timebar span{font-size:16px}.timebar{gap:3px}#call span{font-size:11px}#learn .actions button{padding:6px}.arrows button{width:31px;height:31px}}
 @media(orientation:portrait) and (max-width:730px){
@@ -127,21 +127,5 @@ body.touch #load.inAir{height:var(--pressW);border-radius:50%;bottom:calc(var(--
 @media(orientation:landscape) and (max-width:670px){.racing #objective{max-width:60vw}}
 .racing #objective{font-variant-numeric:tabular-nums}
 .racing #scorebox .pts{font-size:clamp(16px,2.2vw,29px)}
-#standings{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#standings th,#standings td{padding:7px 6px;text-align:right;border-bottom:1px solid #acdfff22}
-#standings th{font-weight:500;font-size:12px;color:#c0d6e7}
-#standings :is(th,td):nth-child(-n+2){text-align:left}
-#standings td:last-child{font-weight:750}
-#standings .personal{background:#1f615f80;color:#98fff2;font-weight:700}
-#standings:not([hidden])~#stats{margin:16px 0 8px;gap:8px}
-#standings:not([hidden])~#stats div{font-size:12px;padding:5px 0;border:0}
-#standings:not([hidden])~#stats b{font-size:18px}
-@media(max-width:540px),(max-height:470px){
- #standings,#standings th{font-size:clamp(11px,3.3vw,13px)}
- #standings th,#standings td{padding:5px 2px}
- #standings:not([hidden])~#stats{margin:9px 0 6px}
-}
 @media(orientation:landscape) and (max-width:670px){.racing #objective{font-size:10px;padding:3px 6px}}
 @media(orientation:portrait) and (max-width:390px){.racing #objective{font-size:10px;max-width:97vw;padding:4px 6px}}
-
-#intro:has(+ #standings:not([hidden])){text-wrap:balance;font-size:clamp(12px,3.5vw,15px)}

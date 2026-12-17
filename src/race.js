@@ -124,7 +124,7 @@ function roadPosition(s,others){
 // All CPU runs are simulated to the finish. Only use their finish times at settlement.
 function raceResults(s,others){
  const penalty=missPenalty(s),me={name:'你',time:s.t,penalty,final:s.t+penalty,player:true};
- const rows=[me,...others.map(op=>({name:op.name,time:op.t,penalty:op.final-op.t,final:op.final}))];
+ const rows=[me,...others.map(op=>({name:op.name,suit:op.suit,time:op.t,penalty:op.final-op.t,final:op.final}))];
  const lineRank=1+others.filter(op=>op.t<s.t).length;
  rows.sort((a,b)=>a.final-b.final||a.time-b.time);
  for(let i=0;i<rows.length;i++){

@@ -49,9 +49,13 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 @media(max-width:640px) and (orientation:portrait){#launchSpots{margin-top:12px}#feelbar{gap:5px}#feelbar button{padding:5px 10px}}
 #review{position:fixed;inset:0;z-index:6;pointer-events:none}.replaytop,.revrow{position:absolute;display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:8px;background:#06162cce;left:50%;transform:translateX(-50%);white-space:nowrap}.replaytop{top:6%}.replaytop b{color:var(--sea)}.revrow{bottom:5%;pointer-events:auto;width:min(740px,94vw)}#scrub{flex:1;min-width:34px;accent-color:var(--sea)}#live,#reviewBtn{color:var(--sea)}#reviewBtn{padding:11px 13px;border:1px solid #8effef75;border-radius:7px}#reviewBtn:hover{background:#4c8baa42}.revrow button{padding:7px 2px}#revTime{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}
-@@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@</style></head>
+@@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@FINISH_CSS@@@@MENU_CSS@@</style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
+<div id="menuBackdrop" aria-hidden="true">
+ <div class="menuBrand"><svg viewBox="0 0 48 28"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3" stroke="currentColor" stroke-width="5" fill="none"/></svg>WHITE ARC</div>
+ <div class="menuStatus"><strong id="menuNick"></strong><span id="menuLevel"></span></div>
+</div>
 @@BOOT_HTML@@@@PLAYER_HTML@@<div id="start" hidden><button id="myPage">‹　个人主页</button>
  <div id="modes"><button data-type="free" class="active">自由滑</button><button data-type="career">生涯赛</button><button data-type="race">竞速赛</button></div>
  <div id="hero"><div class="kicker" id="subname"></div>
@@ -86,8 +90,9 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 <button id="jump" class="action">跳<small>松手跳</small></button></div></div>
 </div>
 <div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
+@@FINISH_HTML@@
 <div id="veil" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="title"></h2><button class="close" aria-label="关闭" id="close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div>
-<p id="intro"></p><table id="standings" aria-label="竞速成绩" hidden></table><div id="hotkeys"></div><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div><div id="record"></div>
+<p id="intro"></p><div id="hotkeys"></div><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
 <div class="tail"><button id="back" class="other">回到起点</button><button id="reviewBtn" hidden>动作回看　½×</button><button class="go" id="continue">继续滑行</button></div></div></div>
 <script>
 window.addEventListener('error',err=>{if(!document.getElementById('boot').hidden)document.getElementById('boottext').textContent='启动失败 · '+err.message+'（请用支持 WebGL 2 的浏览器打开）'});
@@ -105,6 +110,7 @@ bootProgress(79,'正在装配滑手');
 @@RIDER@@
 @@RACE@@
 @@GAME@@
+@@FINISH@@
 @@INPUT@@
 @@LOBBY@@
 @@PLAYER@@

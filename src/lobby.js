@@ -20,7 +20,11 @@ function setMap(id){
  clearParticles();state=setupCourse();drawNow=true;refreshHome()
 }
 function choose(delta){let order=matchType==='career'?stations:[0,1,2];setMap(order[(order.indexOf(mapID)+delta+3)%3])}
+function menuIdentity(){
+ ui('menuNick',save.nick);ui('menuLevel',grade()+'　LV.'+level())
+}
 function panel(title,html,type=''){
+ menuIdentity();
  panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0
 }
 function closePanel(){if(multi.key)return;if(multi.sending)friends?.close();multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);refreshHome();drawNow=true}

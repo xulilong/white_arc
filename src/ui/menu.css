@@ -1,0 +1,124 @@
+/* In-game menus frame the existing 3D scene, including the live track preview. */
+#menuBackdrop{display:none;position:fixed;inset:0;z-index:7;pointer-events:none;isolation:isolate;
+ background:linear-gradient(90deg,transparent 9%,#03152b30 21%,#06172eea 44%,#06172e 65%),
+ linear-gradient(0deg,#031127e8,transparent 28%,transparent 70%,#021632ab)}
+#menuBackdrop:before{content:"";position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(ellipse at 78% 6%,#27609836,transparent 49%),
+ repeating-linear-gradient(117deg,#94c6ff08 0 1px,transparent 1px 10px);mask-image:linear-gradient(90deg,transparent 24%,black 80%)}
+.menuBrand,.menuStatus{position:absolute;left:max(5vw,env(safe-area-inset-left));display:flex;align-items:center;
+ font-size:clamp(13px,1.48vw,24px);gap:.5em;text-shadow:0 3px 14px #02132ed9}
+.menuBrand{top:max(6vh,env(safe-area-inset-top));font-family:Arial,sans-serif;font-weight:950;font-style:italic}
+.menuBrand svg{width:2em;color:var(--aqua)}
+.menuStatus{bottom:max(7vh,env(safe-area-inset-bottom));gap:.9em;max-width:33vw}
+.menuStatus strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-weight:850}
+.menuStatus:before{content:"";width:5px;height:1.1em;background:var(--lime);transform:skew(-18deg);flex:none}
+.menuStatus span{font-size:.7em;color:var(--aqua);font-weight:750;white-space:nowrap}
+body:has(:is(#panel,#veil):not([hidden])) :is(#hud,#hub,#start){visibility:hidden}
+body:has(:is(#panel,#veil):not([hidden])) #menuBackdrop{display:block}
+body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:-28vw 0}
+body #panel,body #panel.online,body #veil{background:none;backdrop-filter:none;display:flex;justify-content:flex-end;align-items:center;
+ padding:0 max(6vw,env(safe-area-inset-right)) 0 max(42vw,env(safe-area-inset-left))}
+body #panel .sheet,body #panel.online .sheet,body #veil .sheet{width:100%;max-width:920px;
+ max-height:calc(100dvh - max(2vh,env(safe-area-inset-top)) - max(2vh,env(safe-area-inset-bottom)));
+ margin-inline:auto;background:none;border:0;clip-path:none;box-shadow:none;padding:2.6vh .45em;
+ scrollbar-width:thin;scrollbar-color:#6894ad55 transparent}
+body :is(#panel,#veil) .head{margin-bottom:clamp(10px,2.7vh,28px)}
+body :is(#panel,#veil) .head h2,body #panel.online .head h2{position:relative;font-size:clamp(26px,min(3.55vw,6.2vh),62px);
+ line-height:1.24;letter-spacing:.035em;font-weight:950;font-style:italic;padding:0}
+body :is(#panel,#veil) .head h2:before,body #panel.online .head h2:before{display:none}
+body :is(#panel,#veil) .head h2:after{content:"";display:block;margin-top:.23em;width:1.74em;height:4px;
+ background:linear-gradient(90deg,var(--lime) 68%,transparent 68% 74%,var(--aqua) 74% 84%,transparent 84% 90%,var(--aqua) 90%);transform:skew(-25deg)}
+body :is(#panel,#veil) .close{background:#30537877;box-shadow:none;color:#c6e7ff;clip-path:var(--corner)}
+body :is(#panel,#veil) .close:hover{background:#366486;color:white}
+#panel #details .options button,#panel #details .roomActions button,#panel #details .roomRow button,#veil :is(#feelbar button,#reviewBtn){
+ border:none;border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+ background:linear-gradient(112deg,#234765,#142f50);box-shadow:inset 0 1px #9fdcff36;color:#cbe4fa;font-weight:680}
+#panel #details .options button.chosen,#veil #feelbar button.sel,#panel.online #details .roomActions .primary{
+ color:#0a2331;background:linear-gradient(110deg,#e5ff72,#bdff32);box-shadow:inset 0 -3px #8cae32}
+#panel #details .options button{min-height:42px}
+#panel .roomMaps button{height:clamp(110px,19vh,214px)}
+#panel #details .netChoices button{min-height:clamp(80px,11vh,120px)}
+#panel #details .roomActions .primary:disabled{color:#c2d8eb;background:#1d3a56;box-shadow:none}
+#panel .roomMaps button:not(:disabled):hover{filter:brightness(1.2)}
+#panel.online .peerHint{color:#acc5da;line-height:1.65}
+#veil #stats{margin:1.5em 0}
+#veil #stats div{border:0;background:linear-gradient(120deg,#2145658a,#1b355280);padding:.75em 1em}
+#veil #stats b{color:#f5fdff}
+#veil #feelbar{border:none}
+#veil .tail{gap:.6em;margin-top:1.6em}
+#veil .tail .go{justify-content:center;min-width:30%;font-size:1.16em}
+#veil #reviewBtn{padding-inline:1.4em}
+#veil .line{grid-template-columns:1fr 1.7fr 3.3fr}
+#veil .line b{color:#e7f6ff}
+#veil .line kbd{border-radius:2px;border:0;box-shadow:inset 0 -2px #5f8eac;background:#244462}
+#veil .line div{font-size:.93em}
+@media (max-aspect-ratio:8/5){
+ body #panel,body #panel.online,body #veil{padding-right:max(4vw,env(safe-area-inset-right));padding-left:36vw}
+ #menuBackdrop{background:linear-gradient(90deg,#03152b20 6%,#06172eeb 36%,#06172e 62%),linear-gradient(0deg,#031127da,transparent 28%)}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:-32vw 0}
+ .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left))}
+}
+@media(orientation:landscape) and (max-height:560px){
+ body #panel,body #panel.online,body #veil{padding-left:32vw;padding-right:max(3.6vw,env(safe-area-inset-right))}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:-34vw 0}
+ #menuBackdrop{background:linear-gradient(90deg,#03152b30 12%,#06172ee8 32%,#06172e 60%),linear-gradient(0deg,#031127da,transparent 28%)}
+ .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left));max-width:26vw}
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{padding:1.5vh .35em}
+ body :is(#panel,#veil) .head{margin-bottom:1.8vh}
+ body :is(#panel,#veil) .head h2,body #panel.online .head h2{font-size:clamp(20px,5.9vh,30px)}
+ #panel .roomMaps button{height:clamp(60px,20vh,112px)}
+ #panel #details .netChoices button{min-height:0}
+ #panel #details .options button{min-height:34px}
+ #panel #details .peerHint{font-size:10px;line-height:1.45}
+ #panel .netChoices b{font-size:16px}
+ #panel .netChoices span{font-size:10px}
+ #veil #stats{margin:.7em 0}
+ #veil #stats div{padding:.4em .65em}
+ #veil #stats b{font-size:17px}
+ #veil .tail{margin-top:.78em}
+ #veil .tail .go{font-size:14px;padding:10px 13px}
+}
+@media(max-aspect-ratio:6/5),(max-width:700px){
+ body #panel,body #panel.online,body #veil{padding:0 max(5vw,env(safe-area-inset-right)) 0 max(5vw,env(safe-area-inset-left))}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:0 0}
+ #menuBackdrop{background:linear-gradient(150deg,#071d3abf,#03142aee 49%,#06172e 92%);backdrop-filter:blur(3px)}
+ .menuBrand,.menuStatus{display:none}
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{padding-inline:0}
+ #veil .line{grid-template-columns:1fr 1.5fr}
+ #veil .line div{grid-column:1/-1}
+ #veil #reviewBtn{padding-inline:1em}
+ #veil .tail .go{font-size:14px}
+}
+@media(orientation:portrait) and (max-width:550px){
+ #panel .roomMaps button{height:clamp(92px,16vh,158px)}
+ #panel #details .netChoices button{min-height:73px}
+ #panel .netChoices .iconArt{top:24px;width:20px;height:20px}
+ #panel .netChoices b{font-size:16px}
+ #panel .netChoices button:after{display:none}
+ #panel .roomMaps button span{font-size:15px}
+ #panel #details .options b{flex-basis:74px}
+ #veil #stats div{padding:.65em .45em;font-size:12px}
+ #veil #stats b{font-size:16px}
+ #veil .tail{gap:.22em}#veil #reviewBtn{padding-inline:.78em}
+ #veil #intro{font-size:13px}
+}
+@media (max-aspect-ratio:4/5) and (min-height:610px){
+ body #panel,body #panel.online,body #veil{padding-top:25dvh;padding-bottom:env(safe-area-inset-bottom)}
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{max-height:calc(74dvh - env(safe-area-inset-bottom))}
+ body:has(:is(#panel,#veil):not([hidden])) #viewport{translate:0 -32vh}
+ #menuBackdrop{background:linear-gradient(180deg,#03122a57,transparent 10%,#071a3196 21%,#06172e 31%);backdrop-filter:none}
+ .menuBrand{display:flex;top:max(3.7vh,env(safe-area-inset-top));left:5vw;font-size:12px}
+ body :is(#panel,#veil) .head{margin-bottom:1.6vh}
+}
+@media (prefers-reduced-motion:no-preference){
+ body #panel .sheet,body #panel.online .sheet,body #veil .sheet{animation:rowIn .23s ease-out both}
+}
+
+/* A live race keeps moving during the exit confirmation. */
+#netExit{background:linear-gradient(transparent,#031329d4 32%,#031329ed 68%,transparent);backdrop-filter:blur(4px)}
+#netExit section{width:min(92vw,520px);text-align:center;box-shadow:none;background:none;border:0;padding:1em 0}
+#netExit h2{font-size:clamp(23px,4.2vw,40px);font-weight:900;font-style:italic}
+#netExit .roomActions{border:none;justify-content:center}
+#netExit .roomActions button{clip-path:var(--slant);background:#234362;border:0;border-radius:0;
+ min-width:42%;padding:.85em 1.5em;font-weight:800;font-style:italic}
+#netExit .roomActions .primary{background:var(--lime);color:#081f27}

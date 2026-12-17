@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23081832'/%3E%3Cpath fill='none' stroke='%2376fff2' stroke-width='4' d='M4 35Q15 31 23 13M14 35Q25 31 33 13M24 35Q35 31 43 13'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="@@ARC_ICON@@">
 <title>白弧 · WHITE ARC | 单板滑雪</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{height:100%;width:100%;margin:0;overflow:hidden;background:#08182a;color:#fff;font:15px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}body{--m:clamp(19px,3.3vw,62px);--sea:#8effef;--shade:#071729d9;--d:clamp(108px,16vw,164px);--b:clamp(61px,7.7vw,90px)}
@@ -55,7 +55,7 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
- <div class="menuBrand"><svg viewBox="0 0 48 28"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3" stroke="currentColor" stroke-width="5" fill="none"/></svg>WHITE ARC</div>
+ <div class="menuBrand">@@ARC_BADGE@@WHITE ARC</div>
  <div class="menuStatus"><strong id="menuNick"></strong><span id="menuLevel"></span></div>
 </div>
 @@BOOT_HTML@@@@PLAYER_HTML@@@@SHOP_HTML@@@@TRAILS_HTML@@<div id="start" hidden><button id="myPage">‹　返回大厅</button>
@@ -75,7 +75,7 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 </div>
 <div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="panelName"></h2><button class="close" id="dismiss" aria-label="关闭面板"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div><div id="details"></div></div></div>
 @@NET_HTML@@<div id="hud">
-<header><div id="logo"><svg viewBox="0 0 48 28"><g fill="none" stroke="#8effef" stroke-width="4.2" stroke-linecap="round"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3"/></g></svg>WHITE ARC<em>白弧</em></div>
+<header><div id="logo">@@ARC_BADGE@@WHITE ARC<em>白弧</em></div>
 <nav><span id="plazaCurrency"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#fbab31" stroke="#fdec89" stroke-width="2"/><circle cx="18" cy="18" r="12" fill="#ffce4e" stroke="#df8119" stroke-width="1.5"/><path d="m18 7 2.5 8.5L28 18l-7.5 2.5L18 29l-2.5-8.5L8 18l7.5-2.5z" stroke="none" fill="#fff6b1"/></svg><b id="hubCoins"></b></span><button id="phone" hidden aria-label="手机扫码" title="手机扫码"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM21 14v4M14 21h3M20 21h1"/></svg></button><button id="prefs" aria-label="设置" title="设置"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button><button title="声音 M" aria-label="声音" id="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8Q19 12 15.5 16M18.5 5Q25 12 18.5 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
 <button id="view" title="切换镜头 Tab" aria-label="切换镜头" hidden><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="14" rx="3"/><path d="M8 6L9.5 3H14.5L16 6"/><circle cx="12" cy="13" r="4"/></svg></button>
 <button id="help" aria-label="动作教学" title="按键 H"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-1 .6-2 1.1-2 3M12 18V18.1"/></svg></button>

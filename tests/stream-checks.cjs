@@ -2,6 +2,15 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),zlib=require('node:zlib'),crypto=require('node:crypto');
 const page=fs.readFileSync('docs/index.html','utf8');
 assert(page.length<150000);
+// Splash, UI and tab icon share the same paths without waiting for an image request.
+const badge=fs.readFileSync('assets/white-arc.svg','utf8').trim();
+const turns=badge.match(/<svg[^>]*>([\s\S]+)<\/svg>/)[1].trim();
+assert(page.match(/<h1 class="arcMark".*?<\/h1>/s)[0].includes(turns));
+for(const anchor of ['class="menuBrand"','id="logo"','id="plazaSign"','class="finishEvent"']){
+ assert(page.split(anchor+'>')[1]?.trimStart().startsWith(badge),anchor+' needs the shared mark')
+}
+const favicon=page.match(/<link rel="icon"[^>]*href="data:image\/svg\+xml,([^"]+)"/)[1];
+assert(decodeURIComponent(favicon).includes(turns));
 const manifest=JSON.parse(page.match(/const arcFiles=(.+);/)[1]);
 function resource(url){
  const [path,hash]=url.split('?v=');

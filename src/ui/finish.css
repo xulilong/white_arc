@@ -36,7 +36,7 @@
  color:var(--lime);border-bottom:.1em solid currentColor;margin:.12em 0 0 .04em}
 .finishWord{display:block;font-size:.257em;letter-spacing:-.055em;line-height:.9;color:#efffff}
 .finishEvent{position:absolute;top:max(env(safe-area-inset-top),6vh);left:var(--left);display:flex;align-items:center;gap:.7em;line-height:1.2;white-space:nowrap}
-.finishEvent svg{width:2.6em;height:1.65em;color:var(--aqua)}
+.finishEvent svg{width:2.1em}
 .finishEvent b{font:italic 950 1.25em Arial,sans-serif;letter-spacing:.015em}
 .finishEvent i{height:1em;border-left:1px solid #b2e5ff63;transform:skew(-17deg);margin:0 .55em}
 .finishEvent span{font-size:.94em;font-weight:680;letter-spacing:.08em}

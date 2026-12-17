@@ -6,6 +6,7 @@ import json
 from base64 import b64encode
 from pathlib import Path
 from shutil import copyfile
+from urllib.parse import quote
 import re
 import subprocess
 
@@ -59,6 +60,18 @@ ASSETS = ROOT / "assets"
 QUICK = ASSETS / "quick"
 
 
+def brand_art(page):
+    # The same two edges must work on first paint, offline and in the HUD.
+    badge = read(ASSETS / "white-arc.svg").strip()
+    turns = badge.split(">", 1)[1].split("</svg>", 1)[0].strip()
+    icon = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -12 152 152">'
+            '<rect x="-4" y="-12" width="152" height="152" rx="30" fill="#061b32"/>'
+            + turns + '</svg>')
+    return (page.replace("@@ARC_BADGE@@", badge)
+            .replace("@@ARC_TURNS@@", turns)
+            .replace("@@ARC_ICON@@", "data:image/svg+xml," + quote(icon)))
+
+
 def template():
     page = read(SRC / "page.html")
     for file in sorted((SRC / "ui").iterdir()):
@@ -67,7 +80,7 @@ def template():
     for name in ("motion", "terrain", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
-    return page
+    return brand_art(page)
 
 
 def data(file):

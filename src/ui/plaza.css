@@ -45,7 +45,7 @@ body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow
 #plazaStage svg{position:absolute;top:101%;width:100%;left:0;color:#e8fcffb8;filter:drop-shadow(0 1px 3px #003177)}
 #plazaSign{position:absolute;bottom:var(--pb);left:var(--pl);display:flex;align-items:center;gap:.5em;
  font-size:clamp(13px,1.4vw,24px);transform:skewX(-10deg);white-space:nowrap}
-#plazaSign svg{width:2.15em;color:var(--teal)}
+#plazaSign svg{width:2.05em;transform:skewX(10deg)}
 #plazaSign b{font-size:1.36em;font-weight:950;letter-spacing:.03em}
 #plazaSign em{font:950 .77em/1 Arial;letter-spacing:.1em}
 #hubRecord{font-size:.72em;color:#e2f6ff;font-weight:650;border-left:1px solid #cde6ff80;margin-left:.6em;padding-left:1.25em}

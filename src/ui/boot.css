@@ -13,8 +13,8 @@
 #boot:after{content:"";background:linear-gradient(0deg,#010c20f5,rgba(2,16,34,.68) 8%,transparent 24%),
  linear-gradient(105deg,#01152e55,transparent 49%);z-index:1}
 #boot .arcMark{
- position:absolute;z-index:2;margin:0;left:max(4.7vw,env(safe-area-inset-left));top:40%;
- width:min(37vw,68vh);transform:translateY(-50%) rotate(-5deg);
+ position:absolute;z-index:2;margin:0;left:max(10vw,env(safe-area-inset-left));top:40%;
+ width:min(29vw,53vh);transform:translateY(-50%) rotate(-4deg);
  filter:drop-shadow(0 .03em .18em #001025ad);font:normal 800 clamp(32px,6vw,100px)/1 Arial
 }
 .arcMark svg{width:100%;display:block;overflow:visible}
@@ -47,16 +47,16 @@
 #boot[data-error] #boottext:before{background-color:#ff895e;background-image:none;width:.42em}
 @media(min-aspect-ratio:186/100){
  .bootArt{mask-image:linear-gradient(90deg,transparent,black 25%)}
- #boot .arcMark{left:calc(49% - 75vh)}
+ #boot .arcMark{left:calc(50% - 74vh)}
 }
 @media(max-aspect-ratio:13/10){
- #boot .arcMark{top:31%;width:40vw;left:4vw}
+ #boot .arcMark{top:31%;width:34vw;left:6vw}
  .bootArt img{object-position:49% top}
 }
 @media(max-aspect-ratio:4/5){
  .bootArt{width:100%}
  .bootArt img{object-position:48% 52%}
- #boot .arcMark{left:50%;top:max(18%,calc(env(safe-area-inset-top) + 11vh));width:min(65vw,38vh);transform:translate(-50%,-50%) rotate(-5deg)}
+ #boot .arcMark{left:50%;top:max(18%,calc(env(safe-area-inset-top) + 11vh));width:min(54vw,30vh);transform:translate(-50%,-50%) rotate(-4deg)}
  #boot:after{background:linear-gradient(0deg,#010d23e6,transparent 23%)}
  .startLine{bottom:max(5.3vh,calc(env(safe-area-inset-bottom) + 15px));font-size:clamp(12px,3.4vw,18px)}
  .loadReadout{margin-bottom:.85em}

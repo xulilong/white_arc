@@ -8,7 +8,7 @@
 .menuBrand,.menuStatus{position:absolute;left:max(5vw,env(safe-area-inset-left));display:flex;align-items:center;
  font-size:clamp(13px,1.48vw,24px);gap:.5em;text-shadow:0 3px 14px #02132ed9}
 .menuBrand{top:max(6vh,env(safe-area-inset-top));font-family:Arial,sans-serif;font-weight:950;font-style:italic}
-.menuBrand svg{width:2em;color:var(--aqua)}
+.menuBrand svg{width:1.85em}
 .menuStatus{bottom:max(7vh,env(safe-area-inset-bottom));gap:.9em;max-width:33vw}
 .menuStatus strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-weight:850}
 .menuStatus:before{content:"";width:5px;height:1.1em;background:var(--lime);transform:skew(-18deg);flex:none}

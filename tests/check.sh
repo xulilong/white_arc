@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 python3 scripts/build.py
 node tests/stream-checks.cjs
 node tests/boot.cjs
+node tests/care.cjs
 (echo 'const T={Matrix4:class{}};'; cat src/motion.js src/guide.js tests/guidechecks.js) | node
 mock_storage() {
   echo 'const localStorage={setItem(k,v){this[k]=v},getItem(k){return this[k]}};'

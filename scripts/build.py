@@ -77,7 +77,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("motion", "terrain", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("care", "motion", "terrain", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -179,10 +179,13 @@ def fast_pages(page, rooms):
     shell = head + tail
     styles = ("document.head.appendChild(document.createElement('style')).textContent="
               + json.dumps(style_text, ensure_ascii=False) + ";\n")
-    engine = rooms + "\n;" + three_js() + "\nfunction runWhiteArc(initialRig){\n" + styles + body + "\n}\n"
+    # Only load the WebRTC client when a rider opts into a friend room.
+    check_js(rooms)
+    engine = three_js() + "\nfunction runWhiteArc(initialRig){\n" + styles + body + "\n}\n"
     check_js(engine)
     quick = motion_pack(QUICK, 16)
     manifest = dict(engine=publish_asset("game.js", engine.encode()),
+                    friends=publish_asset("friends.js", rooms.encode()),
                     quick=player_file("player.bin", quick),
                     legacy=player_file("compat.bin", quick, False),
                     hd=player_file("player-hd.bin", motion_pack(ASSETS)),

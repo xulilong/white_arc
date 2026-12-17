@@ -50,6 +50,8 @@ for(let i=0;i<poses*2;i++){
  const points=new Int16Array(quick.rig,off,3*count);
  assert(points.every((p,j)=>Math.abs(p-original.readInt16LE(off+2*j))<=8))
 }
+assert(resource(manifest.friends).includes('function makeDirectRooms('));
+assert(!resource(manifest.engine).includes('function makeDirectRooms('));
 const startup=zlib.gzipSync(page).length+zlib.gzipSync(resource(manifest.engine)).length+manifest.quick.size;
 assert(startup<1100000);resource(manifest.sky);resource(manifest.pine);
 console.log('Streaming model, legacy fallback, version hashes and HD round-trip OK, startup gzip estimate:',startup);

@@ -4,10 +4,24 @@ const pagesBase=pagesHost?.content.trim().replace(/\/+$/,'')||'';
 const directMode=!!pagesHost&&!pagesBase;
 const roomPath=location.pathname.replace(/index\.html$/,'');
 const sessionKey=pagesHost?'wa-room:'+roomPath+'@'+pagesBase:'wa-room';
-const friends=directMode?makeDirectRooms({namespace:location.origin+roomPath,onEnd:reason=>{if(multi.key)exitRoom(reason,false)}}):null;
+let friends=null;
+async function prepareFriends(){
+ if(friends)return;
+ if(typeof makeDirectRooms!=='function'){
+  if(typeof arcFiles==='undefined'||!arcFiles.friends)throw Error('请刷新后再试。');
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=arcFiles.friends;
+   const timeout=setTimeout(()=>script.onerror(),15000);
+   script.onload=()=>{clearTimeout(timeout);resolve()};
+   script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('联机组件未能加载，请重试。'))};
+   document.head.appendChild(script)
+  })
+ }
+ friends=makeDirectRooms({namespace:location.origin+roomPath,onEnd:reason=>{if(multi.key)exitRoom(reason,false)}})
+}
 function inviteNumber(){return /^#room=([1-9]\d{5})$/.exec(location.hash)?.[1]||''}
 function checkInvitation(){
- if(!pagesHost||!inviteNumber()||!save.joined||multi.key||mode!=='ready'||panelOpen||screenMode==='fit'||screenMode==='shop')return;
+ if(care.guarded||!pagesHost||!inviteNumber()||!save.joined||multi.key||mode!=='ready'||panelOpen||screenMode==='fit'||screenMode==='shop')return;
  navTo('maps');menuRaces()
 }
 function copyInvite(id){
@@ -33,6 +47,7 @@ function onlineError(message){
  const el=$(mode==='netwait'?'finishError':'netError');if(el){el.hidden=!message;el.textContent=message||''}
 }
 async function roomRequest(payload){
+ if(care.guarded)throw Error('青少年守护已开启，仅限单人游玩。');
  const start=performance.now();
  let data;
  if(directMode)data=await friends.send(payload);
@@ -90,6 +105,13 @@ function menuRaces(){
   '<div id="roomList" aria-live="polite"></div>');
  bindRoomMaps();
  $('soloRace').onclick=()=>{closePanel();play(true)};
+ if(care.guarded){
+  $('makeRoom').disabled=true;
+  $('makeRoom').querySelector('span').textContent='青少年守护 · 仅限单人';
+  $('findRoom').hidden=true;$('findRoom').previousElementSibling.hidden=true;
+  $('roomList').innerHTML='<div class="peerHint">青少年守护已开启，可选择电脑竞速。</div>';
+  return
+ }
  $('makeRoom').onclick=()=>joinForm(null);
  if($('reloadList'))$('reloadList').onclick=roomList;
  if(pagesHost&&inviteNumber()){
@@ -151,7 +173,7 @@ function rememberSession(key){
  try{if(key)sessionStorage.setItem(sessionKey,JSON.stringify(key));else sessionStorage.removeItem(sessionKey)}catch{}
 }
 async function enterRoom(action){
- if(multi.sending||multi.key)return;
+ if(care.guarded||multi.sending||multi.key)return;
  const current=$('details').firstElementChild;
  multi.sending=true;onlineError('');multi.latency=Infinity;
  const trigger=document.querySelector('#roomForm button[type=submit],#findRoom button');
@@ -159,6 +181,9 @@ async function enterRoom(action){
  if(trigger){trigger.disabled=true;trigger.textContent='连接中…'}
  if(directMode)onlineError(action.op==='create'?'正在建立好友房间…':'正在连接房主…');
  try{
+  if(!await care.allowRoom(directMode)){onlineError('');return}
+  if(directMode)await prepareFriends();
+  if(!panelOpen||$('details').firstElementChild!==current||care.guarded)return;
   const data=await roomRequest({...netProfile(),...action});
   if(!panelOpen||$('details').firstElementChild!==current){roomRequest({op:'leave',id:data.id,token:data.token}).catch(()=>{});return}
   raceReturn=null;multi.key={id:data.id,token:data.token};multi.rev++;rememberSession(multi.key);acceptRoom(data);scheduleSync()
@@ -367,8 +392,9 @@ function initOnline(){
  for(let i=0;i<5;i++)$('netNames').insertAdjacentHTML('beforeend','<span id="netName'+i+'" hidden></span>');
  if(pagesHost){
   window.addEventListener('hashchange',checkInvitation);
-  if(directMode)window.addEventListener('pagehide',()=>{friends.close();if(multi.key)exitRoom('房间已关闭，请重新加入。',false)})
+  if(directMode)window.addEventListener('pagehide',()=>{friends?.close();if(multi.key)exitRoom('房间已关闭，请重新加入。',false)})
  }
+ if(care.guarded){rememberSession(null);return}
  let saved;if(!directMode)try{saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null')}catch{}
  if(saved?.token&&save.joined){
   multi.key=saved;multi.rev++;sheetNet('waiting','正在重连','<p>正在恢复房间 #'+safeName(saved.id)+'</p><button id="leaveRoom">退出房间</button>',true);

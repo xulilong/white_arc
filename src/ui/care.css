@@ -1,0 +1,149 @@
+/* The lift ticket and the trail handbook share the night-run opening art. */
+#boot[data-care]{display:block!important;opacity:1;transition:none}
+#boot[data-care] :is(.arcMark,.startLine){display:none}
+#snowCare{position:fixed;inset:0;margin:0;border:0;padding:0;color:#f5fbff;width:100%;height:100%;
+ max-width:none;max-height:none;max-block-size:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ background:linear-gradient(100deg,#01132cb3,#03193390 32%,transparent 67%);
+ font:inherit;font-size:clamp(14px,min(1.28vw,2.18vh),21px);scrollbar-width:thin}
+#snowCare::backdrop{background:transparent}
+#snowCare:not([open]){display:none}
+.careWrap{display:flex;align-items:center;min-height:100%;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left))}
+.carePane{width:min(33em,42vw);text-shadow:0 2px 8px #00102688}
+.careBrand,.careHead,.careActions,.careLinks,#careGuard,#careRadio,#careOpen,.carePages,.careFoot,#careRoute,.passStamp{display:flex;align-items:center}
+#snowCare[data-part=careHome] .careBrand{display:none}
+#snowCare[data-part=careHome] .careHead{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+.liftTicket{display:flex;position:relative;transform:rotate(-3deg);color:#062b4c;text-shadow:none;
+ font-size:min(1em,1.27vw);aspect-ratio:2.63;margin:0 0 1.45em;background:#c1f6ff;
+ border-radius:.8em;mask:radial-gradient(circle at 86% 0,transparent .62em,#000 .67em) top / 100% 51% no-repeat,
+ radial-gradient(circle at 86% 100%,transparent .62em,#000 .67em) bottom / 100% 51% no-repeat}
+.ticketPrint{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;gap:.92em;width:86%;padding-left:5.5%}
+.ticketAlps{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.passStamp{gap:.8em;font:italic 900 .72em/1 Arial;letter-spacing:.1em;white-space:nowrap}
+.passStamp b{font-size:1.21em;letter-spacing:.08em}
+.passStamp i{width:1.8em;height:2px;background:#188ea7}
+.passStamp svg{width:2.65em;fill:currentColor}
+.passStamp path:nth-child(odd),.passStamp path:last-child{fill:#052d51}
+.passStamp path:nth-child(2),.passStamp path:nth-child(3){fill:#009caa}
+#passName{font-size:2.85em;font-weight:1000;line-height:1.18;letter-spacing:-.035em;transform:skew(-11deg);text-shadow:0 .05em #9bdfea;width:fit-content}
+#careIntro,#careStats{display:grid;gap:.19em;font-size:.9em;font-weight:750}
+#careIntro span:before,#careStats span:before{content:"";display:inline-block;height:.52em;width:.52em;transform:rotate(45deg);background:#0f7593;margin:0 .68em .09em .16em}
+#careStats b{margin-left:.3em;font-weight:1000;font-size:1.07em}
+.ticketStub{width:14%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.64em;
+ border-left:.12em dashed #08294796;background:linear-gradient(120deg,#efff92,#cefc47);color:#061d37}
+.ticketStub svg{width:48%}
+.ticketStub i{width:54%;height:53%;background:repeating-linear-gradient(0deg,currentColor 0 .12em,transparent .12em .29em,currentColor .29em .36em,transparent .36em .42em,currentColor .42em .68em,transparent .68em .78em,currentColor .78em .85em,transparent .85em 1.05em)}
+.ticketStub b{font:1000 .76em/1 Arial;letter-spacing:.06em}
+#careGuard{width:100%;font-size:1em;text-align:left;gap:.85em;padding:.85em 1.32em;
+ background:linear-gradient(100deg,#154f76c9,#08223fde);border-bottom:2px solid #55deff66;font-weight:850;clip-path:polygon(2% 0,100% 0,98% 100%,0 100%)}
+#careGuard svg{flex:none;width:1.87em;color:#80fff2}
+#careGuard small{display:block;color:#d4eaf7;font-size:.8em;font-weight:550;margin-top:.14em}
+#careGuard b{margin-left:auto;flex:none;color:#cde0f3;font-size:.86em;display:flex;align-items:center;gap:.65em}
+#careGuard b:after{content:"";display:block;width:3.35em;height:1.62em;border-radius:1em;background:radial-gradient(circle at .83em 50%,#e7f7ff .55em,transparent .6em),#496c88}
+#careGuard[aria-checked=true] b{color:#72fff0}
+#careGuard[aria-checked=true] b:after{background:radial-gradient(circle at 2.52em 50%,#04243f .55em,transparent .6em),#76ffec}
+#careStorage,#careDoc small{color:#bfdaed;font-size:.82em;line-height:1.55}
+#careStorage{display:block;margin-top:.85em;color:#ffe39f}
+.careLinks{margin:1.28em 0;justify-content:space-between}
+.careLinks button{position:relative;flex:1;display:grid;justify-items:center;gap:.55em;padding:.6em .15em;white-space:nowrap;font-size:.95em;font-weight:780;color:#eaf7ff;text-shadow:0 2px 5px #011130}
+.careLinks button+button:before{content:"";position:absolute;left:0;top:25%;height:50%;width:1px;background:#8ed7ff5c;transform:skew(-10deg)}
+.careLinks svg{width:2.3em;filter:drop-shadow(0 2px 1px #05234b)}
+.careLinks .accent{stroke:#69f4ed}
+.careLinks button:hover,#careOpen:hover{color:#83fff1}
+.careActions,.careFoot{justify-content:space-between;gap:1em}
+.careActions button:first-child{padding:.8em .78em;color:#e2f6ff;font-size:1.02em;font-weight:750;text-shadow:0 2px 4px #03182f}
+#snowCare .careGo{position:relative;isolation:isolate;background:linear-gradient(113deg,#efff85,#c6ff27);color:#051d35;
+ padding:.72em 1.6em .86em;line-height:1.28;font-size:1.3em;font-weight:1000;font-style:italic;
+ box-shadow:inset 0 -.2em #87b425;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);white-space:nowrap}
+#snowCare .careGo:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(-55deg,#7cc42524 0 2px,transparent 2px 7px);mask-image:linear-gradient(90deg,black,transparent 45%)}
+#snowCare .careGo i{display:inline-block;margin-left:.55em;transform:scale(1.28)}
+#snowCare :is(button,a):focus-visible{outline:2px solid white;outline-offset:1px;box-shadow:inset 0 0 0 3px #18ddeb}
+.careBrand{gap:.8em;line-height:1;letter-spacing:.16em;font-size:.82em;color:#a9fef6;font-weight:750;white-space:nowrap}
+.careBrand svg{width:2.75em}
+.careBrand b{font:italic 1000 1.16em Arial;color:white;letter-spacing:.12em}
+.careBrand i{height:1px;background:#87e7f288;width:3em}
+.careHead{margin:1.4em 0;gap:1em}
+#careTitle{margin:0;font-size:clamp(28px,2.95em,4.6vw);font-weight:950;line-height:1.17;transform:skew(-10deg);letter-spacing:.04em;outline:none;text-shadow:0 .052em #0b597d}
+#careBack,.carePages>button{width:2.8em;height:2.8em;background:#11496e;padding:.64em;clip-path:var(--slant)}
+#careBack svg,#careGuard svg,#careRadio svg,#careOpen svg,.careLinks svg{fill:none;stroke:currentColor;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}
+#snowCare p{line-height:1.76;margin:0;color:#deedfb}
+#careDoc section,#careMessage{min-height:12em;padding:1.45em 1.5em;background:linear-gradient(108deg,#114a6de6,#041c39ef);border-left:3px solid #7df9ee;user-select:text}
+#careDoc h3{color:#84fff1;font-size:1.32em;font-style:italic;margin:0 0 .5em}
+#careDoc a{color:#7af9f4}
+#snowCare #careDoc p+p{margin-top:.7em}
+#careDoc .careGo{font-size:1.02em}
+.carePages{justify-content:space-between;margin:1.1em 0 1.7em;gap:.6em}
+.carePages>button{font:900 1.65em/1 Arial;width:1.9em;height:1.72em;padding:0}
+.carePages>button:disabled{opacity:.42}
+#careRoute{justify-content:center;gap:.45em}
+#careRoute button{font:italic 900 1em Arial;background:#0c3655;text-align:center;border-bottom:2px solid #328da7;transform:skew(-9deg);width:2.6em;height:2.47em;padding:0}
+#careRoute [aria-current=true]{color:#061c32;background:#84fff2;border-color:white}
+#snowCare #careMessage{min-height:0;margin-bottom:1.6em}
+#careOpen{gap:.5em;color:#93fff3;padding:.8em 0;font-weight:750;font-size:1em}
+#careOpen svg{width:1.36em}
+#careOpen b{margin-left:.28em}
+#panel #details .netChoices #makeRoom:disabled{background:#12304b;color:#b2cfdf;box-shadow:none;cursor:default}
+#panel #details .netChoices #makeRoom:disabled:after{display:none}
+#panel #details .netChoices:has(#makeRoom:disabled) #soloRace{box-shadow:inset 0 -3px #88ffed;background:#185071}
+.settingsActions{display:flex;justify-content:space-between;align-items:center;gap:.35em}
+#panel.setupPage #details .settingsActions #settingsDone{margin:0}
+#careRadio{position:fixed;left:50%;top:max(6vh,env(safe-area-inset-top));transform:translateX(-50%);
+ padding:.85em 1.7em .85em 1.4em;gap:1em;z-index:36;background:linear-gradient(100deg,#04192afc,#084360ef);
+ color:white;border-left:4px solid #8afff2;box-shadow:0 4px 18px #001a3355;
+ font-size:clamp(13px,1.15vw,21px);pointer-events:none;max-width:94%;width:max-content}
+#careRadio svg{width:2.3em;flex:none;color:#89fff1}
+#careRadio strong{display:block;color:#97fff0;font-style:italic;letter-spacing:.09em}
+#careRadio span{display:block;margin-top:.16em}
+@media(orientation:portrait){
+ body.inHub #careRadio{top:calc(var(--pt) + clamp(52px,14vw,82px) + 2.55em)}
+}
+@media(max-aspect-ratio:14/10){
+ .carePane{width:min(33em,51vw)}
+ .liftTicket{font-size:min(1em,1.54vw)}
+ .careWrap{padding-left:5vw}
+}
+@media(max-aspect-ratio:4/5),(max-width:590px) and (orientation:portrait){
+ #boot[data-care] .bootArt{top:-27%;mask-image:linear-gradient(#000 72%,transparent)}
+ #snowCare{font-size:clamp(13px,3.7vw,18px);background:linear-gradient(0deg,#021329 4%,#031a30f7 29%,#031830cd 46%,transparent 72%)}
+ .careWrap{align-items:flex-end;padding:max(6vh,env(safe-area-inset-top)) 6.4vw max(5vh,env(safe-area-inset-bottom))}
+ .carePane{width:100%}
+ .liftTicket{font-size:2.64vw;margin-bottom:1.55em}
+ #careIntro,#careStats{font-size:1.04em}
+ .careHead{margin:1em 0}
+ #careTitle{font-size:2.4em}
+ .careLinks{margin:.84em 0}
+ .careLinks button{font-size:.91em}
+ #careGuard{gap:.55em;padding:.72em .9em}
+ #careGuard small{font-size:.81em}
+ #careGuard b{font-size:.8em}
+ #snowCare .careGo{font-size:1.22em}
+ #careRoute{gap:.28em}
+ #careRoute button{width:2.3em}
+ #careDoc section{min-height:14em}
+ #snowCare[data-part=careDoc]{background:linear-gradient(transparent,#02162eee 48%,#021329)}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #snowCare{font-size:clamp(12px,3.4vh,15px)}
+ .careWrap{padding:max(3.3vh,env(safe-area-inset-top)) max(4.5vw,env(safe-area-inset-right)) max(3.3vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+ .carePane{width:min(51vw,88vh)}
+ .liftTicket{font-size:min(1.545vw,2.66vh);margin-bottom:1.29em}
+ #careIntro,#careStats{font-size:1.21em}
+ #careGuard{padding:.36em 1em;gap:.8em}
+ #careGuard small{margin:0}
+ .careLinks{margin:.28em 0}
+ .careLinks button{gap:.31em;padding:.35em 0}
+ .careLinks svg{width:1.85em}
+ #snowCare .careGo{padding:.57em 1.6em .7em}
+ .careBrand{display:none}
+ .careHead{margin:0 0 .7em}
+ #careTitle{font-size:2.2em}
+ #snowCare:not([data-part=careHome]) .carePane{width:min(64vw,42em)}
+ #careDoc section{min-height:10em;padding:.82em 1em}
+ .carePages{margin:.65em 0}
+ #careDoc h3{font-size:1.17em;margin-bottom:.25em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .liftTicket{animation:passIn .32s ease-out}
+ @keyframes passIn{from{opacity:.6;transform:rotate(-8deg) translateY(-1.6em)}}
+ #careDoc section,#careRadio{animation:radioIn .23s ease-out}
+ @keyframes radioIn{from{opacity:0;translate:0 -.5em}}
+}

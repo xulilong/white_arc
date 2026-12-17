@@ -53,10 +53,10 @@
 #coachPlay svg{width:1.2em}
 #coachPlay:is(.stopped) svg:first-child,#coachPlay:not(.stopped) svg:last-child{display:none}
 #academy #coachRate{border-radius:.22em;min-width:3.6em;height:2.25em;font-style:italic}
-#coachSeek{margin:0;border:none;border-radius:0;appearance:none;-webkit-appearance:none;padding:0;min-width:0;flex:1;height:2em;cursor:pointer;
+#scrub,#coachSeek{margin:0;border:none;border-radius:0;appearance:none;-webkit-appearance:none;padding:0;min-width:0;flex:1;height:2em;cursor:pointer;
  background:linear-gradient(to right,var(--aqua) var(--played),#dcf3ff70 var(--played)) center/100% .25em no-repeat;touch-action:none}
-#coachSeek::-webkit-slider-thumb{width:12px;height:12px;appearance:none;-webkit-appearance:none;background:white;box-shadow:0 0 9px #73fff3;transform:rotate(45deg)}
-#coachSeek::-moz-range-thumb{width:12px;height:12px;border:none;background:white;transform:rotate(45deg);border-radius:0}
+#scrub::-webkit-slider-thumb,#coachSeek::-webkit-slider-thumb{width:12px;height:12px;appearance:none;-webkit-appearance:none;background:white;box-shadow:0 0 9px #73fff3;transform:rotate(45deg)}
+#scrub::-moz-range-thumb,#coachSeek::-moz-range-thumb{width:12px;height:12px;border:none;background:white;transform:rotate(45deg);border-radius:0}
 .coachBottom{bottom:var(--gb);height:var(--strip);gap:2vw}
 #coachTabs{display:flex;transform:skew(-9deg);flex:1;height:100%;gap:.24em}
 #academy #coachTabs button{flex:1;flex-direction:column;gap:.46em;color:#c3d7eb;background:linear-gradient(#264869db,#152e49e6);

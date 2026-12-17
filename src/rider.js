@@ -157,6 +157,7 @@ function cameraFollow(s,dt,mode,instant){
   if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=-.473}
   else cam.projectionMatrix.elements[8]=.39;
  }
+ if(ready&&screenMode==='maps'&&!portrait)cam.projectionMatrix.elements[9]=-.096;
  if(ready&&screenMode==='home'&&!portrait)cam.projectionMatrix.elements[8]=-.08;
  cam.lookAt(aim);
  viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);

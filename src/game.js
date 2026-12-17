@@ -4,7 +4,8 @@ let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length===3)Object.assign(save,j)}catch(e){stored=false}
 if(!['man','woman'].includes(save.avatar))save.joined=false;
 const starCount=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4)),allStars=()=>save.stars.reduce((n,s)=>n+starCount(s),0);
-const grade=()=>['初雪','林线','雪脊','云海','极光','雪冠'][[0,1,3,5,7,9].filter(x=>allStars()>=x).length-1];
+const levels=[[0,'初雪'],[1,'林线'],[3,'雪脊'],[5,'云海'],[7,'极光'],[9,'雪冠']];
+const grade=()=>levels.filter(([n])=>allStars()>=n).pop()[1];
 const level=()=>1+Math.min(49,Math.floor(save.xp/300));
 function commit(){try{localStorage.setItem(STORE,JSON.stringify(save));stored=true}catch(e){stored=false}}
 function objectives(s){

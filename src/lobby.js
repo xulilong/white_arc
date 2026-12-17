@@ -9,7 +9,23 @@ function refreshHome(){
  ui('mapName',course.name);ui('rankName',grade()+' Lv.'+level());
  $('terrainInfo').innerHTML=course.grade+'<i></i>'+(TOTAL/1000).toFixed(2)+' km<i></i>落差 '+course.drop+' m<i></i>'+course.theme;
  vis('launchSpots',fr);vis('chapter',!fr);
- $('where').innerHTML=SECTIONS.map((p,i)=>'<option value="'+i+'">'+p+' · '+(i?(TOTAL-starts[i])+' m':'全程')+'</option>').join('');$('where').value=String(startID);
+ ui('spotLength',startID?'剩余 '+(TOTAL-starts[startID])+' m':'全程');
+ const spots=$('where');
+ if(spots.dataset.map!==String(mapID)){
+  spots.dataset.map=mapID;
+  spots.innerHTML=SECTIONS.map((p,i)=>'<button data-spot="'+i+'"><i></i>'+p+'</button>').join('');
+ }
+ all('#where button',(b,i)=>b.setAttribute('aria-pressed',String(i===startID)));
+ const order=cr?stations:[0,1,2];
+ if($('mountains').dataset.order!==String(order)){
+  $('mountains').dataset.order=String(order);
+  $('mountains').innerHTML=order.map(i=>'<button data-slope="'+i+'">'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><small></small></button>').join('')
+ }
+ all('#mountains button',b=>{
+  const i=+b.dataset.slope;
+  b.setAttribute('aria-pressed',String(i===mapID));
+  b.querySelector('small').textContent=cr?starsFor(i):MAPS[i].grade+'　'+(MAPS[i].len/1000).toFixed(2)+' km'
+ });
  ui('chapter',cr?starsFor(mapID)+'　章节任务　›':'弧线竞速　·　玩法　›');
  ui('goal',fr?'穿过 '+(gates.length-gates.filter(g=>g.d<starts[startID]).length)+' 道旗门，滑向'+SECTIONS[3]:cr?course.goals.find((_,i)=>!(save.stars[mapID]&(1<<i)))||'本站已获三星，挑战更高分':'按住蓄能，换刃加成，穿金门抢先');
  ui('launchText',fr?'开始滑行':cr?'开始挑战':'竞速大厅');
@@ -27,18 +43,52 @@ function panel(title,html,type=''){
  menuIdentity();
  panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0
 }
-function closePanel(){if(multi.key)return;if(multi.sending)friends?.close();multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);refreshHome();drawNow=true}
+let raceReturn=null;
+function backPanel(){
+ if(multi.view==='roomForm'&&!multi.key){menuRaces();return}
+ if(multi.key)return;
+ const from=raceReturn;
+ closePanel();
+ if(from){
+  matchType=from.matchType;setMap(from.mapID);
+  startID=from.startID;state=setupCourse();refreshHome();navTo('home')
+ }
+}
+function closePanel(){if(multi.key)return;raceReturn=null;if(multi.sending)friends?.close();multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);refreshHome();drawNow=true}
 function overview(){
- let cr=matchType==='career';
- panel(cr?'雪刃之上　·　'+course.name:'竞速规则',cr?
- '<p>'+course.story+'</p><div class="mission">'+course.goals.map((t,i)=>'<p class="'+(save.stars[mapID]&(1<<i)?'won':'')+'">'+(save.stars[mapID]&(1<<i)?'★':'☆')+'　'+t+'</p>').join('')+'</div><p>每完成一个目标就能获得一颗星。三站共九星，可以多次完赛分别收集。</p>':
- '<p>联机房间支持 2–6 人，电脑竞速有 3 名电脑对手。两种比赛统一使用标准板。赛中按赛道位置排名，进度条上的白圈代表你，彩色圆点代表对手。每漏一道门加 1.5 秒，冲线后按用时加罚时排出最终名次。</p><div class="mission"><p><b>走蓝门</b>　从两旗中间穿过。连门和贴近中心都能多蓄能。</p><p><b>出弯回弹</b>　按住'+(touchUI?'「刃」':' Shift ')+'直滑每秒蓄 6 点，稳定刻滑每秒蓄 18 点。干净换刃再加 20 点，松刃回中可获得短加速。</p><p><b>冲刺</b>　能量满 100，直线上'+(touchUI?'点「冲」或从「刃」上滑到「冲」':'按 J')+'提速 2.35 秒。立刃收速，刹车中断。</p><p><b>抢金门</b>　金门和蓝门二选一。金门前 28 米内完成平花压转或空转至少 180° 并落稳，过金门即刻提速并充满能量。</p></div>',
- 'brief');
- $('details').insertAdjacentHTML('beforeend','<button id="confirmPlay" class="go">'+(cr?'开始挑战':'竞速大厅')+'　→</button>');
+ const cr=matchType==='career';
+ const quests=course.goals.map((t,i)=>{
+  const met=save.stars[mapID]&(1<<i);
+  return '<div class="quest'+(met?' met':'')+'"><i>'+(met?'★':'☆')+'</i><b>'+t+'</b><small>'+(met?'已达成':('0'+(i+1)))+'</small></div>'
+ }).join('');
+ const rules=[
+  ['flag','抢线过门','穿过旗门得 100 分并蓄能。漏一道门罚时 1.5 秒，冲线用时加罚时决定最终名次。'],
+  ['peaks','连续换刃','按住'+(touchUI?'「刃」':' Shift ')+'直滑每秒蓄 6 点，稳定刻滑每秒 18 点。干净换刃再加 20 点，松刃回中可短暂提速。'],
+  ['plus','冲刺超越','能量满 100 后，'+(touchUI?'点「冲」或从「刃」上滑到「冲」':'按 J')+'加速 2.35 秒。直线加速最快，刹车会打断冲刺。'],
+  ['crown','花式金门','蓝门和金门二选一。金门前 28 米内完成至少 180° 压转或空转并落稳，穿金门立即提速并充满能量。']
+ ];
+ panel(cr?'雪刃之上':'竞速规则',cr?
+  '<div class="chapterArt">'+courseArt(mapID)+'<div><small>CHAPTER　0'+(stations.indexOf(mapID)+1)+'</small><b>'+course.name+'</b></div><em>'+starsFor(mapID)+'</em></div>'+
+  '<p class="chapterStory">'+course.story+'</p>'+quests+'<p class="chapterTip">每个目标奖励 1 颗星，可分多次完成。</p>':
+  '<div class="briefIntro">真人 2–6 人　 /　电脑 3 名对手　 /　标准板</div>'+
+  rules.map(([icon,name,text])=>'<div class="raceRule">'+symbolArt(icon)+'<div><b>'+name+'</b><p>'+text+'</p></div></div>').join(''),
+  'brief');
+ $('details').insertAdjacentHTML('beforeend','<button id="confirmPlay" class="go">'+(cr?'开始挑战':'竞速大厅')+'　»</button>');
  $('confirmPlay').onclick=()=>{closePanel();play()}
 }
 function showProfile(){
- panel('滑手档案','<p class="reward">'+grade()+'　LV.'+level()+'　·　'+save.xp+' XP　·　'+allStars()+' / 9 ★</p><div class="meter"><em style="width:'+(level()===50?100:save.xp%300/3)+'%"></em></div><p>完赛 '+save.runs+' 次　累计 '+(save.total/1000).toFixed(2)+' km　'+(level()<50?'升级还需 '+(300-save.xp%300)+' XP':'已达满级')+'</p><div class="resultline">'+['刻滑','换刃','压转','腾空落地','旗门'].map((n,i)=>'<span>'+n+'　'+save.skill[i]+'</span>').join('')+'</div><p>雪刃之上　·　生涯星数 / 竞速最佳总用时</p><div class="mission">'+stations.map(i=>'<p>'+MAPS[i].name+'　　 <b>'+starsFor(i)+'</b>　　 '+(save.times[i+'-race-0']?strtime(save.times[i+'-race-0']):'未完赛')+'</p>').join('')+'</div><p>初雪 0 ★　林线 1 ★　雪脊 3 ★　云海 5 ★　极光 7 ★　雪冠 9 ★</p><small>'+(stored?'进度保存在当前浏览器，换设备不会同步。':'当前无法写入存档，关闭页面后进度将丢失。')+'</small>')
+ const stars=allStars(),max=level()===50;
+ const track=levels.map(([points,title])=>'<span class="'+(points<=stars?'passed ':'')+(grade()===title?'now':'')+'"><i></i>'+title+'<small>'+points+' ★</small></span>').join('');
+ const records=stations.map(i=>{
+  const best=save.times[i+'-race-0'];
+  return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):'未完赛')+'</b></div>'
+ }).join('');
+ panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>LV. '+level()+'　'+(max?'MAX':save.xp%300+' / 300 XP')+'</small>'+
+  '<div class="meter"><em style="width:'+(max?100:save.xp%300/3)+'%"></em></div></div><strong>'+grade()+'<small>★ '+stars+' / 9</small></strong></div>'+
+  '<div class="rankTrail">'+track+'</div><div class="passStats">'+
+  [['完赛',save.runs],['总里程',(save.total/1000).toFixed(2)+' km'],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
+  '<div class="recordTitle">生涯星数　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+
+  '<small class="localHint">'+(stored?'进度保存在当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
 }
 function applySettings(){
  soundOn=save.audio;$('sound').classList.toggle('off',!soundOn);
@@ -49,17 +99,35 @@ function applySettings(){
 }
 function settings(){
  let data=[['画面','detail',['流畅','自动','精细'],['low','auto','high']],['转向响应','feel',['柔和','标准','灵敏'],[.77,1,1.22]],['方向杆位置','swap',['左手','右手'],[false,true]],['触控尺寸','buttons',['标准','放大'],[1,1.15]]];
- panel('滑行设置',data.map(([t,id,names],j)=>'<div class="options"><b>'+t+'</b>'+names.map((n,i)=>'<button data-opt="'+j+'" data-value="'+i+'">'+n+'</button>').join('')+'</div>').join('')+'<p>自动画质会根据滑行时的帧率调整清晰度。触控支持横竖屏，旋转屏幕时会暂停。</p>');
- function showOpt(){all('[data-opt]',b=>{let [,k,,v]=data[+b.dataset.opt];b.classList.toggle('chosen',save[k]===v[+b.dataset.value]);b.onclick=()=>{save[k]=v[+b.dataset.value];commit();applySettings();requestHD();showOpt()}})}
+ const icons=['M3 5h18v12H3zm5 15h8M12 17v3','M3 14q2-9 9-9t9 9M12 14l5-6M10 18h4','M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4','M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M9 9h6v6H9z'];
+ panel('滑行设置',data.map(([t,id,names],j)=>'<div class="options"><b>'+artSVG('0 0 24 24','<path d="'+icons[j]+'"/>')+t+'</b>'+names.map((n,i)=>'<button data-opt="'+j+'" data-value="'+i+'">'+n+'</button>').join('')+'</div>').join('')+'<p id="settingHint" role="status"></p><button class="go" id="settingsDone">完成　✓</button>','setupPage');
+ function showOpt(last=0){
+  all('[data-opt]',b=>{
+   const [label,k,,v]=data[+b.dataset.opt],picked=save[k]===v[+b.dataset.value];
+   b.classList.toggle('chosen',picked);b.setAttribute('aria-pressed',String(picked));
+   b.setAttribute('aria-label',label+' · '+b.textContent);
+   b.onclick=()=>{save[k]=v[+b.dataset.value];commit();applySettings();requestHD();showOpt(+b.dataset.opt)}
+  });
+  ui('settingHint',[
+   {low:'优先保证帧率，适合性能有限的手机。',auto:'根据滑行帧率自动调整清晰度，旋转屏幕时会暂停单人滑行。',high:'优先显示雪面和装备细节，可能增加耗电。'}[save.detail],
+   '柔和适合长弯，灵敏适合快速连续换刃。',save.swap?'右手控制方向，左手做动作。':'左手控制方向，右手做动作。',
+   save.buttons>1?'手机动作键已放大，便于双手操作。':'使用标准尺寸，留出更多雪道视野。'
+  ][last])
+ }
+ $('settingsDone').onclick=closePanel;
  showOpt()
 }
 function initLobby(){
  applySettings();applyKit(save);
- $('where').onchange=e=>{startID=Number(e.target.value);state=setupCourse();drawNow=true;clearParticles();refreshHome();$('where').blur()};
+ $('where').onclick=e=>{
+  const b=e.target.closest('[data-spot]');if(!b)return;
+  startID=Number(b.dataset.spot);state=setupCourse();drawNow=true;clearParticles();refreshHome()
+ };
+ $('mountains').onclick=e=>{const b=e.target.closest('[data-slope]');if(b&&+b.dataset.slope!==mapID)setMap(+b.dataset.slope)};
  $('prev').onclick=()=>choose(-1);$('next').onclick=()=>choose(1);
  all('#modes button',btn=>btn.onclick=()=>{if(btn.dataset.type==='race'){menuRaces();return}if(matchType===btn.dataset.type)return;matchType=btn.dataset.type;setMap(matchType==='career'?(stations.find(m=>save.stars[m]!==7)??1):mapID)});
  $('chapter').onclick=overview;$('prefs').onclick=settings;$('profile').onclick=showProfile;$('closet').onclick=showGear;
- $('dismiss').onclick=closePanel;$('panel').onclick=e=>{if(e.target===$('panel'))closePanel()};
+ $('dismiss').onclick=backPanel;$('panel').onclick=e=>{if(e.target===$('panel'))backPanel()};
  $('phone').onclick=()=>panel('手机试玩','<img class="qrcode" src="/phone.png" alt="同一局域网试玩二维码"><p>手机连接这台电脑所在的 Wi-Fi，扫码后用浏览器打开。请保持电脑唤醒和试玩服务运行。</p>');
  $('school').onclick=()=>{matchType='school';setMap(1);play()};
  refreshHome()

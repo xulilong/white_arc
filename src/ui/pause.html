@@ -1,0 +1,27 @@
+<section id="veil" aria-label="暂停菜单" hidden>
+ <div class="pauseStack">
+  <div class="pauseTag"><i></i> WHITE ARC <span>/</span> PAUSED</div>
+  <h2 id="title">已暂停</h2>
+  <div class="pauseMenu" id="pauseMain">
+   <button id="continue"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z" fill="currentColor" stroke="none"/></svg>继续滑行<span>»</span></button>
+   <button id="reviewBtn"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6m2-2v8l6-4z"/></svg>动作回看<small>0.5×</small></button>
+   <button id="pauseGuide"><svg viewBox="0 0 24 24"><path d="m1 9 11-6 11 6-11 6zM6 12v6q6 5 12 0v-6m4-2v7"/></svg>动作教学</button>
+   <button id="pauseDetails"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>本局数据与设置</button>
+   <button id="pauseRestart"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 3v7h7"/></svg>重新出发</button>
+   <button id="back"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12M16 7l5 5-5 5"/></svg>返回雪场</button>
+  </div>
+  <div id="pauseData" hidden>
+   <div id="stats"></div>
+   <div id="feelbar"><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
+   <button id="dataBack">‹　返回暂停菜单</button>
+  </div>
+ </div>
+ <button id="close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+ <div class="pauseRoute">
+  <div id="pauseMode"></div>
+  <strong id="pauseMap"></strong>
+  <div id="pauseSegment"></div>
+  <div class="pauseTrack"><div id="pauseFill"></div><i></i><i></i><i></i></div>
+  <div id="intro"></div>
+ </div>
+</section>

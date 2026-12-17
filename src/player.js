@@ -17,7 +17,7 @@ function navTo(dest){
   ui('nickname',save.nick);ui('medal',grade()+'　Lv.'+level());ui('experience',level()===50?'MAX':(save.xp%300)+' / 300 XP');
   ui('hubRecord',save.runs+' 次完赛　·　'+(save.total/1000).toFixed(2)+' km　·　'+allStars()+' / 9 ★');
   $('levelProgress').style.width=(level()===50?100:save.xp%300/3)+'%';
-  ui('wearing',(save.avatar==='woman'?'女滑手':'男滑手')+'　·　'+(leadSign===1?'右脚':'左脚')+'在前　·　'+deckNames[save.board]);
+  ui('wearing',(save.avatar==='woman'?'女滑手':'男滑手')+' · '+(leadSign===1?'右脚':'左脚')+'在前 · '+deckNames[save.board]);
  }
  heads()
 }
@@ -50,7 +50,7 @@ function showGear(){
 function openStep(n){
  kitTab=n;
  all('[data-group]',g=>g.hidden=+g.dataset.group!==n);
- all('[data-tab]',b=>b.classList.toggle('selected',+b.dataset.tab===n));
+ all('[data-tab]',b=>{b.classList.toggle('selected',+b.dataset.tab===n);b.setAttribute('aria-pressed',String(+b.dataset.tab===n))});
  vis('priorTab',!save.joined&&kitTab>0);
  spinPreview=kitTab===2?-1.04*(preview.lead==='left'?-1:1):0;
  showKit();$('settingsBody').scrollTop=0
@@ -68,7 +68,7 @@ function showKit(){
  const incomplete=!preview.avatar||!preview.lead;
  all('[data-tab]',b=>b.disabled=!save.joined&&+b.dataset.tab>(incomplete?0:kitTab+1));
  $('apply').disabled=incomplete;
- ui('apply',!preview.avatar?'请选择滑手':!preview.lead?'请先选择站姿':save.joined?'保存装备　→':kitTab===0?'选择穿搭　→':kitTab===1?'选择装饰　→':'进入个人主页　→');
+ ui('apply',!preview.avatar?'请选择滑手':!preview.lead?'请先选择站姿':save.joined?'保存装备　→':kitTab===0?'选择穿搭　→':kitTab===1?'选择装饰　→':'进入大厅　→');
  ui('fitType',save.joined?(preview.avatar==='woman'?'女滑手':'男滑手')+'　/　'+allStars()+' ★':'WHITE ARC　/　0'+(kitTab+1)+' OF 03');
  applyKit(preview)
 }

@@ -1,0 +1,18 @@
+/* First frame is self-contained, even on a slow connection. */
+#boot{overflow:hidden;isolation:isolate;backdrop-filter:none}
+.splashRidge{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+#boot:after{content:"";position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(ellipse at 50% 45%,#00183165,transparent 58%),linear-gradient(0deg,#020e22be,#05163172 48%,#08234555 75%,#01122c8c)}
+#boot:before{content:"";position:absolute;inset:-15%;z-index:-1;opacity:.57;
+ background:radial-gradient(1.6px 1.6px at 25% 31%,white 50%,transparent) 0 0/113px 103px,
+ radial-gradient(1px 1px at 68% 85%,white 55%,transparent) 0 0/67px 53px}
+#boot .splash{filter:drop-shadow(0 3px 12px #00143299)}
+#boot .splash h2{font-size:clamp(52px,min(9.3vw,14vh),150px);font-weight:1000;letter-spacing:-.045em;transform:skew(-7deg) rotate(-3deg);margin:0 0 .14em}
+#boot .splash>svg{width:clamp(66px,10vh,114px);margin-bottom:1.6vh}
+#boot #loadline{margin-top:6.5vh;width:clamp(218px,25vw,385px);height:5px;transform:skew(-21deg)}
+#boot #boottext{color:#e2f4ff;margin-top:1em;font-weight:700}
+#boot #bootAgain{border:0;clip-path:var(--slant);background:var(--lime);border-radius:0;color:#122643;font-weight:900;font-style:italic;padding:.8em 2.3em}
+@media(prefers-reduced-motion:no-preference){
+ #boot:before{animation:flakeDrift 9s linear infinite}
+ @keyframes flakeDrift{to{background-position:30px 103px,-30px 53px}}
+}

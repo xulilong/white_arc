@@ -45,7 +45,12 @@ function courseArt(n){
 function gameLook(){
  $('portraitBadge').innerHTML=helmetArt(save.worn,save.lensID);
  $('storyStars').textContent=allStars()+' / 9';
- $('hubSki').innerHTML=symbolArt('bag');$('hubLearn').innerHTML=symbolArt('school');$('hubRace').innerHTML=symbolArt('flag');$('hubMountain').innerHTML=symbolArt('peaks');
- $('hubQuickRace').onclick=()=>{navTo('maps');menuRaces()};
+ $('hubSki').innerHTML=symbolArt('bag');$('hubLearn').innerHTML=symbolArt('school');$('hubRace').innerHTML=symbolArt('flag');const stage=stations.find(m=>save.stars[m]!==7)??1;
+ $('hubMountain').innerHTML=courseArt(stage);
+ ui('currentChapter','0'+(stations.indexOf(stage)+1)+'　'+MAPS[stage].name);
+ $('hubGuide').onclick=openGuide;
+ $('hubQuickRace').onclick=()=>{
+  raceReturn={mapID,matchType,startID};navTo('maps');menuRaces()
+ };
  $('hubStory').onclick=()=>{navTo('maps');document.querySelector('#modes [data-type="career"]').click()};
 }

@@ -187,7 +187,7 @@ function guideReadout(s,index){
 // A carve can move the hands well over a metre to either side of the board.
 // Frame the animated mesh, including the board, in the unobscured part of the piste.
 const guideMatrix=new T.Matrix4();
-function frameDemo(tall){
+function frameDemo(tall,paused=false){
  cam.updateMatrixWorld();
  const e=guideMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(actor.matrixWorld).elements;
  let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
@@ -199,8 +199,8 @@ function frameDemo(tall){
  const p=cam.projectionMatrix.elements;
  const fit=Math.min(1,(tall?1.64:.83)/(right-left),(tall?.52:1.08)/(top-bottom));
  p[0]*=fit;p[5]*=fit;
- p[8]=(tall?0:.5)+(left+right)*.5*fit;
- const y=tall?.56:.17;
+ p[8]=(tall?0:paused?-.35:.5)+(left+right)*.5*fit;
+ const y=tall?.56:paused?.16:.17;
  p[9]=clamp((top+bottom)*.28*fit-y,top*fit-(tall?.83:.78),bottom*fit-(tall?.3:-.39))
 }
 function renderGuide(dt){

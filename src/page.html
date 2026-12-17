@@ -50,26 +50,28 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 @media(max-width:640px) and (orientation:portrait){#launchSpots{margin-top:12px}#feelbar{gap:5px}#feelbar button{padding:5px 10px}}
 #review{position:fixed;inset:0;z-index:6;pointer-events:none}.replaytop,.revrow{position:absolute;display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:8px;background:#06162cce;left:50%;transform:translateX(-50%);white-space:nowrap}.replaytop{top:6%}.replaytop b{color:var(--sea)}.revrow{bottom:5%;pointer-events:auto;width:min(740px,94vw)}#scrub{flex:1;min-width:34px;accent-color:var(--sea)}#live,#reviewBtn{color:var(--sea)}#reviewBtn{padding:11px 13px;border:1px solid #8effef75;border-radius:7px}#reviewBtn:hover{background:#4c8baa42}.revrow button{padding:7px 2px}#revTime{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}
-@@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@</style></head>
+@@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@BOOT_CSS@@</style>
+<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@</style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
  <div class="menuBrand"><svg viewBox="0 0 48 28"><path d="M3 25Q15 21 23 3M13 25Q25 21 33 3M23 25Q35 21 43 3" stroke="currentColor" stroke-width="5" fill="none"/></svg>WHITE ARC</div>
  <div class="menuStatus"><strong id="menuNick"></strong><span id="menuLevel"></span></div>
 </div>
-@@BOOT_HTML@@@@PLAYER_HTML@@<div id="start" hidden><button id="myPage">‹　个人主页</button>
+@@BOOT_HTML@@@@PLAYER_HTML@@<div id="start" hidden><button id="myPage">‹　返回大厅</button>
  <div id="modes"><button data-type="free" class="active">自由滑</button><button data-type="career">生涯赛</button><button data-type="race">竞速赛</button></div>
  <div id="hero"><div class="kicker" id="subname"></div>
  <div id="mapRow"><h1 id="mapName">蓝调湾</h1><div class="arrows"><button id="prev" aria-label="上一条雪道"><svg viewBox="0 0 22 22"><path d="m14 4-7 7 7 7"/></svg></button><button id="next" aria-label="下一条雪道"><svg viewBox="0 0 22 22"><path d="m8 4 7 7-7 7"/></svg></button></div></div>
  <div class="meta" id="terrainInfo"></div>
- <div id="launchSpots"><span>起滑点</span><select id="where" aria-label="起滑点"></select></div><button id="chapter" hidden></button>
+ <div id="launchSpots"><div class="spotCaption">起滑点 <b id="spotLength"></b></div><div id="where" role="group" aria-label="选择起滑点"></div></div><button id="chapter" hidden></button>
  </div>
- <div id="launch"><button class="go" id="go"><span id="launchText">开始滑行</span><svg viewBox="0 0 30 20"><path d="M2 10H27M18 2l9 8-9 8"/></svg></button><small>按 <kbd>SPACE</kbd> 出发</small></div>
- <div id="learn"><b id="goal"></b><div class="actions">
- <button id="school"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zm4 3v5q6 5 12 0v-5m4-2v6"/></svg>新手课</button>
- <button id="closet"><svg viewBox="0 0 24 24"><path d="M9 4c0 4 6 4 6 0l7 4-3 5-2-1v8H7v-8l-2 1-3-5z"/></svg>装备箱</button>
- <button id="profile"><svg viewBox="0 0 24 24"><path d="m4 4 4 8m12-8-4 8M8 4h8l-4 6z"/><circle cx="12" cy="16" r="5"/></svg><span id="rankName"></span></button>
- </div><button class="link" id="openHelp">动作教学　↗</button></div>
+ <div id="mountains" role="group" aria-label="雪道选择"></div>
+ <div id="launch"><b id="goal"></b><button class="go" id="go"><span id="launchText">开始滑行</span><svg viewBox="0 0 30 20"><path d="M2 10H27M18 2l9 8-9 8"/></svg></button><small>按 <kbd>SPACE</kbd> 出发</small></div>
+ <div id="learn"><div class="actions">
+ <button id="school" aria-label="新手课"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zm4 3v5q6 5 12 0v-5m4-2v6"/></svg>新手课</button>
+ <button id="closet" aria-label="装备箱"><svg viewBox="0 0 24 24"><path d="M9 4c0 4 6 4 6 0l7 4-3 5-2-1v8H7v-8l-2 1-3-5z"/></svg>装备箱</button>
+ <button id="profile" aria-label="滑手档案"><svg viewBox="0 0 24 24"><path d="m4 4 4 8m12-8-4 8M8 4h8l-4 6z"/><circle cx="12" cy="16" r="5"/></svg><span id="rankName"></span></button>
+ </div><button class="link" id="openHelp"><svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 6L2 8zM6 11v6q6 5 12 0v-6"/></svg>动作教学</button></div>
 </div>
 <div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="panelName"></h2><button class="close" id="dismiss" aria-label="关闭面板"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div><div id="details"></div></div></div>
 @@NET_HTML@@<div id="hud">
@@ -92,9 +94,7 @@ body.touch #launch small,body.touch #learn>div{display:none}body.touch #status,b
 </div>
 <div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
 @@FINISH_HTML@@@@GUIDE_HTML@@
-<div id="veil" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="head"><h2 id="title"></h2><button class="close" aria-label="关闭" id="close"><svg viewBox="0 0 24 24"><path d="M6 6L18 18 M6 18L18 6"/></svg></button></div>
-<p id="intro"></p><div id="stats" hidden></div><div id="feelbar" hidden><strong>转向响应</strong><button data-feel="0.77">柔和</button><button class="sel" data-feel="1">标准</button><button data-feel="1.22">灵敏</button></div>
-<div class="tail"><button id="back" class="other">回到起点</button><button id="pauseGuide">动作教学</button><button id="reviewBtn" hidden>动作回看　½×</button><button class="go" id="continue">继续滑行</button></div></div></div>
+@@PAUSE_HTML@@
 <script>
 @@BOOT_JS@@
 bootProgress(21,'正在准备雪场');
@@ -112,6 +112,7 @@ bootProgress(79,'正在装配滑手');
 @@FINISH@@
 @@GUIDE@@
 @@INPUT@@
+@@PAUSE@@
 @@LOBBY@@
 @@PLAYER@@
 @@ART_JS@@

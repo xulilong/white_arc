@@ -1,0 +1,99 @@
+/* In-run controls live on the snow, separate from the lobby and results. */
+body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-inset-right));--pt:max(5vh,env(safe-area-inset-top));
+ --pb:max(6vh,env(safe-area-inset-bottom));font-size:clamp(12px,min(1.52vw,2.63vh),29px);
+ display:block;padding:0;isolation:isolate;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none;
+ background:linear-gradient(104deg,#04162eff 0%,#04162ef2 19%,#061d38c7 31%,#061d3800 56%),
+ linear-gradient(0deg,#011228f5 0%,#031a3899 16%,transparent 34%,transparent 76%,#02152a8c)}
+#veil:before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(114deg,#a6e7ff0a 0 1px,transparent 1px 13px);mask-image:linear-gradient(90deg,black,transparent 48%)}
+#veil .pauseStack{position:absolute;left:var(--px);top:var(--pt);bottom:var(--pb);width:29%;display:flex;flex-direction:column;justify-content:center}
+.pauseTag{color:#adf8f5;letter-spacing:.18em;font:italic 900 .75em/1.4 Arial;display:flex;align-items:center;gap:1.1em}
+.pauseTag i{height:1.15em;width:.39em;background:var(--lime);box-shadow:.64em 0 var(--aqua);margin:0 .36em;transform:skew(-20deg)}
+.pauseTag span{opacity:.6}
+#veil #title{font:italic 950 3.7em/1.2 'PingFang SC','Microsoft YaHei',sans-serif;margin:.08em 0 .52em;
+ letter-spacing:.03em;text-shadow:.05em .065em #1b4e70;white-space:nowrap}
+.pauseMenu{display:grid;gap:.42em;transform:skew(-9deg);margin-left:.52em}
+#veil .pauseMenu button{display:flex;text-align:left;align-items:center;gap:1em;padding:0 1.3em;border:none;
+ font-size:1em;font-weight:800;letter-spacing:.04em;min-height:2.86em;border-radius:0;box-shadow:none;
+ background:linear-gradient(102deg,#2b507bd9,#163859aa 78%,#14355790);color:#e6f5ff;white-space:nowrap;transition:translate .17s,filter .17s}
+#veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{outline:none;translate:4%;box-shadow:inset .24em 0 var(--aqua);filter:brightness(1.23)}
+#veil .pauseMenu #continue{background:linear-gradient(104deg,#e9ff79,#cdff33);color:#081e2e;font-size:1.27em;
+ font-weight:950;min-height:2.82em;box-shadow:inset 0 -.16em #9ab738;margin-bottom:.15em;filter:none}
+#veil .pauseMenu #continue:focus-visible{box-shadow:inset 0 -.16em #9ab738,inset .25em 0 #fff}
+#veil .pauseMenu small,#veil .pauseMenu span{margin-left:auto}
+#veil .pauseMenu small{color:var(--aqua);font-family:Arial;font-weight:900}
+#veil .pauseMenu span{font:900 1.58em/.8 Arial}
+#veil .pauseMenu #back{background:none;color:#b9d0e6}
+#veil svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+.pauseMenu svg{width:1.23em;height:1.23em;color:var(--aqua);transform:skew(9deg)}
+#continue svg,#back svg{color:inherit}
+#veil #close{position:absolute;right:var(--pr);top:var(--pt);background:#102c4bb3;clip-path:var(--slant);padding:.53em 1.04em}
+#veil #close svg{display:block;width:1.55em;height:1.55em}
+.pauseRoute{position:absolute;bottom:var(--pb);right:var(--pr);width:34%;font-size:.89em;text-align:right;text-shadow:0 .12em .55em #03182fe0}
+#pauseMode{font-size:.93em;font-weight:750;color:#e2f6ff;letter-spacing:.06em}
+#pauseMap{font-weight:950;font-size:2.15em;font-style:italic;line-height:1.42}
+#pauseSegment{display:inline-block;margin-left:1.25em;font-weight:750}
+.pauseTrack{position:relative;margin:.58em .2em .95em;background:#cddffe4a;height:.28em;transform:skew(-10deg)}
+.pauseTrack i,.pauseTrack:before,.pauseTrack:after{position:absolute;height:.58em;width:.2em;background:#f4ffff;top:-.15em}
+.pauseTrack:before,.pauseTrack:after{content:"";left:0}.pauseTrack:after{left:auto;right:0}
+#pauseFill{height:100%;background:var(--aqua);position:relative}
+#pauseFill:after{content:"";position:absolute;right:-.36em;top:-.22em;width:.73em;height:.73em;transform:rotate(45deg);background:var(--lime);box-shadow:0 0 .9em #dfff68}
+#veil #intro{color:#e4f4ff;font-size:.94em;font-weight:650;white-space:nowrap;margin:0}
+#veil.showData .pauseStack{width:39%}
+#veil.showData #title{font-size:2.7em}
+#veil #stats{margin:0 0 1.15em;gap:.55em;grid-template-columns:repeat(3,minmax(0,1fr))}
+#veil #stats div{border:none;font-size:.81em;background:#173c61c9;padding:.7em .9em;color:#b5d5eb}
+#veil #stats b{font-size:1.58em;white-space:nowrap}
+#veil #feelbar{margin:0;padding:0;border:none;gap:.32em;font-size:.87em}
+#veil #feelbar button{border:0;border-radius:0;clip-path:var(--slant);background:#1c4263;padding:.65em 1.32em;white-space:nowrap}
+#veil #feelbar .sel{background:var(--aqua);color:#061b2c}
+#dataBack{margin:1.4em 0 0;background:var(--lime);padding:.75em 1.7em;color:#05223b;font-weight:900;clip-path:var(--slant);font-style:italic}
+#review .replaytop,#review .revrow{border:0;border-radius:0;clip-path:var(--corner);background:linear-gradient(110deg,#09223bf7,#081e39e0);box-shadow:inset 0 -2px #79eaff77}
+#review .replaytop{top:max(4vh,env(safe-area-inset-top));font-style:italic;font-weight:850}
+#review .revrow{bottom:max(4vh,env(safe-area-inset-bottom));padding:9px 15px}
+#review #live{background:var(--lime);color:#071c32;clip-path:var(--slant);padding:.62em 1.55em;font-weight:900}
+#scrub{cursor:pointer;touch-action:none}
+@media(max-height:530px) and (min-aspect-ratio:104/100){
+ body #veil{font-size:clamp(11px,min(1.83vw,3.58vh),18px);--pt:max(3.5vh,env(safe-area-inset-top));--pb:max(3.5vh,env(safe-area-inset-bottom))}
+ #veil #title{font-size:2.46em;margin:.06em 0 .31em}
+ #veil .pauseStack{width:32%}
+ #veil .pauseMenu button{min-height:2.57em}
+ #veil .pauseMenu #continue{min-height:2.36em}
+ #veil.showData .pauseStack{width:43%}
+ #veil .pauseMenu{gap:.28em}
+ #veil #stats div{padding:.56em}
+ #veil #feelbar button{padding:.65em 1.14em}
+ #veil #intro{font-size:1em}
+}
+@media(max-aspect-ratio:104/100){
+ body #veil{--px:max(5vw,env(safe-area-inset-left));--pt:max(2.8vh,env(safe-area-inset-top));--pb:max(3.5vh,env(safe-area-inset-bottom));font-size:clamp(12px,min(4.1vw,2vh),24px);
+  background:linear-gradient(0deg,#061b33 0%,#061c36 46%,#07192fd1 57%,transparent 71%,#03162a7d)}
+ #veil .pauseStack,#veil.showData .pauseStack{left:var(--px);right:var(--pr);width:auto;top:47%;bottom:var(--pb)}
+ #veil #title,#veil.showData #title{font-size:2.12em;margin:0 0 .4em}
+ #veil .pauseMenu{transform:none;grid-template-columns:1fr 1fr;gap:.43em;margin:0}
+ #veil .pauseMenu button{clip-path:polygon(.63em 0,100% 0,calc(100% - .63em) 100%,0 100%);gap:.6em;justify-content:center;
+  font-size:.93em;min-height:3.5em;padding:0 .85em}
+ #veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{translate:0}
+ #veil .pauseMenu #continue,#veil .pauseMenu #back{grid-column:1/-1}
+ #veil .pauseMenu #continue{padding:0 1.45em;min-height:2.85em}
+ #veil .pauseMenu #back{min-height:2.5em}
+ #veil .pauseMenu button small{display:none}
+ .pauseRoute{left:var(--px);right:var(--pr);width:auto;bottom:54%}
+ .pauseTag{position:fixed;top:var(--pt);left:var(--px);line-height:2.6em}
+ #pauseMap{font-size:1.7em}
+ #pauseMode{float:left;line-height:2.4em}
+ .pauseTrack{margin:.45em .22em .62em}
+ #veil #stats{margin-bottom:.7em}
+ #veil #stats div{padding:.52em .7em}
+ #veil #dataBack{margin-top:.76em}
+ #review .revrow{gap:.2em;padding:.45em .6em}
+}
+@media(prefers-reduced-motion:no-preference){
+ #veil{animation:resultFade .18s ease-out}
+ #veil .pauseMenu button{animation:rowIn .21s ease-out backwards}
+ #veil .pauseMenu button:nth-child(2){animation-delay:.035s}
+ #veil .pauseMenu button:nth-child(3){animation-delay:.07s}
+ #veil .pauseMenu button:nth-child(4){animation-delay:.105s}
+ #veil .pauseMenu button:nth-child(5){animation-delay:.14s}
+ #veil .pauseMenu button:nth-child(6){animation-delay:.175s}
+}

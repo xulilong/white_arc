@@ -63,7 +63,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("motion", "terrain", "rider", "race", "game", "finish", "guide", "input", "lobby", "player", "art", "online", "boot"):
+    for name in ("motion", "terrain", "rider", "race", "game", "finish", "guide", "input", "pause", "lobby", "player", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return page
@@ -129,7 +129,13 @@ def fast_pages(page, rooms):
     body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
     body = body.replace("@@TREE@@", data(QUICK / "pine.webp"))
     body = body.replace("bootProgress(47,", "bootProgress(92,").replace("bootProgress(79,", "bootProgress(96,")
-    engine = rooms + "\n;" + three_js() + "\nfunction runWhiteArc(initialRig){\n" + body + "\n}\n"
+    # Deliver post-boot menus with the engine, keeping the first paint self-contained.
+    head, rest = shell.split('<style id="playStyles">', 1)
+    style_text, tail = rest.split("</style>", 1)
+    shell = head + tail
+    styles = ("document.head.appendChild(document.createElement('style')).textContent="
+              + json.dumps(style_text, ensure_ascii=False) + ";\n")
+    engine = rooms + "\n;" + three_js() + "\nfunction runWhiteArc(initialRig){\n" + styles + body + "\n}\n"
     check_js(engine)
     quick = motion_pack(QUICK, 16)
     manifest = dict(engine=publish_asset("game.js", engine.encode()),

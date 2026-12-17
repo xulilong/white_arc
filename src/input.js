@@ -175,6 +175,7 @@ function drawReview(dt){
  let i=Math.floor(cursor),s=clip[i];if(!s)return;
  if(cursor>=last){rolling=false;ui('playback','播放')}
  $('scrub').value=1000*cursor/(last||1);
+ $('scrub').style.setProperty('--played',100*cursor/(last||1)+'%');
  ui('revTime',(s.t-clip[0].t).toFixed(1)+' s');
  ui('revStatus',s.fall?s.why:s.warning||s.tactic+(s.air?'　偏角 '+Math.round(abs(s.angle))+'°':''));
  cameraFollow(s,dt*.5,'review',repaint);animatePlayer(s,repaint?.28:dt*.5,false);snowFX(s,rolling?dt*.5:0,false);
@@ -190,7 +191,7 @@ function reset(){hideOpponents();if(matchType==='school')matchType='free';refres
 function resume(){
  if(mode==='finish'){if(matchType==='career'){setMap([2,0,1][mapID]);reset()}else if(matchType==='school'){reset()}else play(true);return}
  if(previous==='ready'){reset();return}
- clearKeys();mode='run';acc=0;prior=performance.now();heads();initAudio()
+ clearKeys();mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
 }
 function clearHeldTricks(){
  state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()
@@ -198,31 +199,25 @@ function clearHeldTricks(){
 function overlay(view){
  if(online()){if(mode==='run')netQuit(true);return}
  if(mode!=='pause')previous=mode;
+ if(view==='pause')pausedPose={...state};
  if(previous==='run')clearHeldTricks();
  clearKeys();mode=view;heads();
  if(view==='finish'){showFinish(state);return}
- menuIdentity();
- let s=state;
- vis('feelbar',true);vis('reviewBtn',clip.length>6);vis('back',true);vis('stats',true);
- ui('title','已暂停');
- ui('intro',course.name+'　/　'+SECTIONS[s.section]+'　·　剩余 '+Math.round(TOTAL-s.d)+' 米');
- $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
- if(view==='pause'&&matchType==='race')ui('intro',course.name+'　·　'+liveRaceText());
- $('veil').querySelector('.sheet').scrollTop=0
+ showPause(state)
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
 function toggleAudio(){soundOn=save.audio=!soundOn;commit();$('sound').classList.toggle('off',!soundOn);if(soundOn)initAudio();updateAudio(state)}
 $('go').onclick=play;$('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('openHelp').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
-$('continue').onclick=resume;$('back').onclick=reset;$('close').onclick=resume;
+$('continue').onclick=resume;$('back').onclick=reset;
 const keysValid='Space Enter KeyJ ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(!$('boot').hidden)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&save.joined)$('cancelFit').click();return}
- if(panelOpen){if(k==='Escape')closePanel();return}
+ if(panelOpen){if(k==='Escape')backPanel();return}
  if(mode==='help'){guideKey(e);return}
- if(mode==='pause'&&e.target===$('pauseGuide')&&['Space','Enter'].includes(k))return;
+ if(mode==='pause'){pauseKeys(e);return}
  if(mode==='finish'||mode==='netwait'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
   if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())reset();return}
@@ -233,6 +228,9 @@ window.addEventListener('keydown',e=>{
  }
  if(mode==='ready'&&screenMode==='home'&&e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){e.preventDefault();navTo('maps');return}
  if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
+ if(mode==='ready'&&screenMode==='maps'&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&['ArrowLeft','ArrowRight'].includes(k)){
+  e.preventDefault();if(!e.repeat)choose(k==='ArrowLeft'?-1:1);return
+ }
  if(mode==='ready'&&k==='Escape'){navTo('home');return}
  if(mode==='ready'&&e.target.tagName==='BUTTON'&&k==='Enter')return;
  if(mode==='review'){
@@ -319,6 +317,7 @@ function frame(now){
  if(mode==='ready')prevReady=now;prevNetDraw=now;
 
  let dt=prior?clamp((now-prior)/1000,0,.075):DT;prior=now;
+ if(!lost&&mode==='pause'){if(drawNow)drawPause(pausedPose||state);requestAnimationFrame(frame);return}
  if(!lost&&mode==='help'){renderGuide(dt);requestAnimationFrame(frame);return}
  if(!lost&&mode==='review'){drawReview(dt);requestAnimationFrame(frame);return}
  if(!lost&&(mode==='ready'||mode==='run'||drawNow)){

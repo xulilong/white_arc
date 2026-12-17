@@ -78,7 +78,7 @@ function menuRaces(){
   '<div class="roomCaption">选择雪道</div>'+mapList(mapID)+
   '<div class="netChoices"><button class="primary" id="makeRoom">'+symbolArt('team')+'<b>真人联机</b><span>创建房间 · 2–6 人</span></button><button id="soloRace">'+symbolArt('cpu')+'<b>电脑竞速</b><span>单人 · 3 名电脑对手</span></button></div>'+
   '<div class="roomHead"><b>加入房间</b>'+(directMode?'<span class="peerBadge">好友直连</span>':'<button id="reloadList">刷新列表</button>')+'</div>'+
-  '<form id="findRoom" class="roomRow"><input id="roomNumber" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="房间号" placeholder="输入 6 位房间号"><button>加入</button></form>'+
+  '<form id="findRoom" class="roomRow"><input id="roomNumber" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="房间号" placeholder="输入 6 位房号"><button>加入</button></form>'+
   '<div id="roomList" aria-live="polite"></div>');
  all('[data-course]',b=>b.onclick=()=>selectRoomMap(+b.dataset.course));
  $('soloRace').onclick=()=>{closePanel();play(true)};
@@ -88,6 +88,11 @@ function menuRaces(){
   $('roomNumber').value=inviteNumber();
   history.replaceState(null,'',location.pathname+location.search)
  }
+ $('roomNumber').oninput=()=>{
+  const field=$('roomNumber');field.value=field.value.replace(/[^0-9]/g,'');
+  $('findRoom').classList.toggle('complete',field.value.length===6);onlineError('')
+ };
+ $('roomNumber').oninput();
  $('findRoom').onsubmit=e=>{e.preventDefault();const id=$('roomNumber').value.trim();if(!/^\d{6}$/.test(id))return onlineError('请输入 6 位数字房间号');enterRoom({op:'join',id})};
  if(directMode){
   $('roomList').innerHTML='<div class="peerHint">输入房主分享的房号。建房或加入时通过 PeerJS 建立连接，双方可能看到对方的网络地址。</div>'
@@ -118,11 +123,16 @@ function joinForm(r,msg=''){
  const create=!r;
  sheetNet('roomForm',create?'创建房间':'加入房间',
   (create?'<div class="roomCaption">房主选择雪道</div>'+mapList(mapID):'<div class="netEyebrow">房间 #'+r.id+(r.map!=null?'　·　'+MAPS[r.map].name:'')+'</div>')+
-  '<form id="roomForm"><label for="roomPwd">房间密码'+(create?'（选填）':'')+'</label><input type="password" autocomplete="new-password" id="roomPwd" maxlength="32" placeholder="'+(create?'留空即为公开房间':'请输入房间密码')+'">'+
+  '<form id="roomForm"><label for="roomPwd">房间密码'+(create?'（选填）<strong id="roomAccess">公开房间</strong>':'')+'</label><input type="password" autocomplete="new-password" id="roomPwd" maxlength="32" placeholder="'+(create?'留空即为公开房间':'请输入房间密码')+'">'+
   '<p>'+(create?(directMode?'留空时，知道房号的人都能加入。房主退出或刷新后房间关闭。使用 PeerJS 直连，请只分享给信任的朋友。':'2 人即可开赛，最多 6 人。公开房间允许任何进入大厅的玩家加入。'):'通过密码验证后才能加入，请只使用本局约定的口令。')+'</p>'+
   '<div class="roomActions"><button id="lobbyBack" type="button">返回大厅</button><button class="primary" type="submit">'+(create?'确认创建':'确认加入')+'</button></div></form>');
  all('[data-course]',b=>b.onclick=()=>selectRoomMap(+b.dataset.course));
  $('lobbyBack').onclick=menuRaces;
+ if(create)$('roomPwd').oninput=()=>{
+  const locked=$('roomPwd').value.length>0;
+  ui('roomAccess',locked?'已设密码':'公开房间');
+  $('roomAccess').classList.toggle('locked',locked)
+ };
  $('roomForm').onsubmit=e=>{e.preventDefault();const password=$('roomPwd').value;
   if(!create&&!password)return onlineError('请输入房间密码');
   enterRoom(create?{op:'create',map:mapID,password}:{op:'join',id:r.id,password})};
@@ -143,7 +153,7 @@ async function enterRoom(action){
  try{
   const data=await roomRequest({...netProfile(),...action});
   if(!panelOpen||$('details').firstElementChild!==current){roomRequest({op:'leave',id:data.id,token:data.token}).catch(()=>{});return}
-  multi.key={id:data.id,token:data.token};multi.rev++;rememberSession(multi.key);acceptRoom(data);scheduleSync()
+  raceReturn=null;multi.key={id:data.id,token:data.token};multi.rev++;rememberSession(multi.key);acceptRoom(data);scheduleSync()
  }catch(e){
   if(current!==$('details').firstElementChild||!panelOpen)return;
   if(e.code==='password'&&!$('roomPwd'))joinForm({id:action.id},'请输入房间密码');

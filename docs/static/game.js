@@ -5063,7 +5063,7 @@ function raceHUD(s,danger,gauge,u){
  return ''
 }
 
-const musicTracks={"summit": "static/summit.mp3?v=a17bcb938ba162", "descent": "static/descent.mp3?v=b513fd4f8d4dab"};
+const musicTracks={"summit": "static/summit.mp3?v=0b78edc686b2e7", "descent": "static/descent.mp3?v=d79c07d16328c3"};
 let audio=null,pageAway=false;
 function audioPaused(){
  return !save.audio||pageAway||document.hidden||lost||mode==='pause'||(mode==='review'&&!rolling)

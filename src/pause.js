@@ -5,8 +5,8 @@ function showPause(s){
  ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school');
  vis('reviewBtn',clip.length>6);
  ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
- ui('pauseMap',adventure?journeyNames[journeyStage(s.d)%4]:course.name);ui('pauseSegment',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
- $('pauseFill').style.width=(adventure?s.d%500/5:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
+ ui('pauseMap',adventure?journeyNames[wildZone(s.d)]:course.name);ui('pauseSegment',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
+ $('pauseFill').style.width=(adventure?s.d%sector/sector*100:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
  all('.pauseTrack i',(b,i)=>b.style.left=(adventure||clinic?(i+1)*25:mileage(starts[i+1])/survey().length*100)+'%');
  const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
   matchType==='school'?'课程 '+Math.min(lesson+1,lessons.length)+' / '+lessons.length:'已滑 '+Math.round(s.snowMeters)+' m';

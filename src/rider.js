@@ -63,7 +63,7 @@ function invertBody(mesh,angle,yaw){
 }
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
 function animatePlayer(s,dt,ready){
- animateCrossings(s);
+ animateCrossings(s);animateEscape(s,ready);
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
@@ -159,6 +159,14 @@ function snowFX(s,dt,ready){
    life[i]=.26+rand()*.41;sSize[i]=rand()<.13?(.037+rand()*.13):(.003+rand()*.021)
   }
  }else oldTrack=null;
+ if(s.hunt==='slide'&&!ready&&dt>0){
+  for(let k=0;k<dt*(lowQuality?380:710);k++){
+   const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
+   snowPts[j]=s.x+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
+   snowVers[j]=sign*rand()*3;snowVers[j+1]=rand()*5;snowVers[j+2]=-s.speed;
+   life[i]=.18+rand()*.31;sSize[i]=.03+rand()*.13
+  }
+ }
  for(let i=0;i<snowN;i++)if(life[i]>0){
   let j=i*3;life[i]-=dt;snowPts[j]+=snowVers[j]*dt;snowPts[j+1]+=snowVers[j+1]*dt;snowPts[j+2]+=snowVers[j+2]*dt;snowVers[j+1]-=dt*8.9;
  }
@@ -178,17 +186,19 @@ function cameraFollow(s,dt,mode,instant){
  let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
  let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
- let cy=y-p*l*.94+height-.25*abs(s.edge)+.54*air+.016*Math.sin(clockT*13)*(ready?0:.33);
+ let cy=y-p*l*.94+height-.25*abs(s.edge)+ (s.glide?1.02:.54)*air+.016*Math.sin(clockT*13)*(ready?0:.33);
  if(course.ridge&&!ready){
   const gap=halfAt(-cz)-.6;
   cx=centerAt(-cz)+clamp(cx-centerAt(-cz),-gap,gap);
   cy=Math.max(cy,heightAt(-cz)+.78)
  }
+ if(s.rockD&&s.stop){cy+=1.07;cx+=s.x<0?-1.28:1.28;targetX*=.82}
  let d=clamp(s.jolt)*.058;
  spot.set(cx,cy,cz);
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
- let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+.74*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ if(s.rockD&&s.stop)aimY+=.86;
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
  cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
  if(ready&&screenMode==='fit'){

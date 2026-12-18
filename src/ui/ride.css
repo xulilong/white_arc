@@ -22,3 +22,16 @@ body.training #jump:not(.lessonKey),body.training #load:not(.lessonKey),body.tra
  body.training #lessonCard{font-size:10.5px}
 }
 #run #hint.chasing{background:linear-gradient(to right,#08736f var(--chase),transparent var(--chase)) bottom/100% 3px no-repeat,#dfff51;color:#08213b;border-color:#fafeda;box-shadow:0 0 13px #defe5254}
+body.hunting #objective{display:flex;align-items:center;gap:.8em;border-radius:0;clip-path:var(--slant);padding:.33em 1.26em;background:linear-gradient(105deg,#081a35ed,#103150df);line-height:1.1;font-weight:850;color:white;font-variant-numeric:tabular-nums}
+#huntLife{color:#ff6775;font-size:1.42em;letter-spacing:.09em;text-shadow:0 0 .37em #ff586960}
+#pursuit{width:4.8em;height:.46em;transform:skew(-23deg);background:#254660;overflow:hidden}
+#pursuit:before{content:'';display:block;height:100%;background:#78ffea;transform-origin:left;transform:scaleX(var(--gap))}
+.near #pursuit:before{background:#ff5351}
+body.hunting #run #hint.hold{background:#ab2b19ed;box-shadow:inset .32em 0 #ffb338;color:white}
+body.hunting #run #hint.cleared{background:#70ffcc;color:#071c33}
+body.hunting #run #hint.routeAlert{font-weight:900;font-variant-numeric:tabular-nums}
+body.hunting #run:is(.gliding,.rockStop) :is(.action,#charge){opacity:0;pointer-events:none}
+body.hunting #run.gliding #pad span{visibility:hidden}
+body.hunting #run.gliding #pad:after{content:"‹　　　›";position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font-size:calc(var(--d) * .21);letter-spacing:.03em;white-space:nowrap;color:#a9fff2}
+body.hunting #run.gliding #guideMeter{bottom:9%;width:min(62vw,350px);font-size:clamp(12px,1.4vw,18px);background:#062339de;clip-path:var(--slant);padding:.7em 1.6em}
+@media(orientation:portrait){body.hunting #run.gliding #guideMeter{bottom:28%;width:min(78vw,350px)}}

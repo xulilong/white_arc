@@ -89,7 +89,7 @@ const groundFS=`
  vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
  vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.29*sin(d*.91)+h*6.;
  vec2 coat=(1.-smoothstep(vec2(16.),vec2(18.6),band))*(1.-smoothstep(vec2(3.9),vec2(4.45),edgeIce));
- ice=max(ice,max(coat.x,coat.y));
+ ice=max(max(ice,-road.w),max(coat.x,coat.y));
  vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
  ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
  c=mix(c,ic,ice*.92);
@@ -203,18 +203,23 @@ function makeSection(from,to){
  let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
  let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
  let grid=new T.BufferGeometry(),pos=[],spec=[],idx=[];
- const edges=course.ridge?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
+ const wild=courseStyle==='adventure';
+ const edges=(wild||course.ridge)?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
  for(let j=from;j<=to;j++){
   let ctr=centerAt(j),hw=halfAt(j),base=heightAt(j);
+  const voidBelow=courseStyle==='adventure'&&features.some(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
   for(let k=0;k<edges.length;k++){
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
     let a=pos.length/3,b=a-edges.length;
-    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
-    if(k&&j>from)idx.push(b-1,a-1,a,b-1,a,b)
+    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,wild&&wildZone(j)===4?-1:wild&&wildPowder(j)?hw:drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
+    if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
   }
  }
  attr(grid,'position',pos,3);attr(grid,'specs',spec,4);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
+ if(wild)wildBanks(main,trees,from,to,emit);
+ else buildResort();
+ function buildResort(){
  for(let side of [-1,1]){
   const edgeX=d=>centerAt(d)+side*halfAt(d);
   const cliff=course.ridge?.side===side;
@@ -436,6 +441,7 @@ function makeSection(from,to){
    for(const sign of [-1,1])main.q(pt(4,0),pt(2.5,sign*1.6),pt(1.85,sign*1.6),pt(3.35,0),hue)
   }
  }
+ }
  buildCourseArt(main,group,from,to,emit,trees);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
@@ -461,6 +467,7 @@ function releaseSection(ch){
 }
 function showTerrain(d,scouting=false){
  if(courseStyle==='adventure'){
+  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=[6,5,7,4,3,0][wildZone(d)];
   while(chunks[0]?.to<d-430)releaseSection(chunks.shift());
   while(wildlife[0]?.f.d<d-540)wildlife.shift();
   let i=0;

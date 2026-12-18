@@ -1,5 +1,15 @@
 // Static safety furniture is batched with the surrounding 80 m of trail.
-// The only moving meshes are the animals and their contact shadows.
+// Dynamic pieces live as long as the surrounding section.
+function oval(part,x,y,z,a,h,w,tilt,color){
+ const coord=(u,v)=>{
+  const p=a*Math.cos(v)*Math.cos(u),q=h*Math.sin(v);
+  return [x+p*Math.cos(tilt)-q*Math.sin(tilt),y+p*Math.sin(tilt)+q*Math.cos(tilt),z+w*Math.cos(v)*Math.sin(u)]
+ };
+ for(let j=-3;j<3;j++)for(let i=0;i<9;i++){
+  const t=i*TWO/9,t1=(i+1)*TWO/9,v=j*PI/6,v1=(j+1)*PI/6;
+  part.q(coord(t,v),coord(t1,v),coord(t1,v1),coord(t,v1),dim(color,.81+.19*Math.sin(v)+.09*Math.sin(t)))
+ }
+}
 const wildlife=[];
 function buildCourseArt(b,group,from,to,emit,trees){
  const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
@@ -7,18 +17,19 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
-  if(kind==='item'){
-   const tint=f.type==='shield'?cyan:f.type==='rush'?gold:col(0xff4760);
+  if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
+   if(f.drop||f.type==='eagle')airDelivery(group,f);
+   const tint=f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
    const vertex=([u,v],front=0)=>[x+u,y+1.4+v,z+front];
    const diamond=[[0,1.19],[-1.04,0],[0,-1.19],[1.04,0]];
    b.q(...diamond.map(a=>vertex(a)),tint);
    b.q(...diamond.map(([u,v])=>vertex([u*.81,v*.81],.04)),ink);
    const shapes={
-    heart:[[-.6,.18],[-.33,.47],[0,.29],[.33,.47],[.6,.18],[0,-.52]],
-    shield:[[-.48,.39],[0,.54],[.48,.39],[.37,-.18],[0,-.57],[-.37,-.18]],
+    wing:[[-.74,.43],[-.25,.31],[0,.04],[.25,.31],[.74,.43],[.48,.02],[.25,-.09],[.39,-.11],[0,-.52],[-.39,-.11],[-.25,-.09],[-.48,.02]],
+    freeze:[[0,.69],[.44,.1],[.28,-.39],[0,-.62],[-.28,-.39],[-.44,.1]],
     rush:[[-.36,-.07],[.03,.62],[.35,.62],[.12,.14],[.4,.14],[-.23,-.62],[-.06,-.07]]
    };
-   const glyph=shapes[f.type];
+   const glyph=shapes[f.type==='eagle'?'wing':f.type];
    glyph.forEach((pt,i)=>b.q(vertex([0,0],.08),vertex(pt,.08),vertex(glyph[(i+1)%glyph.length],.08),vertex([0,0],.08),tint));
    for(const side of [-1,1])emit(x+side*.98,y+1.4,z,2.1,tint)
   }else if(kind==='tree'){
@@ -58,6 +69,7 @@ function buildCourseArt(b,group,from,to,emit,trees){
     if(n===d-36)b.q([a,h+.82,-n],[a+side*.67,h+.78,-n],[a+side*.58,h+.38,-n],[a,h+.47,-n],mint)
    }
   }else if(kind==='jump'){
+   if(f.chasm)ravine(b,f,emit);
    // Use the exact same curved profile and bevel as the board contact solver.
    const pt=(u,l,h=0)=>[x+u,heightAt(l)+.009+rampRise(f,l,x+u)+h,-l];
    const cols=[-r-.7,-r-.35,-r,-r+.21,-r+.35,0,r-.35,r-.21,r,r+.35,r+.7];
@@ -108,16 +120,6 @@ function buildCourseArt(b,group,from,to,emit,trees){
    const body=new Batch(),legs=new Batch(),shadow=new Batch(),fox=kind==='fox';
    const coat=fox?col(0xed7026):col(0xdae6ed),belly=fox?col(0xfff0d6):white,boot=fox?col(0x3e2526):col(0x91aac4);
    // Low-poly fur, articulated hind legs, dark ear tips and an eye catchlight.
-   function oval(part,x,y,z,a,h,w,tilt,color){
-    const coord=(u,v)=>{
-     const p=a*Math.cos(v)*Math.cos(u),q=h*Math.sin(v);
-     return [x+p*Math.cos(tilt)-q*Math.sin(tilt),y+p*Math.sin(tilt)+q*Math.cos(tilt),z+w*Math.cos(v)*Math.sin(u)]
-    };
-    for(let j=-3;j<3;j++)for(let i=0;i<9;i++){
-     const t=i*TWO/9,t1=(i+1)*TWO/9,v=j*PI/6,v1=(j+1)*PI/6;
-     part.q(coord(t,v),coord(t1,v),coord(t1,v1),coord(t,v1),dim(color,.81+.19*Math.sin(v)+.09*Math.sin(t)))
-    }
-   }
    oval(body,0,.39,0,fox?.47:.35,.246,.218,-.1,coat);
    oval(body,.31,.54,0,.234,.21,.193,-.22,coat);
    oval(body,.458,.475,0,.148,.104,.141,-.11,belly);
@@ -156,8 +158,10 @@ function buildCourseArt(b,group,from,to,emit,trees){
  }
 }
 function animateCrossings(s){
- for(const {f,root,feet,shade} of wildlife){
+ for(const entry of wildlife){
+  const {f,root,feet,shade}=entry;
   if(abs(s.d-f.d)>134)continue;
+  if(!f.animal){moveWild(entry,s);continue}
   let x=crossingX(f,s.t,s.heat);
   const v=crossingX(f,s.t+.02,s.heat)-x;
   // The intercept only slows the board. Show the animal darting clear.

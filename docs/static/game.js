@@ -1,6 +1,6 @@
 function runWhiteArc(initialRig){
 'use strict';
-document.head.appendChild(document.createElement('style')).textContent="/* Results use the whole display. Keep all three actions clear of touch safe areas. */\n#finishScreen{\n --left:max(4.6vw,env(safe-area-inset-left));--right:max(5.2vw,env(safe-area-inset-right));\n --bottom:max(3.9vh,env(safe-area-inset-bottom));--bar:clamp(54px,8.4vh,84px);\n --ui:clamp(12px,min(1.27vw,2.3vh),22px);\n position:fixed;inset:0;z-index:8;isolation:isolate;overflow:hidden;\n background:radial-gradient(ellipse at 74% 6%,#153457 0,transparent 55%),linear-gradient(149deg,#0a2243,#040f23 78%);\n font-size:var(--ui);font-variant-numeric:tabular-nums;color:#f3faff\n}\n#finishScreen:before{content:\"\";position:absolute;inset:0;z-index:-1;opacity:.5;\n background:repeating-linear-gradient(117deg,#94c6ff09 0 1px,transparent 1px 10px);\n mask-image:linear-gradient(140deg,#000 25%,transparent 59%,#000 114%)}\n.finishArt{position:absolute;inset:0 45% 0 0;container-type:size;pointer-events:none;z-index:-1}\n.finishSky,.finishGlow,.finishTrails,#finishSpray{position:absolute;inset:0;width:100%;height:100%}\n.finishSky{width:128%;background-position:45% 50%;background-size:cover;filter:saturate(1.32) brightness(1.48);\n mask-image:linear-gradient(90deg,black 49%,transparent 96%)}\n#finishScreen[data-course=\"1\"] .finishSky{filter:hue-rotate(39deg) saturate(1.2) brightness(1.48)}\n#finishScreen[data-course=\"2\"] .finishSky{filter:hue-rotate(133deg) saturate(1.4) brightness(1.55)}\n.finishGlow{width:126%;background:radial-gradient(ellipse 43% 38% at 39% 52%,#269aff75,transparent 96%),\n radial-gradient(ellipse 38% 27% at 38% 61%,#a4faff70,#0876b53d 59%,transparent),\n linear-gradient(0deg,#031026 2%,#031127d6 18%,transparent 42%,transparent 76%,#0719367a);\n mask-image:linear-gradient(90deg,black 57%,transparent)}\n.finishTrails,#finishSpray{mask-image:linear-gradient(90deg,#000 58%,transparent 98%);opacity:.82}\n.finishTrails{filter:drop-shadow(0 0 6px #25d6ff)}\n#finishSpray{mask-image:linear-gradient(0deg,transparent 9%,#000 36%,#000 58%,transparent 98%);opacity:.78}\n#finishRider{position:absolute;top:42%;left:68%;width:min(72cqw,79cqh);height:auto;translate:-50% -50%;\n transform:scaleY(-1);filter:drop-shadow(-5px -15px 18px #01123447)}\n.finishPlace{position:absolute;left:8.8%;top:22%;font-size:min(38cqw,38cqh);line-height:.82;font-family:Arial,Helvetica,sans-serif;\n font-weight:1000;transform:skewX(-11deg) rotate(-3deg);filter:drop-shadow(-.012em .024em 0 #0b5c93) drop-shadow(0 .03em .08em #01225078)}\n.placeNumber{display:flex;align-items:start;gap:.025em}\n.placeNumber b{display:block;letter-spacing:-.035em;line-height:.8;padding:0 .04em .035em 0;\n background:linear-gradient(172deg,#fff 12%,#f1ffff 47%,#b4e6fc 48%,#ecfeff 70%,#7bd7f1);\n background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:.011em #ecfcff}\n.placeNumber.p1 b{background-image:linear-gradient(172deg,#fff6be 0%,#fff370 42%,#ffbd30 43%,#fff791 89%);-webkit-text-stroke-color:#fff7b2}\n.placeNumber i{display:block;font-size:.19em;line-height:1.04;font-style:normal;letter-spacing:-.07em;\n color:var(--lime);border-bottom:.1em solid currentColor;margin:.12em 0 0 .04em}\n.finishWord{display:block;font-size:.257em;letter-spacing:-.055em;line-height:.9;color:#efffff}\n.finishEvent{position:absolute;top:max(env(safe-area-inset-top),6vh);left:var(--left);display:flex;align-items:center;gap:.7em;line-height:1.2;white-space:nowrap}\n.finishEvent svg{width:2.1em}\n.finishEvent b{font:italic 950 1.25em Arial,sans-serif;letter-spacing:.015em}\n.finishEvent i{height:1em;border-left:1px solid #b2e5ff63;transform:skew(-17deg);margin:0 .55em}\n.finishEvent span{font-size:.94em;font-weight:680;letter-spacing:.08em}\n#finishMode{color:#b6d5eb;font-size:.83em;font-weight:500}\n.finishCaption{position:absolute;bottom:calc(var(--bar) + var(--bottom) + 8vh);left:var(--left);text-shadow:0 3px 15px #05132c}\n#finishTitle{margin:0;display:flex;align-items:center;gap:.5em;font-size:1.05em;line-height:1.25;color:var(--aqua);font-style:italic;font-weight:860;letter-spacing:.085em}\n#finishTitle:before{content:\"\";display:block;width:1.67em;height:1em;transform:skewX(-18deg);background:conic-gradient(#a5fff7 25%,transparent 0 50%,#a5fff7 0 75%,transparent 0) 0 0/.67em .67em}\n@media(min-height:561px){\n .officialTime #finishTitle:after{content:\" /　总成绩\";margin-left:.5em}\n}\n.finishClock{display:flex;align-items:center;gap:1.15em;white-space:nowrap;margin:.23em 0 .34em}\n#finishTime{font:italic 950 clamp(32px,min(5.15vw,8.4vh),106px)/1.09 Arial,Helvetica,sans-serif;letter-spacing:-.052em}\n#finishDelta{position:relative;display:block;color:var(--lime);font-size:1em;font-weight:780;white-space:nowrap;margin-top:.65em;text-shadow:0 1px 5px #001027,0 0 16px #041125}\n#finishLine{font-size:.94em;color:#cce4fc;font-weight:550;white-space:nowrap}\n#finishLine b{color:#fff;font-weight:800}\n.finishBoard{position:absolute;top:max(14.5vh,env(safe-area-inset-top));left:51%;right:var(--right);\n bottom:calc(var(--bar) + var(--bottom) + 8vh);display:flex;flex-direction:column;gap:2.3vh}\n.finishTabs{display:flex;align-items:stretch;gap:2.2em;box-shadow:inset 0 -1px #8aaacf48}\n.finishTabs button{position:relative;display:flex;align-items:center;gap:.35em;font-size:1.32em;font-weight:800;\n font-style:italic;padding:.26em .18em .59em 0;color:#94aec6;letter-spacing:.03em;white-space:nowrap}\n.finishTabs svg{fill:currentColor;width:1.12em;height:1.1em;transform:skew(-10deg)}\n.finishTabs button[aria-pressed=\"true\"]{color:white}\n.finishTabs button[aria-pressed=\"true\"] svg{color:var(--lime)}\n.finishTabs button[aria-pressed=\"true\"]:after{content:\"\";position:absolute;bottom:0;left:0;right:0;background:var(--lime);height:3px;transform:skewX(-20deg);box-shadow:0 0 16px #daff4536}\n.finishContent{min-height:0;flex:1;display:flex}\n#resultView,#detailView{flex:1;min-width:0}\n.finishList{height:100%;display:grid;grid-template-rows:1.5em repeat(var(--entries),minmax(0,1fr));gap:clamp(4px,1.1vh,12px);\n max-height:calc(var(--entries)*10.6vh + 1.5em)}\n.finishColumns,.finishEntry{display:grid;grid-template-columns:10% minmax(0,1fr) 20% 15% 23%;align-items:center;padding:0 3.4% 0 1%;\n text-align:right;white-space:nowrap;position:relative}\n.finishColumns{color:#c1d5e3;font-size:.8em;font-weight:550;letter-spacing:.015em}\n.finishColumns>:first-child,.finishEntry>b{text-align:center}\n.finishColumns>:nth-child(2){text-align:left;padding-left:.97em}\n.finishEntry{isolation:isolate;font-family:Arial,'PingFang SC','Microsoft YaHei',sans-serif;color:#c4daed}\n.finishEntry:before{content:\"\";position:absolute;inset:0;z-index:-1;\n background:linear-gradient(104deg,#284968c9,#102c4cbd 52%,#1d38549c);\n clip-path:polygon(.77em 0,100% 0,calc(100% - .77em) 100%,0 100%);\n box-shadow:inset 0 1px #c3f0ff22,inset 0 -1px #769bc121}\n.finishEntry.mine{color:#0a2c39}\n.finishEntry.mine:before{inset:0 -.38em;background:linear-gradient(110deg,#edff90 0,#d6ff3e 35%,#bbf536);\n box-shadow:inset 0 1px #fff99c,inset 0 -3px #a0d32b}\n.finishEntry>b{font:bold italic 1.48em/1 Arial,sans-serif;color:white;letter-spacing:-.04em}\n.finishEntry>b[data-rank=\"1\"]{color:#ffe177}\n.finishEntry>b[data-rank=\"2\"]{color:#d7e6ff}\n.finishEntry>b[data-rank=\"3\"]{color:#fca882}\n.finishEntry>strong{font:bold italic 1.24em/1 Arial,sans-serif;letter-spacing:-.03em;color:white}\n.finishEntry .timePenalty{font-size:.94em}.timePenalty:after{content:\" s\";font-size:.86em}\n.finishName{display:flex;align-items:center;gap:.54em;min-width:0;text-align:left;margin-left:.46em;font-size:1.03em;font-weight:750;color:white}\n.finishName .helmetArt{width:min(2.1em,5.1vh);flex:none;clip-path:polygon(0 0,100% 0,100% 89%,83% 100%,17% 100%,0 89%)}\n.finishName span{overflow:hidden;text-overflow:ellipsis}.finishName small{flex:none}\n.finishName small{font-size:.69em;padding:.05em .3em;background:#10273a;color:#dfff50;transform:skew(-7deg)}\n.finishEntry.mine :is(b,strong,.finishName){color:#091d32}\n.finishPending{grid-column:3/-1;font-size:.9em}\n#finishProgress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.26em 1em}\n.xpLabel{grid-column:1/-1;display:flex;align-items:baseline;gap:.55em;font-weight:700;color:#c2dbed;font-size:.91em}\n.xpLabel strong{font:bold italic 1.34em Arial,sans-serif;color:white}\n.xpLabel b{margin-left:auto;color:var(--aqua);font:bold italic 1.14em Arial,sans-serif}\n.finishTrack{height:.38em;transform:skewX(-19deg);background:#43617f70;grid-row:2}\n.finishTrack i{display:block;height:100%;background:var(--aqua);box-shadow:0 0 10px #5bfce775;transform-origin:left}\n#finishProgress>span{grid-row:2;font:600 .72em Arial,sans-serif;color:#abc7e1}\n.finishWait{color:var(--aqua);font-size:.9em}\n#finishError{color:#ffd09d;font-size:.88em}\n.finishActions{display:flex;position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);height:var(--bar);gap:.53em}\n.finishActions button{display:flex;align-items:center;justify-content:center;gap:.57em;font-size:1.11em;font-weight:790;white-space:nowrap;line-height:1.18}\n.finishActions svg{width:1.24em;height:1.24em;stroke:currentColor;stroke-width:2.2;fill:none}\n#finishBack{margin-right:auto;color:#d8edff;padding:0 .4em 0 0;font-size:1em}\n#finishReplay,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}\n#finishReplay small{color:var(--aqua);font:italic bold .91em Arial}\n#finishNext{color:#0a2430;background:linear-gradient(105deg,#edff77 0%,#ceff38 67%,#b7f834 100%);\n font-size:1.4em;font-weight:950;min-width:10.6em;letter-spacing:.03em;box-shadow:inset 0 -4px #95c335,inset 0 2px #faffb6}\n#finishNext svg{width:1.08em}\n#finishNext:disabled{background:#193951;color:#b7cdde;box-shadow:none;cursor:default;font-size:1.14em}\n#finishNext:disabled svg{display:none}\n#finishScreen button:not(:disabled):hover{filter:brightness(1.15);color:var(--aqua)}\n#finishScreen #finishNext:not(:disabled):hover{color:#0a2430;filter:brightness(1.1)}\n.finishMetrics,.finishGoals{height:100%;display:grid;gap:.45em;grid-template-columns:repeat(3,1fr)}\n.finishMetrics>div,.finishGoals>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;\n background:linear-gradient(110deg,#254664aa,#122f48aa);color:#b2cce3;padding:0 1.05em;font-size:.85em;min-height:0}\n.finishMetrics b,.finishGoals b{font:italic 800 1.45em Arial,'PingFang SC',sans-serif;color:#fff;margin-top:.15em}\n.finishGoals{grid-template-columns:1fr;max-height:31vh}\n.finishGoals>div{font-size:1.03em;flex-direction:row;align-items:center;justify-content:space-between;clip-path:var(--slant);padding:0 1.6em}\n.finishGoals b{font-size:1.18em;margin:0}\n.finishGoals .met b{color:var(--lime)}\n@media(min-aspect-ratio:12/5){\n .finishBoard{left:48%;right:8%}\n .finishArt{right:51%}\n #finishRider{left:64%}\n .finishPlace{left:15%}\n}\n@media (max-height:560px) and (orientation:landscape){\n #finishScreen{--bar:clamp(38px,11.6vh,54px);--ui:clamp(10.5px,min(1.55vw,3.25vh),15px);--bottom:max(3.1vh,env(safe-area-inset-bottom));--right:max(3.6vw,env(safe-area-inset-right))}\n .finishBoard{top:max(7vh,env(safe-area-inset-top));left:48%;gap:1.9vh;bottom:calc(var(--bar) + var(--bottom) + 4.5vh)}\n .finishArt{right:48%}\n .finishCaption{bottom:calc(var(--bar) + var(--bottom) + 4vh)}\n #finishTime{font-size:min(5.1vw,9.6vh)}\n .finishClock{gap:.85em}\n .finishList{gap:1vh;max-height:calc(var(--entries)*11.6vh + 1.5em)}\n .finishName{gap:.35em}.finishName .helmetArt{width:1.62em}\n .finishMetrics>div{padding:0 .75em}\n #finishScreen.fullGrid .finishBoard{top:max(3.2vh,env(safe-area-inset-top));gap:1.3vh}\n .fullGrid .finishList{gap:.62vh}\n .fullGrid .finishTabs button{font-size:1.12em;padding-bottom:.38em}\n .fullGrid .finishName .helmetArt{width:1.48em}\n .finishWord{font-size:.23em}\n}\n@media (max-aspect-ratio:6/5){\n #finishScreen{--bar:clamp(42px,6.7vh,72px);--left:max(5vw,env(safe-area-inset-left));--right:max(5vw,env(safe-area-inset-right));--bottom:max(2.5vh,env(safe-area-inset-bottom));--ui:clamp(11px,min(3.42vw,1.87vh),21px)}\n .finishArt{inset:0 0 49% 0}\n .finishArt:after{content:\"\";position:absolute;inset:60% 0 0;background:linear-gradient(transparent,#081a31 86%,transparent)}\n .finishSky,.finishGlow{width:100%;mask-image:linear-gradient(#000 64%,transparent)}\n .finishEvent{top:max(3.3vh,env(safe-area-inset-top));gap:.55em;font-size:.93em}\n .finishEvent i{margin:0 .28em}\n .finishPlace{top:23%;left:8%;font-size:min(38cqw,38cqh)}\n #finishRider{top:41%;left:69%;width:min(69cqw,77cqh)}\n .finishCaption{bottom:auto;top:31%}\n #finishTitle{font-size:.93em}\n .finishClock{gap:1em;margin:.17em 0}\n #finishTime{font-size:min(9vw,5.2vh)}\n #finishLine{font-size:.91em}\n #finishDelta{font-size:.91em;margin-top:.29em}\n .finishBoard{top:44.4%;left:var(--left);bottom:calc(var(--bottom) + var(--bar) + 2.9vh);gap:1.45vh}\n .finishTabs button{font-size:1.18em;padding:.25em .3em .52em 0}\n .finishTabs{gap:2.05em}\n .finishList{gap:.72vh;max-height:calc(var(--entries)*7.3vh + 1.4em);grid-template-rows:1.4em repeat(var(--entries),minmax(0,1fr))}\n .finishEntry,.finishColumns{grid-template-columns:10% minmax(0,1fr) 20% 14% 22.5%;padding:0 3.5% 0 1.2%}\n .finishEntry>strong{font-size:1.09em}\n .finishEntry>b{font-size:1.28em}\n .finishEntry>span{font-size:.91em}\n .finishColumns{font-size:.84em}\n .finishName{gap:.34em;font-size:.94em;margin-left:.33em}\n .finishName .helmetArt{width:1.85em}\n .finishName small{padding:.1em .24em}\n .finishEntry.mine:before{inset:0 -.27em}\n .finishActions{gap:.3em}\n #finishNext,#finishReplay{padding:0 1.13em;min-width:0}\n #finishNext{font-size:1.2em;flex:1.16}\n #finishReplay{font-size:1em;flex:1}\n #finishBack{font-size:.94em;margin-right:.3em}\n #finishNext:only-child,#finishReplay[hidden]+#finishNext{flex:none;margin-left:auto;min-width:10em}\n #finishReplay small{display:none}\n .finishActions button{gap:.29em}\n .finishMetrics{gap:.43em}\n .finishMetrics>div{padding:0 .81em}\n .finishMetrics b{font-size:1.3em}\n .fullGrid .finishList{gap:.42vh}\n .fullGrid .finishName .helmetArt{width:min(1.62em,3.17vh)}\n .fullGrid .finishBoard{top:42.6%;gap:1.15vh}\n .fullGrid .finishCaption{top:30.1%}\n}\n@media (max-width:365px) and (orientation:portrait),(max-width:720px) and (orientation:landscape){\n .finishName .helmetArt{display:none}\n #finishReplay small{display:none}\n}\n@media(max-width:365px),(max-width:785px) and (orientation:landscape){\n .finishEntry .timePenalty{font-size:.85em}\n #finishDelta,#finishLine{font-size:.86em}\n .finishClock{gap:.64em}\n}\n@media (prefers-reduced-motion:no-preference){\n #finishScreen{animation:resultFade .27s ease-out}\n .finishPlace{animation:placeIn .45s cubic-bezier(.22,.85,.3,1.16) both}\n #finishRider{animation:grabIn .6s cubic-bezier(.18,.81,.29,1) both}\n #finishSpray{animation:powderIn .82s ease-out both}\n .finishEntry{animation:rowIn .34s calc(.14s + .055s * var(--order)) ease-out both}\n .finishCaption,.finishActions,.finishMetrics,.finishGoals{animation:finishUp .34s ease-out both}\n .finishTrack i{animation:gainXP .75s .37s ease-out both}\n .finishActions button{transition:filter .15s,transform .14s}\n @keyframes resultFade{from{opacity:0}}\n @keyframes placeIn{from{translate:-11% 3%;opacity:0;scale:1.6}}\n @keyframes grabIn{from{translate:-36% -43%;scale:.78;opacity:0}}\n @keyframes powderIn{from{scale:.8;opacity:0}}\n @keyframes rowIn{from{translate:11% 0;opacity:0}}\n @keyframes finishUp{from{translate:0 10px;opacity:0}}\n @keyframes gainXP{from{transform:scaleX(0)}}\n}\n/* In-game menus frame the existing 3D scene, including the live track preview. */\n#menuBackdrop{display:none;position:fixed;inset:0;z-index:7;pointer-events:none;isolation:isolate;\n background:linear-gradient(90deg,transparent 9%,#03152b30 21%,#06172eea 44%,#06172e 65%),\n linear-gradient(0deg,#031127e8,transparent 28%,transparent 70%,#021632ab)}\n#menuBackdrop:before{content:\"\";position:absolute;inset:0;z-index:-1;\n background:radial-gradient(ellipse at 78% 6%,#27609836,transparent 49%),\n repeating-linear-gradient(117deg,#94c6ff08 0 1px,transparent 1px 10px);mask-image:linear-gradient(90deg,transparent 24%,black 80%)}\n.menuBrand,.menuStatus{position:absolute;left:max(5vw,env(safe-area-inset-left));display:flex;align-items:center;\n font-size:clamp(13px,1.48vw,24px);gap:.5em;text-shadow:0 3px 14px #02132ed9}\n.menuBrand{top:max(6vh,env(safe-area-inset-top));font-family:Arial,sans-serif;font-weight:950;font-style:italic}\n.menuBrand svg{width:1.85em}\n.menuStatus{bottom:max(7vh,env(safe-area-inset-bottom));gap:.9em;max-width:33vw}\n.menuStatus strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-weight:850}\n.menuStatus:before{content:\"\";width:5px;height:1.1em;background:var(--lime);transform:skew(-18deg);flex:none}\n.menuStatus span{font-size:.7em;color:var(--aqua);font-weight:750;white-space:nowrap}\nbody:has(#panel:not([hidden])) :is(#hud,#hub){visibility:hidden}\nbody:has(#panel:not([hidden])) #menuBackdrop{display:block}\nbody:has(#panel:not([hidden])) #viewport{translate:-28vw 0}\n@media(min-aspect-ratio:6/5) and (min-width:701px){\n body:has(#panel:not([hidden])) #plazaStage{left:50%}\n}\nbody #panel,body #panel.online{background:none;backdrop-filter:none;display:flex;justify-content:flex-end;align-items:center;\n padding:0 max(6vw,env(safe-area-inset-right)) 0 max(42vw,env(safe-area-inset-left))}\nbody #panel .sheet,body #panel.online .sheet{width:100%;max-width:920px;\n max-height:calc(100dvh - max(2vh,env(safe-area-inset-top)) - max(2vh,env(safe-area-inset-bottom)));\n margin-inline:auto;background:none;border:0;clip-path:none;box-shadow:none;padding:2.6vh .45em;\n scrollbar-width:thin;scrollbar-color:#6894ad55 transparent}\nbody #panel .head{margin-bottom:clamp(10px,2.7vh,28px)}\nbody #panel .head h2,body #panel.online .head h2{position:relative;font-size:clamp(26px,min(3.55vw,6.2vh),62px);\n line-height:1.24;letter-spacing:.035em;font-weight:950;font-style:italic;padding:0}\nbody #panel .head h2:before,body #panel.online .head h2:before{display:none}\nbody #panel .head h2:after{content:\"\";display:block;margin-top:.23em;width:1.74em;height:4px;\n background:linear-gradient(90deg,var(--lime) 68%,transparent 68% 74%,var(--aqua) 74% 84%,transparent 84% 90%,var(--aqua) 90%);transform:skew(-25deg)}\nbody #panel .close{background:#30537877;box-shadow:none;color:#c6e7ff;clip-path:var(--corner)}\nbody #panel .close:hover{background:#366486;color:white}\n#panel #details .options button,#panel #details .roomActions button,#panel #details .roomRow button{\n border:none;border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);\n background:linear-gradient(112deg,#234765,#142f50);box-shadow:inset 0 1px #9fdcff36;color:#cbe4fa;font-weight:680}\n#panel #details .options button.chosen,#panel.online #details .roomActions .primary{\n color:#0a2331;background:linear-gradient(110deg,#e5ff72,#bdff32);box-shadow:inset 0 -3px #8cae32}\n#panel #details .options button{min-height:42px}\n#panel .roomMaps button{height:clamp(110px,19vh,214px)}\n#panel #details .netChoices button{min-height:clamp(80px,11vh,120px)}\n#panel #details .roomActions .primary:disabled{color:#c2d8eb;background:#1d3a56;box-shadow:none}\n#panel .roomMaps button:not(:disabled):hover{filter:brightness(1.2)}\n#panel.online .peerHint{color:#acc5da;line-height:1.65}\n@media (max-aspect-ratio:8/5){\n body #panel,body #panel.online{padding-right:max(4vw,env(safe-area-inset-right));padding-left:36vw}\n #menuBackdrop{background:linear-gradient(90deg,#03152b20 6%,#06172eeb 36%,#06172e 62%),linear-gradient(0deg,#031127da,transparent 28%)}\n body:has(#panel:not([hidden])) #viewport{translate:-32vw 0}\n .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left))}\n}\n@media(orientation:landscape) and (max-height:560px){\n body #panel,body #panel.online{padding-left:32vw;padding-right:max(3.6vw,env(safe-area-inset-right))}\n body:has(#panel:not([hidden])) #viewport{translate:-34vw 0}\n #menuBackdrop{background:linear-gradient(90deg,#03152b30 12%,#06172ee8 32%,#06172e 60%),linear-gradient(0deg,#031127da,transparent 28%)}\n .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left));max-width:26vw}\n body #panel .sheet,body #panel.online .sheet{padding:1.5vh .35em}\n body #panel .head{margin-bottom:1.8vh}\n body #panel .head h2,body #panel.online .head h2{font-size:clamp(20px,5.9vh,30px)}\n #panel .roomMaps button{height:clamp(60px,20vh,112px)}\n #panel #details .netChoices button{min-height:0}\n #panel #details .options button{min-height:34px}\n #panel #details .peerHint{font-size:10px;line-height:1.45}\n #panel .netChoices b{font-size:16px}\n #panel .netChoices span{font-size:10px}\n}\n@media(max-aspect-ratio:6/5),(max-width:700px){\n body #panel,body #panel.online{padding:0 max(5vw,env(safe-area-inset-right)) 0 max(5vw,env(safe-area-inset-left))}\n body:has(#panel:not([hidden])) #viewport{translate:0 0}\n #menuBackdrop{background:linear-gradient(150deg,#071d3abf,#03142aee 49%,#06172e 92%);backdrop-filter:blur(3px)}\n .menuBrand,.menuStatus{display:none}\n body #panel .sheet,body #panel.online .sheet{padding-inline:0}\n}\n@media(orientation:portrait) and (max-width:550px){\n #panel .roomMaps button{height:clamp(92px,16vh,158px)}\n #panel #details .netChoices button{min-height:73px}\n #panel .netChoices .iconArt{top:24px;width:20px;height:20px}\n #panel .netChoices b{font-size:16px}\n #panel .netChoices button:after{display:none}\n #panel .roomMaps button span{font-size:15px}\n #panel #details .options b{flex-basis:74px}\n}\n@media (max-aspect-ratio:4/5) and (min-height:610px){\n body #panel,body #panel.online{padding-top:25dvh;padding-bottom:env(safe-area-inset-bottom)}\n body #panel .sheet,body #panel.online .sheet{max-height:calc(74dvh - env(safe-area-inset-bottom))}\n body:has(#panel:not([hidden])) #viewport{translate:0 -24vh}\n body:has(#panel:not([hidden])) #plazaStage{left:53%;bottom:38%;height:35vh;width:min(76vw,58vh)}\n #menuBackdrop{background:linear-gradient(180deg,#03122a57,transparent 10%,#071a3196 21%,#06172e 31%);backdrop-filter:none}\n .menuBrand{display:flex;top:max(3.7vh,env(safe-area-inset-top));left:5vw;font-size:12px}\n body #panel .head{margin-bottom:1.6vh}\n}\n@media (prefers-reduced-motion:no-preference){\n body #panel .sheet,body #panel.online .sheet{animation:rowIn .23s ease-out both}\n}\n\n/* A live race keeps moving during the exit confirmation. */\n#netExit{background:linear-gradient(transparent,#031329d4 32%,#031329ed 68%,transparent);backdrop-filter:blur(4px)}\n#netExit section{width:min(92vw,520px);text-align:center;box-shadow:none;background:none;border:0;padding:1em 0}\n#netExit h2{font-size:clamp(23px,4.2vw,40px);font-weight:900;font-style:italic}\n#netExit .roomActions{border:none;justify-content:center}\n#netExit .roomActions button{clip-path:var(--slant);background:#234362;border:0;border-radius:0;\n min-width:42%;padding:.85em 1.5em;font-weight:800;font-style:italic}\n#netExit .roomActions .primary{background:var(--lime);color:#081f27}\n.summitRules{font-size:clamp(11px,1.5vw,14px);color:#99fff4;font-weight:700;margin-bottom:1em}\n/* The slope itself is the tutorial stage. Keep all the controls within the safe area. */\n#academy{\n --gl:max(4vw,env(safe-area-inset-left));--gr:max(4vw,env(safe-area-inset-right));\n --gt:max(4vh,env(safe-area-inset-top));--gb:max(4vh,env(safe-area-inset-bottom));\n --strip:clamp(53px,11.5vh,120px);--type:clamp(13px,min(1.32vw,2.34vh),25px);\n position:fixed;inset:0;isolation:isolate;z-index:8;font-size:var(--type);overflow:hidden;\n background:linear-gradient(100deg,transparent 30%,#04173233 39%,#04162ee6 52%,#04172ef7 63%,#081d36 100%),\n linear-gradient(0deg,#021228 0%,#00112ae8 10%,#01163284 24%,transparent 39%,transparent 73%,#031127b0)}\n#academy:before{content:\"\";position:absolute;inset:0;z-index:-1;pointer-events:none;\n background:radial-gradient(ellipse at 89% 15%,#2273b534,transparent 50%),\n repeating-linear-gradient(114deg,#a0d6ff07 0 1px,transparent 1px 13px);\n mask-image:linear-gradient(90deg,transparent 38%,black 85%)}\n#academy button{color:inherit;font-size:inherit;line-height:1.2;font-weight:800;margin:0;padding:0;border:0;box-shadow:none;\n border-radius:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:color .16s,background-color .16s}\n#academy button:focus-visible{outline:2px solid white;outline-offset:-3px}\n#academy svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}\n.coachBar,.coachBottom{display:flex;position:absolute;left:var(--gl);right:var(--gr);align-items:center}\n.coachBar{top:var(--gt);gap:.9em}\n.coachBar>strong{font-size:1.4em;letter-spacing:.06em;font-weight:950;transform:skew(-10deg);text-shadow:0 2px 8px #001f3c}\n#academy #coachBack{height:2.65em;width:3.3em;background:#badbff28;clip-path:polygon(19% 0,100% 0,81% 100%,0 100%)}\n#coachBack svg{width:1.52em;stroke-width:3}\n.coachDevice{display:flex;gap:3px;margin-left:auto;transform:skew(-12deg)}\n#academy .coachDevice button{height:2.8em;gap:.55em;padding:0 1.4em;font-size:.86em;background:#35557787;color:#cfe1f5}\n.coachDevice svg{width:1.39em;stroke-width:1.8;transform:skew(12deg)}\n#academy .coachDevice button[aria-pressed=true]{background:var(--aqua);color:#021d2b}\n.coachLesson{position:absolute;left:55%;right:calc(var(--gr) + 1vw);top:calc(var(--gt) + 3em);bottom:calc(var(--gb) + var(--strip) + 1em);\n display:flex;flex-direction:column;justify-content:center}\n.coachIndex{color:var(--aqua);font:italic 900 .9em/1.1 Arial,sans-serif;letter-spacing:.09em;display:flex;align-items:center;gap:1em}\n.coachIndex i{width:.44em;height:1.14em;background:var(--lime);transform:skew(-20deg);box-shadow:.64em 0 var(--aqua);margin-right:.2em}\n#coachEn{letter-spacing:.23em;color:#a6c4df}\n#academy #coachTitle{font-size:3.42em;line-height:1.18;letter-spacing:.035em;font-weight:950;margin:.17em 0 .48em;\n font-style:normal;transform:skew(-10deg);text-shadow:.055em .07em #124466}\n#coachSteps{display:grid;gap:.4em}\n#academy #coachSteps button{background:linear-gradient(100deg,#3d66814f,#37689510);padding:0 1.45em 0 1.25em;min-height:3.9em;\n position:relative;justify-content:flex-start;color:#e8f4ff;clip-path:polygon(.9em 0,100% 0,calc(100% - .9em) 100%,0 100%);gap:.9em}\n#coachSteps button i{font:italic 900 1.08em Arial;color:#80a3c6}\n#coachSteps button span{font-weight:750}\n#coachSteps button strong{margin-left:auto;display:flex;align-items:center;gap:.4em;font-size:.9em}\n#coachSteps kbd{border:0;background:#4172985c;box-shadow:inset 0 -2px #92bbd170;min-width:2.06em;height:auto;line-height:2.05em;\n display:block;padding:0 .62em;font-family:inherit;font-weight:850;font-size:1em;color:inherit;border-radius:.25em}\n#academy #coachSteps button[aria-current=true]{background:linear-gradient(100deg,#4cf9ec38,#24899b33);color:var(--aqua)}\n#coachSteps [aria-current=true] i{color:var(--aqua)}\n#coachSteps [aria-current=true] kbd{background:var(--aqua);box-shadow:inset 0 -2px #45b7b7;color:#07283a}\n#coachSteps [aria-current=true]:before{position:absolute;content:\"\";left:.39em;top:0;bottom:0;width:.34em;transform:skew(-13deg);background:var(--aqua)}\n.coachTip{margin:1.55em 1.05em 0 .4em;display:flex;align-items:flex-start;gap:.7em;line-height:1.64;color:#bbd2e8;font-size:.89em;min-height:3.28em;font-weight:550}\n.coachTip svg{width:1.32em;color:var(--lime);margin-top:.13em}\n.coachDemo{position:absolute;left:var(--gl);width:41%;bottom:calc(var(--gb) + var(--strip) + 4.4vh);color:white}\n.coachRead{display:flex;align-items:baseline;gap:.7em;margin-bottom:.5em;text-shadow:0 2px 8px #011935b8}\n#coachValue{font-size:2em;font-style:italic;font-weight:950;line-height:1.2;font-variant-numeric:tabular-nums}\n#coachUnit{font-weight:800;letter-spacing:.09em}\n.coachTimeline{display:flex;gap:1em;align-items:center}\n#academy .coachTimeline button{height:2.5em;min-width:2.5em;background:#051d3a96;border:1px solid #caf0ff66;border-radius:50%}\n#coachPlay svg{width:1.2em}\n#coachPlay:is(.stopped) svg:first-child,#coachPlay:not(.stopped) svg:last-child{display:none}\n#academy #coachRate{border-radius:.22em;min-width:3.6em;height:2.25em;font-style:italic}\n#scrub,#coachSeek{margin:0;border:none;border-radius:0;appearance:none;-webkit-appearance:none;padding:0;min-width:0;flex:1;height:2em;cursor:pointer;\n background:linear-gradient(to right,var(--aqua) var(--played),#dcf3ff70 var(--played)) center/100% .25em no-repeat;touch-action:none}\n#scrub::-webkit-slider-thumb,#coachSeek::-webkit-slider-thumb{width:12px;height:12px;appearance:none;-webkit-appearance:none;background:white;box-shadow:0 0 9px #73fff3;transform:rotate(45deg)}\n#scrub::-moz-range-thumb,#coachSeek::-moz-range-thumb{width:12px;height:12px;border:none;background:white;transform:rotate(45deg);border-radius:0}\n.coachBottom{bottom:var(--gb);height:var(--strip);gap:2vw}\n#coachTabs{display:flex;transform:skew(-9deg);flex:1;height:100%;gap:.24em}\n#academy #coachTabs button{flex:1;flex-direction:column;gap:.46em;color:#c3d7eb;background:linear-gradient(#264869db,#152e49e6);\n font-size:.9em;letter-spacing:.07em;border-bottom:3px solid #335875}\n#coachTabs svg{width:2.12em;height:2.12em;transform:skew(9deg);stroke-width:2.35}\n#academy #coachTabs [aria-pressed=true]{color:#052437;background:var(--aqua);border-bottom-color:#2f9fb1}\n#academy #coachPractice{flex:none;align-self:stretch;width:19%;gap:.55em;clip-path:polygon(.58em 0,100% 0,calc(100% - .58em) 100%,0 100%);\n font-size:1.36em;font-style:italic;font-weight:950;color:#09202e;background:linear-gradient(130deg,#e7ff67,#caff27);box-shadow:inset 0 -.2em #8bb843}\n#coachPractice svg{width:1.16em;stroke-width:4}\n@media(hover:hover){#academy #coachBack:hover,#academy #coachTabs button:hover,#academy .coachDevice button:hover,#academy #coachSteps button:hover{filter:brightness(1.2)}}\n#academy #coachPractice:hover{filter:brightness(1.1)}\n#pauseGuide{color:#a5e4ff;min-height:2.5em;white-space:nowrap}\n@media(max-height:565px) and (min-aspect-ratio:104/100){\n #academy{--gt:max(3.1vh,env(safe-area-inset-top));--gb:max(3.4vh,env(safe-area-inset-bottom));\n  --gl:max(3.5vw,env(safe-area-inset-left));--gr:max(3.5vw,env(safe-area-inset-right));--type:clamp(11px,min(1.63vw,3.25vh),17px);--strip:15vh}\n .coachLesson{left:50.5%;right:var(--gr);top:calc(var(--gt) + 2.25em);bottom:calc(var(--gb) + var(--strip) + .4em)}\n #academy #coachTitle{font-size:2.25em;margin:.15em 0 .29em}\n .coachIndex{font-size:.83em}\n #academy #coachSteps button{min-height:3.04em;padding-inline:1em 1.22em;gap:.58em}\n #coachSteps{gap:.22em}\n .coachTip{margin-top:.72em;line-height:1.4;min-height:2.8em;font-size:.94em}\n .coachDemo{bottom:calc(var(--gb) + var(--strip) + 3vh)}\n #coachValue{font-size:1.65em}\n .coachRead{margin-bottom:.16em}\n .coachDevice{font-size:.94em}\n #academy #coachPractice{width:17.5%;font-size:1.2em}\n #coachTabs svg{width:1.75em;height:1.75em}\n #academy #coachTabs button{gap:.25em;border-bottom-width:2px}\n}\n@media(max-aspect-ratio:104/100){\n #academy{--gt:max(2.5vh,env(safe-area-inset-top));--gb:max(2.4vh,env(safe-area-inset-bottom));--type:clamp(11px,min(3.5vw,1.73vh),21px);--strip:13vh;\n  background:linear-gradient(0deg,#04162f 0%,#051e38 52%,#04182eeb 58%,#03152d88 66%,transparent 77%,#01163680)}\n #academy:before{mask-image:linear-gradient(0deg,black,transparent 64%)}\n #academy .coachDevice button{padding:0 .86em;font-size:.92em}\n .coachBar{gap:.5em}\n .coachBar>strong{font-size:1.21em}\n .coachDemo{bottom:58.4%;width:auto;right:var(--gr)}\n .coachRead{margin-bottom:0}\n #coachValue{font-size:1.65em}\n .coachTimeline{gap:.86em}\n .coachLesson{top:42%;left:var(--gl);right:var(--gr);bottom:calc(var(--gb) + var(--strip) + .45em)}\n #academy #coachTitle{font-size:2.45em;margin:.15em 0 .4em}\n #coachSteps{gap:.35em}\n #academy #coachSteps button{min-height:3.45em;gap:.7em;padding-inline:1em 1.3em}\n .coachTip{margin:.9em .28em 0;line-height:1.5;min-height:3em;font-size:.96em}\n .coachBottom{gap:2.4vw}\n #coachTabs{display:grid;grid-template-columns:repeat(5,1fr);transform:skew(-6deg)}\n #academy #coachTabs button{flex-direction:row;border-bottom-width:2px;gap:.24em;letter-spacing:0;font-size:.92em}\n #coachTabs svg{width:1.1em;height:1.1em;transform:skew(6deg)}\n #academy #coachPractice{font-size:1.12em;flex-direction:column;gap:.4em;width:22%;clip-path:polygon(.34em 0,100% 0,calc(100% - .34em) 100%,0 100%)}\n}\n@media(max-aspect-ratio:104/100) and (max-height:700px){\n #academy #coachSteps button{min-height:3.1em}\n #academy #coachTitle{font-size:2.1em;margin:.12em 0 .26em}\n .coachTip{margin-top:.64em}\n}\n@media(prefers-reduced-motion:no-preference){\n #academy{animation:resultFade .22s ease-out}\n #coachTabs [aria-pressed=true]{animation:coachSelect .2s ease-out}\n @keyframes coachSelect{from{transform:translateY(6px)}}\n}\n/* In-run controls live on the snow, separate from the lobby and results. */\nbody #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-inset-right));--pt:max(5vh,env(safe-area-inset-top));\n --pb:max(6vh,env(safe-area-inset-bottom));font-size:clamp(12px,min(1.52vw,2.63vh),29px);\n display:block;padding:0;isolation:isolate;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none;\n background:linear-gradient(104deg,#04162eff 0%,#04162ef2 19%,#061d38c7 31%,#061d3800 56%),\n linear-gradient(0deg,#011228f5 0%,#031a3899 16%,transparent 34%,transparent 76%,#02152a8c)}\n#veil:before{content:\"\";position:absolute;inset:0;pointer-events:none;\n background:repeating-linear-gradient(114deg,#a6e7ff0a 0 1px,transparent 1px 13px);mask-image:linear-gradient(90deg,black,transparent 48%)}\n#veil .pauseStack{position:absolute;left:var(--px);top:var(--pt);bottom:var(--pb);width:29%;display:flex;flex-direction:column;justify-content:center}\n.pauseTag{color:#adf8f5;letter-spacing:.18em;font:italic 900 .75em/1.4 Arial;display:flex;align-items:center;gap:1.1em}\n.pauseTag i{height:1.15em;width:.39em;background:var(--lime);box-shadow:.64em 0 var(--aqua);margin:0 .36em;transform:skew(-20deg)}\n.pauseTag span{opacity:.6}\n#veil #title{font:italic 950 3.7em/1.2 'PingFang SC','Microsoft YaHei',sans-serif;margin:.08em 0 .52em;\n letter-spacing:.03em;text-shadow:.05em .065em #1b4e70;white-space:nowrap}\n.pauseMenu{display:grid;gap:.42em;transform:skew(-9deg);margin-left:.52em}\n#veil .pauseMenu button{display:flex;text-align:left;align-items:center;gap:1em;padding:0 1.3em;border:none;\n font-size:1em;font-weight:800;letter-spacing:.04em;min-height:2.86em;border-radius:0;box-shadow:none;\n background:linear-gradient(102deg,#2b507bd9,#163859aa 78%,#14355790);color:#e6f5ff;white-space:nowrap;transition:translate .17s,filter .17s}\n#veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{outline:none;translate:4%;box-shadow:inset .24em 0 var(--aqua);filter:brightness(1.23)}\n#veil .pauseMenu #continue{background:linear-gradient(104deg,#e9ff79,#cdff33);color:#081e2e;font-size:1.27em;\n font-weight:950;min-height:2.82em;box-shadow:inset 0 -.16em #9ab738;margin-bottom:.15em;filter:none}\n#veil .pauseMenu #continue:focus-visible{box-shadow:inset 0 -.16em #9ab738,inset .25em 0 #fff}\n#veil .pauseMenu small,#veil .pauseMenu span{margin-left:auto}\n#veil .pauseMenu small{color:var(--aqua);font-family:Arial;font-weight:900}\n#veil .pauseMenu span{font:900 1.58em/.8 Arial}\n#veil svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}\n.pauseMenu svg{width:1.23em;height:1.23em;color:var(--aqua);transform:skew(9deg)}\n#continue svg,#back svg{color:inherit}\n#veil #close{position:absolute;right:var(--pr);top:var(--pt);background:#102c4bb3;clip-path:var(--slant);padding:.53em 1.04em}\n#veil #close svg{display:block;width:1.55em;height:1.55em}\n.pauseRoute{position:absolute;bottom:var(--pb);right:var(--pr);width:34%;font-size:.89em;text-align:right;text-shadow:0 .12em .55em #03182fe0}\n#pauseMode{font-size:.93em;font-weight:750;color:#e2f6ff;letter-spacing:.06em}\n#pauseMap{font-weight:950;font-size:2.15em;font-style:italic;line-height:1.42}\n#pauseSegment{display:inline-block;margin-left:1.25em;font-weight:750}\n.pauseTrack{position:relative;margin:.58em .2em .95em;background:#cddffe4a;height:.28em;transform:skew(-10deg)}\n.pauseTrack i,.pauseTrack:before,.pauseTrack:after{position:absolute;height:.58em;width:.2em;background:#f4ffff;top:-.15em}\n.pauseTrack:before,.pauseTrack:after{content:\"\";left:0}.pauseTrack:after{left:auto;right:0}\n#pauseFill{height:100%;background:var(--aqua);position:relative}\n#pauseFill:after{content:\"\";position:absolute;right:-.36em;top:-.22em;width:.73em;height:.73em;transform:rotate(45deg);background:var(--lime);box-shadow:0 0 .9em #dfff68}\n#veil #intro{color:#e4f4ff;font-size:.94em;font-weight:650;white-space:nowrap;margin:0}\n#veil.showData .pauseStack{width:39%}\n#veil.showData #title{font-size:2.7em}\n#veil #stats{margin:0 0 1.15em;gap:.55em;grid-template-columns:repeat(3,minmax(0,1fr))}\n#veil #stats div{border:none;font-size:.81em;background:#173c61c9;padding:.7em .9em;color:#b5d5eb}\n#veil #stats b{font-size:1.58em;white-space:nowrap}\n#veil #feelbar{margin:0;padding:0;border:none;gap:.32em;font-size:.87em}\n#veil #feelbar button{border:0;border-radius:0;clip-path:var(--slant);background:#1c4263;padding:.65em 1.32em;white-space:nowrap}\n#veil #feelbar .sel{background:var(--aqua);color:#061b2c}\n#dataBack{margin:1.4em 0 0;background:var(--lime);padding:.75em 1.7em;color:#05223b;font-weight:900;clip-path:var(--slant);font-style:italic}\n#review .replaytop,#review .revrow{border:0;border-radius:0;clip-path:var(--corner);background:linear-gradient(110deg,#09223bf7,#081e39e0);box-shadow:inset 0 -2px #79eaff77}\n#review .replaytop{top:max(4vh,env(safe-area-inset-top));font-style:italic;font-weight:850}\n#review .revrow{bottom:max(4vh,env(safe-area-inset-bottom));padding:9px 15px}\n#review #live{background:var(--lime);color:#071c32;clip-path:var(--slant);padding:.62em 1.55em;font-weight:900}\n#scrub{cursor:pointer;touch-action:none}\n@media(max-height:530px) and (min-aspect-ratio:104/100){\n body #veil{font-size:clamp(11px,min(1.83vw,3.58vh),18px);--pt:max(3.5vh,env(safe-area-inset-top));--pb:max(3.5vh,env(safe-area-inset-bottom))}\n #veil #title{font-size:2.46em;margin:.06em 0 .31em}\n #veil .pauseStack{width:32%}\n #veil .pauseMenu button{min-height:2.57em}\n #veil .pauseMenu #continue{min-height:2.36em}\n #veil.showData .pauseStack{width:43%}\n #veil .pauseMenu{gap:.28em}\n #veil #stats div{padding:.56em}\n #veil #feelbar button{padding:.65em 1.14em}\n #veil #intro{font-size:1em}\n}\n@media(max-aspect-ratio:104/100){\n body #veil{--px:max(5vw,env(safe-area-inset-left));--pt:max(2.8vh,env(safe-area-inset-top));--pb:max(3.5vh,env(safe-area-inset-bottom));font-size:clamp(12px,min(4.1vw,2vh),24px);\n  background:linear-gradient(0deg,#061b33 0%,#061c36 46%,#07192fd1 57%,transparent 71%,#03162a7d)}\n #veil .pauseStack,#veil.showData .pauseStack{left:var(--px);right:var(--pr);width:auto;top:47%;bottom:var(--pb)}\n #veil #title,#veil.showData #title{font-size:2.12em;margin:0 0 .4em}\n #veil .pauseMenu{transform:none;grid-template-columns:1fr 1fr;gap:.43em;margin:0}\n #veil .pauseMenu button{clip-path:polygon(.63em 0,100% 0,calc(100% - .63em) 100%,0 100%);gap:.6em;justify-content:center;\n  font-size:.93em;min-height:3.5em;padding:0 .85em}\n #veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{translate:0}\n #veil .pauseMenu #continue{grid-column:1/-1}\n #veil .pauseMenu #continue{padding:0 1.45em;min-height:2.85em}\n #veil .pauseMenu button small{display:none}\n .pauseRoute{left:var(--px);right:var(--pr);width:auto;bottom:54%}\n .pauseTag{position:fixed;top:var(--pt);left:var(--px);line-height:2.6em}\n #pauseMap{font-size:1.7em}\n #pauseMode{float:left;line-height:2.4em}\n .pauseTrack{margin:.45em .22em .62em}\n #veil #stats{margin-bottom:.7em}\n #veil #stats div{padding:.52em .7em}\n #veil #dataBack{margin-top:.76em}\n #review .revrow{gap:.2em;padding:.45em .6em}\n}\n@media(prefers-reduced-motion:no-preference){\n #veil{animation:resultFade .18s ease-out}\n #veil .pauseMenu button{animation:rowIn .21s ease-out backwards}\n #veil .pauseMenu button:nth-child(2){animation-delay:.035s}\n #veil .pauseMenu button:nth-child(3){animation-delay:.07s}\n #veil .pauseMenu button:nth-child(4){animation-delay:.105s}\n #veil .pauseMenu button:nth-child(5){animation-delay:.14s}\n #veil .pauseMenu button:nth-child(6){animation-delay:.175s}\n}\n/* Keep mode return and home distinct from retry. */\n.pauseExits{display:flex;gap:.35em;grid-column:1/-1}\n#veil .pauseExits button{flex:1;min-width:0;justify-content:center;gap:.52em;font-size:.9em;min-height:3.02em;padding:0 .42em}\n#veil .pauseExits #back{flex:1.35;color:#ccf9ff;background:linear-gradient(105deg,#177081af,#1c4b6499);box-shadow:inset 0 -.13em #60d3da}\n#veil .pauseExits #pauseHome{background:#1b385677;color:#c2d9ec}\n#veil .pauseExits button:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}\n#veil .pauseExits button:hover,#veil .pauseExits button:focus-visible{translate:0}\n#veil .pauseExits svg{color:inherit;flex:none}\n@media(max-width:630px) and (orientation:landscape){#veil .pauseExits button{font-size:.96em;gap:.3em}#veil .pauseExits svg{display:none}}\n\n#reviewRate{color:var(--sea);min-width:4.1em;font-variant-numeric:tabular-nums}\n#revTime{min-width:3.4em;font-variant-numeric:tabular-nums}\n@media(max-width:500px){#review .revrow button{font-size:12px;padding:.65em .48em}#reviewRate{min-width:3.65em}#review #revTime{display:none}}\n#build .chosen:after{content:\"✓\";position:absolute;width:1.6em;height:1.38em;top:0;right:0;\n font-size:1em;font-weight:950;text-align:center;line-height:1.24;background:var(--lime);color:#0a2134;clip-path:polygon(0 0,100% 0,100% 100%,20% 100%)}\n\n/* Equipment selections are laid out next to the live, rotatable rider. */\n#fitting{background:linear-gradient(102deg,#03142a44,transparent 28%,#061a314d 41%,#03172ee8 57%,#04162ef7 83%),\n linear-gradient(0deg,#01122996,transparent 29%,transparent 80%,#02132a77)}\n#fitting #build{background:none;border:0;box-shadow:none;clip-path:none;padding:1vw;right:max(5vw,env(safe-area-inset-right));width:min(44vw,710px);\n max-height:calc(100% - max(6vh,env(safe-area-inset-top)) - max(5vh,env(safe-area-inset-bottom)))}\n#fitting #fitTabs{border:0;padding:0;display:flex;gap:.28em;transform:skew(-10deg);margin:0 .5em 1.55em}\n#fitTabs button{font-size:clamp(14px,1.27vw,23px);line-height:2.78;background:#25486d9c;color:#d5e5f5}\n#fitTabs button.selected{background:var(--aqua);color:#032437}\n#fitTabs button.selected:before{color:#0f5366}\n#fitTabs .selected:after{display:none}\n#fitTabs [disabled]{opacity:.49}\n#build #settingsBody{padding:0 3px}\n#build .sethead{font-size:clamp(14px,1.22vw,22px);font-weight:800}\n#build .sethead small{color:#9ad2eb;font-size:.82em}\n#build #alias{border:none;border-bottom:2px solid #80afcc8c;border-radius:0;background:#234c7291;outline:none;padding:.65em 1em;\n color:#effcff;font-weight:780;caret-color:var(--lime)}\n#build #alias:focus{border-color:var(--aqua)}\n#build #alias::placeholder{color:#b0cadc}\n#build :is(.pair button,.dyes button,#decks button){position:relative;border-radius:0;border:0;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);\n background:linear-gradient(120deg,#234669ce,#102e4ce6);box-shadow:inset 0 -2px #59779385;color:#e3f3ff;\n font-size:clamp(13px,1.09vw,20px);font-weight:750}\n#build :is(.pair button,.dyes button,#decks button).chosen{background:linear-gradient(110deg,#20727bba,#0e4155ee);box-shadow:inset 0 -3px var(--aqua);color:#c3fff7}\n#build .chosen:after{font-size:.8em;right:0;padding-right:.22em}\n#build .dyes button:disabled{opacity:.65;background:repeating-linear-gradient(118deg,#30537a4a 0 3px,#30537a23 3px 7px);color:#ffe18d}\n#build .dyes button:disabled i{opacity:.55}\n#build .fitFoot{border:0;gap:1em;padding:0;margin-top:1.45em}\n#build .fitFoot button{height:3em;font-size:clamp(15px,1.3vw,24px);padding:0 1.42em;clip-path:var(--slant);font-style:italic;font-weight:900}\n#build .fitFoot .subact{background:#28496a97;color:#deebf7}\n#build #apply[disabled]{color:#bdd7e9;background:linear-gradient(110deg,#254460,#1c354d)}\n#build .fitNote,#build #deckDesc{font-size:clamp(12px,1.01vw,18px);color:#c7dcec}\n#fitSpin{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));left:30%;transform:translateX(-50%);\n font-weight:700;color:#e6f9ff;text-shadow:0 2px 7px #021b36;letter-spacing:1px;font-size:clamp(11px,1vw,19px);white-space:nowrap}\n#fitSpin:before,#fitSpin:after{content:\"\";display:inline-block;height:2px;width:2.7em;background:linear-gradient(90deg,transparent,#a6e2fe);vertical-align:middle;margin:0 .68em}\n#fitSpin:after{transform:scaleX(-1)}\n@media(min-height:620px) and (min-width:950px) and (orientation:landscape){\n #build .pair button,#build #decks button,#build .dyes button{min-height:clamp(54px,8.6vh,108px)}\n #build .dyes button i{width:clamp(24px,2.45vw,52px);height:clamp(24px,2.45vw,52px)}\n #build #gender .helmetArt{width:2.9em}\n #build .artboard{width:6em;height:1.07em}\n #build .sethead{margin:1.22em 0 .56em}\n #build .sethead:first-child{margin:0 0 .66em}\n}\n@media(orientation:landscape) and (max-height:540px){\n #fitting #build{width:47%;right:max(3vw,env(safe-area-inset-right));padding:1vh 0;max-height:calc(100% - max(2vh,env(safe-area-inset-top)) - max(2vh,env(safe-area-inset-bottom)))}\n #fitting #fitTabs{margin:0 .4em .75em}\n #build #fitTabs button{font-size:13px;line-height:2.35}\n #build #alias{padding:.29em .72em}\n #build .sethead{font-size:13px}\n #build .fitFoot{margin:.49em 0 0}\n #build .fitFoot button{font-size:14px;height:2.63em}\n #build .fitNote,#build #deckDesc{font-size:11.5px}\n #fitSpin{bottom:max(3vh,env(safe-area-inset-bottom))}\n}\n@media(orientation:portrait) and (max-width:1000px){\n #fitting{background:linear-gradient(0deg,#04162f 0%,#051a36 47%,#061831c9 55%,transparent 65%,transparent 80%,#00132b80)}\n #fitting #build{position:absolute;left:4.6%;right:4.6%;width:auto;top:auto;bottom:max(2.6vh,env(safe-area-inset-bottom));transform:none;\n  padding:0;max-height:calc(55% - env(safe-area-inset-bottom))}\n #fitting #fitTabs{margin:0 .43em .8em}\n #build #fitTabs button{line-height:2.45}\n #build #alias{padding:.3em .66em}\n #build .fitFoot{margin-top:.58em}\n #build .fitFoot button{font-size:15px;height:2.93em}\n #fitSpin{display:none}\n #build .chosen:after{font-size:9px}\n}\n\n/* Common visual language for lobby, in-run HUD and touch controls. */\nbody:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%);border:0;background:linear-gradient(120deg,#183a55e6,#09233ec9);box-shadow:inset 0 -2px #78eaff73}\n\n#run #hint{border-radius:0;border:0;box-shadow:inset .23em 0 var(--aqua);padding:.65em 1.4em;\n background:linear-gradient(105deg,#041e39e6,#071d34ca);font-weight:750}\n#run #score,#run #velocity{font-style:italic;font-weight:950;text-shadow:.05em .07em #0d3954,0 .1em .34em #001d34}\n#run #move,#run #edgeRead,#run .stat{border-radius:0}\n#run #edgeRead{transform:skew(-9deg)}\n#run #call b{font-style:italic;text-shadow:.045em .06em #074862,0 2px 12px #051935}\n#touch #pad{border-color:#d7efff8c;box-shadow:inset 0 0 0 4px #09244342,inset 0 0 24px #05243f6e}\n#touch #knob{background:radial-gradient(circle at 46% 27%,#e7fbff,#89d9e9);border:2px solid #d8ffff;box-shadow:0 2px 9px #001b387d}\n#touch #edge{box-shadow:0 0 0 3px #72fff33a,inset 0 0 1em #24a9bf33}\n#touch #edge.on{box-shadow:0 0 0 4px #72fff380,inset 0 0 1em #24a9bf55}\n@media(orientation:portrait) and (max-width:600px){\n #run #hint{white-space:normal;text-wrap:balance;width:max-content;max-width:83%;padding:.5em 1em}\n #run #guideMeter{max-width:80%}\n}\n/* Career pass, chapter goals and settings use the same course colors as the lobby. */\n#panel:is(.profilePage,.setupPage) #details{font-size:clamp(13px,min(1.25vw,2.34vh),21px)}\n#panel .riderCard{display:flex;align-items:center;padding:.65em 1.4em;gap:1em;\n background:linear-gradient(105deg,#276179a8,#163d63ab);clip-path:var(--corner)}\n.riderCard .helmetArt{width:4em}\n.riderCard>div{flex:1;min-width:0}\n.riderCard b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:950;font-size:1.4em;font-style:italic}\n.riderCard small{display:block;color:#bde6ff;font:italic 750 .84em/1.6 Arial}\n.riderCard .meter{height:4px;margin:.36em 0}\n.riderCard strong{font-style:italic;text-align:right;font-size:1.6em;font-weight:950;color:var(--lime)}\n.riderCard strong small{font-size:.56em;color:white}\n.rankTrail,.passStats{display:flex;margin:1.15em 0;justify-content:space-between;gap:.25em}\n.rankTrail{position:relative;isolation:isolate}\n.rankTrail:before{position:absolute;content:\"\";left:8%;right:8%;top:.47em;height:2px;background:#7aacd46e;z-index:-1}\n.rankTrail span{flex:1;display:grid;justify-items:center;font-size:.91em;font-weight:720;color:#b2c9dd}\n.rankTrail i{display:block;width:1em;height:1em;transform:rotate(45deg);margin:0 0 .57em;background:#122e4d;border:2px solid #6a94b8}\n.rankTrail .passed i{background:var(--aqua);border-color:var(--aqua)}\n.rankTrail .now i{background:var(--lime);border-color:var(--lime);box-shadow:0 0 .7em #baff55a8}\n.rankTrail .now{color:var(--lime)}\n.passStats{padding:1em 0;border-block:1px solid #6b9fcc33;gap:.45em}\n.passStats>div{font-size:.82em;color:#b2c9dd}\n.passStats b{display:block;color:#fff;font:italic 900 1.34em/1.65 Arial;white-space:nowrap}\n.recordTitle{font-weight:750;color:#c5e3f9;font-size:.9em;margin-bottom:.7em}\n.records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em}\n.records>div{position:relative;isolation:isolate;overflow:hidden;clip-path:var(--corner);background:#17395b;\n text-shadow:0 1px 4px #00162c;padding:1em;min-height:7.3em;display:flex;flex-direction:column;justify-content:flex-end}\n.records>div:after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(14deg,#02152f 6%,#021a3299 54%,transparent)}\n.records strong{font-size:1.2em;font-style:italic;font-weight:900}\n.records span{font-weight:900;color:var(--lime);line-height:1.6}\n.records b{font-size:.87em}\n#panel .localHint{display:block;color:#93b9d3;margin-top:1em;font-size:.8em}\n#panel #details #settingsDone{display:flex;margin:.9em 0 0 auto;font-weight:900;justify-content:center;width:38%;font-size:1.14em;padding:.72em .92em}\n#panel.setupPage #details .options{gap:.46em;margin:0 0 .84em;align-items:center}\n#panel.setupPage #details .options b{display:flex;align-items:center;gap:.7em;flex:0 0 27%;font-size:.97em;font-weight:780}\n.setupPage .options b svg{width:1.55em;stroke:var(--aqua);fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}\n#panel.setupPage #details .options button{font-size:1em;min-height:3.12em}\n#panel #details #settingHint{font-size:.94em;min-height:3em;color:#b5d8f0;margin:1.1em 0 0;line-height:1.58}\n#panel.online #details :is(#roomNumber,#roomPwd){border:0;border-radius:0;box-shadow:inset 0 -2px #6194ae;\n background:linear-gradient(120deg,#173758cd,#1634548c);padding-inline:1.05em;color:white;outline:none;letter-spacing:.14em}\n#panel.online #details :is(#roomNumber,#roomPwd):focus{box-shadow:inset 0 -2px var(--aqua);background:#1f4766}\n#panel.online #details input::placeholder{font-size:.9em;letter-spacing:.04em}\n#panel #details .roomRow button{width:24%;letter-spacing:.04em;font-weight:900;font-style:italic}\n#panel #details .roomRow.complete button{background:var(--lime);color:#05192d}\n#roomAccess{color:var(--aqua);float:right;font-style:italic}\n#roomAccess.locked{color:var(--lime)}\n#panel .roomMaps button{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}\n#panel.online #details .roomMaps button{border:0;border-radius:0}\n#panel.online #details .roomMaps button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--lime)}\n#panel .seats .seat{border:0;box-shadow:inset 0 -2px #74dceb4d;border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}\n#panel .seats .empty{box-shadow:none;background:repeating-linear-gradient(110deg,#26496945 0 2px,#30527724 2px 8px)}\n@media(orientation:landscape) and (max-height:565px){\n\n #panel:is(.profilePage,.setupPage) #details{font-size:clamp(11px,3.15vh,15px)}\n #panel .riderCard{padding:.42em 1em}\n .riderCard .helmetArt{width:3.04em}\n .rankTrail,.passStats{margin:.81em 0}\n .passStats{padding:.45em 0}\n .records>div{min-height:5.5em;padding:.56em .98em}\n #panel.setupPage #details .options{margin-bottom:.48em}\n #panel #details #settingHint{margin:.66em 0;min-height:1.8em}\n #panel #details #settingsDone{margin-top:.66em}\n}\n\n@media(orientation:portrait) and (max-width:840px){\n #panel.setupPage #details .options b{font-size:.89em;gap:.4em;white-space:nowrap}\n .setupPage .options b svg{width:1.15em}\n .records>div{padding:.65em;min-height:7.5em}\n .records strong{font-size:1.08em}\n .passStats>div{font-size:.75em}\n .passStats b{font-size:1.21em}\n}\n@media(max-width:360px){\n\n .passStats{flex-wrap:wrap}\n #panel.setupPage #details .options b svg{display:none}\n #panel.setupPage #details .options button{font-size:.92em}\n}\n#panel #details .roomRow button{white-space:nowrap;padding-inline:1em}\n\n@media(max-height:345px) and (orientation:landscape){\n #fitting #fitTabs{margin-bottom:.45em}\n #build .fitNote,#build #deckDesc{font-size:10px;line-height:1.3}\n #build .sethead{margin:4px 0}\n #build #settingsBody .pair button{padding-block:4px}\n #build .fitFoot button{height:2.32em}\n #panel .roomMaps button{height:17.5vh}\n #panel .roomCaption,#panel .netEyebrow,#panel.online label{margin-block:4px}\n #panel.online #roomForm p{font-size:11px}\n}\n\n@media(prefers-reduced-motion:no-preference){\n #build button.chosen{animation:arcPick .19s ease-out}\n @keyframes arcPick{from{translate:0 4px;filter:brightness(1.48)}}\n}\n@media(orientation:portrait) and (max-height:700px){\n\n #fitting #fitTabs{margin-bottom:.5em}\n #build #fitTabs button{font-size:13px;line-height:2.5}\n #build #settingsBody{padding-bottom:0}\n #build .sethead,#build .sethead:first-child{font-size:12px;margin:4px 0}\n #build .sethead:first-child{margin-top:0}\n #build #alias{padding:.14em .5em}\n #build .fitFoot{margin-top:.4em}\n #build .fitFoot button{height:2.66em;font-size:14px}\n #build :is(.pair button,.dyes button,#decks button){padding-block:4px;font-size:12px;min-height:37px;gap:1px}\n #build .pair button{gap:.28em}\n #build #gender .helmetArt{width:26px}\n #build .dyes i{width:17px;height:17px}\n #build #deckDesc,#build .fitNote{line-height:1.34;margin:6px 0 0;font-size:11px}\n #build #storageHint{padding:0}\n}\n@media(min-width:671px) and (max-width:1000px) and (max-height:560px){\n body:not(.touch) #charge{left:calc(50% + 15.5vw);width:64px;height:64px}\n body:not(.touch) #scorebox .stat{font-size:12px;min-width:0;max-width:134px}\n}\n/* Owned equipment and saved outfit slots. */\n#fitting.browsing{background:linear-gradient(99deg,#04142a49,transparent 25%,#04193156 36%,#041930ee 50%,#071d39f9 78%,#06172d),\n linear-gradient(0deg,#011229b0,transparent 29%,transparent 75%,#02132a77)}\n#fitting.browsing .frontal{top:max(6vh,env(safe-area-inset-top));left:var(--m)}\n#fitting.browsing #fitTitle{margin:.14em 0 .25em;font-size:clamp(29px,min(4vw,7.3vh),82px)}\n#fitting.browsing #fitSpin{left:23%;white-space:nowrap}\n#fitting.browsing #fitTabs,#fitting.browsing #settingsBody{display:none}\n#fitting.browsing #build{\n --gap:clamp(5px,min(.73vw,1.24vh),16px);\n position:absolute;top:max(4.6vh,env(safe-area-inset-top));right:max(4.5vw,env(safe-area-inset-right));\n bottom:max(4.7vh,env(safe-area-inset-bottom));width:51%;transform:none;max-height:none;min-height:0;\n padding:0;backdrop-filter:none;-webkit-backdrop-filter:none;gap:var(--gap);\n font-size:clamp(13px,min(1.21vw,2.15vh),24px)\n}\n#gearTools,#wornSlots{display:flex;align-items:flex-start;gap:.42em;pointer-events:auto}\n#gearTools button,.inspection button{\n font-size:clamp(12px,1vw,20px);color:#e3f4ff;background:linear-gradient(110deg,#204769eb,#123456ce);\n box-shadow:inset 0 -2px #91dbfa61;font-weight:700;padding:.7em 1.2em;clip-path:var(--slant);white-space:nowrap\n}\n#wornSlots{position:absolute;left:var(--m);top:55%;transform:translateY(-50%);flex-direction:column;gap:clamp(4px,.9vh,13px)}\n#wornSlots button{width:clamp(38px,min(5.2vw,8.7vh),105px);aspect-ratio:1;position:relative;background:linear-gradient(130deg,#1a4164e3,#09233eda);\n border:1px solid #b0ddfa50;box-shadow:inset 3px 0 #91c9f4ab;padding:6%}\n#wornSlots button[aria-pressed=true]{border-color:var(--aqua);background:#146477cf;box-shadow:inset 3px 0 var(--aqua)}\n.kitArt{display:block;width:100%;height:100%;min-height:0;pointer-events:none;filter:drop-shadow(0 3px 2px #0006)}\n#rack{display:flex;flex-direction:column;flex:1;min-height:0}\n#rackTabs{display:flex;gap:.27em;transform:skew(-9deg);margin:0 .28em}\n#rackTabs button{font-weight:850;flex:1;color:#c5d8ee;background:linear-gradient(120deg,#2a5279ae,#203d60aa);\n padding:0;height:2.84em;letter-spacing:.06em;white-space:nowrap}\n#rackTabs [aria-pressed=true]{color:#05233b;background:var(--aqua);box-shadow:inset 0 -3px #30b2c2}\n.rackBar,.inspection,#gearPages{display:flex;align-items:center}\n.rackBar{font-size:.88em;gap:1.34em;color:#c7dcf1;height:3.62em;flex-shrink:0}\n#collectionCount{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--aqua);font-weight:740}\n#gearPages{margin-left:auto;gap:.75em;height:100%}\n#gearPages button{font:bold 1.92em/.85 Arial;width:1.4em;color:var(--aqua);padding:0;height:100%}\n#gearIndex{font:italic 800 1.06em Arial;color:#e2f6ff;letter-spacing:.06em}\n#gearGrid{flex:1;min-height:0;touch-action:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:var(--gap)}\n#gearGrid .piece{\n overflow:hidden;isolation:isolate;display:flex;position:relative;flex-direction:column;justify-content:center;align-items:center;\n padding:.39em .17em .41em;font-size:.9em;min-height:0;min-width:0;\n background:linear-gradient(125deg,#284969ae,#132f4ce6 76%);border:1px solid #92cfff38;\n box-shadow:inset 0 -2px #63a7d152;clip-path:polygon(0 0,93% 0,100% 8%,100% 100%,0 100%)\n}\n#gearGrid .piece:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 50%,var(--dye),transparent 74%);opacity:.29}\n#gearGrid .piece[aria-pressed=true]{background:linear-gradient(130deg,#226375,#103d51);border-color:#6fe1df80;box-shadow:inset 0 -2px var(--aqua)}\n#gearGrid .piece[aria-pressed=true]:after{content:\"✓\";position:absolute;top:0;right:0;background:var(--lime);font:bold .88em/1.44 Arial;color:#071f33;width:2.25em;padding-left:.16em;clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}\n#gearGrid .piece.examined{border-color:var(--aqua);box-shadow:inset 0 0 0 1px var(--aqua),inset 0 -16px 35px #1fffe322}\n#gearGrid .piece span{line-height:1.42;font-weight:700;letter-spacing:.05em;color:#e3f1ff}\n#gearGrid .piece[aria-pressed=true] span{color:#b7fff8}\n#gearGrid .kitArt{flex:1;height:0;width:94%;margin:.08em auto .26em}\n#gearGrid .piece[data-field=board] .kitArt{width:99%}\n#gearGrid .piece:focus-visible{outline-offset:-3px}\n.inspection{gap:.56em;margin-top:var(--gap);min-height:4.2em;background:linear-gradient(98deg,#1742638c,transparent);padding:0 0 0 1em;border-left:3px solid var(--aqua)}\n#gearInfo{flex:1;min-width:0;line-height:1.4}\n#gearInfo strong,#gearInfo span{display:block}\n#gearInfo strong{font-size:1.08em;font-weight:900}\n#gearInfo span{font-size:.8em;color:#b6d4eb}\n.inspection button{font-size:.9em;height:2.9em;padding:0 1.24em}\n#trySet{background:#1f505f;color:var(--aqua);box-shadow:inset 0 -2px #4acecf}\n#restoreKit:disabled{opacity:.55}\n#fitting.browsing .fitFoot{margin:0;gap:.64em}\n#fitting.browsing .fitFoot button{font-size:1.13em;height:2.92em;line-height:1.2;padding:0 1.88em}\n@media(hover:hover){\n #gearGrid .piece:hover,.inspection button:enabled:hover,#wornSlots button:hover,#gearTools button:hover,#rackTabs button:not([aria-pressed=true]):hover{background-color:#286d87;border-color:var(--aqua);filter:brightness(1.23)}\n #gearGrid .kitArt{transition:transform .14s ease-out}\n #gearGrid .piece:hover .kitArt{transform:translateY(-2%) scale(1.06)}\n}\n@media(max-height:600px) and (orientation:landscape){\n #fitting.browsing #build{--gap:clamp(3px,.95vh,6px);top:max(2.6vh,env(safe-area-inset-top));bottom:max(2.6vh,env(safe-area-inset-bottom));right:max(2.7vw,env(safe-area-inset-right));width:53%;font-size:clamp(11px,3.2vh,14px)}\n #fitting.browsing .frontal{top:max(4vh,env(safe-area-inset-top))}\n #fitting.browsing #fitTitle{font-size:clamp(21px,7vh,34px)}\n #fitting.browsing #fitType{font-size:9px;letter-spacing:1px}\n #gearTools{flex-direction:column;font-size:10px}\n #gearTools button{font-size:11px;padding:.47em .9em}\n #wornSlots{left:auto;right:58%;top:49%;gap:1.1vh}\n #wornSlots button{width:clamp(32px,10.7vh,53px)}\n #rackTabs button{height:2.46em}\n .rackBar{height:2.97em;gap:1.1em}\n #gearPages{gap:.23em}\n #gearGrid .piece{padding:.15em .08em .18em;font-size:max(10px,.84em)}\n #gearGrid .kitArt{margin:0}\n .inspection{min-height:3.36em;gap:.35em;padding-left:.6em}\n .inspection button{padding:0 .83em}\n #gearInfo span{font-size:max(10px,.8em)}\n #fitting.browsing .fitFoot button{height:2.67em}\n}\n@media(max-width:840px) and (orientation:portrait){\n #fitting.browsing{background:linear-gradient(0deg,#03162b 0%,#051a36 52%,#071b37eb 58%,transparent 69%,transparent 85%,#00132b94)}\n #fitting.browsing #build{--gap:clamp(4px,1.42vw,11px);left:4%;right:4%;top:39.8%;bottom:max(2vh,env(safe-area-inset-bottom));width:auto;font-size:clamp(12px,min(3.67vw,1.78vh),21px)}\n #fitting.browsing .frontal{top:max(4.5vh,env(safe-area-inset-top));left:5%}\n #fitting.browsing #fitType{font-size:clamp(9px,2.3vw,13px);letter-spacing:.08em;gap:.45em}\n #fitting.browsing #fitType:before{width:1.4em}\n #fitting.browsing #fitTitle{font-size:clamp(21px,6.4vw,38px);margin:.25em 0 .47em}\n #gearTools{flex-direction:column;font-size:11px;gap:.54em}\n #gearTools button{font-size:clamp(11px,2.94vw,17px);padding:.72em .9em}\n #wornSlots{top:20%;left:auto;right:4%;gap:clamp(3px,.65vh,7px)}\n #wornSlots button{width:clamp(34px,min(11.8vw,6.2vh),68px)}\n #rackTabs button{height:2.76em}\n .rackBar{height:3.27em;gap:1em}\n #gearPages{gap:.26em}\n #gearPages button{width:1.48em}\n #gearGrid .piece{font-size:clamp(10px,2.84vw,15px);padding:.24em .1em .23em}\n #gearGrid .kitArt{margin:.07em 0 .09em}\n #gearGrid .piece[aria-pressed=true]:after{font-size:.81em;width:1.95em}\n .inspection{padding-left:.6em;min-height:3.75em;gap:.36em}\n .inspection button{padding:0 .84em}\n #gearInfo span{font-size:max(.79em,10px)}\n #fitting.browsing .fitFoot button{height:2.94em}\n #fitting:not(.browsing) #build .fitFoot button{padding-inline:.85em}\n}\n@media(max-height:685px) and (orientation:portrait){\n #fitting.browsing #build{top:38%;bottom:max(1.5vh,env(safe-area-inset-bottom));--gap:4px}\n .inspection{min-height:3.36em}\n #rackTabs button{height:2.53em}\n .rackBar{height:2.9em}\n #gearGrid .kitArt{margin:0}\n #fitting.browsing .fitFoot button{height:2.6em}\n}\n\n#swapShop{color:#ffe592;background:linear-gradient(110deg,#584526de,#463b29bb);box-shadow:inset 0 -2px #f4c55b;clip-path:var(--slant)}\n#swapShop{height:2.32em;padding:0 1.19em;font-size:1em;white-space:nowrap}\n#gearGrid[data-rows=\"1\"]{grid-template-rows:minmax(0,1fr)}\n#gearGrid[data-rows=\"2\"]{grid-template-rows:repeat(2,minmax(0,1fr))}\n#gearGrid[data-rows=\"1\"]:not([data-size=\"0\"]){grid-template-columns:repeat(3,minmax(0,1fr));align-content:center}\n#gearGrid[data-rows=\"1\"]:is([data-size=\"4\"],[data-size=\"5\"]){grid-template-columns:repeat(5,minmax(0,1fr))}\n#gearGrid[data-rows=\"1\"] .piece{height:auto;aspect-ratio:.96;max-height:90%;align-self:center;width:100%}\n#gearGrid[data-rows=\"1\"] .kitArt,#gearGrid[data-rows=\"2\"] .kitArt{flex:0 1 auto;height:auto;max-height:80%}\n#gearGrid[data-rows=\"1\"] .piece span{margin-top:.7em}\n.emptyGear{grid-column:1/-1;display:grid;justify-items:center;align-self:center;text-align:center;color:#bbd6ea;font-weight:700;line-height:2}\n.emptyGear svg{width:3.8em;height:3.8em;opacity:.62;margin-bottom:.42em}\n.emptyGear strong{font-size:1.15em;color:white}\n.emptyGear span{font-size:.92em;font-weight:500}\n#wornSlots button{color:#bee2fd;font-size:clamp(10px,1vw,16px);white-space:nowrap}\n#gearTools [aria-pressed=true]{color:var(--aqua)}\n#fitting.browsing #fitType{letter-spacing:.08em}\n@media(max-height:600px) and (orientation:landscape){\n\n #gearTools button{padding:.45em .8em}\n #gearTools{gap:.3em}\n #rackTabs{gap:.19em}\n .rackBar{gap:.57em}\n #collectionCount{letter-spacing:0}\n #gearIndex{font-size:1em}\n #swapShop{padding:0 .91em;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}\n}\n@media(max-width:840px) and (orientation:portrait){\n\n #rackTabs{gap:.19em}\n #rackTabs button{font-size:.94em;letter-spacing:0}\n .rackBar{gap:.64em;font-size:.83em}\n #collectionCount{letter-spacing:0}\n #swapShop{padding:0 1em;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}\n #gearPages{gap:.1em}\n #gearPages button{width:1.22em}\n #fitting.browsing #fitType{letter-spacing:0}\n #fitting.browsing #fitType:before{display:none}\n #gearInfo strong{font-size:1em}\n}\n@media(max-width:355px) and (orientation:portrait),(max-width:625px) and (orientation:landscape){\n #gearIndex{font-size:.92em;letter-spacing:0}\n .rackBar{gap:.45em}\n #gearPages button{width:1.1em}\n #gearPages{gap:0}\n #gearTools button{padding:.56em .69em}\n #fitting.browsing #fitType{font-size:8px}\n}\n\n#gearGrid[data-size=\"6\"]{grid-template-columns:repeat(3,minmax(0,1fr))}\n#gearGrid:is([data-size=\"7\"],[data-size=\"8\"]){grid-template-columns:repeat(4,minmax(0,1fr))}\n#gearGrid[data-size=\"6\"] .kitArt{max-width:77%}\n\n/* Rider setup and the pass shown before committing a new identity. */\n#fitting:not(.browsing) #build{font-size:clamp(14px,min(1.25vw,2.3vh),22px);backdrop-filter:none}\n#fitting:not(.browsing) #fitTabs{margin-bottom:1em}\n#fitting:not(.browsing) #build .sethead{margin:.8em 0 .38em;line-height:1.28}\n#build #riderChoices .sethead:first-child{margin-top:0}\n#fitting:not(.browsing) #build .pair button{min-height:3.2em;padding:.38em .2em}\n#build #alias{width:71%;padding:.52em .8em;font-size:max(16px,1em)}\n#build #disciplines button:before{display:none}\n#fitting #build #disciplines button{gap:4%;padding:.36em .25em;min-height:4.5em}\n#build #disciplines button>svg:first-child{width:37%;max-height:4.45em;filter:drop-shadow(0 .23em .16em #03132672)}\n#build #disciplines button span{display:grid;text-align:left;gap:.2em;line-height:1.2;font-size:1.22em;font-weight:900}\n#build #disciplines small{font:italic 800 max(9px,.55em) Arial;letter-spacing:.055em;color:var(--aqua)}\n#build [data-sport]{cursor:default;opacity:1}\n#build #disciplines [data-sport=ski]{background:linear-gradient(115deg,#1d3a59 10%,#142d49f7 72%,#10274188 72%),repeating-linear-gradient(115deg,#335172 0 2px,#16304b 2px 6px);color:#d0dfef;cursor:not-allowed}\n#build #disciplines [data-sport=ski] small{color:#ffe093;font-weight:800;line-height:1.25;letter-spacing:.08em;font-family:inherit;font-size:max(11px,.66em);font-style:normal}\n#build .skiLock,.identityLock svg{width:1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}\n#build .skiLock{position:absolute;right:.82em;top:.56em;color:#9bb1c6;font-size:.85em}\n.identityLock{display:flex;align-items:center;gap:.5em;font-weight:650;font-size:max(12px,.85em);line-height:1.4;color:#bfd6e9;margin:1em 0 .15em}\n.identityLock svg{color:#ffdf87}\n#fitting:not(.browsing) #build .fitFoot{margin-top:.85em;gap:.6em}\n#riderIdentity{position:relative;isolation:isolate;padding:1.12em 1.55em 1.25em;overflow:hidden;\n clip-path:polygon(0 0,calc(100% - 1.4em) 0,100% 1.4em,100% 100%,1.2em 100%,0 calc(100% - 1.2em));\n background:linear-gradient(110deg,#1a5a74,#10385d 57%,#1b4c72);box-shadow:inset 0 .15em var(--aqua)}\n#riderIdentity:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(118deg,transparent 0 1em,#a6f3ff16 1em 1.08em),linear-gradient(118deg,transparent 65%,#65e6ed18 65% 72%,transparent 72% 75%,#65e6ed14 75% 78%,transparent 78%);mask-image:linear-gradient(90deg,transparent 12%,black)}\n.identityStripe,.identityMeta{display:flex;align-items:center}\n.identityStripe{font:italic 900 max(11px,.8em)/1 Arial;color:var(--aqua);letter-spacing:.15em;gap:.55em}\n.identityStripe svg{height:1.55em;width:2.1em;fill:currentColor}\n.identityStripe i{flex:1;height:1px;background:#a0f6ff55;margin:0 .4em}\n#idName{display:block;font-size:1.52em;font-style:italic;font-weight:950;line-height:1.27;margin:.45em 0;overflow-wrap:anywhere}\n.identityMeta{font-size:.94em;font-weight:700;gap:.84em;color:#d5eafb}\n.identityMeta>*+*{border-left:1px solid #7ecde177;padding-left:.84em}\n#fitting.checking #build #settingsBody{display:flex;flex-direction:column}\n#fitting.checking .fitGroup{margin:auto 0}\n#fitting.checking #riderIdentity{padding:1.7em 1.8em 2em}\n#fitting.checking #idName{font-size:2.45em;margin:.65em 0 .48em}\n#fitting.checking .identityLock{color:#ffe39a;font-size:max(13px,.94em)}\n@media(orientation:portrait) and (max-width:1000px){\n #fitting:not(.browsing) #build{font-size:clamp(13px,3.6vw,20px)}\n #fitting:not(.browsing) #build .sethead{margin:.52em 0 .25em}\n #fitting:not(.browsing) #fitTabs{margin-bottom:.7em}\n #build #alias{padding:.35em .6em}\n #build .identityLock{margin-top:.7em}\n #fitting:not(.browsing) #build .fitFoot button{padding-inline:.75em;white-space:nowrap}\n}\n@media(orientation:landscape) and (max-height:620px),(orientation:portrait) and (max-height:810px){\n #fitting:not(.browsing) #fitTabs{margin-bottom:.55em}\n #riderChoices,#riderOptions{display:grid;grid-template-columns:4.9em minmax(0,1fr);align-items:center;row-gap:.47em}\n #riderChoices .sethead:first-child{grid-column:1/-1}\n #riderOptions{margin-top:.47em}\n #fitting:not(.browsing) #build .sethead{margin:0;font-size:13px}\n #riderOptions .pair i,#stanceNote{display:none}\n #fitting:not(.browsing) #build .pair button{min-height:3.1em;padding:.24em .15em;gap:.22em}\n #fitting #build #disciplines button{min-height:3.84em;padding:.16em}\n #build #disciplines button span{font-size:1.04em}\n #build .skiLock{font-size:.72em;right:.78em;top:.48em}\n #build #riderIdentity{padding:.75em 1.1em}\n #idName{margin:.22em 0}\n #build .identityLock{margin-top:.55em}\n #fitting:not(.browsing) #build .fitFoot{margin-top:.5em}\n #fitting:not(.browsing) #build .fitFoot button{padding-inline:.76em;white-space:nowrap}\n}\n@media(orientation:landscape) and (max-width:700px),(orientation:portrait) and (max-width:365px){\n #fitting:not(.browsing) #build{font-size:12px}\n #build #disciplines [data-sport=snowboard] small{display:none}\n #build #disciplines .skiLock,#build #stance button:before{display:none}\n #build #gender .helmetArt{width:1.6em;margin:0}\n #build #riderOptions button,#build #gender button{font-size:12px}\n #riderChoices,#riderOptions{grid-template-columns:4.65em minmax(0,1fr)}\n #riderOptions .pair,#riderChoices .pair{gap:3px}\n #fitting:not(.browsing) #build .fitFoot button{font-size:13px;padding-inline:.68em}\n}\n/* Sunset showroom. Leave the middle transparent to pointer events for 3D rotation. */\n#boutique{\n --gold:#ffda89;--hot:#ffa269;--edge:max(3.4vw,env(safe-area-inset-left),env(safe-area-inset-right));\n --rider:42%;--gutter:clamp(6px,.86vw,20px);\n position:fixed;inset:0;z-index:4;pointer-events:none;isolation:isolate;\n font-size:clamp(13px,min(1.24vw,2.32vh),26px);\n background:linear-gradient(90deg,#0c102676,transparent 24%,transparent 54%,#111328b8 77%,#10122acf),\n linear-gradient(0deg,#101329 0%,#11132bef 19%,transparent 36%,transparent 75%,#11122c9e 96%,#101229de)\n}\n#boutique.rewardShop{--gold:#b4f9f4;--hot:#6ce1eb}\n#boutique button{pointer-events:auto;padding:0;white-space:nowrap;transition:background .15s,color .15s}\n#boutique button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}\n#boutique button:disabled{cursor:default}\n.shopTop,.shopPurse,.shopModes,#shopLocker,#shopCats button,.studioControls,.studioControls button,.shopSpin,#shopCost,.shopButtons,.shelfTitle,.shelfRow,.goods b{display:flex;align-items:center}\n.shopTop{position:absolute;top:max(2.8%,env(safe-area-inset-top));height:6.4%;left:var(--edge);right:var(--edge);gap:1.1em}\n.shopTop strong{font-size:1.7em;font-weight:950;letter-spacing:.045em;font-style:italic;white-space:nowrap;text-shadow:0 2px 9px #08102669}\n#shopBack,.shelfRow>button{height:100%;display:grid;place-items:center;width:2.6em;color:#fff4df}\n#shopBack{background:linear-gradient(100deg,#ffecd326,#ffc69809);clip-path:var(--slant);min-width:42px}\n#shopBack svg,.shelfRow>button svg,.studioControls svg,#shopCats svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;width:1.52em;height:1.52em}\n.shopModes{position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:2em}\n#boutique .shopModes button{height:100%;position:relative;color:#d8d2e1;font-weight:800;font-size:1.08em;padding:0 .68em;letter-spacing:.08em}\n#boutique .shopModes button[aria-pressed=true]{color:var(--gold);background:linear-gradient(transparent 42%,#ffe1a41c)}\n.shopModes button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;left:10%;width:80%;height:3px;transform:skew(-35deg);background:var(--gold);box-shadow:0 0 14px var(--hot)}\n.shopPurse{margin-left:auto;gap:.58em;white-space:nowrap}\n.shopPurse b{font:bold italic 1.26em Arial;color:#fff3d4}\n.shopPurse span{font-size:.85em;color:#ffe6bd}\n.snowCoin{display:inline-grid;place-items:center;width:1.18em;height:1.18em;flex:none;border-radius:50%;background:linear-gradient(145deg,#fff4a3 15%,#ffbf45 55%,#f08a28);box-shadow:inset 0 0 0 .08em #ffe38e,0 .09em #a96527}\n.snowCoin:after{content:'';width:38%;height:52%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#ad582a}\n#boutique #shopLocker{gap:.5em;height:100%;padding:0 .95em;border-left:1px solid #fff3ce47;font-size:.92em}\n#shopLocker .iconArt{height:1.55em;width:1.55em}\n#shopCats{position:absolute;top:14.8%;bottom:31%;left:var(--edge);display:flex;flex-direction:column;justify-content:space-between;min-width:7.5em;width:11%;gap:.33vh}\n#boutique #shopCats button{gap:1.05em;flex:1;padding:0 0 0 1.25em;letter-spacing:.14em;font-weight:750;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);text-shadow:0 1px 6px #0e102c75}\n#shopCats svg{width:1.24em;height:1.24em;stroke-width:1.8}\n#boutique #shopCats [aria-pressed=true]{background:linear-gradient(110deg,var(--hot),var(--gold) 70%,#fff1d9);color:#241b2d;text-shadow:none;font-weight:900}\n#shopStage{position:absolute;left:var(--rider);top:12%;width:43%;height:49%;transform:translateX(-50%)}\n.studioControls{position:absolute;left:var(--rider);top:68%;transform:translate(-50%,-50%);gap:1.4em;font-size:.8em;white-space:nowrap}\n#boutique .studioControls button{border:1px solid #fff1dd4a;border-radius:2em;padding:.55em 1.12em;gap:.5em;background:#171a33b3}\n#boutique .studioControls button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}\n.studioControls svg{height:1.25em;width:1.25em;stroke-width:1.75}\n.shopSpin{gap:.54em;color:#fae2d2}\n.shopSpin svg{width:2.32em}\n#merch{position:absolute;left:68%;right:var(--edge);top:41.5%;transform:translateY(-50%);text-shadow:0 2px 8px #17163147}\n#shopSeries{color:var(--gold);font-size:.85em;letter-spacing:.12em;font-weight:800;display:flex;align-items:center;gap:.75em}\n#shopSeries:before,.shelfTitle:before{content:'';display:block;transform:skew(-20deg);background:currentColor;width:.31em;box-shadow:.48em 0 currentColor;height:1em;margin-right:.5em}\n#shopName{display:block;font-size:clamp(36px,min(5.15vw,8.9vh),115px);font-weight:1000;letter-spacing:.06em;line-height:1.22;transform:skew(-10deg);width:max-content;margin:.08em 0 .08em -.01em;-webkit-text-stroke:.017em}\n#shopType{font-size:1.08em;font-weight:750;letter-spacing:.12em}\n#shopCaption{font-size:.9em;color:#e3dce9;max-width:19em;line-height:1.7;margin-top:.6em;min-height:3.4em}\n.merchActions{margin-top:1.45em;width:min(100%,18em)}\n#shopCost{color:var(--gold);gap:.52em;font-size:.9em;font-weight:700}\n#shopCost b{font:italic 900 2.15em/1.2 Arial;letter-spacing:.02em}\n#shopCost .snowCoin{font-size:1.45em}\n#shopMessage{font-size:.85em;color:#ffe4be;min-height:1.6em;margin-top:.29em}\n#shopMessage:empty{display:none}\n#shopXP{margin:.7em 0 .5em;height:.31em;width:100%;background:#c4d5f638;transform:skew(-18deg)}\n#shopXP i{display:block;height:100%;background:var(--gold);box-shadow:0 0 10px var(--hot)}\n.shopButtons{margin-top:.95em;gap:.5em}\n#boutique #shopBuy{flex:1;clip-path:var(--slant);font-style:italic;font-size:1.18em;font-weight:950;letter-spacing:.11em;color:#2c1d2e;padding:.6em 1em .7em;background:linear-gradient(115deg,var(--hot),var(--gold));box-shadow:inset 0 -.2em #bc4b311f}\n#boutique #shopBuy:disabled{color:#e8d9dd;background:linear-gradient(115deg,#544054,#523f52d6);box-shadow:inset 0 -.15em #b681714d}\n#boutique #shopNo{padding:.68em 1em;background:#ffe3d129;clip-path:var(--slant)}\n#shelf{position:absolute;left:var(--edge);right:var(--edge);top:73%;bottom:max(3.7%,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:1.5vh}\n.shelfTitle{gap:.72em;letter-spacing:.09em;font-weight:800}\n.shelfTitle:before{color:var(--gold)}\n.shelfTitle i{flex:1;height:1px;background:linear-gradient(90deg,#ffdbb568,#d7d4fc19);margin-left:.55em}\n#shelfCount{font:italic 700 .86em Arial;color:var(--gold)}\n.shelfRow{min-height:0;flex:1;gap:var(--gutter)}\n.shelfRow>button{width:2.6%;min-width:26px}\n.shelfRow>button:disabled{opacity:.3}\n#shopRail{--cols:7;position:relative;flex:1;height:100%;min-width:0;display:flex;align-items:stretch;gap:var(--gutter);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;pointer-events:auto;overscroll-behavior:contain}\n#shopRail::-webkit-scrollbar{display:none}\n#boutique .goods{position:relative;isolation:isolate;flex:0 0 calc((100% + var(--gutter))/var(--cols) - var(--gutter));background:linear-gradient(115deg,#55506a,#282a46 80%);touch-action:pan-x;overflow:hidden;clip-path:polygon(0 0,calc(100% - .82em) 0,100% .82em,100% 100%,0 100%);display:flex;align-items:end;justify-content:space-between;gap:2px;padding:.66em .82em;font-size:.86em;box-shadow:inset 0 1px #fff4ff42}\n.goods:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 49% 32%,var(--fabric),transparent 72%);opacity:.4;z-index:-1}\n.goods .kitArt{position:absolute;left:10%;width:80%;height:65%;top:6%;filter:drop-shadow(0 5px 4px #0c101f66);transition:transform .18s}\n.goods b{font:italic bold 1.05em/1.4 Arial;gap:.35em;color:var(--gold)}\n.goods b .snowCoin{font-size:.79em}\n#boutique .goods[aria-pressed=true]{background:linear-gradient(145deg,#c87c49,#694346 70%);box-shadow:inset 0 0 0 .18em var(--gold)}\n#boutique.rewardShop .goods[aria-pressed=true]{background:linear-gradient(145deg,#3c868a,#334767)}\n.goods[aria-pressed=true]:after{content:'';position:absolute;right:0;top:0;width:1.6em;height:1.6em;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}\n.railEmpty{margin:auto;color:#e5dae0}\n@media(hover:hover){\n #boutique button:enabled:hover{color:var(--gold)}\n #boutique #shopBuy:enabled:hover{filter:brightness(1.12)}\n .goods:hover .kitArt{transform:translateY(-3%) scale(1.06)}\n}\n@media(max-width:1080px){#shopRail{--cols:6}}\n@media(max-width:780px){#shopRail{--cols:5}}\n@media(orientation:landscape) and (max-height:560px){\n #boutique{font-size:clamp(11px,min(1.8vw,3.2vh),16px);--edge:max(2.5vw,env(safe-area-inset-left),env(safe-area-inset-right))}\n .shopTop{top:max(1.5%,env(safe-area-inset-top));height:9%;gap:.7em}\n .shopModes{gap:1em}\n #boutique #shopCats button{gap:.66em;padding-left:1.3em}\n #shopCats{top:13%;bottom:30%}\n #shopStage{top:12%;height:48%}\n #shopName{font-size:8.8vh}\n #shopCaption{font-size:.92em;margin-top:.27em;line-height:1.48;min-height:0}\n .merchActions{margin-top:1.8vh}\n #shopCost b{font-size:1.76em}\n #shopMessage{margin:0}\n .shopButtons{margin-top:1.2vh}\n #boutique #shopBuy{font-size:1.12em;padding:.47em .8em}\n #boutique #shopNo{padding:.5em .9em}\n #merch{left:67%}\n .studioControls{gap:.8em;font-size:.9em}\n #shelf{top:73.6%;gap:.8vh;bottom:max(1.8%,env(safe-area-inset-bottom))}\n .shelfTitle{font-size:.91em}\n #boutique .goods{padding:.22em .55em;font-size:max(10px,.91em)}\n .goods .kitArt{top:3%;height:64%}\n}\n@media(orientation:landscape) and (max-height:370px){\n #shopCaption,.shopSpin,.shelfTitle{display:none}\n #shopCats{bottom:28%}\n .studioControls{top:69%}\n #shelf{top:76%}\n}\n@media(orientation:portrait){\n #boutique{--rider:50%;--edge:4.2vw;font-size:clamp(12px,min(3.6vw,1.92vh),21px);\n background:linear-gradient(0deg,#101329 18%,#171632ef 36%,transparent 48%,transparent 72%,#17172b40 81%,#17172ba8 86%,#101229 100%)}\n .shopTop{top:max(1.55%,env(safe-area-inset-top));height:5.7%;gap:.74em}\n .shopTop strong{font-size:1.48em}\n #shopBack{min-width:32px}\n #boutique #shopLocker{padding:0 0 0 .78em}\n #shopLocker span,.shopPurse span,.shopSpin{display:none}\n .shopModes{top:100%;height:100%;gap:2em;font-size:.97em}\n #shopCats{top:14.2%;left:var(--edge);right:var(--edge);bottom:auto;width:auto;height:4.8%;flex-direction:row;gap:0;background:#15152b4d}\n #shopCats svg{display:none}\n #boutique #shopCats button{justify-content:center;padding:0;font-size:.92em;letter-spacing:0}\n #shopStage{top:20%;height:33%;width:84%}\n .studioControls{top:56.7%;gap:2.6em;font-size:.9em}\n #merch{left:var(--edge);right:var(--edge);top:60.4%;height:16%;transform:none;display:flex;align-items:center;justify-content:space-between;gap:1em}\n .merchInfo{flex:1}\n #shopName{font-size:min(8.6vw,5.55vh);letter-spacing:.02em}\n #shopCaption{display:none}\n #shopType{font-size:.97em}\n .merchActions{margin-top:0;width:50%}\n #shopCost{font-size:.93em}\n #shopMessage{font-size:.81em;line-height:1.3;min-height:0}\n .shopButtons{margin-top:.6em;gap:.16em}\n #boutique #shopBuy{padding:.53em .68em;font-size:1.1em;letter-spacing:.04em}\n #boutique #shopNo{padding:.56em .75em}\n #shelf{top:77.5%;gap:.92vh;bottom:max(2.7%,env(safe-area-inset-bottom))}\n #shopRail{--cols:3}\n .shelfRow>button{min-width:20px}\n #boutique .goods{padding:.67em .49em;font-size:clamp(10px,2.94vw,16px)}\n .goods .kitArt{top:5%;height:63%}\n}\n@media(orientation:portrait) and (min-width:620px){\n #shopRail{--cols:5}\n .shelfRow>button{min-width:1.65em}\n #boutique .goods{font-size:1.64vw}\n #shopLocker span,.shopPurse span{display:block}\n #shopCats svg{display:block}\n #boutique #shopCats button{gap:.4em}\n}\n@media(orientation:portrait) and (max-height:660px){\n #shopCost b{font-size:1.69em}\n #shopSeries{font-size:.8em;letter-spacing:0}\n #shopMessage{margin-top:.1em}\n #shopBuy{min-height:32px}\n #boutique .goods{padding:.45em .33em}\n .shelfRow>button{min-width:16px}\n}\n@media(orientation:portrait) and (min-height:720px){\n .shopModes{top:106%}\n #shopCats{top:max(14.2%,calc(env(safe-area-inset-top) + 11.9vh))}\n #shopStage{top:max(20%,calc(env(safe-area-inset-top) + 16.8vh));height:min(33%,calc(36.2vh - env(safe-area-inset-top)))}\n}\n/* Soft falloff at the two edges of the close-up viewport. */\n.inspecting #shopStage:before,.inspecting #shopStage:after{content:'';position:absolute;left:50%;transform:translateX(-50%);width:134%;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}\n.inspecting #shopStage:before{top:-3%;height:13%;background:linear-gradient(transparent,#322c4dd9 23%,transparent)}\n.inspecting #shopStage:after{bottom:-6%;height:26%;background:linear-gradient(transparent,#191b35 77%,transparent)}\n.shopTop,#shopCats{z-index:1}\n/* The panorama, paths and touch markers share one camera. */\n#trailMap{--inset:max(4.3vw,env(safe-area-inset-left),env(safe-area-inset-right));--floor:max(5.6vh,env(safe-area-inset-bottom));border:0;margin:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;max-block-size:none;background:#07172a;color:#f5fbff;overflow:hidden}\n#trailMap:not([open]){display:none}\n#trailMap::backdrop{background:#07172a}\n.atlasWorld,#atlasPan,#atlasArt,#atlasPins,.atlasWorld:after{position:absolute;inset:0;width:100%;height:100%}\n.atlasWorld{isolation:isolate;overflow:hidden}\n#atlasPan{background-position:center;background-size:100% 100%;transform:scale(1.045);transition:transform-origin .66s cubic-bezier(.24,.84,.3,1);isolation:isolate}\n#atlasPan:before,.atlasWorld:after{content:\"\";position:absolute;inset:0;pointer-events:none}\n#atlasPan:before{background:linear-gradient(180deg,#10318308,#06193630 47%,transparent 74%)}\n.atlasWorld:after{background:linear-gradient(0deg,#010d20f7,rgba(2,16,39,.74) 13%,transparent 35%),linear-gradient(110deg,#03132995,transparent 25%,transparent 72%,#02153370),linear-gradient(180deg,#00143278,transparent 19%);z-index:1}\n#atlasArt{overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}\n#atlasArt path{vector-effect:non-scaling-stroke}\n#atlasArt .hit{stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:pointer}\n#atlasArt .bed{stroke:#0c203ac9;stroke-width:4.6}\n#atlasArt .line{stroke:var(--trail);stroke-width:2.5}\n#atlasArt .locked:not(.lit) .line{stroke-dasharray:2 6;opacity:.92}\n#atlasArt .locked:not(.lit) .bed{stroke:#06173b6e;stroke-width:3.5}\n#atlasArt .lit .bed{stroke:#0a213e;stroke-width:7.8}\n#atlasArt .lit .line{stroke:var(--lime);stroke-width:4.8;filter:drop-shadow(0 0 5px #ccff67)}\n#atlasArt .sparkle{display:none}\n#atlasArt .lit .sparkle{display:block;stroke:#fff;stroke-width:3.5;stroke-dasharray:7 93;animation:raceDown 2.15s linear infinite}\n@keyframes raceDown{from{stroke-dashoffset:7}to{stroke-dashoffset:-93}}\n#atlasPins{pointer-events:none}\n#atlasPins button{font:850 clamp(12px,min(1.24vw,2.5vh),22px)/1.22 'PingFang SC','Microsoft YaHei',sans-serif;display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);min-height:43px;padding:0;white-space:nowrap;pointer-events:auto;filter:drop-shadow(0 3px 4px #0615346b)}\n#atlasPins span{display:flex;align-items:center;gap:.44em;background:linear-gradient(105deg,#031833ee,#0d223fcf);padding:.51em .88em .51em .83em;clip-path:polygon(.46em 0,100% 0,calc(100% - .46em) 100%,0 100%);transition:transform .17s;box-shadow:inset 0 1px #ecffff56}\n#atlasPins button b{color:var(--trail);font-size:.83em}\n#atlasPins button i{height:.42em;width:.42em;position:absolute;top:calc(50% + 1.35em);border-radius:50%;background:var(--trail);box-shadow:0 0 0 2px #132944,0 0 .36em var(--trail)}\n#atlasPins .iconArt{width:.92em;height:.92em;color:#cbd8ec}\n#atlasPins button[aria-pressed=true]{z-index:1}\n#atlasPins button[aria-pressed=true] span{background:var(--lime);box-shadow:inset 0 2px #ffffdb;transform:scale(1.16);color:#0b253b;font-style:italic}\n#atlasPins button[aria-pressed=true] b,#atlasPins button[aria-pressed=true] .iconArt{color:inherit}\n#atlasPins button[aria-pressed=true] i{background:var(--lime);top:calc(50% + 1.65em);box-shadow:0 0 0 2px #0d2d44,0 0 .55em var(--lime)}\n#atlasPins button[aria-pressed=true] i:after{content:\"\";position:absolute;inset:-.42em;border:1.5px solid var(--lime);border-radius:50%;animation:routePulse 1.75s ease-out infinite}\n@keyframes routePulse{from{opacity:1;transform:scale(.55)}to{opacity:0;transform:scale(1.7)}}\n@media(hover:hover){#atlasPins button[aria-pressed=false]:hover span{transform:scale(1.1);background:#042544;color:var(--trail)}#trailMap .atlasActions button:not(:disabled):hover,#atlasClose:hover{filter:brightness(1.2)}}\n.atlasHead,.atlasPassport,.atlasLegend,.atlasData,.atlasLaunch,#flightHUD{position:absolute;z-index:2;text-shadow:0 2px 8px #00102d;white-space:nowrap}\n.atlasHead,.atlasPassport{top:max(3.8vh,env(safe-area-inset-top))}\n.atlasHead{left:var(--inset);display:flex;align-items:center;gap:1em}\n.atlasHead h2{margin:0;font-size:clamp(18px,min(2.24vw,4.2vh),38px);font-weight:950;letter-spacing:.035em;font-style:italic}\n#atlasClose{display:grid;place-items:center;background:#081c3aba;width:clamp(45px,4.6vw,75px);height:clamp(42px,3.8vw,63px);clip-path:var(--slant);padding:0}\n.atlasPassport{right:var(--inset);display:grid;justify-items:end;gap:.42em;font:italic 800 clamp(13px,1.3vw,21px)/1.2 Arial,sans-serif}\n#atlasSeals{display:flex;gap:3px;transform:skewX(-19deg)}\n#atlasSeals i{width:1em;height:.28em;background:#cfe6ff50}\n#atlasSeals .earned{background:var(--lime);box-shadow:0 0 .44em #d9ff77b0}\n.atlasLegend{right:var(--inset);top:calc(max(3.8vh,env(safe-area-inset-top)) + 3.2em);font-size:clamp(12px,1.06vw,18px);display:flex;gap:1.15em;font-weight:750;line-height:1.8;color:#fcffff;text-shadow:0 1px 4px #00142e,0 0 10px #00142e}\n.atlasLegend span:first-letter{color:#74ffcf}.atlasLegend span:nth-child(2):first-letter{color:#69d7ff}.atlasLegend span:nth-child(3):first-letter{color:#ffae5b}.atlasLegend span:nth-child(4):first-letter{color:#d9acff}\n.atlasData{left:var(--inset);bottom:var(--floor);pointer-events:none}\n#atlasGrade{display:flex;gap:1em;align-items:center;width:max-content;font-size:clamp(12px,min(1.2vw,2.3vh),20px);font-weight:750;letter-spacing:.08em}\n#atlasGrade b{color:var(--trail);font-style:italic}\n#atlasGrade span{border-left:1px solid #e2efff77;padding-left:1em;line-height:1}\n.atlasTitle{display:flex;align-items:center;gap:1.8vw;margin:.35em 0 .98em}\n#atlasName{margin:0;line-height:1.22;font-size:clamp(32px,min(5.5vw,8.6vh),95px);font-weight:1000;font-style:italic;letter-spacing:.045em;text-shadow:0 .045em #144776,0 4px 18px #0010249e}\n#atlasProfile{color:var(--trail);width:min(11.5vw,20vh);filter:drop-shadow(0 1px 3px #042042)}\n#atlasProfile svg{display:block;width:100%;overflow:visible}\n#atlasMeta{display:flex;align-items:end;font-size:clamp(11px,min(1.1vw,2.1vh),18px);font-weight:650;color:#c1daef;gap:1.8vw;line-height:1.1}\n#atlasMeta b{display:block;color:#fff;margin-top:.24em;font:italic 850 1.68em/1 Arial,sans-serif}\n#atlasMeta em{margin-left:.16em;font-size:.71em;color:#d0e4f5}\n.atlasLaunch{right:var(--inset);bottom:var(--floor);text-align:right}\n#atlasRecord{font-size:clamp(12px,min(1.18vw,2.15vh),19px);color:#e0f6ff;font-weight:740;margin:0 .65em .88em 0}\n.atlasActions{display:flex;align-items:center;gap:.38em}\n.atlasActions button{clip-path:var(--slant);font-weight:850;display:flex;justify-content:center;align-items:center;gap:.43em;font-size:clamp(13px,min(1.24vw,2.35vh),22px);height:clamp(44px,6.6vh,84px);min-width:6em;padding:0 1.3em;background:linear-gradient(112deg,#2c5477d1,#0b2947c9);box-shadow:inset 0 1px #bbd9fc82;font-style:italic}\n#atlasWatch svg{width:1.25em;height:1.25em;stroke:var(--sea);fill:none;stroke-width:2}\n#atlasGo{min-width:9.3em;gap:1.08em;background:linear-gradient(112deg,#f4ff82,#c6ff38);color:#07213b;height:clamp(50px,8.3vh,100px);font-size:clamp(18px,min(2vw,3.6vh),36px);font-weight:1000;box-shadow:inset 0 -4px #90bf34,inset 0 2px #ffffc0}\n#atlasGo svg{width:1.14em;height:1.14em}\n#atlasGo:disabled{color:#e6f2ff;background:linear-gradient(110deg,#355575,#192e4c);box-shadow:inset 0 2px #b2cee680,inset 0 -4px #04132b91;gap:.4em;cursor:default}\nbody.scouting>:not(#trailMap):not(#viewport):not(#boot){visibility:hidden}\nbody.scouting #trailMap,body.scouting #trailMap::backdrop{background:transparent}\nbody.scouting .atlasWorld>:not(.atlasHead):not(#flightHUD){display:none}\nbody.scouting .atlasWorld:after{background:linear-gradient(0deg,#020f29b8,transparent 23%,transparent 80%,#05193984)}\n#flightHUD{left:var(--inset);right:var(--inset);bottom:max(2vh,env(safe-area-inset-bottom));font-size:clamp(15px,1.6vw,27px)}\n#flightHUD>div{display:flex;justify-content:space-between;font-weight:900;font-style:italic}\n#flightBar{appearance:none;-webkit-appearance:none;display:block;height:44px;width:100%;margin:0;cursor:ew-resize;touch-action:none;background:linear-gradient(to right,var(--lime) var(--at,0%),#c5e1ec84 var(--at,0%)) center/100% 5px no-repeat}\n#flightBar::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border:3px solid white;transform:rotate(45deg);background:#133659}\n@media (max-width:1000px),(max-height:540px){\n #trailMap{--floor:max(4.2vh,env(safe-area-inset-bottom));--inset:max(3.4vw,env(safe-area-inset-left),env(safe-area-inset-right))}\n .atlasHead,.atlasPassport{top:max(2.4vh,env(safe-area-inset-top))}\n .atlasHead{gap:.45em}.atlasLegend{font-size:11px;gap:.75em;top:calc(max(2.4vh,env(safe-area-inset-top)) + 2.8em)}\n .atlasTitle{margin:.22em 0 .56em}\n .atlasActions{gap:2px}.atlasActions button{padding:0 1em;font-size:12px}\n #atlasGo{min-width:8.3em;gap:.65em;font-size:17px}\n #atlasMeta{gap:1.5vw}#atlasMeta b{font-size:1.43em}\n #atlasRecord{margin-bottom:.4em}\n}\n@media (min-aspect-ratio:9/10) and (max-width:735px),(max-height:365px) and (orientation:landscape){\n #atlasPins button{font-size:11px;min-height:40px}\n .atlasHead{top:max(2px,env(safe-area-inset-top))}.atlasHead h2{font-size:16px}\n #atlasMeta{font-size:10px;gap:1.45vw}#atlasMeta b{font-size:1.28em}\n #atlasName{font-size:27px}.atlasTitle{margin:2px 0 6px}\n #atlasGrade{font-size:11px}#atlasRecord{display:none}\n .atlasActions{display:grid;grid-template-columns:auto auto;justify-items:stretch;gap:0}\n .atlasActions button{min-width:0;height:39px;padding:0 1em}\n #atlasGo{min-width:9em;grid-column:1/-1;height:41px;font-size:16px}\n #atlasWatch:has(+[hidden]){grid-column:1/-1}\n .atlasLegend{font-size:10px;gap:.55em;top:calc(max(2.4vh,env(safe-area-inset-top)) + 2.6em)}\n .atlasPassport{top:max(1.7vh,env(safe-area-inset-top))}\n}\n@media(max-aspect-ratio:9/10){\n #trailMap{--floor:max(4.7vh,env(safe-area-inset-bottom));--inset:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right))}\n .atlasHead,.atlasPassport{top:max(3.7vh,env(safe-area-inset-top))}\n .atlasPassport{font-size:clamp(12px,2.5vw,18px);margin-top:5px}\n .atlasLegend{top:max(12vh,calc(env(safe-area-inset-top) + 54px));right:50%;transform:translateX(50%);gap:2.8vw;font-size:clamp(11px,3.1vw,18px)}\n .atlasHead h2{font-size:clamp(17px,4vw,30px)}\n #atlasPins button{font-size:clamp(11px,3.1vw,20px)}\n #atlasPins span{gap:.34em;padding:.5em .68em}\n #atlasPan{transform:scale(1.02)}\n .atlasData{bottom:calc(var(--floor) + clamp(48px,7.6vh,82px) + 2.8vh);right:var(--inset)}\n .atlasLaunch{left:var(--inset);right:var(--inset)}\n .atlasActions{gap:2px;display:flex}\n .atlasActions button{font-size:clamp(12px,3.3vw,22px);height:clamp(44px,6.3vh,74px);padding:0 .8em;min-width:0;flex:auto}\n #atlasWatch{flex:0 1 23%}\n #atlasGo{height:clamp(48px,7.6vh,82px);font-size:clamp(16px,4.5vw,30px);gap:.4em;min-width:0;flex:1 1 45%}\n #atlasRecord{position:absolute;bottom:calc(100% + 2.8vh + clamp(45px,7.9vh,94px));right:0;font-size:clamp(11px,2.7vw,17px);margin:0}\n #atlasName{font-size:clamp(32px,8vw,64px)}\n #atlasProfile{width:19vw;margin-left:.4em}\n #atlasGrade{font-size:clamp(12px,3.35vw,19px)}\n #atlasMeta{justify-content:space-between;gap:0;font-size:clamp(10px,2.8vw,18px)}\n #atlasMeta b{font-size:1.5em}\n .atlasTitle{margin:.18em 0 1.5vh}\n}\n@media(max-width:370px) and (orientation:portrait){#atlasRecord{display:none}#atlasMeta b{font-size:1.4em}#atlasName{font-size:29px}}\n@media (max-width:625px) and (min-aspect-ratio:9/10){\n .atlasLegend{right:var(--inset);top:calc(max(2vh,env(safe-area-inset-top)) + 3.2em);display:grid;grid-template-columns:1fr 1fr;gap:0 .7em;line-height:1.5}\n}\n@media(prefers-reduced-motion:reduce){#atlasPan,#atlasPins span{transition:none}#atlasArt .lit .sparkle,#atlasPins button[aria-pressed=true] i:after{animation:none}}\n\n#panel .roomMaps.guestMap{grid-template-columns:1fr}\n#panel .roomMaps:not(.guestMap):has(button:nth-child(2):last-child){grid-template-columns:1.4fr 1fr}\n#panel .roomMaps .allTrails{font-size:14px}\n#panel .roomMaps .allTrails{justify-content:flex-end;background:linear-gradient(125deg,#235074,#0a203c);color:#a7fff0}\n#panel .roomMaps .allTrails .iconArt{position:absolute;inset:auto -3% 0 auto;width:75%;height:90%;color:#63dce848;z-index:-1}\n#panel .roomMaps .allTrails strong{font-size:1.14em;font-style:italic}\n#panel .passStats{display:grid;grid-template-columns:repeat(4,1fr);row-gap:8px}\n#panel .passStats div:nth-child(-n+2) b{color:var(--aqua)}\n@media(max-width:690px){\n\n #panel .passStats{grid-template-columns:repeat(3,1fr)}\n #panel .roomMaps strong{font-size:13px}\n #panel .roomMaps small{font-size:9px;letter-spacing:0}\n}\n\n#gateCue.outer{color:#f2caff;background:#341858e8}\n\n/* Route-specific launch controls stay on the mountain map. */\n#trailBrief{color:#f5fbff;background:transparent;border:0;outline:0;padding:0;overflow:auto;\n font-size:clamp(14px,min(1.42vw,2.68vh),25px);width:min(92vw,26em);max-width:none;\n margin:auto max(4.6vw,env(safe-area-inset-right)) auto auto;max-height:94vh}\n#trailBrief::backdrop{background:linear-gradient(100deg,#03142e21,#03142e96 50%,#041832eb)}\n.briefRail{background:linear-gradient(110deg,#0c3c61ed,#051831f7 84%);padding:1.7em 1.6em;position:relative;\n clip-path:polygon(0 0,calc(100% - 1.4em) 0,100% 1.4em,100% 100%,1.4em 100%,0 calc(100% - 1.4em));box-shadow:inset 0 .19em var(--aqua)}\n#briefClose{position:absolute;right:1em;top:1.06em;display:grid;place-items:center;width:3em;height:2.75em;clip-path:var(--slant);background:#24547aa1}\n#briefKicker{color:var(--aqua);font-size:.8em;font-weight:900;letter-spacing:.08em;font-style:italic}\n#briefHeading{font-size:2.5em;font-weight:950;font-style:italic;margin:.16em 0 .45em;line-height:1.21}\n#briefStory{margin:-.4em 0 1em;color:#cfdfed;font-size:.9em;line-height:1.55}\n#briefRoutes{display:grid;gap:.42em}\n.briefRow{display:flex;align-items:center;gap:1em;min-height:3.36em;clip-path:var(--slant);background:linear-gradient(112deg,#255374dc,#143553bc);padding:0 1.25em;text-align:left;font-weight:850}\n.briefRow strong,.briefRow b{color:var(--aqua);font:italic 950 1.24em Arial}\n.briefRow b{font-size:1.7em}\n.briefRow small{margin-left:auto;font-size:.8em;color:#ccdeef}\n.briefRow.achieved :is(strong,small){color:#ffe171}\n#briefPlay{display:block;width:100%;margin:1em 0 0;min-height:3em;clip-path:var(--slant);font:italic 950 1.16em sans-serif;color:#081e2e;box-shadow:inset 0 -.16em #97c440;background:linear-gradient(114deg,#effe85,var(--lime))}\n#trailBrief button:focus-visible,#trailBrief button:hover{box-shadow:inset .4em 0 var(--aqua);filter:brightness(1.25)}\n@media (max-aspect-ratio:9/10){\n #trailBrief{margin:auto auto max(3.2vh,env(safe-area-inset-bottom));width:92vw;font-size:clamp(13px,3.95vw,23px)}\n #trailBrief::backdrop{background:linear-gradient(#04183236,#041832d9)}\n}\n@media (max-height:480px){\n #trailBrief{font-size:clamp(12px,3.5vh,15px);width:min(54vw,27em)}\n .briefRail{padding:1.1em 1.25em}\n #briefHeading{font-size:2em;margin-bottom:.38em}\n .briefRow{min-height:2.94em}\n #briefPlay{margin-top:.55em}\n}\n@media(prefers-reduced-motion:no-preference){\n #trailBrief[open] .briefRail{animation:rowIn .19s ease-out}\n}\n\n/* Valley line at the top, four local lift stops underneath. */\n#mountainNav{position:absolute;z-index:3;top:max(1.7vh,env(safe-area-inset-top));left:50%;translate:-50%;width:min(42vw,528px);font-size:clamp(12px,1.12vw,18px);background:linear-gradient(118deg,#00162cc9,#122b4fd9);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);padding:0 1%;text-shadow:0 2px 3px #031e34}\n#mountainNav div{display:grid;grid-template-columns:repeat(4,1fr)}\n#mountainNav button{position:relative;background:none;color:#daf2ff;font-weight:850;white-space:nowrap;line-height:1.15;padding:0;min-height:clamp(32px,4.3vh,48px);font-style:italic}\n#mountainNav svg{height:.84em;width:.84em;opacity:.72;margin-left:.19em}\n#basinTabs button{letter-spacing:.24em}\n#basinTabs button[aria-pressed=true]{color:#06223f;background:var(--lime);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}\n#peakTabs{border-top:1px solid #a2ccef52;font-size:.9em}\n#peakTabs button[aria-pressed=true]{color:#79fff7;box-shadow:inset 0 -3px #72faea;background:linear-gradient(0deg,#29dec739,transparent)}\n#mountainNav button:focus-visible{outline:2px solid white;outline-offset:-3px}\n#trailMap[data-basin=\"1\"] #atlasPan:before{background:linear-gradient(150deg,#00544970,#89fbe919 48%,#0f2c5c33)}\n#trailMap[data-basin=\"2\"] #atlasPan:before{background:linear-gradient(180deg,#3e74de40,#ffe4a633 50%,#8896ff0a)}\n#trailMap[data-basin=\"3\"] #atlasPan:before{background:linear-gradient(130deg,#5f164794,#fd752e47 54%,#25043547)}\n@media(max-aspect-ratio:9/10){\n #mountainNav{top:max(10.3vh,calc(env(safe-area-inset-top) + 58px));width:min(94vw,520px);font-size:clamp(13px,3.65vw,21px);padding-inline:2vw}\n #mountainNav button{min-height:clamp(32px,4.7vh,49px)}\n #trailMap .atlasLegend{display:none}\n}\n@media(min-aspect-ratio:9/10) and (max-height:560px){\n #mountainNav{width:42vw;top:max(3px,env(safe-area-inset-top));font-size:11px}\n #mountainNav button{min-height:27px}\n .atlasHead h2{font-size:clamp(12px,1.85vw,17px)}\n #trailMap .atlasLegend{display:none}\n}\n\n#atlasPins .airPin{font-size:.84em;color:#ffda65;font-style:normal}#atlasPins [aria-pressed=true] .airPin{color:inherit}\n/* At the top station the only opaque surface is the race marker. */\n#plazaCurrency,body.inHub #logo,body.inHub #help{display:none}\nbody.inHub{\n --pl: max(env(safe-area-inset-left),3.6vw);--pr:max(env(safe-area-inset-right),3.6vw);\n --pt:max(env(safe-area-inset-top),4.2vh);--pb:max(env(safe-area-inset-bottom),4.8vh)\n}\nbody.inHub #viewport{cursor:grab}\nbody.inHub #viewport:active{cursor:grabbing}\n#hub{\n --teal:#69ffed;--ink:#091937;--shade:#091a3fe8;\n background:linear-gradient(90deg,#020e2d97,transparent 21%,transparent 60%,#021538ab),\n  linear-gradient(0deg,#05194280,transparent 30%,transparent 79%,#010e2e77);\n text-shadow:0 .1em .35em #001438\n}\n#hub button{pointer-events:auto;display:flex;align-items:center;position:relative;padding:0;white-space:nowrap;line-height:1.2;\n text-shadow:inherit;transition:translate .18s,scale .15s,color .15s,filter .2s}\n#hub button:active{scale:.96;transform:none}\n#hub button:focus-visible{outline-color:var(--teal)}\nbody.inHub #hud header{justify-content:flex-end;inset:var(--pt) var(--pr) auto auto}\nbody.inHub #hud nav{display:flex;align-items:center;gap:clamp(5px,.9vw,16px)}\nbody.inHub #hud nav button{\n border:0;border-radius:0;background:none;width:clamp(38px,3.6vw,58px);height:clamp(40px,3.6vw,58px);backdrop-filter:none;\n filter:drop-shadow(0 2px 3px #001335a8)\n}\nbody.inHub #hud nav button svg{width:57%;height:57%;stroke-width:2}\nbody.inHub #hud nav button:hover{color:var(--sea)}\nbody.inHub #plazaCurrency{display:flex;align-items:center;gap:.6em;padding-right:1.55em;color:#fff;\n font:italic 900 clamp(16px,1.5vw,28px)/1 Arial;text-shadow:0 .1em .4em #00133f;border-right:1px solid #bfdcff63}\nbody.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow(0 1px 3px #00064580)}\n#hub #achieve{position:absolute;top:var(--pt);left:var(--pl);gap:.84em;font-size:clamp(13px,min(1.35vw,2.3vh),24px)}\n#portraitBadge{width:4.3em;aspect-ratio:1;position:relative;display:block;flex:none;\n background:linear-gradient(150deg,#fcffff,#63fce8 58%,#2588d7);clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%)}\n#portraitBadge :is(svg,canvas){display:block;width:92%;margin:4%;clip-path:inherit;background:linear-gradient(130deg,#152747,#368aac)}\n.cardInfo{display:flex;flex-direction:column;width:11.2em;gap:.37em}\n.plazaName,.plazaLevel{display:flex;align-items:center;justify-content:space-between;gap:.35em}\n#nickname{font-size:1.34em;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;font-weight:950}\n#medal{font:italic 950 .91em/1.3 Arial;color:var(--ink);text-shadow:none;padding:0 .65em;background:var(--teal);clip-path:polygon(9% 0,100% 0,91% 100%,0 100%)}\n.xpTrack{height:3px;display:block;background:#baccee59;transform:skew(-16deg)}\n#levelProgress{background:var(--teal);height:100%;display:block;box-shadow:0 0 10px #77edff6e}\n.plazaLevel{font-size:.82em;font-weight:750;color:#c7f9ff}\n#experience{font:italic 700 .91em/1 Arial;color:#e0efff}\n#plazaStage{\n position:absolute;left:40%;width:min(46vw,78vh);height:71%;bottom:16%;transform:translateX(-50%);\n}\n#plazaStage svg{position:absolute;top:101%;width:100%;left:0;color:#e8fcffb8;filter:drop-shadow(0 1px 3px #003177)}\n#plazaSign{position:absolute;bottom:var(--pb);left:var(--pl);display:flex;align-items:center;gap:.5em;\n font-size:clamp(13px,1.4vw,24px);transform:skewX(-10deg);white-space:nowrap}\n#plazaSign svg{width:2.05em;transform:skewX(10deg)}\n#plazaSign b{font-size:1.36em;font-weight:950;letter-spacing:.03em}\n#plazaSign em{font:950 .77em/1 Arial;letter-spacing:.1em}\n#hubRecord{font-size:.72em;color:#e2f6ff;font-weight:650;border-left:1px solid #cde6ff80;margin-left:.6em;padding-left:1.25em}\n#plazaTools{position:absolute;left:var(--pl);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;\n gap:clamp(4px,1.7vh,28px);font-size:clamp(12px,min(1.19vw,2.03vh),22px)}\n#plazaTools button{flex-direction:column;justify-content:center;gap:.35em;width:5.4em;min-height:4.7em;\n font-weight:800;letter-spacing:.05em;text-shadow:0 .08em .15em #00153c,0 .1em .5em #00153c}\n#plazaTools svg,.plazaMode svg{stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;\n width:2.55em;filter:drop-shadow(0 .1em .17em #001943)}\n#hub .mint{fill:var(--teal);stroke:none}\n#hub #plazaModes{\n position:absolute;right:max(var(--pr),4.6vw);top:53%;transform:translateY(-50%);\n width:clamp(240px,min(34vw,64vh),640px);font-size:clamp(15px,min(2.22vw,4.16vh),42px);\n display:flex;flex-direction:column;align-items:flex-start;gap:.48em\n}\n#hub #hubQuickRace{\n text-shadow:none;color:var(--ink);width:100%;aspect-ratio:3.41;justify-content:center;gap:.53em;\n padding-left:.55em;rotate:-1.5deg;filter:drop-shadow(0 .2em .3em #03133b61);margin-bottom:.26em\n}\n.raceStroke{position:absolute;inset:0;width:100%;height:100%;z-index:-1}\n#hubRace .iconArt{width:2.13em;height:2.13em}\n.raceWords{display:flex;flex-direction:column;align-items:flex-start;transform:skewX(-9deg) rotate(-.65deg);gap:.16em}\n.raceWords strong{font-size:1.59em;font-weight:1000;letter-spacing:.02em;-webkit-text-stroke:.03em}\n.raceWords small{font-size:max(.46em,10px);letter-spacing:.14em;font-weight:900;padding-left:.1em}\n.fastArrows{width:1.14em;margin-left:.64em}\n#hub .plazaMode{\n color:#f8fcff;gap:.72em;margin-left:12%;width:80%;height:3.16em;text-align:left;\n background:linear-gradient(102deg,transparent 5%,#0b235049 22%,#05194294 57%,#11255148 81%,transparent);\n transform:skewX(-7deg);text-shadow:0 .07em .13em #10214d,0 .1em .37em #031c47\n}\n#hub .plazaMode:after{content:\"\";position:absolute;inset:auto 0 0 -4%;height:1px;\n background:linear-gradient(90deg,transparent,#d3eaff96 25%,#cce4ff5c 70%,transparent)}\n#hub #hubSolo{margin-left:9%}\n#hub .plazaMode svg{width:1.66em;margin-left:.7em;flex:none}\n.plazaMode strong{font-size:1.01em;letter-spacing:.08em;font-weight:950;-webkit-text-stroke:.018em}\n.plazaMode small{display:block;font-size:max(.45em,11px);font-weight:670;letter-spacing:.045em;line-height:1.5;color:#deedff;margin-top:.34em}\n.plazaMode b{font-family:Arial,sans-serif;margin-left:.65em;color:var(--teal)}\n#hubSolo b{color:#ffdd83}\n.plazaMode i{width:.4em;height:.4em;border:solid var(--teal);border-width:.095em .095em 0 0;transform:rotate(45deg);margin-left:auto;margin-right:1.4em}\n@media(hover:hover){\n #plazaTools button:hover,#hub #achieve:hover{color:var(--teal);translate:5px 0}\n #hub .plazaMode:hover{color:var(--teal);translate:-.3em 0}\n #hub #hubQuickRace:hover{scale:1.045;filter:drop-shadow(0 .18em .4em #a9fe3045) brightness(1.04)}\n}\n@media (orientation:landscape) and (max-height:560px){\n body.inHub{--pt:max(env(safe-area-inset-top),2.7vh);--pb:max(env(safe-area-inset-bottom),3.6vh)}\n #hub #achieve{font-size:clamp(10px,2.9vh,13px)}\n #plazaTools{gap:.35em;font-size:clamp(10px,3vh,13px);top:51%}\n #plazaTools button{min-height:4.4em;gap:.15em}\n #plazaTools svg{width:2.32em}\n #plazaSign{font-size:clamp(10px,2.88vh,14px)}\n #hub #experience{font-size:9px}\n #hubRecord{font-size:10px}\n #hub #plazaModes{right:var(--pr);width:min(38vw,72vh);font-size:min(2.41vw,4.55vh)}\n #hub .plazaMode{height:3.35em}\n .plazaMode small{margin-top:.18em;font-size:10px}\n .raceWords small{font-size:9px;letter-spacing:.06em}\n #plazaStage{height:69%;bottom:16%;left:39%}\n}\n@media (orientation:portrait){\n body.inHub{--pt:max(env(safe-area-inset-top),2.4vh);--pb:max(env(safe-area-inset-bottom),2.5vh);--pl:4.5vw;--pr:4.5vw}\n #hub{background:linear-gradient(0deg,#031036e6,transparent 42%,transparent 73%,#051337a6),linear-gradient(90deg,#06153263,transparent 30%)}\n #hub #achieve{font-size:clamp(9px,2.85vw,16px);gap:.55em}\n #experience,.plazaLevel{font-size:max(9px,.85em)}\n body.inHub #hud nav{gap:0}\n body.inHub #hud nav button{width:clamp(33px,9vw,48px)}\n body.inHub #plazaCurrency{font-size:clamp(12px,3.3vw,19px);padding-right:.7em;margin-right:.4em;gap:.32em}\n #plazaStage{left:55%;bottom:34%;width:84vw;height:46%}\n #plazaSign{bottom:auto;top:calc(var(--pt) + clamp(52px,14vw,82px));font-size:clamp(11px,2.8vw,17px)}\n #hubRecord{font-size:10px}\n #plazaTools{top:40%;left:2.5%;font-size:clamp(11px,min(3.06vw,1.73vh),17px);gap:1.1vh}\n #plazaTools button{gap:.23em;min-height:4.45em}\n #hub #plazaModes{top:auto;bottom:var(--pb);right:5%;width:90%;transform:none;\n  display:grid;grid-template-columns:1fr 1fr;gap:1.4vh .7em;font-size:clamp(16px,min(4.5vw,2.3vh),28px)}\n #hub #hubQuickRace{grid-column:1/-1;grid-row:2;width:min(85vw,48vh);justify-self:center;font-size:1.14em;margin:0}\n #hub #plazaModes .plazaMode{width:100%;margin:0;height:3.5em;gap:.5em}\n #hub .plazaMode svg{width:1.58em;margin-left:.2em}\n .plazaMode small{font-size:max(.55em,10px);margin-top:.26em}\n .plazaMode i{margin-right:.65em}\n .raceWords small{letter-spacing:.05em}\n}\n@media (max-height:660px) and (orientation:portrait){\n #plazaTools{gap:0;top:40%;font-size:10px}\n #plazaStage{bottom:35%;height:45%}\n #hub #plazaModes .plazaMode{height:3em}\n}\n@media (max-width:370px) and (orientation:portrait){\n #hub .cardInfo{width:10.2em}\n body.inHub #plazaCurrency{gap:.15em;font-size:11px;padding-right:.4em;margin-right:.22em}\n #hub #experience{font-size:8px}\n}\n@media (prefers-reduced-motion:no-preference){\n #hub:not([hidden]) #plazaStage svg{animation:plazaTurn 4.4s ease both}\n @keyframes plazaTurn{0%,100%{opacity:0}20%,69%{opacity:.88}}\n #hub:not([hidden]) #plazaModes{animation:plazaIn .36s ease-out}\n #hub:not([hidden]) #plazaTools{animation:plazaIn .32s ease-out}\n @keyframes plazaIn{from{opacity:0;translate:0 .72em}}\n}\n#hub #classroom.recommended{color:#e9ff62;position:relative}\n#classroom.recommended:after{content:\"\";position:absolute;width:.59em;height:.59em;background:#dfff37;top:9%;right:11%;rotate:45deg;box-shadow:0 0 .67em #ebff57}\n#quickFit:disabled{opacity:.45}\n#quickFit:not(:disabled){color:#a5fff9;background:linear-gradient(110deg,#11515e,#113552)}\n#arcLine{height:3px;width:100%;margin-top:6px;transform:skewX(-16deg);background:#001a37aa;overflow:hidden}\n#arcLine i{display:block;height:100%;background:#74fff0;transform:scaleX(var(--arc,0));transform-origin:left}\n#arcLine.release i{background:#e4ff41}\n#lessonCard{display:none}\nbody.training #scorebox>:not(#lessonCard){display:none}\nbody.training #lessonCard{display:grid;grid-template-columns:1fr auto;gap:.36em .84em;min-width:8.4em;align-items:center;line-height:1.1;transform:skewX(-8deg);font-size:clamp(12px,1.18vw,18px);padding:.68em .95em;background:linear-gradient(112deg,#041932cf,#123450eb);color:#fff}\n#lessonCard b{font-size:1.26em;font-weight:950}\n#lessonCard span{font:bold italic .92em Arial;color:#c8fffe}\n#lessonCard i{grid-column:1/-1;height:.37em;background:linear-gradient(to right,#e0ff44 var(--learn),#47708e var(--learn));mask:repeating-linear-gradient(to right,black 0 12.2%,transparent 12.2% 14.2857%)}\nbody.training.touch #run .lessonKey{outline:2px solid #e2ff5f;outline-offset:3px;box-shadow:0 0 22px #bafb5294}\nbody.training #pad.lessonKey:after{content:attr(data-cue);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(23px,4vh,39px);font-weight:1000;line-height:1;color:#153047;text-shadow:0 1px #b6ffff;pointer-events:none}\nbody.training #jump:not(.lessonKey),body.training #load:not(.lessonKey),body.training #charge:not(.lessonKey),body.training #edge:not(.lessonKey){opacity:.6}\n#run #hint.routeAlert{color:#fff4cf;border-left:3px solid #ffcc58;background:linear-gradient(112deg,#122744fa,#163c56e0);font-weight:850;box-shadow:0 .22em .5em #00203550}\n@media (orientation:landscape) and (max-height:400px){\n body.training #lessonCard{font-size:10px;padding:.52em .81em}\n}\n@media (orientation:portrait) and (max-width:360px){\n body.training #lessonCard{font-size:10.5px}\n}\n#run #hint.chasing{background:linear-gradient(to right,#08736f var(--chase),transparent var(--chase)) bottom/100% 3px no-repeat,#dfff51;color:#08213b;border-color:#fafeda;box-shadow:0 0 13px #defe5254}\n/* The artwork and the strip share one selection. The board stays full bleed\n   even in a short landscape viewport with safe-area insets. */\nbody #panel.soloMenu,body #panel.soloMenu .sheet{\n position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;\n padding:0;margin:0;border:0;overflow:hidden;touch-action:none;animation:none\n}\nbody #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop{display:none}\n:is(#soloScene,#briefScene){\n --key:#dcff3c;--gutter:max(5.7vw,env(safe-area-inset-left));--right:max(5vw,env(safe-area-inset-right));\n --base:max(7vh,calc(env(safe-area-inset-bottom) + 10px));\n --height:min(15.4vh,8.6vw);--artX:56%;\n position:absolute;inset:0;isolation:isolate;overflow:hidden;user-select:none;touch-action:none;\n background:#041429;color:white;font-weight:900\n}\n#soloScene[data-scene=\"1\"]{--key:#ffcf68;--artX:61%}\n#soloScene[data-scene=\"2\"]{--key:#61ffe9;--artX:59%}\n.sceneFrame,.sceneShade,.snowDust{position:absolute;inset:0;pointer-events:none}\n.sceneFrame{\n background-position:var(--artX) 0%;background-size:cover;background-repeat:no-repeat;\n opacity:0;transition:opacity .32s ease;transform-origin:66% 33%\n}\n.sceneFrame.on{opacity:1}\n.sceneShade{\n background:linear-gradient(90deg,#020e25ad,transparent 59%),\n linear-gradient(0deg,#031127fc 0%,#0213289c 19%,transparent 46%),\n linear-gradient(152deg,#020b20a8,transparent 31%)\n}\n.snowDust{\n inset:-70px;background:radial-gradient(ellipse 2px 1.3px at 12% 29%,#fff9 40%,transparent),\n radial-gradient(ellipse 1.3px 1px at 61% 81%,#fffb,transparent),radial-gradient(ellipse 3px 1.6px at 14% 69%,#fff7,transparent);\n background-size:197px 161px,109px 123px,309px 249px;mask-image:linear-gradient(95deg,#000,transparent 87%)\n}\n#panel.soloMenu #details button{\n color:inherit;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-weight:900;\n font-style:italic;cursor:pointer;outline-offset:4px;touch-action:manipulation\n}\n#panel.soloMenu #details button:focus-visible{outline:2px solid white}\n#panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{\n position:absolute;top:max(5.3vh,calc(env(safe-area-inset-top) + 6px));height:max(40px,6vh);\n display:flex;align-items:center;gap:.6em;line-height:1;text-shadow:0 2px 8px #011020;\n font-size:clamp(17px,min(2vw,4.1vh),34px);letter-spacing:.04em\n}\n:is(#soloBack,#confirmPlay){left:var(--gutter)}\n:is(#soloBack,#confirmPlay) svg{width:.92em;transform:rotate(180deg);filter:drop-shadow(0 1px 3px #052337)}\n#panel.soloMenu #details #soloRules{\n right:var(--right);font-size:clamp(13px,min(1.17vw,2.8vh),21px);\n clip-path:var(--slant);background:#0118329c;height:max(38px,5.5vh);padding:0 1.45em\n}\n#soloFocus{\n position:absolute;left:calc(var(--gutter) + .3vw);bottom:calc(var(--base) + var(--height) + 12vh);\n text-shadow:0 3px 14px #04152ec9;pointer-events:none;transform:rotate(-3deg);transform-origin:left bottom\n}\n.sceneType,.soloMeta,.supplyKey{display:flex;align-items:center;font-size:clamp(13px,min(1.53vw,3.42vh),26px)}\n.sceneType{color:var(--key);font:italic 1000 clamp(14px,min(1.7vw,3.8vh),32px)/1 Arial,sans-serif;letter-spacing:.18em;gap:.72em}\n.sceneType em{font-size:1.47em;letter-spacing:-.035em}\n.sceneType i{width:2.4em;height:.15em;background:currentColor;transform:skewX(-22deg)}\n#soloFocus strong{\n display:block;position:relative;font-size:min(8.05vw,16.4vh);line-height:1.24;font-weight:1000;\n font-style:normal;letter-spacing:-.04em;transform:skewX(-12deg);margin:.04em 0 .24em -.055em;\n -webkit-text-stroke:.018em white;text-shadow:.03em .045em 0 #16385b,.045em .085em 0 #02132c70,0 .08em .21em #0317377a\n}\n#soloFocus strong:after{\n content:'';position:absolute;bottom:-.078em;left:0;width:102%;height:.09em;background:var(--key);\n clip-path:polygon(0 47%,17% 34%,8% 31%,92% 0,90% 26%,100% 20%,72% 65%,79% 74%,4% 100%,11% 67%)\n}\n.soloMeta{gap:.52em;font-weight:850;margin-top:.3em;line-height:1.15}\n.soloMeta .iconArt{width:1.36em;height:1.36em;color:var(--key)}\n.supplyKey{margin-top:.65em;font-size:clamp(12px,min(1.24vw,2.9vh),22px);color:#ecf9ff}\n.supplyKey b{color:#ff747b;margin-right:.28em}.supplyKey b:nth-of-type(2){color:#51fffa}.supplyKey b:last-child{color:#ffda52;font-size:1.2em}\n#soloStrip{\n position:absolute;display:flex;height:var(--height);bottom:var(--base);left:var(--gutter);\n width:min(54vw,101vh);transform:skewX(-10deg);gap:max(5px,.58vw)\n}\n#panel.soloMenu #details #soloStrip button{\n position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;\n background:#0a1d35;box-shadow:inset 0 0 0 1px #b2d7f580;transition:transform .2s ease\n}\n#soloStrip span{position:absolute;inset:0 -12%;transform:skewX(10deg);background-size:cover;background-position:62% 32%;z-index:-2;opacity:.75}\n#soloStrip button:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#011027e0 0%,#05193355 52%,transparent)}\n#soloStrip b{position:absolute;left:9%;bottom:10%;font-size:clamp(13px,min(1.66vw,3.7vh),30px);text-shadow:0 2px 6px #010715;white-space:nowrap;font-weight:950;line-height:1.3;font-style:normal}\n#panel.soloMenu #details #soloStrip button[aria-pressed=true]{\n transform:translateY(-8%);box-shadow:0 0 16px #07182abc;color:var(--key)\n}\n#soloStrip button[aria-pressed=true] span{opacity:1}\n#soloStrip button:after{content:'';position:absolute;inset:0;border:1px solid #b5dbff70}\n#soloStrip button[aria-pressed=true]:after{border:clamp(2px,.26vw,5px) solid currentColor;border-bottom-width:clamp(4px,.48vw,9px)}\n#panel.soloMenu #details :is(#soloGo,#briefNext){\n position:absolute;right:var(--right);bottom:calc(var(--base) + var(--height)*.06);\n height:calc(var(--height)*.8);min-height:47px;width:min(26vw,47vh);display:flex;align-items:center;justify-content:center;\n color:#06152a;font-size:clamp(18px,min(2.73vw,6.3vh),56px);letter-spacing:.03em;\n transform:rotate(-2deg);filter:drop-shadow(0 4px 0 #00102ebb)\n}\n#panel.soloMenu #details :is(#soloGo,#briefNext):focus-visible{outline:none;filter:drop-shadow(0 0 7px #dbff6488)}\n:is(#soloGo,#briefNext):before{\n content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#ffffff4d,transparent 61%),var(--key);\n clip-path:polygon(3% 13%,23% 9%,14% 7%,85% 1%,80% 5%,100% 4%,96% 42%,98% 36%,92% 93%,99% 93%,75% 99%,81% 94%,2% 96%,6% 76%,0 85%,7% 24%,0 26%)\n}\n:is(#soloGo,#briefNext) b{font-weight:1000;-webkit-text-stroke:.02em;margin-right:.55em}\n:is(#soloGo,#briefNext) svg{width:.82em;margin-left:-.25em}\n@media(hover:hover){#soloStrip button:hover span{opacity:1}#panel.soloMenu #details :is(#soloGo,#briefNext):hover{scale:1.045}}\n@media(max-aspect-ratio:1/1){\n #soloScene{--height:min(17.2vw,10.5vh);--base:max(4.4vh,calc(env(safe-area-inset-bottom) + 9px));--artX:68%}\n #soloScene[data-scene=\"1\"]{--artX:73%}\n #soloScene[data-scene=\"2\"]{--artX:65%}\n .sceneFrame{height:65%;background-position:var(--artX) 18%}\n .sceneShade{background:linear-gradient(0deg,#041429 33%,#03132b9e 48%,transparent 66%,#03132d58 100%)}\n #panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{top:max(2.6vh,env(safe-area-inset-top))}\n #soloFocus{bottom:calc(var(--base) + var(--height)*2 + 8.4vh);left:7vw}\n #soloFocus strong{font-size:min(14.4vw,8.9vh)}\n .sceneType,.soloMeta{font-size:clamp(13px,3.4vw,23px)}\n #soloStrip{bottom:calc(var(--base) + var(--height) + 3vh);width:87vw;left:6.5vw}\n #soloStrip b{font-size:clamp(13px,3.7vw,24px)}\n #panel.soloMenu #details :is(#soloGo,#briefNext){bottom:var(--base);right:6.5vw;width:87vw;height:var(--height);font-size:min(6.6vw,4.2vh);transform:rotate(-1deg)}\n}\n@media(prefers-reduced-motion:no-preference){\n .sceneFrame.on{animation:sceneArrival .54s cubic-bezier(.17,.79,.29,1) both}\n #soloFocus>*{animation:sceneTitle .32s ease-out both}\n .snowDust{animation:soloPowder 8s ease-in-out infinite alternate}\n @keyframes sceneTitle{from{opacity:0;translate:-4vw 0}to{opacity:1;translate:0 0}}\n @keyframes sceneArrival{from{transform:scale(1.045)}to{transform:scale(1)}}\n @keyframes soloPowder{to{transform:translate(-42px,46px)}}\n}\n@media(prefers-reduced-motion:reduce){.sceneFrame,#panel.soloMenu #details #soloStrip button{transition:none}}\n/* Same back, chapter title and launch geometry as the mode selector. */\n#panel #details button.raceEntry{display:flex;align-items:center;gap:.55em;font-weight:850;font-style:italic;white-space:nowrap}\n.raceEntry svg{height:1.32em;width:1.32em;color:var(--lime)}\n#panel.soloMenu #details #soloRules{background:linear-gradient(122deg,#011834ed,#061b39bc);font-size:clamp(14px,min(1.35vw,3.5vh),24px);min-height:40px}\n#briefScene{--key:#e1ff45;--ice:#75fff4;--title:min(6.65vw,13vh)}\n#briefScene[data-chapter=air]{--key:#ffd563}\n#briefScene[data-chapter=chase],#briefScene[data-chapter=rank]{--key:#79ffef}\n#briefScene[data-chapter=line]{--key:#dab3ff}\n.briefHill,.briefHill:after{position:absolute;inset:0;pointer-events:none}\n.briefHill{z-index:-1;background-size:cover;background-position:55% 22%;background-color:#092546}\n.briefHill:after{\n content:\"\";background:linear-gradient(90deg,#01122dfc 0%,#031833e8 30%,#0820436b 61%,#0317333d),\n linear-gradient(0deg,#010c20 0%,#041633ab 23%,#09285066 50%,#02235130 80%,#04163099)\n}\n#briefCount{position:absolute;right:var(--right);top:max(5.3vh,calc(env(safe-area-inset-top) + 6px));height:max(40px,6vh);\n display:flex;gap:.6em;align-items:center;color:#e4f8ff;font:italic 900 clamp(15px,1.6vw,32px)/1 Arial,sans-serif;letter-spacing:.06em;text-shadow:0 2px 6px #00132a}\n#briefCount b{font-size:1.52em;color:var(--key)}\n#briefCard{pointer-events:none}\n.briefCopy{position:absolute;left:calc(var(--gutter) + .45vw);top:45%;transform:translateY(-50%);text-shadow:0 .13em .5em #001026}\n.briefCopy .sceneType{margin-left:.45em;letter-spacing:.2em}\n.briefCopy>strong{\n position:relative;display:block;width:max-content;transform:rotate(-3deg) skewX(-12deg);font-size:var(--title);\n font-weight:1000;line-height:1.26;margin:.13em 0 .48em;letter-spacing:-.02em;\n -webkit-text-stroke:.015em;text-shadow:.03em .05em #165285,.06em .1em #011226\n}\n.briefCopy>strong:after{\n content:'';position:absolute;bottom:-.095em;left:0;width:106%;height:.12em;background:var(--key);\n clip-path:polygon(0 52%,18% 25%,11% 22%,96% 1%,87% 19%,100% 22%,74% 58%,84% 69%,3% 100%,10% 69%)\n}\n.briefLine{font-size:clamp(13px,min(1.72vw,3.76vh),29px);font-weight:750;line-height:1.58;color:#f0f8ff;margin:.35em 0}\n.briefLine b,.briefLine strong{color:var(--key);font-size:1.16em;font-weight:950}\n.briefLine strong{color:#ff989c}\n.briefVisual{position:absolute;right:var(--right);top:44%;transform:translateY(-50%);width:min(48vw,99vh);aspect-ratio:1.4;display:grid;place-items:center}\n.raceLines{display:block;width:100%;height:100%;filter:drop-shadow(0 4px 7px #03162b99)}\n#briefNav{position:absolute;display:flex;align-items:stretch;bottom:var(--base);height:max(44px,var(--height));width:55vw;left:var(--gutter);gap:.5vw;transform:skewX(-11deg)}\n#panel.soloMenu #briefNav button{\n flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:.48em;\n background:linear-gradient(115deg,#1b466ded,#0b2545e0);color:#d3ebff;box-shadow:inset 0 1px #86c4ea77,inset 0 -2px #5ebaff44;\n font-size:clamp(13px,min(1.63vw,3.5vh),30px);font-style:normal;min-width:0;\n}\n#briefNav svg{width:1.56em;height:1.56em;transform:skewX(10deg)}\n#briefNav span{white-space:nowrap;transform:skewX(4deg)}\n#panel.soloMenu #details #briefNav [aria-pressed=true]{color:#041833;background:var(--key);box-shadow:inset 0 -4px #15303740;transform:translateY(-7%)}\n#panel.soloMenu #details #briefNext{font-size:clamp(17px,min(2.34vw,5.25vh),48px);height:var(--height);bottom:var(--base);white-space:nowrap}\n.briefTeams{width:88%;font-size:clamp(13px,min(1.8vw,4vh),32px);font-style:italic;transform:rotate(-3deg);text-shadow:1px 2px 5px #011129}\n.briefTeams small,.briefTeams em{display:block;margin:.6em .5em;color:white;font-size:1em}\n.briefTeams small:last-child{color:#d4eaff;font-size:.82em}\n.briefTeams div{display:flex;align-items:center;justify-content:space-between;color:#76fff0;clip-path:var(--slant);background:linear-gradient(100deg,#154564,#092042ed);margin-bottom:.26em;padding:.25em 1.6em}\n.briefTeams div+div{background:linear-gradient(100deg,#7d3240,#2a1736ed);color:#ffaf75}\n.briefTeams span{color:white}\n.briefTeams b{font:italic 1000 2.25em/1.25 Arial,sans-serif}\n@media(max-aspect-ratio:1/1){\n #briefScene{--title:min(11.6vw,6.2vh);--base:max(3.5vh,calc(env(safe-area-inset-bottom) + 9px));--height:max(42px,min(14vw,7.8vh))}\n #briefCount{top:max(2.6vh,env(safe-area-inset-top));font-size:clamp(14px,3.6vw,24px)}\n .briefHill:after{background:linear-gradient(0deg,#020d20 1%,#031631f2 35%,#05234f61 65%,#07193566 85%,#031736bb)}\n .briefVisual{right:50%;top:28%;transform:translate(50%,-50%);width:min(89vw,51vh)}\n .briefCopy{top:60%;left:7vw}\n .briefCopy .sceneType{font-size:min(3.35vw,2vh)}\n .briefLine{font-size:clamp(12px,min(3.82vw,2vh),25px)}\n .briefTeams{font-size:min(4.2vw,2.64vh)}\n #briefNav{bottom:calc(var(--base) + var(--height) + 2.4vh);width:87vw;left:6.5vw;gap:1vw}\n #panel.soloMenu #briefNav button{flex-direction:column;gap:.17em;font-size:clamp(12px,min(3.5vw,1.85vh),24px)}\n #briefNav svg{width:1.46em;height:1.46em}\n #panel.soloMenu #details #briefNext{font-size:min(6.6vw,4vh);width:87vw}\n}\n@media(min-aspect-ratio:1/1) and (max-width:760px){\n .briefLine{font-size:min(1.87vw,3.85vh)}\n #panel.soloMenu #briefNav button{gap:.2em}\n #briefNav svg{width:1.23em}\n}\n@media(prefers-reduced-motion:no-preference){\n .butterDeck{animation:pressSpin 3s ease-in-out infinite}\n @keyframes pressSpin{0%,12%{transform:rotate(0)}43%,54%{transform:rotate(180deg)}88%,100%{transform:rotate(360deg)}}\n .briefVisual,.briefCopy>*{animation:sceneTitle .26s ease-out both}\n #briefNav button{transition:transform .14s}\n}\n@media(prefers-reduced-motion:reduce){.lineRider{display:none}}\n";
+document.head.appendChild(document.createElement('style')).textContent="/* Results use the whole display. Keep all three actions clear of touch safe areas. */\n#finishScreen{\n --left:max(4.6vw,env(safe-area-inset-left));--right:max(5.2vw,env(safe-area-inset-right));\n --bottom:max(3.9vh,env(safe-area-inset-bottom));--bar:clamp(54px,8.4vh,84px);\n --ui:clamp(12px,min(1.27vw,2.3vh),22px);\n position:fixed;inset:0;z-index:8;isolation:isolate;overflow:hidden;\n background:radial-gradient(ellipse at 74% 6%,#153457 0,transparent 55%),linear-gradient(149deg,#0a2243,#040f23 78%);\n font-size:var(--ui);font-variant-numeric:tabular-nums;color:#f3faff\n}\n#finishScreen:before{content:\"\";position:absolute;inset:0;z-index:-1;opacity:.5;\n background:repeating-linear-gradient(117deg,#94c6ff09 0 1px,transparent 1px 10px);\n mask-image:linear-gradient(140deg,#000 25%,transparent 59%,#000 114%)}\n.finishArt{position:absolute;inset:0 45% 0 0;container-type:size;pointer-events:none;z-index:-1}\n.finishSky,.finishGlow,.finishTrails,#finishSpray{position:absolute;inset:0;width:100%;height:100%}\n.finishSky{width:128%;background-position:45% 50%;background-size:cover;filter:saturate(1.32) brightness(1.48);\n mask-image:linear-gradient(90deg,black 49%,transparent 96%)}\n#finishScreen[data-course=\"1\"] .finishSky{filter:hue-rotate(39deg) saturate(1.2) brightness(1.48)}\n#finishScreen[data-course=\"2\"] .finishSky{filter:hue-rotate(133deg) saturate(1.4) brightness(1.55)}\n.finishGlow{width:126%;background:radial-gradient(ellipse 43% 38% at 39% 52%,#269aff75,transparent 96%),\n radial-gradient(ellipse 38% 27% at 38% 61%,#a4faff70,#0876b53d 59%,transparent),\n linear-gradient(0deg,#031026 2%,#031127d6 18%,transparent 42%,transparent 76%,#0719367a);\n mask-image:linear-gradient(90deg,black 57%,transparent)}\n.finishTrails,#finishSpray{mask-image:linear-gradient(90deg,#000 58%,transparent 98%);opacity:.82}\n.finishTrails{filter:drop-shadow(0 0 6px #25d6ff)}\n#finishSpray{mask-image:linear-gradient(0deg,transparent 9%,#000 36%,#000 58%,transparent 98%);opacity:.78}\n#finishRider{position:absolute;top:42%;left:68%;width:min(72cqw,79cqh);height:auto;translate:-50% -50%;\n transform:scaleY(-1);filter:drop-shadow(-5px -15px 18px #01123447)}\n.finishPlace{position:absolute;left:8.8%;top:22%;font-size:min(38cqw,38cqh);line-height:.82;font-family:Arial,Helvetica,sans-serif;\n font-weight:1000;transform:skewX(-11deg) rotate(-3deg);filter:drop-shadow(-.012em .024em 0 #0b5c93) drop-shadow(0 .03em .08em #01225078)}\n.placeNumber{display:flex;align-items:start;gap:.025em}\n.placeNumber b{display:block;letter-spacing:-.035em;line-height:.8;padding:0 .04em .035em 0;\n background:linear-gradient(172deg,#fff 12%,#f1ffff 47%,#b4e6fc 48%,#ecfeff 70%,#7bd7f1);\n background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-stroke:.011em #ecfcff}\n.placeNumber.p1 b{background-image:linear-gradient(172deg,#fff6be 0%,#fff370 42%,#ffbd30 43%,#fff791 89%);-webkit-text-stroke-color:#fff7b2}\n.placeNumber i{display:block;font-size:.19em;line-height:1.04;font-style:normal;letter-spacing:-.07em;\n color:var(--lime);border-bottom:.1em solid currentColor;margin:.12em 0 0 .04em}\n.finishWord{display:block;font-size:.257em;letter-spacing:-.055em;line-height:.9;color:#efffff}\n.finishEvent{position:absolute;top:max(env(safe-area-inset-top),6vh);left:var(--left);display:flex;align-items:center;gap:.7em;line-height:1.2;white-space:nowrap}\n.finishEvent svg{width:2.1em}\n.finishEvent b{font:italic 950 1.25em Arial,sans-serif;letter-spacing:.015em}\n.finishEvent i{height:1em;border-left:1px solid #b2e5ff63;transform:skew(-17deg);margin:0 .55em}\n.finishEvent span{font-size:.94em;font-weight:680;letter-spacing:.08em}\n#finishMode{color:#b6d5eb;font-size:.83em;font-weight:500}\n.finishCaption{position:absolute;bottom:calc(var(--bar) + var(--bottom) + 8vh);left:var(--left);text-shadow:0 3px 15px #05132c}\n#finishTitle{margin:0;display:flex;align-items:center;gap:.5em;font-size:1.05em;line-height:1.25;color:var(--aqua);font-style:italic;font-weight:860;letter-spacing:.085em}\n#finishTitle:before{content:\"\";display:block;width:1.67em;height:1em;transform:skewX(-18deg);background:conic-gradient(#a5fff7 25%,transparent 0 50%,#a5fff7 0 75%,transparent 0) 0 0/.67em .67em}\n@media(min-height:561px){\n .officialTime #finishTitle:after{content:\" /　总成绩\";margin-left:.5em}\n}\n.finishClock{display:flex;align-items:center;gap:1.15em;white-space:nowrap;margin:.23em 0 .34em}\n#finishTime{font:italic 950 clamp(32px,min(5.15vw,8.4vh),106px)/1.09 Arial,Helvetica,sans-serif;letter-spacing:-.052em}\n#finishDelta{position:relative;display:block;color:var(--lime);font-size:1em;font-weight:780;white-space:nowrap;margin-top:.65em;text-shadow:0 1px 5px #001027,0 0 16px #041125}\n#finishLine{font-size:.94em;color:#cce4fc;font-weight:550;white-space:nowrap}\n#finishLine b{color:#fff;font-weight:800}\n.finishBoard{position:absolute;top:max(14.5vh,env(safe-area-inset-top));left:51%;right:var(--right);\n bottom:calc(var(--bar) + var(--bottom) + 8vh);display:flex;flex-direction:column;gap:2.3vh}\n.finishTabs{display:flex;align-items:stretch;gap:2.2em;box-shadow:inset 0 -1px #8aaacf48}\n.finishTabs button{position:relative;display:flex;align-items:center;gap:.35em;font-size:1.32em;font-weight:800;\n font-style:italic;padding:.26em .18em .59em 0;color:#94aec6;letter-spacing:.03em;white-space:nowrap}\n.finishTabs svg{fill:currentColor;width:1.12em;height:1.1em;transform:skew(-10deg)}\n.finishTabs button[aria-pressed=\"true\"]{color:white}\n.finishTabs button[aria-pressed=\"true\"] svg{color:var(--lime)}\n.finishTabs button[aria-pressed=\"true\"]:after{content:\"\";position:absolute;bottom:0;left:0;right:0;background:var(--lime);height:3px;transform:skewX(-20deg);box-shadow:0 0 16px #daff4536}\n.finishContent{min-height:0;flex:1;display:flex}\n#resultView,#detailView{flex:1;min-width:0}\n.finishList{height:100%;display:grid;grid-template-rows:1.5em repeat(var(--entries),minmax(0,1fr));gap:clamp(4px,1.1vh,12px);\n max-height:calc(var(--entries)*10.6vh + 1.5em)}\n.finishColumns,.finishEntry{display:grid;grid-template-columns:10% minmax(0,1fr) 20% 15% 23%;align-items:center;padding:0 3.4% 0 1%;\n text-align:right;white-space:nowrap;position:relative}\n.finishColumns{color:#c1d5e3;font-size:.8em;font-weight:550;letter-spacing:.015em}\n.finishColumns>:first-child,.finishEntry>b{text-align:center}\n.finishColumns>:nth-child(2){text-align:left;padding-left:.97em}\n.finishEntry{isolation:isolate;font-family:Arial,'PingFang SC','Microsoft YaHei',sans-serif;color:#c4daed}\n.finishEntry:before{content:\"\";position:absolute;inset:0;z-index:-1;\n background:linear-gradient(104deg,#284968c9,#102c4cbd 52%,#1d38549c);\n clip-path:polygon(.77em 0,100% 0,calc(100% - .77em) 100%,0 100%);\n box-shadow:inset 0 1px #c3f0ff22,inset 0 -1px #769bc121}\n.finishEntry.mine{color:#0a2c39}\n.finishEntry.mine:before{inset:0 -.38em;background:linear-gradient(110deg,#edff90 0,#d6ff3e 35%,#bbf536);\n box-shadow:inset 0 1px #fff99c,inset 0 -3px #a0d32b}\n.finishEntry>b{font:bold italic 1.48em/1 Arial,sans-serif;color:white;letter-spacing:-.04em}\n.finishEntry>b[data-rank=\"1\"]{color:#ffe177}\n.finishEntry>b[data-rank=\"2\"]{color:#d7e6ff}\n.finishEntry>b[data-rank=\"3\"]{color:#fca882}\n.finishEntry>strong{font:bold italic 1.24em/1 Arial,sans-serif;letter-spacing:-.03em;color:white}\n.finishEntry .timePenalty{font-size:.94em}.timePenalty:after{content:\" s\";font-size:.86em}\n.finishName{display:flex;align-items:center;gap:.54em;min-width:0;text-align:left;margin-left:.46em;font-size:1.03em;font-weight:750;color:white}\n.finishName .helmetArt{width:min(2.1em,5.1vh);flex:none;clip-path:polygon(0 0,100% 0,100% 89%,83% 100%,17% 100%,0 89%)}\n.finishName span{overflow:hidden;text-overflow:ellipsis}.finishName small{flex:none}\n.finishName small{font-size:.69em;padding:.05em .3em;background:#10273a;color:#dfff50;transform:skew(-7deg)}\n.finishEntry.mine :is(b,strong,.finishName){color:#091d32}\n.finishPending{grid-column:3/-1;font-size:.9em}\n#finishProgress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.26em 1em}\n.xpLabel{grid-column:1/-1;display:flex;align-items:baseline;gap:.55em;font-weight:700;color:#c2dbed;font-size:.91em}\n.xpLabel strong{font:bold italic 1.34em Arial,sans-serif;color:white}\n.xpLabel b{margin-left:auto;color:var(--aqua);font:bold italic 1.14em Arial,sans-serif}\n.finishTrack{height:.38em;transform:skewX(-19deg);background:#43617f70;grid-row:2}\n.finishTrack i{display:block;height:100%;background:var(--aqua);box-shadow:0 0 10px #5bfce775;transform-origin:left}\n#finishProgress>span{grid-row:2;font:600 .72em Arial,sans-serif;color:#abc7e1}\n.finishWait{color:var(--aqua);font-size:.9em}\n#finishError{color:#ffd09d;font-size:.88em}\n.finishActions{display:flex;position:absolute;bottom:var(--bottom);left:var(--left);right:var(--right);height:var(--bar);gap:.53em}\n.finishActions button{display:flex;align-items:center;justify-content:center;gap:.57em;font-size:1.11em;font-weight:790;white-space:nowrap;line-height:1.18}\n.finishActions svg{width:1.24em;height:1.24em;stroke:currentColor;stroke-width:2.2;fill:none}\n#finishBack{margin-right:auto;color:#d8edff;padding:0 .4em 0 0;font-size:1em}\n#finishReplay,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}\n#finishReplay small{color:var(--aqua);font:italic bold .91em Arial}\n#finishNext{color:#0a2430;background:linear-gradient(105deg,#edff77 0%,#ceff38 67%,#b7f834 100%);\n font-size:1.4em;font-weight:950;min-width:10.6em;letter-spacing:.03em;box-shadow:inset 0 -4px #95c335,inset 0 2px #faffb6}\n#finishNext svg{width:1.08em}\n#finishNext:disabled{background:#193951;color:#b7cdde;box-shadow:none;cursor:default;font-size:1.14em}\n#finishNext:disabled svg{display:none}\n#finishScreen button:not(:disabled):hover{filter:brightness(1.15);color:var(--aqua)}\n#finishScreen #finishNext:not(:disabled):hover{color:#0a2430;filter:brightness(1.1)}\n.finishMetrics,.finishGoals{height:100%;display:grid;gap:.45em;grid-template-columns:repeat(3,1fr)}\n.finishMetrics>div,.finishGoals>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;\n background:linear-gradient(110deg,#254664aa,#122f48aa);color:#b2cce3;padding:0 1.05em;font-size:.85em;min-height:0}\n.finishMetrics b,.finishGoals b{font:italic 800 1.45em Arial,'PingFang SC',sans-serif;color:#fff;margin-top:.15em}\n.finishGoals{grid-template-columns:1fr;max-height:31vh}\n.finishGoals>div{font-size:1.03em;flex-direction:row;align-items:center;justify-content:space-between;clip-path:var(--slant);padding:0 1.6em}\n.finishGoals b{font-size:1.18em;margin:0}\n.finishGoals .met b{color:var(--lime)}\n@media(min-aspect-ratio:12/5){\n .finishBoard{left:48%;right:8%}\n .finishArt{right:51%}\n #finishRider{left:64%}\n .finishPlace{left:15%}\n}\n@media (max-height:560px) and (orientation:landscape){\n #finishScreen{--bar:clamp(38px,11.6vh,54px);--ui:clamp(10.5px,min(1.55vw,3.25vh),15px);--bottom:max(3.1vh,env(safe-area-inset-bottom));--right:max(3.6vw,env(safe-area-inset-right))}\n .finishBoard{top:max(7vh,env(safe-area-inset-top));left:48%;gap:1.9vh;bottom:calc(var(--bar) + var(--bottom) + 4.5vh)}\n .finishArt{right:48%}\n .finishCaption{bottom:calc(var(--bar) + var(--bottom) + 4vh)}\n #finishTime{font-size:min(5.1vw,9.6vh)}\n .finishClock{gap:.85em}\n .finishList{gap:1vh;max-height:calc(var(--entries)*11.6vh + 1.5em)}\n .finishName{gap:.35em}.finishName .helmetArt{width:1.62em}\n .finishMetrics>div{padding:0 .75em}\n #finishScreen.fullGrid .finishBoard{top:max(3.2vh,env(safe-area-inset-top));gap:1.3vh}\n .fullGrid .finishList{gap:.62vh}\n .fullGrid .finishTabs button{font-size:1.12em;padding-bottom:.38em}\n .fullGrid .finishName .helmetArt{width:1.48em}\n .finishWord{font-size:.23em}\n}\n@media (max-aspect-ratio:6/5){\n #finishScreen{--bar:clamp(42px,6.7vh,72px);--left:max(5vw,env(safe-area-inset-left));--right:max(5vw,env(safe-area-inset-right));--bottom:max(2.5vh,env(safe-area-inset-bottom));--ui:clamp(11px,min(3.42vw,1.87vh),21px)}\n .finishArt{inset:0 0 49% 0}\n .finishArt:after{content:\"\";position:absolute;inset:60% 0 0;background:linear-gradient(transparent,#081a31 86%,transparent)}\n .finishSky,.finishGlow{width:100%;mask-image:linear-gradient(#000 64%,transparent)}\n .finishEvent{top:max(3.3vh,env(safe-area-inset-top));gap:.55em;font-size:.93em}\n .finishEvent i{margin:0 .28em}\n .finishPlace{top:23%;left:8%;font-size:min(38cqw,38cqh)}\n #finishRider{top:41%;left:69%;width:min(69cqw,77cqh)}\n .finishCaption{bottom:auto;top:31%}\n #finishTitle{font-size:.93em}\n .finishClock{gap:1em;margin:.17em 0}\n #finishTime{font-size:min(9vw,5.2vh)}\n #finishLine{font-size:.91em}\n #finishDelta{font-size:.91em;margin-top:.29em}\n .finishBoard{top:44.4%;left:var(--left);bottom:calc(var(--bottom) + var(--bar) + 2.9vh);gap:1.45vh}\n .finishTabs button{font-size:1.18em;padding:.25em .3em .52em 0}\n .finishTabs{gap:2.05em}\n .finishList{gap:.72vh;max-height:calc(var(--entries)*7.3vh + 1.4em);grid-template-rows:1.4em repeat(var(--entries),minmax(0,1fr))}\n .finishEntry,.finishColumns{grid-template-columns:10% minmax(0,1fr) 20% 14% 22.5%;padding:0 3.5% 0 1.2%}\n .finishEntry>strong{font-size:1.09em}\n .finishEntry>b{font-size:1.28em}\n .finishEntry>span{font-size:.91em}\n .finishColumns{font-size:.84em}\n .finishName{gap:.34em;font-size:.94em;margin-left:.33em}\n .finishName .helmetArt{width:1.85em}\n .finishName small{padding:.1em .24em}\n .finishEntry.mine:before{inset:0 -.27em}\n .finishActions{gap:.3em}\n #finishNext,#finishReplay{padding:0 1.13em;min-width:0}\n #finishNext{font-size:1.2em;flex:1.16}\n #finishReplay{font-size:1em;flex:1}\n #finishBack{font-size:.94em;margin-right:.3em}\n #finishNext:only-child,#finishReplay[hidden]+#finishNext{flex:none;margin-left:auto;min-width:10em}\n #finishReplay small{display:none}\n .finishActions button{gap:.29em}\n .finishMetrics{gap:.43em}\n .finishMetrics>div{padding:0 .81em}\n .finishMetrics b{font-size:1.3em}\n .fullGrid .finishList{gap:.42vh}\n .fullGrid .finishName .helmetArt{width:min(1.62em,3.17vh)}\n .fullGrid .finishBoard{top:42.6%;gap:1.15vh}\n .fullGrid .finishCaption{top:30.1%}\n}\n@media (max-width:365px) and (orientation:portrait),(max-width:720px) and (orientation:landscape){\n .finishName .helmetArt{display:none}\n #finishReplay small{display:none}\n}\n@media(max-width:365px),(max-width:785px) and (orientation:landscape){\n .finishEntry .timePenalty{font-size:.85em}\n #finishDelta,#finishLine{font-size:.86em}\n .finishClock{gap:.64em}\n}\n@media (prefers-reduced-motion:no-preference){\n #finishScreen{animation:resultFade .27s ease-out}\n .finishPlace{animation:placeIn .45s cubic-bezier(.22,.85,.3,1.16) both}\n #finishRider{animation:grabIn .6s cubic-bezier(.18,.81,.29,1) both}\n #finishSpray{animation:powderIn .82s ease-out both}\n .finishEntry{animation:rowIn .34s calc(.14s + .055s * var(--order)) ease-out both}\n .finishCaption,.finishActions,.finishMetrics,.finishGoals{animation:finishUp .34s ease-out both}\n .finishTrack i{animation:gainXP .75s .37s ease-out both}\n .finishActions button{transition:filter .15s,transform .14s}\n @keyframes resultFade{from{opacity:0}}\n @keyframes placeIn{from{translate:-11% 3%;opacity:0;scale:1.6}}\n @keyframes grabIn{from{translate:-36% -43%;scale:.78;opacity:0}}\n @keyframes powderIn{from{scale:.8;opacity:0}}\n @keyframes rowIn{from{translate:11% 0;opacity:0}}\n @keyframes finishUp{from{translate:0 10px;opacity:0}}\n @keyframes gainXP{from{transform:scaleX(0)}}\n}\n/* In-game menus frame the existing 3D scene, including the live track preview. */\n#menuBackdrop{display:none;position:fixed;inset:0;z-index:7;pointer-events:none;isolation:isolate;\n background:linear-gradient(90deg,transparent 9%,#03152b30 21%,#06172eea 44%,#06172e 65%),\n linear-gradient(0deg,#031127e8,transparent 28%,transparent 70%,#021632ab)}\n#menuBackdrop:before{content:\"\";position:absolute;inset:0;z-index:-1;\n background:radial-gradient(ellipse at 78% 6%,#27609836,transparent 49%),\n repeating-linear-gradient(117deg,#94c6ff08 0 1px,transparent 1px 10px);mask-image:linear-gradient(90deg,transparent 24%,black 80%)}\n.menuBrand,.menuStatus{position:absolute;left:max(5vw,env(safe-area-inset-left));display:flex;align-items:center;\n font-size:clamp(13px,1.48vw,24px);gap:.5em;text-shadow:0 3px 14px #02132ed9}\n.menuBrand{top:max(6vh,env(safe-area-inset-top));font-family:Arial,sans-serif;font-weight:950;font-style:italic}\n.menuBrand svg{width:1.85em}\n.menuStatus{bottom:max(7vh,env(safe-area-inset-bottom));gap:.9em;max-width:33vw}\n.menuStatus strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;font-weight:850}\n.menuStatus:before{content:\"\";width:5px;height:1.1em;background:var(--lime);transform:skew(-18deg);flex:none}\n.menuStatus span{font-size:.7em;color:var(--aqua);font-weight:750;white-space:nowrap}\nbody:has(#panel:not([hidden])) :is(#hud,#hub){visibility:hidden}\nbody:has(#panel:not([hidden])) #menuBackdrop{display:block}\nbody:has(#panel:not([hidden])) #viewport{translate:-28vw 0}\n@media(min-aspect-ratio:6/5) and (min-width:701px){\n body:has(#panel:not([hidden])) #plazaStage{left:50%}\n}\nbody #panel,body #panel.online{background:none;backdrop-filter:none;display:flex;justify-content:flex-end;align-items:center;\n padding:0 max(6vw,env(safe-area-inset-right)) 0 max(42vw,env(safe-area-inset-left))}\nbody #panel .sheet,body #panel.online .sheet{width:100%;max-width:920px;\n max-height:calc(100dvh - max(2vh,env(safe-area-inset-top)) - max(2vh,env(safe-area-inset-bottom)));\n margin-inline:auto;background:none;border:0;clip-path:none;box-shadow:none;padding:2.6vh .45em;\n scrollbar-width:thin;scrollbar-color:#6894ad55 transparent}\nbody #panel .head{margin-bottom:clamp(10px,2.7vh,28px)}\nbody #panel .head h2,body #panel.online .head h2{position:relative;font-size:clamp(26px,min(3.55vw,6.2vh),62px);\n line-height:1.24;letter-spacing:.035em;font-weight:950;font-style:italic;padding:0}\nbody #panel .head h2:before,body #panel.online .head h2:before{display:none}\nbody #panel .head h2:after{content:\"\";display:block;margin-top:.23em;width:1.74em;height:4px;\n background:linear-gradient(90deg,var(--lime) 68%,transparent 68% 74%,var(--aqua) 74% 84%,transparent 84% 90%,var(--aqua) 90%);transform:skew(-25deg)}\nbody #panel .close{background:#30537877;box-shadow:none;color:#c6e7ff;clip-path:var(--corner)}\nbody #panel .close:hover{background:#366486;color:white}\n#panel #details .options button,#panel #details .roomActions button,#panel #details .roomRow button{\n border:none;border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);\n background:linear-gradient(112deg,#234765,#142f50);box-shadow:inset 0 1px #9fdcff36;color:#cbe4fa;font-weight:680}\n#panel #details .options button.chosen,#panel.online #details .roomActions .primary{\n color:#0a2331;background:linear-gradient(110deg,#e5ff72,#bdff32);box-shadow:inset 0 -3px #8cae32}\n#panel #details .options button{min-height:42px}\n#panel .roomMaps button{height:clamp(110px,19vh,214px)}\n#panel #details .netChoices button{min-height:clamp(80px,11vh,120px)}\n#panel #details .roomActions .primary:disabled{color:#c2d8eb;background:#1d3a56;box-shadow:none}\n#panel .roomMaps button:not(:disabled):hover{filter:brightness(1.2)}\n#panel.online .peerHint{color:#acc5da;line-height:1.65}\n@media (max-aspect-ratio:8/5){\n body #panel,body #panel.online{padding-right:max(4vw,env(safe-area-inset-right));padding-left:36vw}\n #menuBackdrop{background:linear-gradient(90deg,#03152b20 6%,#06172eeb 36%,#06172e 62%),linear-gradient(0deg,#031127da,transparent 28%)}\n body:has(#panel:not([hidden])) #viewport{translate:-32vw 0}\n .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left))}\n}\n@media(orientation:landscape) and (max-height:560px){\n body #panel,body #panel.online{padding-left:32vw;padding-right:max(3.6vw,env(safe-area-inset-right))}\n body:has(#panel:not([hidden])) #viewport{translate:-34vw 0}\n #menuBackdrop{background:linear-gradient(90deg,#03152b30 12%,#06172ee8 32%,#06172e 60%),linear-gradient(0deg,#031127da,transparent 28%)}\n .menuStatus,.menuBrand{left:max(3.5vw,env(safe-area-inset-left));max-width:26vw}\n body #panel .sheet,body #panel.online .sheet{padding:1.5vh .35em}\n body #panel .head{margin-bottom:1.8vh}\n body #panel .head h2,body #panel.online .head h2{font-size:clamp(20px,5.9vh,30px)}\n #panel .roomMaps button{height:clamp(60px,20vh,112px)}\n #panel #details .netChoices button{min-height:0}\n #panel #details .options button{min-height:34px}\n #panel #details .peerHint{font-size:10px;line-height:1.45}\n #panel .netChoices b{font-size:16px}\n #panel .netChoices span{font-size:10px}\n}\n@media(max-aspect-ratio:6/5),(max-width:700px){\n body #panel,body #panel.online{padding:0 max(5vw,env(safe-area-inset-right)) 0 max(5vw,env(safe-area-inset-left))}\n body:has(#panel:not([hidden])) #viewport{translate:0 0}\n #menuBackdrop{background:linear-gradient(150deg,#071d3abf,#03142aee 49%,#06172e 92%);backdrop-filter:blur(3px)}\n .menuBrand,.menuStatus{display:none}\n body #panel .sheet,body #panel.online .sheet{padding-inline:0}\n}\n@media(orientation:portrait) and (max-width:550px){\n #panel .roomMaps button{height:clamp(92px,16vh,158px)}\n #panel #details .netChoices button{min-height:73px}\n #panel .netChoices .iconArt{top:24px;width:20px;height:20px}\n #panel .netChoices b{font-size:16px}\n #panel .netChoices button:after{display:none}\n #panel .roomMaps button span{font-size:15px}\n #panel #details .options b{flex-basis:74px}\n}\n@media (max-aspect-ratio:4/5) and (min-height:610px){\n body #panel,body #panel.online{padding-top:25dvh;padding-bottom:env(safe-area-inset-bottom)}\n body #panel .sheet,body #panel.online .sheet{max-height:calc(74dvh - env(safe-area-inset-bottom))}\n body:has(#panel:not([hidden])) #viewport{translate:0 -24vh}\n body:has(#panel:not([hidden])) #plazaStage{left:53%;bottom:38%;height:35vh;width:min(76vw,58vh)}\n #menuBackdrop{background:linear-gradient(180deg,#03122a57,transparent 10%,#071a3196 21%,#06172e 31%);backdrop-filter:none}\n .menuBrand{display:flex;top:max(3.7vh,env(safe-area-inset-top));left:5vw;font-size:12px}\n body #panel .head{margin-bottom:1.6vh}\n}\n@media (prefers-reduced-motion:no-preference){\n body #panel .sheet,body #panel.online .sheet{animation:rowIn .23s ease-out both}\n}\n\n/* A live race keeps moving during the exit confirmation. */\n#netExit{background:linear-gradient(transparent,#031329d4 32%,#031329ed 68%,transparent);backdrop-filter:blur(4px)}\n#netExit section{width:min(92vw,520px);text-align:center;box-shadow:none;background:none;border:0;padding:1em 0}\n#netExit h2{font-size:clamp(23px,4.2vw,40px);font-weight:900;font-style:italic}\n#netExit .roomActions{border:none;justify-content:center}\n#netExit .roomActions button{clip-path:var(--slant);background:#234362;border:0;border-radius:0;\n min-width:42%;padding:.85em 1.5em;font-weight:800;font-style:italic}\n#netExit .roomActions .primary{background:var(--lime);color:#081f27}\n.summitRules{font-size:clamp(11px,1.5vw,14px);color:#99fff4;font-weight:700;margin-bottom:1em}\n/* The slope itself is the tutorial stage. Keep all the controls within the safe area. */\n#academy{\n --gl:max(4vw,env(safe-area-inset-left));--gr:max(4vw,env(safe-area-inset-right));\n --gt:max(4vh,env(safe-area-inset-top));--gb:max(4vh,env(safe-area-inset-bottom));\n --strip:clamp(53px,11.5vh,120px);--type:clamp(13px,min(1.32vw,2.34vh),25px);\n position:fixed;inset:0;isolation:isolate;z-index:8;font-size:var(--type);overflow:hidden;\n background:linear-gradient(100deg,transparent 30%,#04173233 39%,#04162ee6 52%,#04172ef7 63%,#081d36 100%),\n linear-gradient(0deg,#021228 0%,#00112ae8 10%,#01163284 24%,transparent 39%,transparent 73%,#031127b0)}\n#academy:before{content:\"\";position:absolute;inset:0;z-index:-1;pointer-events:none;\n background:radial-gradient(ellipse at 89% 15%,#2273b534,transparent 50%),\n repeating-linear-gradient(114deg,#a0d6ff07 0 1px,transparent 1px 13px);\n mask-image:linear-gradient(90deg,transparent 38%,black 85%)}\n#academy button{color:inherit;font-size:inherit;line-height:1.2;font-weight:800;margin:0;padding:0;border:0;box-shadow:none;\n border-radius:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:color .16s,background-color .16s}\n#academy button:focus-visible{outline:2px solid white;outline-offset:-3px}\n#academy svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}\n.coachBar,.coachBottom{display:flex;position:absolute;left:var(--gl);right:var(--gr);align-items:center}\n.coachBar{top:var(--gt);gap:.9em}\n.coachBar>strong{font-size:1.4em;letter-spacing:.06em;font-weight:950;transform:skew(-10deg);text-shadow:0 2px 8px #001f3c}\n#academy #coachBack{height:2.65em;width:3.3em;background:#badbff28;clip-path:polygon(19% 0,100% 0,81% 100%,0 100%)}\n#coachBack svg{width:1.52em;stroke-width:3}\n.coachDevice{display:flex;gap:3px;margin-left:auto;transform:skew(-12deg)}\n#academy .coachDevice button{height:2.8em;gap:.55em;padding:0 1.4em;font-size:.86em;background:#35557787;color:#cfe1f5}\n.coachDevice svg{width:1.39em;stroke-width:1.8;transform:skew(12deg)}\n#academy .coachDevice button[aria-pressed=true]{background:var(--aqua);color:#021d2b}\n.coachLesson{position:absolute;left:55%;right:calc(var(--gr) + 1vw);top:calc(var(--gt) + 3em);bottom:calc(var(--gb) + var(--strip) + 1em);\n display:flex;flex-direction:column;justify-content:center}\n.coachIndex{color:var(--aqua);font:italic 900 .9em/1.1 Arial,sans-serif;letter-spacing:.09em;display:flex;align-items:center;gap:1em}\n.coachIndex i{width:.44em;height:1.14em;background:var(--lime);transform:skew(-20deg);box-shadow:.64em 0 var(--aqua);margin-right:.2em}\n#coachEn{letter-spacing:.23em;color:#a6c4df}\n#academy #coachTitle{font-size:3.42em;line-height:1.18;letter-spacing:.035em;font-weight:950;margin:.17em 0 .48em;\n font-style:normal;transform:skew(-10deg);text-shadow:.055em .07em #124466}\n#coachSteps{display:grid;gap:.4em}\n#academy #coachSteps button{background:linear-gradient(100deg,#3d66814f,#37689510);padding:0 1.45em 0 1.25em;min-height:3.9em;\n position:relative;justify-content:flex-start;color:#e8f4ff;clip-path:polygon(.9em 0,100% 0,calc(100% - .9em) 100%,0 100%);gap:.9em}\n#coachSteps button i{font:italic 900 1.08em Arial;color:#80a3c6}\n#coachSteps button span{font-weight:750}\n#coachSteps button strong{margin-left:auto;display:flex;align-items:center;gap:.4em;font-size:.9em}\n#coachSteps kbd{border:0;background:#4172985c;box-shadow:inset 0 -2px #92bbd170;min-width:2.06em;height:auto;line-height:2.05em;\n display:block;padding:0 .62em;font-family:inherit;font-weight:850;font-size:1em;color:inherit;border-radius:.25em}\n#academy #coachSteps button[aria-current=true]{background:linear-gradient(100deg,#4cf9ec38,#24899b33);color:var(--aqua)}\n#coachSteps [aria-current=true] i{color:var(--aqua)}\n#coachSteps [aria-current=true] kbd{background:var(--aqua);box-shadow:inset 0 -2px #45b7b7;color:#07283a}\n#coachSteps [aria-current=true]:before{position:absolute;content:\"\";left:.39em;top:0;bottom:0;width:.34em;transform:skew(-13deg);background:var(--aqua)}\n.coachTip{margin:1.55em 1.05em 0 .4em;display:flex;align-items:flex-start;gap:.7em;line-height:1.64;color:#bbd2e8;font-size:.89em;min-height:3.28em;font-weight:550}\n.coachTip svg{width:1.32em;color:var(--lime);margin-top:.13em}\n.coachDemo{position:absolute;left:var(--gl);width:41%;bottom:calc(var(--gb) + var(--strip) + 4.4vh);color:white}\n.coachRead{display:flex;align-items:baseline;gap:.7em;margin-bottom:.5em;text-shadow:0 2px 8px #011935b8}\n#coachValue{font-size:2em;font-style:italic;font-weight:950;line-height:1.2;font-variant-numeric:tabular-nums}\n#coachUnit{font-weight:800;letter-spacing:.09em}\n.coachTimeline{display:flex;gap:1em;align-items:center}\n#academy .coachTimeline button{height:2.5em;min-width:2.5em;background:#051d3a96;border:1px solid #caf0ff66;border-radius:50%}\n#coachPlay svg{width:1.2em}\n#coachPlay:is(.stopped) svg:first-child,#coachPlay:not(.stopped) svg:last-child{display:none}\n#academy #coachRate{border-radius:.22em;min-width:3.6em;height:2.25em;font-style:italic}\n#scrub,#coachSeek{margin:0;border:none;border-radius:0;appearance:none;-webkit-appearance:none;padding:0;min-width:0;flex:1;height:2em;cursor:pointer;\n background:linear-gradient(to right,var(--aqua) var(--played),#dcf3ff70 var(--played)) center/100% .25em no-repeat;touch-action:none}\n#scrub::-webkit-slider-thumb,#coachSeek::-webkit-slider-thumb{width:12px;height:12px;appearance:none;-webkit-appearance:none;background:white;box-shadow:0 0 9px #73fff3;transform:rotate(45deg)}\n#scrub::-moz-range-thumb,#coachSeek::-moz-range-thumb{width:12px;height:12px;border:none;background:white;transform:rotate(45deg);border-radius:0}\n.coachBottom{bottom:var(--gb);height:var(--strip);gap:2vw}\n#coachTabs{display:flex;transform:skew(-9deg);flex:1;height:100%;gap:.24em}\n#academy #coachTabs button{flex:1;flex-direction:column;gap:.46em;color:#c3d7eb;background:linear-gradient(#264869db,#152e49e6);\n font-size:.9em;letter-spacing:.07em;border-bottom:3px solid #335875}\n#coachTabs svg{width:2.12em;height:2.12em;transform:skew(9deg);stroke-width:2.35}\n#academy #coachTabs [aria-pressed=true]{color:#052437;background:var(--aqua);border-bottom-color:#2f9fb1}\n#academy #coachPractice{flex:none;align-self:stretch;width:19%;gap:.55em;clip-path:polygon(.58em 0,100% 0,calc(100% - .58em) 100%,0 100%);\n font-size:1.36em;font-style:italic;font-weight:950;color:#09202e;background:linear-gradient(130deg,#e7ff67,#caff27);box-shadow:inset 0 -.2em #8bb843}\n#coachPractice svg{width:1.16em;stroke-width:4}\n@media(hover:hover){#academy #coachBack:hover,#academy #coachTabs button:hover,#academy .coachDevice button:hover,#academy #coachSteps button:hover{filter:brightness(1.2)}}\n#academy #coachPractice:hover{filter:brightness(1.1)}\n#pauseGuide{color:#a5e4ff;min-height:2.5em;white-space:nowrap}\n@media(max-height:565px) and (min-aspect-ratio:104/100){\n #academy{--gt:max(3.1vh,env(safe-area-inset-top));--gb:max(3.4vh,env(safe-area-inset-bottom));\n  --gl:max(3.5vw,env(safe-area-inset-left));--gr:max(3.5vw,env(safe-area-inset-right));--type:clamp(11px,min(1.63vw,3.25vh),17px);--strip:15vh}\n .coachLesson{left:50.5%;right:var(--gr);top:calc(var(--gt) + 2.25em);bottom:calc(var(--gb) + var(--strip) + .4em)}\n #academy #coachTitle{font-size:2.25em;margin:.15em 0 .29em}\n .coachIndex{font-size:.83em}\n #academy #coachSteps button{min-height:3.04em;padding-inline:1em 1.22em;gap:.58em}\n #coachSteps{gap:.22em}\n .coachTip{margin-top:.72em;line-height:1.4;min-height:2.8em;font-size:.94em}\n .coachDemo{bottom:calc(var(--gb) + var(--strip) + 3vh)}\n #coachValue{font-size:1.65em}\n .coachRead{margin-bottom:.16em}\n .coachDevice{font-size:.94em}\n #academy #coachPractice{width:17.5%;font-size:1.2em}\n #coachTabs svg{width:1.75em;height:1.75em}\n #academy #coachTabs button{gap:.25em;border-bottom-width:2px}\n}\n@media(max-aspect-ratio:104/100){\n #academy{--gt:max(2.5vh,env(safe-area-inset-top));--gb:max(2.4vh,env(safe-area-inset-bottom));--type:clamp(11px,min(3.5vw,1.73vh),21px);--strip:13vh;\n  background:linear-gradient(0deg,#04162f 0%,#051e38 52%,#04182eeb 58%,#03152d88 66%,transparent 77%,#01163680)}\n #academy:before{mask-image:linear-gradient(0deg,black,transparent 64%)}\n #academy .coachDevice button{padding:0 .86em;font-size:.92em}\n .coachBar{gap:.5em}\n .coachBar>strong{font-size:1.21em}\n .coachDemo{bottom:58.4%;width:auto;right:var(--gr)}\n .coachRead{margin-bottom:0}\n #coachValue{font-size:1.65em}\n .coachTimeline{gap:.86em}\n .coachLesson{top:42%;left:var(--gl);right:var(--gr);bottom:calc(var(--gb) + var(--strip) + .45em)}\n #academy #coachTitle{font-size:2.45em;margin:.15em 0 .4em}\n #coachSteps{gap:.35em}\n #academy #coachSteps button{min-height:3.45em;gap:.7em;padding-inline:1em 1.3em}\n .coachTip{margin:.9em .28em 0;line-height:1.5;min-height:3em;font-size:.96em}\n .coachBottom{gap:2.4vw}\n #coachTabs{display:grid;grid-template-columns:repeat(5,1fr);transform:skew(-6deg)}\n #academy #coachTabs button{flex-direction:row;border-bottom-width:2px;gap:.24em;letter-spacing:0;font-size:.92em}\n #coachTabs svg{width:1.1em;height:1.1em;transform:skew(6deg)}\n #academy #coachPractice{font-size:1.12em;flex-direction:column;gap:.4em;width:22%;clip-path:polygon(.34em 0,100% 0,calc(100% - .34em) 100%,0 100%)}\n}\n@media(max-aspect-ratio:104/100) and (max-height:700px){\n #academy #coachSteps button{min-height:3.1em}\n #academy #coachTitle{font-size:2.1em;margin:.12em 0 .26em}\n .coachTip{margin-top:.64em}\n}\n@media(prefers-reduced-motion:no-preference){\n #academy{animation:resultFade .22s ease-out}\n #coachTabs [aria-pressed=true]{animation:coachSelect .2s ease-out}\n @keyframes coachSelect{from{transform:translateY(6px)}}\n}\n/* In-run controls live on the snow, separate from the lobby and results. */\nbody #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-inset-right));--pt:max(5vh,env(safe-area-inset-top));\n --pb:max(6vh,env(safe-area-inset-bottom));font-size:clamp(12px,min(1.52vw,2.63vh),29px);\n display:block;padding:0;isolation:isolate;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none;\n background:linear-gradient(104deg,#04162eff 0%,#04162ef2 19%,#061d38c7 31%,#061d3800 56%),\n linear-gradient(0deg,#011228f5 0%,#031a3899 16%,transparent 34%,transparent 76%,#02152a8c)}\n#veil:before{content:\"\";position:absolute;inset:0;pointer-events:none;\n background:repeating-linear-gradient(114deg,#a6e7ff0a 0 1px,transparent 1px 13px);mask-image:linear-gradient(90deg,black,transparent 48%)}\n#veil .pauseStack{position:absolute;left:var(--px);top:var(--pt);bottom:var(--pb);width:29%;display:flex;flex-direction:column;justify-content:center}\n.pauseTag{color:#adf8f5;letter-spacing:.18em;font:italic 900 .75em/1.4 Arial;display:flex;align-items:center;gap:1.1em}\n.pauseTag i{height:1.15em;width:.39em;background:var(--lime);box-shadow:.64em 0 var(--aqua);margin:0 .36em;transform:skew(-20deg)}\n.pauseTag span{opacity:.6}\n#veil #title{font:italic 950 3.7em/1.2 'PingFang SC','Microsoft YaHei',sans-serif;margin:.08em 0 .52em;\n letter-spacing:.03em;text-shadow:.05em .065em #1b4e70;white-space:nowrap}\n.pauseMenu{display:grid;gap:.42em;transform:skew(-9deg);margin-left:.52em}\n#veil .pauseMenu button{display:flex;text-align:left;align-items:center;gap:1em;padding:0 1.3em;border:none;\n font-size:1em;font-weight:800;letter-spacing:.04em;min-height:2.86em;border-radius:0;box-shadow:none;\n background:linear-gradient(102deg,#2b507bd9,#163859aa 78%,#14355790);color:#e6f5ff;white-space:nowrap;transition:translate .17s,filter .17s}\n#veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{outline:none;translate:4%;box-shadow:inset .24em 0 var(--aqua);filter:brightness(1.23)}\n#veil .pauseMenu #continue{background:linear-gradient(104deg,#e9ff79,#cdff33);color:#081e2e;font-size:1.27em;\n font-weight:950;min-height:2.82em;box-shadow:inset 0 -.16em #9ab738;margin-bottom:.15em;filter:none}\n#veil .pauseMenu #continue:focus-visible{box-shadow:inset 0 -.16em #9ab738,inset .25em 0 #fff}\n#veil .pauseMenu small,#veil .pauseMenu span{margin-left:auto}\n#veil .pauseMenu small{color:var(--aqua);font-family:Arial;font-weight:900}\n#veil .pauseMenu span{font:900 1.58em/.8 Arial}\n#veil svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}\n.pauseMenu svg{width:1.23em;height:1.23em;color:var(--aqua);transform:skew(9deg)}\n#continue svg,#back svg{color:inherit}\n#veil #close{position:absolute;right:var(--pr);top:var(--pt);background:#102c4bb3;clip-path:var(--slant);padding:.53em 1.04em}\n#veil #close svg{display:block;width:1.55em;height:1.55em}\n.pauseRoute{position:absolute;bottom:var(--pb);right:var(--pr);width:34%;font-size:.89em;text-align:right;text-shadow:0 .12em .55em #03182fe0}\n#pauseMode{font-size:.93em;font-weight:750;color:#e2f6ff;letter-spacing:.06em}\n#pauseMap{font-weight:950;font-size:2.15em;font-style:italic;line-height:1.42}\n#pauseSegment{display:inline-block;margin-left:1.25em;font-weight:750}\n.pauseTrack{position:relative;margin:.58em .2em .95em;background:#cddffe4a;height:.28em;transform:skew(-10deg)}\n.pauseTrack i,.pauseTrack:before,.pauseTrack:after{position:absolute;height:.58em;width:.2em;background:#f4ffff;top:-.15em}\n.pauseTrack:before,.pauseTrack:after{content:\"\";left:0}.pauseTrack:after{left:auto;right:0}\n#pauseFill{height:100%;background:var(--aqua);position:relative}\n#pauseFill:after{content:\"\";position:absolute;right:-.36em;top:-.22em;width:.73em;height:.73em;transform:rotate(45deg);background:var(--lime);box-shadow:0 0 .9em #dfff68}\n#veil #intro{color:#e4f4ff;font-size:.94em;font-weight:650;white-space:nowrap;margin:0}\n#veil.showData .pauseStack{width:39%}\n#veil.showData #title{font-size:2.7em}\n#veil #stats{margin:0 0 1.15em;gap:.55em;grid-template-columns:repeat(3,minmax(0,1fr))}\n#veil #stats div{border:none;font-size:.81em;background:#173c61c9;padding:.7em .9em;color:#b5d5eb}\n#veil #stats b{font-size:1.58em;white-space:nowrap}\n#veil #feelbar{margin:0;padding:0;border:none;gap:.32em;font-size:.87em}\n#veil #feelbar button{border:0;border-radius:0;clip-path:var(--slant);background:#1c4263;padding:.65em 1.32em;white-space:nowrap}\n#veil #feelbar .sel{background:var(--aqua);color:#061b2c}\n#dataBack{margin:1.4em 0 0;background:var(--lime);padding:.75em 1.7em;color:#05223b;font-weight:900;clip-path:var(--slant);font-style:italic}\n#review .replaytop,#review .revrow{border:0;border-radius:0;clip-path:var(--corner);background:linear-gradient(110deg,#09223bf7,#081e39e0);box-shadow:inset 0 -2px #79eaff77}\n#review .replaytop{top:max(4vh,env(safe-area-inset-top));font-style:italic;font-weight:850}\n#review .revrow{bottom:max(4vh,env(safe-area-inset-bottom));padding:9px 15px}\n#review #live{background:var(--lime);color:#071c32;clip-path:var(--slant);padding:.62em 1.55em;font-weight:900}\n#scrub{cursor:pointer;touch-action:none}\n@media(max-height:530px) and (min-aspect-ratio:104/100){\n body #veil{font-size:clamp(11px,min(1.83vw,3.58vh),18px);--pt:max(3.5vh,env(safe-area-inset-top));--pb:max(3.5vh,env(safe-area-inset-bottom))}\n #veil #title{font-size:2.46em;margin:.06em 0 .31em}\n #veil .pauseStack{width:32%}\n #veil .pauseMenu button{min-height:2.57em}\n #veil .pauseMenu #continue{min-height:2.36em}\n #veil.showData .pauseStack{width:43%}\n #veil .pauseMenu{gap:.28em}\n #veil #stats div{padding:.56em}\n #veil #feelbar button{padding:.65em 1.14em}\n #veil #intro{font-size:1em}\n}\n@media(max-aspect-ratio:104/100){\n body #veil{--px:max(5vw,env(safe-area-inset-left));--pt:max(2.8vh,env(safe-area-inset-top));--pb:max(3.5vh,env(safe-area-inset-bottom));font-size:clamp(12px,min(4.1vw,2vh),24px);\n  background:linear-gradient(0deg,#061b33 0%,#061c36 46%,#07192fd1 57%,transparent 71%,#03162a7d)}\n #veil .pauseStack,#veil.showData .pauseStack{left:var(--px);right:var(--pr);width:auto;top:47%;bottom:var(--pb)}\n #veil #title,#veil.showData #title{font-size:2.12em;margin:0 0 .4em}\n #veil .pauseMenu{transform:none;grid-template-columns:1fr 1fr;gap:.43em;margin:0}\n #veil .pauseMenu button{clip-path:polygon(.63em 0,100% 0,calc(100% - .63em) 100%,0 100%);gap:.6em;justify-content:center;\n  font-size:.93em;min-height:3.5em;padding:0 .85em}\n #veil .pauseMenu button:focus-visible,#veil .pauseMenu button:hover{translate:0}\n #veil .pauseMenu #continue{grid-column:1/-1}\n #veil .pauseMenu #continue{padding:0 1.45em;min-height:2.85em}\n #veil .pauseMenu button small{display:none}\n .pauseRoute{left:var(--px);right:var(--pr);width:auto;bottom:54%}\n .pauseTag{position:fixed;top:var(--pt);left:var(--px);line-height:2.6em}\n #pauseMap{font-size:1.7em}\n #pauseMode{float:left;line-height:2.4em}\n .pauseTrack{margin:.45em .22em .62em}\n #veil #stats{margin-bottom:.7em}\n #veil #stats div{padding:.52em .7em}\n #veil #dataBack{margin-top:.76em}\n #review .revrow{gap:.2em;padding:.45em .6em}\n}\n@media(prefers-reduced-motion:no-preference){\n #veil{animation:resultFade .18s ease-out}\n #veil .pauseMenu button{animation:rowIn .21s ease-out backwards}\n #veil .pauseMenu button:nth-child(2){animation-delay:.035s}\n #veil .pauseMenu button:nth-child(3){animation-delay:.07s}\n #veil .pauseMenu button:nth-child(4){animation-delay:.105s}\n #veil .pauseMenu button:nth-child(5){animation-delay:.14s}\n #veil .pauseMenu button:nth-child(6){animation-delay:.175s}\n}\n/* Keep mode return and home distinct from retry. */\n.pauseExits{display:flex;gap:.35em;grid-column:1/-1}\n#veil .pauseExits button{flex:1;min-width:0;justify-content:center;gap:.52em;font-size:.9em;min-height:3.02em;padding:0 .42em}\n#veil .pauseExits #back{flex:1.35;color:#ccf9ff;background:linear-gradient(105deg,#177081af,#1c4b6499);box-shadow:inset 0 -.13em #60d3da}\n#veil .pauseExits #pauseHome{background:#1b385677;color:#c2d9ec}\n#veil .pauseExits button:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}\n#veil .pauseExits button:hover,#veil .pauseExits button:focus-visible{translate:0}\n#veil .pauseExits svg{color:inherit;flex:none}\n@media(max-width:630px) and (orientation:landscape){#veil .pauseExits button{font-size:.96em;gap:.3em}#veil .pauseExits svg{display:none}}\n\n#reviewRate{color:var(--sea);min-width:4.1em;font-variant-numeric:tabular-nums}\n#revTime{min-width:3.4em;font-variant-numeric:tabular-nums}\n@media(max-width:500px){#review .revrow button{font-size:12px;padding:.65em .48em}#reviewRate{min-width:3.65em}#review #revTime{display:none}}\n#build .chosen:after{content:\"✓\";position:absolute;width:1.6em;height:1.38em;top:0;right:0;\n font-size:1em;font-weight:950;text-align:center;line-height:1.24;background:var(--lime);color:#0a2134;clip-path:polygon(0 0,100% 0,100% 100%,20% 100%)}\n\n/* Equipment selections are laid out next to the live, rotatable rider. */\n#fitting{background:linear-gradient(102deg,#03142a44,transparent 28%,#061a314d 41%,#03172ee8 57%,#04162ef7 83%),\n linear-gradient(0deg,#01122996,transparent 29%,transparent 80%,#02132a77)}\n#fitting #build{background:none;border:0;box-shadow:none;clip-path:none;padding:1vw;right:max(5vw,env(safe-area-inset-right));width:min(44vw,710px);\n max-height:calc(100% - max(6vh,env(safe-area-inset-top)) - max(5vh,env(safe-area-inset-bottom)))}\n#fitting #fitTabs{border:0;padding:0;display:flex;gap:.28em;transform:skew(-10deg);margin:0 .5em 1.55em}\n#fitTabs button{font-size:clamp(14px,1.27vw,23px);line-height:2.78;background:#25486d9c;color:#d5e5f5}\n#fitTabs button.selected{background:var(--aqua);color:#032437}\n#fitTabs button.selected:before{color:#0f5366}\n#fitTabs .selected:after{display:none}\n#fitTabs [disabled]{opacity:.49}\n#build #settingsBody{padding:0 3px}\n#build .sethead{font-size:clamp(14px,1.22vw,22px);font-weight:800}\n#build .sethead small{color:#9ad2eb;font-size:.82em}\n#build #alias{border:none;border-bottom:2px solid #80afcc8c;border-radius:0;background:#234c7291;outline:none;padding:.65em 1em;\n color:#effcff;font-weight:780;caret-color:var(--lime)}\n#build #alias:focus{border-color:var(--aqua)}\n#build #alias::placeholder{color:#b0cadc}\n#build :is(.pair button,.dyes button,#decks button){position:relative;border-radius:0;border:0;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);\n background:linear-gradient(120deg,#234669ce,#102e4ce6);box-shadow:inset 0 -2px #59779385;color:#e3f3ff;\n font-size:clamp(13px,1.09vw,20px);font-weight:750}\n#build :is(.pair button,.dyes button,#decks button).chosen{background:linear-gradient(110deg,#20727bba,#0e4155ee);box-shadow:inset 0 -3px var(--aqua);color:#c3fff7}\n#build .chosen:after{font-size:.8em;right:0;padding-right:.22em}\n#build .dyes button:disabled{opacity:.65;background:repeating-linear-gradient(118deg,#30537a4a 0 3px,#30537a23 3px 7px);color:#ffe18d}\n#build .dyes button:disabled i{opacity:.55}\n#build .fitFoot{border:0;gap:1em;padding:0;margin-top:1.45em}\n#build .fitFoot button{height:3em;font-size:clamp(15px,1.3vw,24px);padding:0 1.42em;clip-path:var(--slant);font-style:italic;font-weight:900}\n#build .fitFoot .subact{background:#28496a97;color:#deebf7}\n#build #apply[disabled]{color:#bdd7e9;background:linear-gradient(110deg,#254460,#1c354d)}\n#build .fitNote,#build #deckDesc{font-size:clamp(12px,1.01vw,18px);color:#c7dcec}\n#fitSpin{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));left:30%;transform:translateX(-50%);\n font-weight:700;color:#e6f9ff;text-shadow:0 2px 7px #021b36;letter-spacing:1px;font-size:clamp(11px,1vw,19px);white-space:nowrap}\n#fitSpin:before,#fitSpin:after{content:\"\";display:inline-block;height:2px;width:2.7em;background:linear-gradient(90deg,transparent,#a6e2fe);vertical-align:middle;margin:0 .68em}\n#fitSpin:after{transform:scaleX(-1)}\n@media(min-height:620px) and (min-width:950px) and (orientation:landscape){\n #build .pair button,#build #decks button,#build .dyes button{min-height:clamp(54px,8.6vh,108px)}\n #build .dyes button i{width:clamp(24px,2.45vw,52px);height:clamp(24px,2.45vw,52px)}\n #build #gender .helmetArt{width:2.9em}\n #build .artboard{width:6em;height:1.07em}\n #build .sethead{margin:1.22em 0 .56em}\n #build .sethead:first-child{margin:0 0 .66em}\n}\n@media(orientation:landscape) and (max-height:540px){\n #fitting #build{width:47%;right:max(3vw,env(safe-area-inset-right));padding:1vh 0;max-height:calc(100% - max(2vh,env(safe-area-inset-top)) - max(2vh,env(safe-area-inset-bottom)))}\n #fitting #fitTabs{margin:0 .4em .75em}\n #build #fitTabs button{font-size:13px;line-height:2.35}\n #build #alias{padding:.29em .72em}\n #build .sethead{font-size:13px}\n #build .fitFoot{margin:.49em 0 0}\n #build .fitFoot button{font-size:14px;height:2.63em}\n #build .fitNote,#build #deckDesc{font-size:11.5px}\n #fitSpin{bottom:max(3vh,env(safe-area-inset-bottom))}\n}\n@media(orientation:portrait) and (max-width:1000px){\n #fitting{background:linear-gradient(0deg,#04162f 0%,#051a36 47%,#061831c9 55%,transparent 65%,transparent 80%,#00132b80)}\n #fitting #build{position:absolute;left:4.6%;right:4.6%;width:auto;top:auto;bottom:max(2.6vh,env(safe-area-inset-bottom));transform:none;\n  padding:0;max-height:calc(55% - env(safe-area-inset-bottom))}\n #fitting #fitTabs{margin:0 .43em .8em}\n #build #fitTabs button{line-height:2.45}\n #build #alias{padding:.3em .66em}\n #build .fitFoot{margin-top:.58em}\n #build .fitFoot button{font-size:15px;height:2.93em}\n #fitSpin{display:none}\n #build .chosen:after{font-size:9px}\n}\n\n/* Common visual language for lobby, in-run HUD and touch controls. */\nbody:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%);border:0;background:linear-gradient(120deg,#183a55e6,#09233ec9);box-shadow:inset 0 -2px #78eaff73}\n\n#run #hint{border-radius:0;border:0;box-shadow:inset .23em 0 var(--aqua);padding:.65em 1.4em;\n background:linear-gradient(105deg,#041e39e6,#071d34ca);font-weight:750}\n#run #score,#run #velocity{font-style:italic;font-weight:950;text-shadow:.05em .07em #0d3954,0 .1em .34em #001d34}\n#run #move,#run #edgeRead,#run .stat{border-radius:0}\n#run #edgeRead{transform:skew(-9deg)}\n#run #call b{font-style:italic;text-shadow:.045em .06em #074862,0 2px 12px #051935}\n#touch #pad{border-color:#d7efff8c;box-shadow:inset 0 0 0 4px #09244342,inset 0 0 24px #05243f6e}\n#touch #knob{background:radial-gradient(circle at 46% 27%,#e7fbff,#89d9e9);border:2px solid #d8ffff;box-shadow:0 2px 9px #001b387d}\n#touch #edge{box-shadow:0 0 0 3px #72fff33a,inset 0 0 1em #24a9bf33}\n#touch #edge.on{box-shadow:0 0 0 4px #72fff380,inset 0 0 1em #24a9bf55}\n@media(orientation:portrait) and (max-width:600px){\n #run #hint{white-space:normal;text-wrap:balance;width:max-content;max-width:83%;padding:.5em 1em}\n #run #guideMeter{max-width:80%}\n}\n/* Career pass, chapter goals and settings use the same course colors as the lobby. */\n#panel:is(.profilePage,.setupPage) #details{font-size:clamp(13px,min(1.25vw,2.34vh),21px)}\n#panel .riderCard{display:flex;align-items:center;padding:.65em 1.4em;gap:1em;\n background:linear-gradient(105deg,#276179a8,#163d63ab);clip-path:var(--corner)}\n.riderCard .helmetArt{width:4em}\n.riderCard>div{flex:1;min-width:0}\n.riderCard b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:950;font-size:1.4em;font-style:italic}\n.riderCard small{display:block;color:#bde6ff;font:italic 750 .84em/1.6 Arial}\n.riderCard .meter{height:4px;margin:.36em 0}\n.riderCard strong{font-style:italic;text-align:right;font-size:1.6em;font-weight:950;color:var(--lime)}\n.riderCard strong small{font-size:.56em;color:white}\n.rankTrail,.passStats{display:flex;margin:1.15em 0;justify-content:space-between;gap:.25em}\n.rankTrail{position:relative;isolation:isolate}\n.rankTrail:before{position:absolute;content:\"\";left:8%;right:8%;top:.47em;height:2px;background:#7aacd46e;z-index:-1}\n.rankTrail span{flex:1;display:grid;justify-items:center;font-size:.91em;font-weight:720;color:#b2c9dd}\n.rankTrail i{display:block;width:1em;height:1em;transform:rotate(45deg);margin:0 0 .57em;background:#122e4d;border:2px solid #6a94b8}\n.rankTrail .passed i{background:var(--aqua);border-color:var(--aqua)}\n.rankTrail .now i{background:var(--lime);border-color:var(--lime);box-shadow:0 0 .7em #baff55a8}\n.rankTrail .now{color:var(--lime)}\n.passStats{padding:1em 0;border-block:1px solid #6b9fcc33;gap:.45em}\n.passStats>div{font-size:.82em;color:#b2c9dd}\n.passStats b{display:block;color:#fff;font:italic 900 1.34em/1.65 Arial;white-space:nowrap}\n.recordTitle{font-weight:750;color:#c5e3f9;font-size:.9em;margin-bottom:.7em}\n.records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em}\n.records>div{position:relative;isolation:isolate;overflow:hidden;clip-path:var(--corner);background:#17395b;\n text-shadow:0 1px 4px #00162c;padding:1em;min-height:7.3em;display:flex;flex-direction:column;justify-content:flex-end}\n.records>div:after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(14deg,#02152f 6%,#021a3299 54%,transparent)}\n.records strong{font-size:1.2em;font-style:italic;font-weight:900}\n.records span{font-weight:900;color:var(--lime);line-height:1.6}\n.records b{font-size:.87em}\n#panel .localHint{display:block;color:#93b9d3;margin-top:1em;font-size:.8em}\n#panel #details #settingsDone{display:flex;margin:.9em 0 0 auto;font-weight:900;justify-content:center;width:38%;font-size:1.14em;padding:.72em .92em}\n#panel.setupPage #details .options{gap:.46em;margin:0 0 .84em;align-items:center}\n#panel.setupPage #details .options b{display:flex;align-items:center;gap:.7em;flex:0 0 27%;font-size:.97em;font-weight:780}\n.setupPage .options b svg{width:1.55em;stroke:var(--aqua);fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}\n#panel.setupPage #details .options button{font-size:1em;min-height:3.12em}\n#panel #details #settingHint{font-size:.94em;min-height:3em;color:#b5d8f0;margin:1.1em 0 0;line-height:1.58}\n#panel.online #details :is(#roomNumber,#roomPwd){border:0;border-radius:0;box-shadow:inset 0 -2px #6194ae;\n background:linear-gradient(120deg,#173758cd,#1634548c);padding-inline:1.05em;color:white;outline:none;letter-spacing:.14em}\n#panel.online #details :is(#roomNumber,#roomPwd):focus{box-shadow:inset 0 -2px var(--aqua);background:#1f4766}\n#panel.online #details input::placeholder{font-size:.9em;letter-spacing:.04em}\n#panel #details .roomRow button{width:24%;letter-spacing:.04em;font-weight:900;font-style:italic}\n#panel #details .roomRow.complete button{background:var(--lime);color:#05192d}\n#roomAccess{color:var(--aqua);float:right;font-style:italic}\n#roomAccess.locked{color:var(--lime)}\n#panel .roomMaps button{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}\n#panel.online #details .roomMaps button{border:0;border-radius:0}\n#panel.online #details .roomMaps button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--lime)}\n#panel .seats .seat{border:0;box-shadow:inset 0 -2px #74dceb4d;border-radius:0;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}\n#panel .seats .empty{box-shadow:none;background:repeating-linear-gradient(110deg,#26496945 0 2px,#30527724 2px 8px)}\n@media(orientation:landscape) and (max-height:565px){\n\n #panel:is(.profilePage,.setupPage) #details{font-size:clamp(11px,3.15vh,15px)}\n #panel .riderCard{padding:.42em 1em}\n .riderCard .helmetArt{width:3.04em}\n .rankTrail,.passStats{margin:.81em 0}\n .passStats{padding:.45em 0}\n .records>div{min-height:5.5em;padding:.56em .98em}\n #panel.setupPage #details .options{margin-bottom:.48em}\n #panel #details #settingHint{margin:.66em 0;min-height:1.8em}\n #panel #details #settingsDone{margin-top:.66em}\n}\n\n@media(orientation:portrait) and (max-width:840px){\n #panel.setupPage #details .options b{font-size:.89em;gap:.4em;white-space:nowrap}\n .setupPage .options b svg{width:1.15em}\n .records>div{padding:.65em;min-height:7.5em}\n .records strong{font-size:1.08em}\n .passStats>div{font-size:.75em}\n .passStats b{font-size:1.21em}\n}\n@media(max-width:360px){\n\n .passStats{flex-wrap:wrap}\n #panel.setupPage #details .options b svg{display:none}\n #panel.setupPage #details .options button{font-size:.92em}\n}\n#panel #details .roomRow button{white-space:nowrap;padding-inline:1em}\n\n@media(max-height:345px) and (orientation:landscape){\n #fitting #fitTabs{margin-bottom:.45em}\n #build .fitNote,#build #deckDesc{font-size:10px;line-height:1.3}\n #build .sethead{margin:4px 0}\n #build #settingsBody .pair button{padding-block:4px}\n #build .fitFoot button{height:2.32em}\n #panel .roomMaps button{height:17.5vh}\n #panel .roomCaption,#panel .netEyebrow,#panel.online label{margin-block:4px}\n #panel.online #roomForm p{font-size:11px}\n}\n\n@media(prefers-reduced-motion:no-preference){\n #build button.chosen{animation:arcPick .19s ease-out}\n @keyframes arcPick{from{translate:0 4px;filter:brightness(1.48)}}\n}\n@media(orientation:portrait) and (max-height:700px){\n\n #fitting #fitTabs{margin-bottom:.5em}\n #build #fitTabs button{font-size:13px;line-height:2.5}\n #build #settingsBody{padding-bottom:0}\n #build .sethead,#build .sethead:first-child{font-size:12px;margin:4px 0}\n #build .sethead:first-child{margin-top:0}\n #build #alias{padding:.14em .5em}\n #build .fitFoot{margin-top:.4em}\n #build .fitFoot button{height:2.66em;font-size:14px}\n #build :is(.pair button,.dyes button,#decks button){padding-block:4px;font-size:12px;min-height:37px;gap:1px}\n #build .pair button{gap:.28em}\n #build #gender .helmetArt{width:26px}\n #build .dyes i{width:17px;height:17px}\n #build #deckDesc,#build .fitNote{line-height:1.34;margin:6px 0 0;font-size:11px}\n #build #storageHint{padding:0}\n}\n@media(min-width:671px) and (max-width:1000px) and (max-height:560px){\n body:not(.touch) #charge{left:calc(50% + 15.5vw);width:64px;height:64px}\n body:not(.touch) #scorebox .stat{font-size:12px;min-width:0;max-width:134px}\n}\n/* Owned equipment and saved outfit slots. */\n#fitting.browsing{background:linear-gradient(99deg,#04142a49,transparent 25%,#04193156 36%,#041930ee 50%,#071d39f9 78%,#06172d),\n linear-gradient(0deg,#011229b0,transparent 29%,transparent 75%,#02132a77)}\n#fitting.browsing .frontal{top:max(6vh,env(safe-area-inset-top));left:var(--m)}\n#fitting.browsing #fitTitle{margin:.14em 0 .25em;font-size:clamp(29px,min(4vw,7.3vh),82px)}\n#fitting.browsing #fitSpin{left:23%;white-space:nowrap}\n#fitting.browsing #fitTabs,#fitting.browsing #settingsBody{display:none}\n#fitting.browsing #build{\n --gap:clamp(5px,min(.73vw,1.24vh),16px);\n position:absolute;top:max(4.6vh,env(safe-area-inset-top));right:max(4.5vw,env(safe-area-inset-right));\n bottom:max(4.7vh,env(safe-area-inset-bottom));width:51%;transform:none;max-height:none;min-height:0;\n padding:0;backdrop-filter:none;-webkit-backdrop-filter:none;gap:var(--gap);\n font-size:clamp(13px,min(1.21vw,2.15vh),24px)\n}\n#gearTools,#wornSlots{display:flex;align-items:flex-start;gap:.42em;pointer-events:auto}\n#gearTools button,.inspection button{\n font-size:clamp(12px,1vw,20px);color:#e3f4ff;background:linear-gradient(110deg,#204769eb,#123456ce);\n box-shadow:inset 0 -2px #91dbfa61;font-weight:700;padding:.7em 1.2em;clip-path:var(--slant);white-space:nowrap\n}\n#wornSlots{position:absolute;left:var(--m);top:55%;transform:translateY(-50%);flex-direction:column;gap:clamp(4px,.9vh,13px)}\n#wornSlots button{width:clamp(38px,min(5.2vw,8.7vh),105px);aspect-ratio:1;position:relative;background:linear-gradient(130deg,#1a4164e3,#09233eda);\n border:1px solid #b0ddfa50;box-shadow:inset 3px 0 #91c9f4ab;padding:6%}\n#wornSlots button[aria-pressed=true]{border-color:var(--aqua);background:#146477cf;box-shadow:inset 3px 0 var(--aqua)}\n.kitArt{display:block;width:100%;height:100%;min-height:0;pointer-events:none;filter:drop-shadow(0 3px 2px #0006)}\n#rack{display:flex;flex-direction:column;flex:1;min-height:0}\n#rackTabs{display:flex;gap:.27em;transform:skew(-9deg);margin:0 .28em}\n#rackTabs button{font-weight:850;flex:1;color:#c5d8ee;background:linear-gradient(120deg,#2a5279ae,#203d60aa);\n padding:0;height:2.84em;letter-spacing:.06em;white-space:nowrap}\n#rackTabs [aria-pressed=true]{color:#05233b;background:var(--aqua);box-shadow:inset 0 -3px #30b2c2}\n.rackBar,.inspection,#gearPages{display:flex;align-items:center}\n.rackBar{font-size:.88em;gap:1.34em;color:#c7dcf1;height:3.62em;flex-shrink:0}\n#collectionCount{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--aqua);font-weight:740}\n#gearPages{margin-left:auto;gap:.75em;height:100%}\n#gearPages button{font:bold 1.92em/.85 Arial;width:1.4em;color:var(--aqua);padding:0;height:100%}\n#gearIndex{font:italic 800 1.06em Arial;color:#e2f6ff;letter-spacing:.06em}\n#gearGrid{flex:1;min-height:0;touch-action:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:var(--gap)}\n#gearGrid .piece{\n overflow:hidden;isolation:isolate;display:flex;position:relative;flex-direction:column;justify-content:center;align-items:center;\n padding:.39em .17em .41em;font-size:.9em;min-height:0;min-width:0;\n background:linear-gradient(125deg,#284969ae,#132f4ce6 76%);border:1px solid #92cfff38;\n box-shadow:inset 0 -2px #63a7d152;clip-path:polygon(0 0,93% 0,100% 8%,100% 100%,0 100%)\n}\n#gearGrid .piece:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 50%,var(--dye),transparent 74%);opacity:.29}\n#gearGrid .piece[aria-pressed=true]{background:linear-gradient(130deg,#226375,#103d51);border-color:#6fe1df80;box-shadow:inset 0 -2px var(--aqua)}\n#gearGrid .piece[aria-pressed=true]:after{content:\"✓\";position:absolute;top:0;right:0;background:var(--lime);font:bold .88em/1.44 Arial;color:#071f33;width:2.25em;padding-left:.16em;clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}\n#gearGrid .piece.examined{border-color:var(--aqua);box-shadow:inset 0 0 0 1px var(--aqua),inset 0 -16px 35px #1fffe322}\n#gearGrid .piece span{line-height:1.42;font-weight:700;letter-spacing:.05em;color:#e3f1ff}\n#gearGrid .piece[aria-pressed=true] span{color:#b7fff8}\n#gearGrid .kitArt{flex:1;height:0;width:94%;margin:.08em auto .26em}\n#gearGrid .piece[data-field=board] .kitArt{width:99%}\n#gearGrid .piece:focus-visible{outline-offset:-3px}\n.inspection{gap:.56em;margin-top:var(--gap);min-height:4.2em;background:linear-gradient(98deg,#1742638c,transparent);padding:0 0 0 1em;border-left:3px solid var(--aqua)}\n#gearInfo{flex:1;min-width:0;line-height:1.4}\n#gearInfo strong,#gearInfo span{display:block}\n#gearInfo strong{font-size:1.08em;font-weight:900}\n#gearInfo span{font-size:.8em;color:#b6d4eb}\n.inspection button{font-size:.9em;height:2.9em;padding:0 1.24em}\n#trySet{background:#1f505f;color:var(--aqua);box-shadow:inset 0 -2px #4acecf}\n#restoreKit:disabled{opacity:.55}\n#fitting.browsing .fitFoot{margin:0;gap:.64em}\n#fitting.browsing .fitFoot button{font-size:1.13em;height:2.92em;line-height:1.2;padding:0 1.88em}\n@media(hover:hover){\n #gearGrid .piece:hover,.inspection button:enabled:hover,#wornSlots button:hover,#gearTools button:hover,#rackTabs button:not([aria-pressed=true]):hover{background-color:#286d87;border-color:var(--aqua);filter:brightness(1.23)}\n #gearGrid .kitArt{transition:transform .14s ease-out}\n #gearGrid .piece:hover .kitArt{transform:translateY(-2%) scale(1.06)}\n}\n@media(max-height:600px) and (orientation:landscape){\n #fitting.browsing #build{--gap:clamp(3px,.95vh,6px);top:max(2.6vh,env(safe-area-inset-top));bottom:max(2.6vh,env(safe-area-inset-bottom));right:max(2.7vw,env(safe-area-inset-right));width:53%;font-size:clamp(11px,3.2vh,14px)}\n #fitting.browsing .frontal{top:max(4vh,env(safe-area-inset-top))}\n #fitting.browsing #fitTitle{font-size:clamp(21px,7vh,34px)}\n #fitting.browsing #fitType{font-size:9px;letter-spacing:1px}\n #gearTools{flex-direction:column;font-size:10px}\n #gearTools button{font-size:11px;padding:.47em .9em}\n #wornSlots{left:auto;right:58%;top:49%;gap:1.1vh}\n #wornSlots button{width:clamp(32px,10.7vh,53px)}\n #rackTabs button{height:2.46em}\n .rackBar{height:2.97em;gap:1.1em}\n #gearPages{gap:.23em}\n #gearGrid .piece{padding:.15em .08em .18em;font-size:max(10px,.84em)}\n #gearGrid .kitArt{margin:0}\n .inspection{min-height:3.36em;gap:.35em;padding-left:.6em}\n .inspection button{padding:0 .83em}\n #gearInfo span{font-size:max(10px,.8em)}\n #fitting.browsing .fitFoot button{height:2.67em}\n}\n@media(max-width:840px) and (orientation:portrait){\n #fitting.browsing{background:linear-gradient(0deg,#03162b 0%,#051a36 52%,#071b37eb 58%,transparent 69%,transparent 85%,#00132b94)}\n #fitting.browsing #build{--gap:clamp(4px,1.42vw,11px);left:4%;right:4%;top:39.8%;bottom:max(2vh,env(safe-area-inset-bottom));width:auto;font-size:clamp(12px,min(3.67vw,1.78vh),21px)}\n #fitting.browsing .frontal{top:max(4.5vh,env(safe-area-inset-top));left:5%}\n #fitting.browsing #fitType{font-size:clamp(9px,2.3vw,13px);letter-spacing:.08em;gap:.45em}\n #fitting.browsing #fitType:before{width:1.4em}\n #fitting.browsing #fitTitle{font-size:clamp(21px,6.4vw,38px);margin:.25em 0 .47em}\n #gearTools{flex-direction:column;font-size:11px;gap:.54em}\n #gearTools button{font-size:clamp(11px,2.94vw,17px);padding:.72em .9em}\n #wornSlots{top:20%;left:auto;right:4%;gap:clamp(3px,.65vh,7px)}\n #wornSlots button{width:clamp(34px,min(11.8vw,6.2vh),68px)}\n #rackTabs button{height:2.76em}\n .rackBar{height:3.27em;gap:1em}\n #gearPages{gap:.26em}\n #gearPages button{width:1.48em}\n #gearGrid .piece{font-size:clamp(10px,2.84vw,15px);padding:.24em .1em .23em}\n #gearGrid .kitArt{margin:.07em 0 .09em}\n #gearGrid .piece[aria-pressed=true]:after{font-size:.81em;width:1.95em}\n .inspection{padding-left:.6em;min-height:3.75em;gap:.36em}\n .inspection button{padding:0 .84em}\n #gearInfo span{font-size:max(.79em,10px)}\n #fitting.browsing .fitFoot button{height:2.94em}\n #fitting:not(.browsing) #build .fitFoot button{padding-inline:.85em}\n}\n@media(max-height:685px) and (orientation:portrait){\n #fitting.browsing #build{top:38%;bottom:max(1.5vh,env(safe-area-inset-bottom));--gap:4px}\n .inspection{min-height:3.36em}\n #rackTabs button{height:2.53em}\n .rackBar{height:2.9em}\n #gearGrid .kitArt{margin:0}\n #fitting.browsing .fitFoot button{height:2.6em}\n}\n\n#swapShop{color:#ffe592;background:linear-gradient(110deg,#584526de,#463b29bb);box-shadow:inset 0 -2px #f4c55b;clip-path:var(--slant)}\n#swapShop{height:2.32em;padding:0 1.19em;font-size:1em;white-space:nowrap}\n#gearGrid[data-rows=\"1\"]{grid-template-rows:minmax(0,1fr)}\n#gearGrid[data-rows=\"2\"]{grid-template-rows:repeat(2,minmax(0,1fr))}\n#gearGrid[data-rows=\"1\"]:not([data-size=\"0\"]){grid-template-columns:repeat(3,minmax(0,1fr));align-content:center}\n#gearGrid[data-rows=\"1\"]:is([data-size=\"4\"],[data-size=\"5\"]){grid-template-columns:repeat(5,minmax(0,1fr))}\n#gearGrid[data-rows=\"1\"] .piece{height:auto;aspect-ratio:.96;max-height:90%;align-self:center;width:100%}\n#gearGrid[data-rows=\"1\"] .kitArt,#gearGrid[data-rows=\"2\"] .kitArt{flex:0 1 auto;height:auto;max-height:80%}\n#gearGrid[data-rows=\"1\"] .piece span{margin-top:.7em}\n.emptyGear{grid-column:1/-1;display:grid;justify-items:center;align-self:center;text-align:center;color:#bbd6ea;font-weight:700;line-height:2}\n.emptyGear svg{width:3.8em;height:3.8em;opacity:.62;margin-bottom:.42em}\n.emptyGear strong{font-size:1.15em;color:white}\n.emptyGear span{font-size:.92em;font-weight:500}\n#wornSlots button{color:#bee2fd;font-size:clamp(10px,1vw,16px);white-space:nowrap}\n#gearTools [aria-pressed=true]{color:var(--aqua)}\n#fitting.browsing #fitType{letter-spacing:.08em}\n@media(max-height:600px) and (orientation:landscape){\n\n #gearTools button{padding:.45em .8em}\n #gearTools{gap:.3em}\n #rackTabs{gap:.19em}\n .rackBar{gap:.57em}\n #collectionCount{letter-spacing:0}\n #gearIndex{font-size:1em}\n #swapShop{padding:0 .91em;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}\n}\n@media(max-width:840px) and (orientation:portrait){\n\n #rackTabs{gap:.19em}\n #rackTabs button{font-size:.94em;letter-spacing:0}\n .rackBar{gap:.64em;font-size:.83em}\n #collectionCount{letter-spacing:0}\n #swapShop{padding:0 1em;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}\n #gearPages{gap:.1em}\n #gearPages button{width:1.22em}\n #fitting.browsing #fitType{letter-spacing:0}\n #fitting.browsing #fitType:before{display:none}\n #gearInfo strong{font-size:1em}\n}\n@media(max-width:355px) and (orientation:portrait),(max-width:625px) and (orientation:landscape){\n #gearIndex{font-size:.92em;letter-spacing:0}\n .rackBar{gap:.45em}\n #gearPages button{width:1.1em}\n #gearPages{gap:0}\n #gearTools button{padding:.56em .69em}\n #fitting.browsing #fitType{font-size:8px}\n}\n\n#gearGrid[data-size=\"6\"]{grid-template-columns:repeat(3,minmax(0,1fr))}\n#gearGrid:is([data-size=\"7\"],[data-size=\"8\"]){grid-template-columns:repeat(4,minmax(0,1fr))}\n#gearGrid[data-size=\"6\"] .kitArt{max-width:77%}\n\n/* Rider setup and the pass shown before committing a new identity. */\n#fitting:not(.browsing) #build{font-size:clamp(14px,min(1.25vw,2.3vh),22px);backdrop-filter:none}\n#fitting:not(.browsing) #fitTabs{margin-bottom:1em}\n#fitting:not(.browsing) #build .sethead{margin:.8em 0 .38em;line-height:1.28}\n#build #riderChoices .sethead:first-child{margin-top:0}\n#fitting:not(.browsing) #build .pair button{min-height:3.2em;padding:.38em .2em}\n#build #alias{width:71%;padding:.52em .8em;font-size:max(16px,1em)}\n#build #disciplines button:before{display:none}\n#fitting #build #disciplines button{gap:4%;padding:.36em .25em;min-height:4.5em}\n#build #disciplines button>svg:first-child{width:37%;max-height:4.45em;filter:drop-shadow(0 .23em .16em #03132672)}\n#build #disciplines button span{display:grid;text-align:left;gap:.2em;line-height:1.2;font-size:1.22em;font-weight:900}\n#build #disciplines small{font:italic 800 max(9px,.55em) Arial;letter-spacing:.055em;color:var(--aqua)}\n#build [data-sport]{cursor:default;opacity:1}\n#build #disciplines [data-sport=ski]{background:linear-gradient(115deg,#1d3a59 10%,#142d49f7 72%,#10274188 72%),repeating-linear-gradient(115deg,#335172 0 2px,#16304b 2px 6px);color:#d0dfef;cursor:not-allowed}\n#build #disciplines [data-sport=ski] small{color:#ffe093;font-weight:800;line-height:1.25;letter-spacing:.08em;font-family:inherit;font-size:max(11px,.66em);font-style:normal}\n#build .skiLock,.identityLock svg{width:1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}\n#build .skiLock{position:absolute;right:.82em;top:.56em;color:#9bb1c6;font-size:.85em}\n.identityLock{display:flex;align-items:center;gap:.5em;font-weight:650;font-size:max(12px,.85em);line-height:1.4;color:#bfd6e9;margin:1em 0 .15em}\n.identityLock svg{color:#ffdf87}\n#fitting:not(.browsing) #build .fitFoot{margin-top:.85em;gap:.6em}\n#riderIdentity{position:relative;isolation:isolate;padding:1.12em 1.55em 1.25em;overflow:hidden;\n clip-path:polygon(0 0,calc(100% - 1.4em) 0,100% 1.4em,100% 100%,1.2em 100%,0 calc(100% - 1.2em));\n background:linear-gradient(110deg,#1a5a74,#10385d 57%,#1b4c72);box-shadow:inset 0 .15em var(--aqua)}\n#riderIdentity:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(118deg,transparent 0 1em,#a6f3ff16 1em 1.08em),linear-gradient(118deg,transparent 65%,#65e6ed18 65% 72%,transparent 72% 75%,#65e6ed14 75% 78%,transparent 78%);mask-image:linear-gradient(90deg,transparent 12%,black)}\n.identityStripe,.identityMeta{display:flex;align-items:center}\n.identityStripe{font:italic 900 max(11px,.8em)/1 Arial;color:var(--aqua);letter-spacing:.15em;gap:.55em}\n.identityStripe svg{height:1.55em;width:2.1em;fill:currentColor}\n.identityStripe i{flex:1;height:1px;background:#a0f6ff55;margin:0 .4em}\n#idName{display:block;font-size:1.52em;font-style:italic;font-weight:950;line-height:1.27;margin:.45em 0;overflow-wrap:anywhere}\n.identityMeta{font-size:.94em;font-weight:700;gap:.84em;color:#d5eafb}\n.identityMeta>*+*{border-left:1px solid #7ecde177;padding-left:.84em}\n#fitting.checking #build #settingsBody{display:flex;flex-direction:column}\n#fitting.checking .fitGroup{margin:auto 0}\n#fitting.checking #riderIdentity{padding:1.7em 1.8em 2em}\n#fitting.checking #idName{font-size:2.45em;margin:.65em 0 .48em}\n#fitting.checking .identityLock{color:#ffe39a;font-size:max(13px,.94em)}\n@media(orientation:portrait) and (max-width:1000px){\n #fitting:not(.browsing) #build{font-size:clamp(13px,3.6vw,20px)}\n #fitting:not(.browsing) #build .sethead{margin:.52em 0 .25em}\n #fitting:not(.browsing) #fitTabs{margin-bottom:.7em}\n #build #alias{padding:.35em .6em}\n #build .identityLock{margin-top:.7em}\n #fitting:not(.browsing) #build .fitFoot button{padding-inline:.75em;white-space:nowrap}\n}\n@media(orientation:landscape) and (max-height:620px),(orientation:portrait) and (max-height:810px){\n #fitting:not(.browsing) #fitTabs{margin-bottom:.55em}\n #riderChoices,#riderOptions{display:grid;grid-template-columns:4.9em minmax(0,1fr);align-items:center;row-gap:.47em}\n #riderChoices .sethead:first-child{grid-column:1/-1}\n #riderOptions{margin-top:.47em}\n #fitting:not(.browsing) #build .sethead{margin:0;font-size:13px}\n #riderOptions .pair i,#stanceNote{display:none}\n #fitting:not(.browsing) #build .pair button{min-height:3.1em;padding:.24em .15em;gap:.22em}\n #fitting #build #disciplines button{min-height:3.84em;padding:.16em}\n #build #disciplines button span{font-size:1.04em}\n #build .skiLock{font-size:.72em;right:.78em;top:.48em}\n #build #riderIdentity{padding:.75em 1.1em}\n #idName{margin:.22em 0}\n #build .identityLock{margin-top:.55em}\n #fitting:not(.browsing) #build .fitFoot{margin-top:.5em}\n #fitting:not(.browsing) #build .fitFoot button{padding-inline:.76em;white-space:nowrap}\n}\n@media(orientation:landscape) and (max-width:700px),(orientation:portrait) and (max-width:365px){\n #fitting:not(.browsing) #build{font-size:12px}\n #build #disciplines [data-sport=snowboard] small{display:none}\n #build #disciplines .skiLock,#build #stance button:before{display:none}\n #build #gender .helmetArt{width:1.6em;margin:0}\n #build #riderOptions button,#build #gender button{font-size:12px}\n #riderChoices,#riderOptions{grid-template-columns:4.65em minmax(0,1fr)}\n #riderOptions .pair,#riderChoices .pair{gap:3px}\n #fitting:not(.browsing) #build .fitFoot button{font-size:13px;padding-inline:.68em}\n}\n/* Sunset showroom. Leave the middle transparent to pointer events for 3D rotation. */\n#boutique{\n --gold:#ffda89;--hot:#ffa269;--edge:max(3.4vw,env(safe-area-inset-left),env(safe-area-inset-right));\n --rider:42%;--gutter:clamp(6px,.86vw,20px);\n position:fixed;inset:0;z-index:4;pointer-events:none;isolation:isolate;\n font-size:clamp(13px,min(1.24vw,2.32vh),26px);\n background:linear-gradient(90deg,#0c102676,transparent 24%,transparent 54%,#111328b8 77%,#10122acf),\n linear-gradient(0deg,#101329 0%,#11132bef 19%,transparent 36%,transparent 75%,#11122c9e 96%,#101229de)\n}\n#boutique.rewardShop{--gold:#b4f9f4;--hot:#6ce1eb}\n#boutique button{pointer-events:auto;padding:0;white-space:nowrap;transition:background .15s,color .15s}\n#boutique button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}\n#boutique button:disabled{cursor:default}\n.shopTop,.shopPurse,.shopModes,#shopLocker,#shopCats button,.studioControls,.studioControls button,.shopSpin,#shopCost,.shopButtons,.shelfTitle,.shelfRow,.goods b{display:flex;align-items:center}\n.shopTop{position:absolute;top:max(2.8%,env(safe-area-inset-top));height:6.4%;left:var(--edge);right:var(--edge);gap:1.1em}\n.shopTop strong{font-size:1.7em;font-weight:950;letter-spacing:.045em;font-style:italic;white-space:nowrap;text-shadow:0 2px 9px #08102669}\n#shopBack,.shelfRow>button{height:100%;display:grid;place-items:center;width:2.6em;color:#fff4df}\n#shopBack{background:linear-gradient(100deg,#ffecd326,#ffc69809);clip-path:var(--slant);min-width:42px}\n#shopBack svg,.shelfRow>button svg,.studioControls svg,#shopCats svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;width:1.52em;height:1.52em}\n.shopModes{position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:2em}\n#boutique .shopModes button{height:100%;position:relative;color:#d8d2e1;font-weight:800;font-size:1.08em;padding:0 .68em;letter-spacing:.08em}\n#boutique .shopModes button[aria-pressed=true]{color:var(--gold);background:linear-gradient(transparent 42%,#ffe1a41c)}\n.shopModes button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;left:10%;width:80%;height:3px;transform:skew(-35deg);background:var(--gold);box-shadow:0 0 14px var(--hot)}\n.shopPurse{margin-left:auto;gap:.58em;white-space:nowrap}\n.shopPurse b{font:bold italic 1.26em Arial;color:#fff3d4}\n.shopPurse span{font-size:.85em;color:#ffe6bd}\n.snowCoin{display:inline-grid;place-items:center;width:1.18em;height:1.18em;flex:none;border-radius:50%;background:linear-gradient(145deg,#fff4a3 15%,#ffbf45 55%,#f08a28);box-shadow:inset 0 0 0 .08em #ffe38e,0 .09em #a96527}\n.snowCoin:after{content:'';width:38%;height:52%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#ad582a}\n#boutique #shopLocker{gap:.5em;height:100%;padding:0 .95em;border-left:1px solid #fff3ce47;font-size:.92em}\n#shopLocker .iconArt{height:1.55em;width:1.55em}\n#shopCats{position:absolute;top:14.8%;bottom:31%;left:var(--edge);display:flex;flex-direction:column;justify-content:space-between;min-width:7.5em;width:11%;gap:.33vh}\n#boutique #shopCats button{gap:1.05em;flex:1;padding:0 0 0 1.25em;letter-spacing:.14em;font-weight:750;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);text-shadow:0 1px 6px #0e102c75}\n#shopCats svg{width:1.24em;height:1.24em;stroke-width:1.8}\n#boutique #shopCats [aria-pressed=true]{background:linear-gradient(110deg,var(--hot),var(--gold) 70%,#fff1d9);color:#241b2d;text-shadow:none;font-weight:900}\n#shopStage{position:absolute;left:var(--rider);top:12%;width:43%;height:49%;transform:translateX(-50%)}\n.studioControls{position:absolute;left:var(--rider);top:68%;transform:translate(-50%,-50%);gap:1.4em;font-size:.8em;white-space:nowrap}\n#boutique .studioControls button{border:1px solid #fff1dd4a;border-radius:2em;padding:.55em 1.12em;gap:.5em;background:#171a33b3}\n#boutique .studioControls button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}\n.studioControls svg{height:1.25em;width:1.25em;stroke-width:1.75}\n.shopSpin{gap:.54em;color:#fae2d2}\n.shopSpin svg{width:2.32em}\n#merch{position:absolute;left:68%;right:var(--edge);top:41.5%;transform:translateY(-50%);text-shadow:0 2px 8px #17163147}\n#shopSeries{color:var(--gold);font-size:.85em;letter-spacing:.12em;font-weight:800;display:flex;align-items:center;gap:.75em}\n#shopSeries:before,.shelfTitle:before{content:'';display:block;transform:skew(-20deg);background:currentColor;width:.31em;box-shadow:.48em 0 currentColor;height:1em;margin-right:.5em}\n#shopName{display:block;font-size:clamp(36px,min(5.15vw,8.9vh),115px);font-weight:1000;letter-spacing:.06em;line-height:1.22;transform:skew(-10deg);width:max-content;margin:.08em 0 .08em -.01em;-webkit-text-stroke:.017em}\n#shopType{font-size:1.08em;font-weight:750;letter-spacing:.12em}\n#shopCaption{font-size:.9em;color:#e3dce9;max-width:19em;line-height:1.7;margin-top:.6em;min-height:3.4em}\n.merchActions{margin-top:1.45em;width:min(100%,18em)}\n#shopCost{color:var(--gold);gap:.52em;font-size:.9em;font-weight:700}\n#shopCost b{font:italic 900 2.15em/1.2 Arial;letter-spacing:.02em}\n#shopCost .snowCoin{font-size:1.45em}\n#shopMessage{font-size:.85em;color:#ffe4be;min-height:1.6em;margin-top:.29em}\n#shopMessage:empty{display:none}\n#shopXP{margin:.7em 0 .5em;height:.31em;width:100%;background:#c4d5f638;transform:skew(-18deg)}\n#shopXP i{display:block;height:100%;background:var(--gold);box-shadow:0 0 10px var(--hot)}\n.shopButtons{margin-top:.95em;gap:.5em}\n#boutique #shopBuy{flex:1;clip-path:var(--slant);font-style:italic;font-size:1.18em;font-weight:950;letter-spacing:.11em;color:#2c1d2e;padding:.6em 1em .7em;background:linear-gradient(115deg,var(--hot),var(--gold));box-shadow:inset 0 -.2em #bc4b311f}\n#boutique #shopBuy:disabled{color:#e8d9dd;background:linear-gradient(115deg,#544054,#523f52d6);box-shadow:inset 0 -.15em #b681714d}\n#boutique #shopNo{padding:.68em 1em;background:#ffe3d129;clip-path:var(--slant)}\n#shelf{position:absolute;left:var(--edge);right:var(--edge);top:73%;bottom:max(3.7%,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:1.5vh}\n.shelfTitle{gap:.72em;letter-spacing:.09em;font-weight:800}\n.shelfTitle:before{color:var(--gold)}\n.shelfTitle i{flex:1;height:1px;background:linear-gradient(90deg,#ffdbb568,#d7d4fc19);margin-left:.55em}\n#shelfCount{font:italic 700 .86em Arial;color:var(--gold)}\n.shelfRow{min-height:0;flex:1;gap:var(--gutter)}\n.shelfRow>button{width:2.6%;min-width:26px}\n.shelfRow>button:disabled{opacity:.3}\n#shopRail{--cols:7;position:relative;flex:1;height:100%;min-width:0;display:flex;align-items:stretch;gap:var(--gutter);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;pointer-events:auto;overscroll-behavior:contain}\n#shopRail::-webkit-scrollbar{display:none}\n#boutique .goods{position:relative;isolation:isolate;flex:0 0 calc((100% + var(--gutter))/var(--cols) - var(--gutter));background:linear-gradient(115deg,#55506a,#282a46 80%);touch-action:pan-x;overflow:hidden;clip-path:polygon(0 0,calc(100% - .82em) 0,100% .82em,100% 100%,0 100%);display:flex;align-items:end;justify-content:space-between;gap:2px;padding:.66em .82em;font-size:.86em;box-shadow:inset 0 1px #fff4ff42}\n.goods:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 49% 32%,var(--fabric),transparent 72%);opacity:.4;z-index:-1}\n.goods .kitArt{position:absolute;left:10%;width:80%;height:65%;top:6%;filter:drop-shadow(0 5px 4px #0c101f66);transition:transform .18s}\n.goods b{font:italic bold 1.05em/1.4 Arial;gap:.35em;color:var(--gold)}\n.goods b .snowCoin{font-size:.79em}\n#boutique .goods[aria-pressed=true]{background:linear-gradient(145deg,#c87c49,#694346 70%);box-shadow:inset 0 0 0 .18em var(--gold)}\n#boutique.rewardShop .goods[aria-pressed=true]{background:linear-gradient(145deg,#3c868a,#334767)}\n.goods[aria-pressed=true]:after{content:'';position:absolute;right:0;top:0;width:1.6em;height:1.6em;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}\n.railEmpty{margin:auto;color:#e5dae0}\n@media(hover:hover){\n #boutique button:enabled:hover{color:var(--gold)}\n #boutique #shopBuy:enabled:hover{filter:brightness(1.12)}\n .goods:hover .kitArt{transform:translateY(-3%) scale(1.06)}\n}\n@media(max-width:1080px){#shopRail{--cols:6}}\n@media(max-width:780px){#shopRail{--cols:5}}\n@media(orientation:landscape) and (max-height:560px){\n #boutique{font-size:clamp(11px,min(1.8vw,3.2vh),16px);--edge:max(2.5vw,env(safe-area-inset-left),env(safe-area-inset-right))}\n .shopTop{top:max(1.5%,env(safe-area-inset-top));height:9%;gap:.7em}\n .shopModes{gap:1em}\n #boutique #shopCats button{gap:.66em;padding-left:1.3em}\n #shopCats{top:13%;bottom:30%}\n #shopStage{top:12%;height:48%}\n #shopName{font-size:8.8vh}\n #shopCaption{font-size:.92em;margin-top:.27em;line-height:1.48;min-height:0}\n .merchActions{margin-top:1.8vh}\n #shopCost b{font-size:1.76em}\n #shopMessage{margin:0}\n .shopButtons{margin-top:1.2vh}\n #boutique #shopBuy{font-size:1.12em;padding:.47em .8em}\n #boutique #shopNo{padding:.5em .9em}\n #merch{left:67%}\n .studioControls{gap:.8em;font-size:.9em}\n #shelf{top:73.6%;gap:.8vh;bottom:max(1.8%,env(safe-area-inset-bottom))}\n .shelfTitle{font-size:.91em}\n #boutique .goods{padding:.22em .55em;font-size:max(10px,.91em)}\n .goods .kitArt{top:3%;height:64%}\n}\n@media(orientation:landscape) and (max-height:370px){\n #shopCaption,.shopSpin,.shelfTitle{display:none}\n #shopCats{bottom:28%}\n .studioControls{top:69%}\n #shelf{top:76%}\n}\n@media(orientation:portrait){\n #boutique{--rider:50%;--edge:4.2vw;font-size:clamp(12px,min(3.6vw,1.92vh),21px);\n background:linear-gradient(0deg,#101329 18%,#171632ef 36%,transparent 48%,transparent 72%,#17172b40 81%,#17172ba8 86%,#101229 100%)}\n .shopTop{top:max(1.55%,env(safe-area-inset-top));height:5.7%;gap:.74em}\n .shopTop strong{font-size:1.48em}\n #shopBack{min-width:32px}\n #boutique #shopLocker{padding:0 0 0 .78em}\n #shopLocker span,.shopPurse span,.shopSpin{display:none}\n .shopModes{top:100%;height:100%;gap:2em;font-size:.97em}\n #shopCats{top:14.2%;left:var(--edge);right:var(--edge);bottom:auto;width:auto;height:4.8%;flex-direction:row;gap:0;background:#15152b4d}\n #shopCats svg{display:none}\n #boutique #shopCats button{justify-content:center;padding:0;font-size:.92em;letter-spacing:0}\n #shopStage{top:20%;height:33%;width:84%}\n .studioControls{top:56.7%;gap:2.6em;font-size:.9em}\n #merch{left:var(--edge);right:var(--edge);top:60.4%;height:16%;transform:none;display:flex;align-items:center;justify-content:space-between;gap:1em}\n .merchInfo{flex:1}\n #shopName{font-size:min(8.6vw,5.55vh);letter-spacing:.02em}\n #shopCaption{display:none}\n #shopType{font-size:.97em}\n .merchActions{margin-top:0;width:50%}\n #shopCost{font-size:.93em}\n #shopMessage{font-size:.81em;line-height:1.3;min-height:0}\n .shopButtons{margin-top:.6em;gap:.16em}\n #boutique #shopBuy{padding:.53em .68em;font-size:1.1em;letter-spacing:.04em}\n #boutique #shopNo{padding:.56em .75em}\n #shelf{top:77.5%;gap:.92vh;bottom:max(2.7%,env(safe-area-inset-bottom))}\n #shopRail{--cols:3}\n .shelfRow>button{min-width:20px}\n #boutique .goods{padding:.67em .49em;font-size:clamp(10px,2.94vw,16px)}\n .goods .kitArt{top:5%;height:63%}\n}\n@media(orientation:portrait) and (min-width:620px){\n #shopRail{--cols:5}\n .shelfRow>button{min-width:1.65em}\n #boutique .goods{font-size:1.64vw}\n #shopLocker span,.shopPurse span{display:block}\n #shopCats svg{display:block}\n #boutique #shopCats button{gap:.4em}\n}\n@media(orientation:portrait) and (max-height:660px){\n #shopCost b{font-size:1.69em}\n #shopSeries{font-size:.8em;letter-spacing:0}\n #shopMessage{margin-top:.1em}\n #shopBuy{min-height:32px}\n #boutique .goods{padding:.45em .33em}\n .shelfRow>button{min-width:16px}\n}\n@media(orientation:portrait) and (min-height:720px){\n .shopModes{top:106%}\n #shopCats{top:max(14.2%,calc(env(safe-area-inset-top) + 11.9vh))}\n #shopStage{top:max(20%,calc(env(safe-area-inset-top) + 16.8vh));height:min(33%,calc(36.2vh - env(safe-area-inset-top)))}\n}\n/* Soft falloff at the two edges of the close-up viewport. */\n.inspecting #shopStage:before,.inspecting #shopStage:after{content:'';position:absolute;left:50%;transform:translateX(-50%);width:134%;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}\n.inspecting #shopStage:before{top:-3%;height:13%;background:linear-gradient(transparent,#322c4dd9 23%,transparent)}\n.inspecting #shopStage:after{bottom:-6%;height:26%;background:linear-gradient(transparent,#191b35 77%,transparent)}\n.shopTop,#shopCats{z-index:1}\n/* The panorama, paths and touch markers share one camera. */\n#trailMap{--inset:max(4.3vw,env(safe-area-inset-left),env(safe-area-inset-right));--floor:max(5.6vh,env(safe-area-inset-bottom));border:0;margin:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;max-block-size:none;background:#07172a;color:#f5fbff;overflow:hidden}\n#trailMap:not([open]){display:none}\n#trailMap::backdrop{background:#07172a}\n.atlasWorld,#atlasPan,#atlasArt,#atlasPins,.atlasWorld:after{position:absolute;inset:0;width:100%;height:100%}\n.atlasWorld{isolation:isolate;overflow:hidden}\n#atlasPan{background-position:center;background-size:100% 100%;transform:scale(1.045);transition:transform-origin .66s cubic-bezier(.24,.84,.3,1);isolation:isolate}\n#atlasPan:before,.atlasWorld:after{content:\"\";position:absolute;inset:0;pointer-events:none}\n#atlasPan:before{background:linear-gradient(180deg,#10318308,#06193630 47%,transparent 74%)}\n.atlasWorld:after{background:linear-gradient(0deg,#010d20f7,rgba(2,16,39,.74) 13%,transparent 35%),linear-gradient(110deg,#03132995,transparent 25%,transparent 72%,#02153370),linear-gradient(180deg,#00143278,transparent 19%);z-index:1}\n#atlasArt{overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}\n#atlasArt path{vector-effect:non-scaling-stroke}\n#atlasArt .hit{stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:pointer}\n#atlasArt .bed{stroke:#0c203ac9;stroke-width:4.6}\n#atlasArt .line{stroke:var(--trail);stroke-width:2.5}\n#atlasArt .locked:not(.lit) .line{stroke-dasharray:2 6;opacity:.92}\n#atlasArt .locked:not(.lit) .bed{stroke:#06173b6e;stroke-width:3.5}\n#atlasArt .lit .bed{stroke:#0a213e;stroke-width:7.8}\n#atlasArt .lit .line{stroke:var(--lime);stroke-width:4.8;filter:drop-shadow(0 0 5px #ccff67)}\n#atlasArt .sparkle{display:none}\n#atlasArt .lit .sparkle{display:block;stroke:#fff;stroke-width:3.5;stroke-dasharray:7 93;animation:raceDown 2.15s linear infinite}\n@keyframes raceDown{from{stroke-dashoffset:7}to{stroke-dashoffset:-93}}\n#atlasPins{pointer-events:none}\n#atlasPins button{font:850 clamp(12px,min(1.24vw,2.5vh),22px)/1.22 'PingFang SC','Microsoft YaHei',sans-serif;display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);min-height:43px;padding:0;white-space:nowrap;pointer-events:auto;filter:drop-shadow(0 3px 4px #0615346b)}\n#atlasPins span{display:flex;align-items:center;gap:.44em;background:linear-gradient(105deg,#031833ee,#0d223fcf);padding:.51em .88em .51em .83em;clip-path:polygon(.46em 0,100% 0,calc(100% - .46em) 100%,0 100%);transition:transform .17s;box-shadow:inset 0 1px #ecffff56}\n#atlasPins button b{color:var(--trail);font-size:.83em}\n#atlasPins button i{height:.42em;width:.42em;position:absolute;top:calc(50% + 1.35em);border-radius:50%;background:var(--trail);box-shadow:0 0 0 2px #132944,0 0 .36em var(--trail)}\n#atlasPins .iconArt{width:.92em;height:.92em;color:#cbd8ec}\n#atlasPins button[aria-pressed=true]{z-index:1}\n#atlasPins button[aria-pressed=true] span{background:var(--lime);box-shadow:inset 0 2px #ffffdb;transform:scale(1.16);color:#0b253b;font-style:italic}\n#atlasPins button[aria-pressed=true] b,#atlasPins button[aria-pressed=true] .iconArt{color:inherit}\n#atlasPins button[aria-pressed=true] i{background:var(--lime);top:calc(50% + 1.65em);box-shadow:0 0 0 2px #0d2d44,0 0 .55em var(--lime)}\n#atlasPins button[aria-pressed=true] i:after{content:\"\";position:absolute;inset:-.42em;border:1.5px solid var(--lime);border-radius:50%;animation:routePulse 1.75s ease-out infinite}\n@keyframes routePulse{from{opacity:1;transform:scale(.55)}to{opacity:0;transform:scale(1.7)}}\n@media(hover:hover){#atlasPins button[aria-pressed=false]:hover span{transform:scale(1.1);background:#042544;color:var(--trail)}#trailMap .atlasActions button:not(:disabled):hover,#atlasClose:hover{filter:brightness(1.2)}}\n.atlasHead,.atlasPassport,.atlasLegend,.atlasData,.atlasLaunch,#flightHUD{position:absolute;z-index:2;text-shadow:0 2px 8px #00102d;white-space:nowrap}\n.atlasHead,.atlasPassport{top:max(3.8vh,env(safe-area-inset-top))}\n.atlasHead{left:var(--inset);display:flex;align-items:center;gap:1em}\n.atlasHead h2{margin:0;font-size:clamp(18px,min(2.24vw,4.2vh),38px);font-weight:950;letter-spacing:.035em;font-style:italic}\n#atlasClose{display:grid;place-items:center;background:#081c3aba;width:clamp(45px,4.6vw,75px);height:clamp(42px,3.8vw,63px);clip-path:var(--slant);padding:0}\n.atlasPassport{right:var(--inset);display:grid;justify-items:end;gap:.42em;font:italic 800 clamp(13px,1.3vw,21px)/1.2 Arial,sans-serif}\n#atlasSeals{display:flex;gap:3px;transform:skewX(-19deg)}\n#atlasSeals i{width:1em;height:.28em;background:#cfe6ff50}\n#atlasSeals .earned{background:var(--lime);box-shadow:0 0 .44em #d9ff77b0}\n.atlasLegend{right:var(--inset);top:calc(max(3.8vh,env(safe-area-inset-top)) + 3.2em);font-size:clamp(12px,1.06vw,18px);display:flex;gap:1.15em;font-weight:750;line-height:1.8;color:#fcffff;text-shadow:0 1px 4px #00142e,0 0 10px #00142e}\n.atlasLegend span:first-letter{color:#74ffcf}.atlasLegend span:nth-child(2):first-letter{color:#69d7ff}.atlasLegend span:nth-child(3):first-letter{color:#ffae5b}.atlasLegend span:nth-child(4):first-letter{color:#d9acff}\n.atlasData{left:var(--inset);bottom:var(--floor);pointer-events:none}\n#atlasGrade{display:flex;gap:1em;align-items:center;width:max-content;font-size:clamp(12px,min(1.2vw,2.3vh),20px);font-weight:750;letter-spacing:.08em}\n#atlasGrade b{color:var(--trail);font-style:italic}\n#atlasGrade span{border-left:1px solid #e2efff77;padding-left:1em;line-height:1}\n.atlasTitle{display:flex;align-items:center;gap:1.8vw;margin:.35em 0 .98em}\n#atlasName{margin:0;line-height:1.22;font-size:clamp(32px,min(5.5vw,8.6vh),95px);font-weight:1000;font-style:italic;letter-spacing:.045em;text-shadow:0 .045em #144776,0 4px 18px #0010249e}\n#atlasProfile{color:var(--trail);width:min(11.5vw,20vh);filter:drop-shadow(0 1px 3px #042042)}\n#atlasProfile svg{display:block;width:100%;overflow:visible}\n#atlasMeta{display:flex;align-items:end;font-size:clamp(11px,min(1.1vw,2.1vh),18px);font-weight:650;color:#c1daef;gap:1.8vw;line-height:1.1}\n#atlasMeta b{display:block;color:#fff;margin-top:.24em;font:italic 850 1.68em/1 Arial,sans-serif}\n#atlasMeta em{margin-left:.16em;font-size:.71em;color:#d0e4f5}\n.atlasLaunch{right:var(--inset);bottom:var(--floor);text-align:right}\n#atlasRecord{font-size:clamp(12px,min(1.18vw,2.15vh),19px);color:#e0f6ff;font-weight:740;margin:0 .65em .88em 0}\n.atlasActions{display:flex;align-items:center;gap:.38em}\n.atlasActions button{clip-path:var(--slant);font-weight:850;display:flex;justify-content:center;align-items:center;gap:.43em;font-size:clamp(13px,min(1.24vw,2.35vh),22px);height:clamp(44px,6.6vh,84px);min-width:6em;padding:0 1.3em;background:linear-gradient(112deg,#2c5477d1,#0b2947c9);box-shadow:inset 0 1px #bbd9fc82;font-style:italic}\n#atlasWatch svg{width:1.25em;height:1.25em;stroke:var(--sea);fill:none;stroke-width:2}\n#atlasGo{min-width:9.3em;gap:1.08em;background:linear-gradient(112deg,#f4ff82,#c6ff38);color:#07213b;height:clamp(50px,8.3vh,100px);font-size:clamp(18px,min(2vw,3.6vh),36px);font-weight:1000;box-shadow:inset 0 -4px #90bf34,inset 0 2px #ffffc0}\n#atlasGo svg{width:1.14em;height:1.14em}\n#atlasGo:disabled{color:#e6f2ff;background:linear-gradient(110deg,#355575,#192e4c);box-shadow:inset 0 2px #b2cee680,inset 0 -4px #04132b91;gap:.4em;cursor:default}\nbody.scouting>:not(#trailMap):not(#viewport):not(#boot){visibility:hidden}\nbody.scouting #trailMap,body.scouting #trailMap::backdrop{background:transparent}\nbody.scouting .atlasWorld>:not(.atlasHead):not(#flightHUD){display:none}\nbody.scouting .atlasWorld:after{background:linear-gradient(0deg,#020f29b8,transparent 23%,transparent 80%,#05193984)}\n#flightHUD{left:var(--inset);right:var(--inset);bottom:max(2vh,env(safe-area-inset-bottom));font-size:clamp(15px,1.6vw,27px)}\n#flightHUD>div{display:flex;justify-content:space-between;font-weight:900;font-style:italic}\n#flightBar{appearance:none;-webkit-appearance:none;display:block;height:44px;width:100%;margin:0;cursor:ew-resize;touch-action:none;background:linear-gradient(to right,var(--lime) var(--at,0%),#c5e1ec84 var(--at,0%)) center/100% 5px no-repeat}\n#flightBar::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border:3px solid white;transform:rotate(45deg);background:#133659}\n@media (max-width:1000px),(max-height:540px){\n #trailMap{--floor:max(4.2vh,env(safe-area-inset-bottom));--inset:max(3.4vw,env(safe-area-inset-left),env(safe-area-inset-right))}\n .atlasHead,.atlasPassport{top:max(2.4vh,env(safe-area-inset-top))}\n .atlasHead{gap:.45em}.atlasLegend{font-size:11px;gap:.75em;top:calc(max(2.4vh,env(safe-area-inset-top)) + 2.8em)}\n .atlasTitle{margin:.22em 0 .56em}\n .atlasActions{gap:2px}.atlasActions button{padding:0 1em;font-size:12px}\n #atlasGo{min-width:8.3em;gap:.65em;font-size:17px}\n #atlasMeta{gap:1.5vw}#atlasMeta b{font-size:1.43em}\n #atlasRecord{margin-bottom:.4em}\n}\n@media (min-aspect-ratio:9/10) and (max-width:735px),(max-height:365px) and (orientation:landscape){\n #atlasPins button{font-size:11px;min-height:40px}\n .atlasHead{top:max(2px,env(safe-area-inset-top))}.atlasHead h2{font-size:16px}\n #atlasMeta{font-size:10px;gap:1.45vw}#atlasMeta b{font-size:1.28em}\n #atlasName{font-size:27px}.atlasTitle{margin:2px 0 6px}\n #atlasGrade{font-size:11px}#atlasRecord{display:none}\n .atlasActions{display:grid;grid-template-columns:auto auto;justify-items:stretch;gap:0}\n .atlasActions button{min-width:0;height:39px;padding:0 1em}\n #atlasGo{min-width:9em;grid-column:1/-1;height:41px;font-size:16px}\n #atlasWatch:has(+[hidden]){grid-column:1/-1}\n .atlasLegend{font-size:10px;gap:.55em;top:calc(max(2.4vh,env(safe-area-inset-top)) + 2.6em)}\n .atlasPassport{top:max(1.7vh,env(safe-area-inset-top))}\n}\n@media(max-aspect-ratio:9/10){\n #trailMap{--floor:max(4.7vh,env(safe-area-inset-bottom));--inset:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right))}\n .atlasHead,.atlasPassport{top:max(3.7vh,env(safe-area-inset-top))}\n .atlasPassport{font-size:clamp(12px,2.5vw,18px);margin-top:5px}\n .atlasLegend{top:max(12vh,calc(env(safe-area-inset-top) + 54px));right:50%;transform:translateX(50%);gap:2.8vw;font-size:clamp(11px,3.1vw,18px)}\n .atlasHead h2{font-size:clamp(17px,4vw,30px)}\n #atlasPins button{font-size:clamp(11px,3.1vw,20px)}\n #atlasPins span{gap:.34em;padding:.5em .68em}\n #atlasPan{transform:scale(1.02)}\n .atlasData{bottom:calc(var(--floor) + clamp(48px,7.6vh,82px) + 2.8vh);right:var(--inset)}\n .atlasLaunch{left:var(--inset);right:var(--inset)}\n .atlasActions{gap:2px;display:flex}\n .atlasActions button{font-size:clamp(12px,3.3vw,22px);height:clamp(44px,6.3vh,74px);padding:0 .8em;min-width:0;flex:auto}\n #atlasWatch{flex:0 1 23%}\n #atlasGo{height:clamp(48px,7.6vh,82px);font-size:clamp(16px,4.5vw,30px);gap:.4em;min-width:0;flex:1 1 45%}\n #atlasRecord{position:absolute;bottom:calc(100% + 2.8vh + clamp(45px,7.9vh,94px));right:0;font-size:clamp(11px,2.7vw,17px);margin:0}\n #atlasName{font-size:clamp(32px,8vw,64px)}\n #atlasProfile{width:19vw;margin-left:.4em}\n #atlasGrade{font-size:clamp(12px,3.35vw,19px)}\n #atlasMeta{justify-content:space-between;gap:0;font-size:clamp(10px,2.8vw,18px)}\n #atlasMeta b{font-size:1.5em}\n .atlasTitle{margin:.18em 0 1.5vh}\n}\n@media(max-width:370px) and (orientation:portrait){#atlasRecord{display:none}#atlasMeta b{font-size:1.4em}#atlasName{font-size:29px}}\n@media (max-width:625px) and (min-aspect-ratio:9/10){\n .atlasLegend{right:var(--inset);top:calc(max(2vh,env(safe-area-inset-top)) + 3.2em);display:grid;grid-template-columns:1fr 1fr;gap:0 .7em;line-height:1.5}\n}\n@media(prefers-reduced-motion:reduce){#atlasPan,#atlasPins span{transition:none}#atlasArt .lit .sparkle,#atlasPins button[aria-pressed=true] i:after{animation:none}}\n\n#panel .roomMaps.guestMap{grid-template-columns:1fr}\n#panel .roomMaps:not(.guestMap):has(button:nth-child(2):last-child){grid-template-columns:1.4fr 1fr}\n#panel .roomMaps .allTrails{font-size:14px}\n#panel .roomMaps .allTrails{justify-content:flex-end;background:linear-gradient(125deg,#235074,#0a203c);color:#a7fff0}\n#panel .roomMaps .allTrails .iconArt{position:absolute;inset:auto -3% 0 auto;width:75%;height:90%;color:#63dce848;z-index:-1}\n#panel .roomMaps .allTrails strong{font-size:1.14em;font-style:italic}\n#panel .passStats{display:grid;grid-template-columns:repeat(4,1fr);row-gap:8px}\n#panel .passStats div:nth-child(-n+2) b{color:var(--aqua)}\n@media(max-width:690px){\n\n #panel .passStats{grid-template-columns:repeat(3,1fr)}\n #panel .roomMaps strong{font-size:13px}\n #panel .roomMaps small{font-size:9px;letter-spacing:0}\n}\n\n#gateCue.outer{color:#f2caff;background:#341858e8}\n\n/* Route-specific launch controls stay on the mountain map. */\n#trailBrief{color:#f5fbff;background:transparent;border:0;outline:0;padding:0;overflow:auto;\n font-size:clamp(14px,min(1.42vw,2.68vh),25px);width:min(92vw,26em);max-width:none;\n margin:auto max(4.6vw,env(safe-area-inset-right)) auto auto;max-height:94vh}\n#trailBrief::backdrop{background:linear-gradient(100deg,#03142e21,#03142e96 50%,#041832eb)}\n.briefRail{background:linear-gradient(110deg,#0c3c61ed,#051831f7 84%);padding:1.7em 1.6em;position:relative;\n clip-path:polygon(0 0,calc(100% - 1.4em) 0,100% 1.4em,100% 100%,1.4em 100%,0 calc(100% - 1.4em));box-shadow:inset 0 .19em var(--aqua)}\n#briefClose{position:absolute;right:1em;top:1.06em;display:grid;place-items:center;width:3em;height:2.75em;clip-path:var(--slant);background:#24547aa1}\n#briefKicker{color:var(--aqua);font-size:.8em;font-weight:900;letter-spacing:.08em;font-style:italic}\n#briefHeading{font-size:2.5em;font-weight:950;font-style:italic;margin:.16em 0 .45em;line-height:1.21}\n#briefStory{margin:-.4em 0 1em;color:#cfdfed;font-size:.9em;line-height:1.55}\n#briefRoutes{display:grid;gap:.42em}\n.briefRow{display:flex;align-items:center;gap:1em;min-height:3.36em;clip-path:var(--slant);background:linear-gradient(112deg,#255374dc,#143553bc);padding:0 1.25em;text-align:left;font-weight:850}\n.briefRow strong,.briefRow b{color:var(--aqua);font:italic 950 1.24em Arial}\n.briefRow b{font-size:1.7em}\n.briefRow small{margin-left:auto;font-size:.8em;color:#ccdeef}\n.briefRow.achieved :is(strong,small){color:#ffe171}\n#briefPlay{display:block;width:100%;margin:1em 0 0;min-height:3em;clip-path:var(--slant);font:italic 950 1.16em sans-serif;color:#081e2e;box-shadow:inset 0 -.16em #97c440;background:linear-gradient(114deg,#effe85,var(--lime))}\n#trailBrief button:focus-visible,#trailBrief button:hover{box-shadow:inset .4em 0 var(--aqua);filter:brightness(1.25)}\n@media (max-aspect-ratio:9/10){\n #trailBrief{margin:auto auto max(3.2vh,env(safe-area-inset-bottom));width:92vw;font-size:clamp(13px,3.95vw,23px)}\n #trailBrief::backdrop{background:linear-gradient(#04183236,#041832d9)}\n}\n@media (max-height:480px){\n #trailBrief{font-size:clamp(12px,3.5vh,15px);width:min(54vw,27em)}\n .briefRail{padding:1.1em 1.25em}\n #briefHeading{font-size:2em;margin-bottom:.38em}\n .briefRow{min-height:2.94em}\n #briefPlay{margin-top:.55em}\n}\n@media(prefers-reduced-motion:no-preference){\n #trailBrief[open] .briefRail{animation:rowIn .19s ease-out}\n}\n\n/* Valley line at the top, four local lift stops underneath. */\n#mountainNav{position:absolute;z-index:3;top:max(1.7vh,env(safe-area-inset-top));left:50%;translate:-50%;width:min(42vw,528px);font-size:clamp(12px,1.12vw,18px);background:linear-gradient(118deg,#00162cc9,#122b4fd9);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);padding:0 1%;text-shadow:0 2px 3px #031e34}\n#mountainNav div{display:grid;grid-template-columns:repeat(4,1fr)}\n#mountainNav button{position:relative;background:none;color:#daf2ff;font-weight:850;white-space:nowrap;line-height:1.15;padding:0;min-height:clamp(32px,4.3vh,48px);font-style:italic}\n#mountainNav svg{height:.84em;width:.84em;opacity:.72;margin-left:.19em}\n#basinTabs button{letter-spacing:.24em}\n#basinTabs button[aria-pressed=true]{color:#06223f;background:var(--lime);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}\n#peakTabs{border-top:1px solid #a2ccef52;font-size:.9em}\n#peakTabs button[aria-pressed=true]{color:#79fff7;box-shadow:inset 0 -3px #72faea;background:linear-gradient(0deg,#29dec739,transparent)}\n#mountainNav button:focus-visible{outline:2px solid white;outline-offset:-3px}\n#trailMap[data-basin=\"1\"] #atlasPan:before{background:linear-gradient(150deg,#00544970,#89fbe919 48%,#0f2c5c33)}\n#trailMap[data-basin=\"2\"] #atlasPan:before{background:linear-gradient(180deg,#3e74de40,#ffe4a633 50%,#8896ff0a)}\n#trailMap[data-basin=\"3\"] #atlasPan:before{background:linear-gradient(130deg,#5f164794,#fd752e47 54%,#25043547)}\n@media(max-aspect-ratio:9/10){\n #mountainNav{top:max(10.3vh,calc(env(safe-area-inset-top) + 58px));width:min(94vw,520px);font-size:clamp(13px,3.65vw,21px);padding-inline:2vw}\n #mountainNav button{min-height:clamp(32px,4.7vh,49px)}\n #trailMap .atlasLegend{display:none}\n}\n@media(min-aspect-ratio:9/10) and (max-height:560px){\n #mountainNav{width:42vw;top:max(3px,env(safe-area-inset-top));font-size:11px}\n #mountainNav button{min-height:27px}\n .atlasHead h2{font-size:clamp(12px,1.85vw,17px)}\n #trailMap .atlasLegend{display:none}\n}\n\n#atlasPins .airPin{font-size:.84em;color:#ffda65;font-style:normal}#atlasPins [aria-pressed=true] .airPin{color:inherit}\n/* At the top station the only opaque surface is the race marker. */\n#plazaCurrency,body.inHub #logo,body.inHub #help{display:none}\nbody.inHub{\n --pl: max(env(safe-area-inset-left),3.6vw);--pr:max(env(safe-area-inset-right),3.6vw);\n --pt:max(env(safe-area-inset-top),4.2vh);--pb:max(env(safe-area-inset-bottom),4.8vh)\n}\nbody.inHub #viewport{cursor:grab}\nbody.inHub #viewport:active{cursor:grabbing}\n#hub{\n --teal:#69ffed;--ink:#091937;--shade:#091a3fe8;\n background:linear-gradient(90deg,#020e2d97,transparent 21%,transparent 60%,#021538ab),\n  linear-gradient(0deg,#05194280,transparent 30%,transparent 79%,#010e2e77);\n text-shadow:0 .1em .35em #001438\n}\n#hub button{pointer-events:auto;display:flex;align-items:center;position:relative;padding:0;white-space:nowrap;line-height:1.2;\n text-shadow:inherit;transition:translate .18s,scale .15s,color .15s,filter .2s}\n#hub button:active{scale:.96;transform:none}\n#hub button:focus-visible{outline-color:var(--teal)}\nbody.inHub #hud header{justify-content:flex-end;inset:var(--pt) var(--pr) auto auto}\nbody.inHub #hud nav{display:flex;align-items:center;gap:clamp(5px,.9vw,16px)}\nbody.inHub #hud nav button{\n border:0;border-radius:0;background:none;width:clamp(38px,3.6vw,58px);height:clamp(40px,3.6vw,58px);backdrop-filter:none;\n filter:drop-shadow(0 2px 3px #001335a8)\n}\nbody.inHub #hud nav button svg{width:57%;height:57%;stroke-width:2}\nbody.inHub #hud nav button:hover{color:var(--sea)}\nbody.inHub #plazaCurrency{display:flex;align-items:center;gap:.6em;padding-right:1.55em;color:#fff;\n font:italic 900 clamp(16px,1.5vw,28px)/1 Arial;text-shadow:0 .1em .4em #00133f;border-right:1px solid #bfdcff63}\nbody.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow(0 1px 3px #00064580)}\n#hub #achieve{position:absolute;top:var(--pt);left:var(--pl);gap:.84em;font-size:clamp(13px,min(1.35vw,2.3vh),24px)}\n#portraitBadge{width:4.3em;aspect-ratio:1;position:relative;display:block;flex:none;\n background:linear-gradient(150deg,#fcffff,#63fce8 58%,#2588d7);clip-path:polygon(25% 0,100% 0,100% 75%,75% 100%,0 100%,0 25%)}\n#portraitBadge :is(svg,canvas){display:block;width:92%;margin:4%;clip-path:inherit;background:linear-gradient(130deg,#152747,#368aac)}\n.cardInfo{display:flex;flex-direction:column;width:11.2em;gap:.37em}\n.plazaName,.plazaLevel{display:flex;align-items:center;justify-content:space-between;gap:.35em}\n#nickname{font-size:1.34em;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;font-weight:950}\n#medal{font:italic 950 .91em/1.3 Arial;color:var(--ink);text-shadow:none;padding:0 .65em;background:var(--teal);clip-path:polygon(9% 0,100% 0,91% 100%,0 100%)}\n.xpTrack{height:3px;display:block;background:#baccee59;transform:skew(-16deg)}\n#levelProgress{background:var(--teal);height:100%;display:block;box-shadow:0 0 10px #77edff6e}\n.plazaLevel{font-size:.82em;font-weight:750;color:#c7f9ff}\n#experience{font:italic 700 .91em/1 Arial;color:#e0efff}\n#plazaStage{\n position:absolute;left:40%;width:min(46vw,78vh);height:71%;bottom:16%;transform:translateX(-50%);\n}\n#plazaStage svg{position:absolute;top:101%;width:100%;left:0;color:#e8fcffb8;filter:drop-shadow(0 1px 3px #003177)}\n#plazaSign{position:absolute;bottom:var(--pb);left:var(--pl);display:flex;align-items:center;gap:.5em;\n font-size:clamp(13px,1.4vw,24px);transform:skewX(-10deg);white-space:nowrap}\n#plazaSign svg{width:2.05em;transform:skewX(10deg)}\n#plazaSign b{font-size:1.36em;font-weight:950;letter-spacing:.03em}\n#plazaSign em{font:950 .77em/1 Arial;letter-spacing:.1em}\n#hubRecord{font-size:.72em;color:#e2f6ff;font-weight:650;border-left:1px solid #cde6ff80;margin-left:.6em;padding-left:1.25em}\n#plazaTools{position:absolute;left:var(--pl);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;\n gap:clamp(4px,1.7vh,28px);font-size:clamp(12px,min(1.19vw,2.03vh),22px)}\n#plazaTools button{flex-direction:column;justify-content:center;gap:.35em;width:5.4em;min-height:4.7em;\n font-weight:800;letter-spacing:.05em;text-shadow:0 .08em .15em #00153c,0 .1em .5em #00153c}\n#plazaTools svg,.plazaMode svg{stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;\n width:2.55em;filter:drop-shadow(0 .1em .17em #001943)}\n#hub .mint{fill:var(--teal);stroke:none}\n#hub #plazaModes{\n position:absolute;right:max(var(--pr),4.6vw);top:53%;transform:translateY(-50%);\n width:clamp(240px,min(34vw,64vh),640px);font-size:clamp(15px,min(2.22vw,4.16vh),42px);\n display:flex;flex-direction:column;align-items:flex-start;gap:.48em\n}\n#hub #hubQuickRace{\n text-shadow:none;color:var(--ink);width:100%;aspect-ratio:3.41;justify-content:center;gap:.53em;\n padding-left:.55em;rotate:-1.5deg;filter:drop-shadow(0 .2em .3em #03133b61);margin-bottom:.26em\n}\n.raceStroke{position:absolute;inset:0;width:100%;height:100%;z-index:-1}\n#hubRace .iconArt{width:2.13em;height:2.13em}\n.raceWords{display:flex;flex-direction:column;align-items:flex-start;transform:skewX(-9deg) rotate(-.65deg);gap:.16em}\n.raceWords strong{font-size:1.59em;font-weight:1000;letter-spacing:.02em;-webkit-text-stroke:.03em}\n.raceWords small{font-size:max(.46em,10px);letter-spacing:.14em;font-weight:900;padding-left:.1em}\n.fastArrows{width:1.14em;margin-left:.64em}\n#hub .plazaMode{\n color:#f8fcff;gap:.72em;margin-left:12%;width:80%;height:3.16em;text-align:left;\n background:linear-gradient(102deg,transparent 5%,#0b235049 22%,#05194294 57%,#11255148 81%,transparent);\n transform:skewX(-7deg);text-shadow:0 .07em .13em #10214d,0 .1em .37em #031c47\n}\n#hub .plazaMode:after{content:\"\";position:absolute;inset:auto 0 0 -4%;height:1px;\n background:linear-gradient(90deg,transparent,#d3eaff96 25%,#cce4ff5c 70%,transparent)}\n#hub #hubSolo{margin-left:9%}\n#hub .plazaMode svg{width:1.66em;margin-left:.7em;flex:none}\n.plazaMode strong{font-size:1.01em;letter-spacing:.08em;font-weight:950;-webkit-text-stroke:.018em}\n.plazaMode small{display:block;font-size:max(.45em,11px);font-weight:670;letter-spacing:.045em;line-height:1.5;color:#deedff;margin-top:.34em}\n.plazaMode b{font-family:Arial,sans-serif;margin-left:.65em;color:var(--teal)}\n#hubSolo b{color:#ffdd83}\n.plazaMode i{width:.4em;height:.4em;border:solid var(--teal);border-width:.095em .095em 0 0;transform:rotate(45deg);margin-left:auto;margin-right:1.4em}\n@media(hover:hover){\n #plazaTools button:hover,#hub #achieve:hover{color:var(--teal);translate:5px 0}\n #hub .plazaMode:hover{color:var(--teal);translate:-.3em 0}\n #hub #hubQuickRace:hover{scale:1.045;filter:drop-shadow(0 .18em .4em #a9fe3045) brightness(1.04)}\n}\n@media (orientation:landscape) and (max-height:560px){\n body.inHub{--pt:max(env(safe-area-inset-top),2.7vh);--pb:max(env(safe-area-inset-bottom),3.6vh)}\n #hub #achieve{font-size:clamp(10px,2.9vh,13px)}\n #plazaTools{gap:.35em;font-size:clamp(10px,3vh,13px);top:51%}\n #plazaTools button{min-height:4.4em;gap:.15em}\n #plazaTools svg{width:2.32em}\n #plazaSign{font-size:clamp(10px,2.88vh,14px)}\n #hub #experience{font-size:9px}\n #hubRecord{font-size:10px}\n #hub #plazaModes{right:var(--pr);width:min(38vw,72vh);font-size:min(2.41vw,4.55vh)}\n #hub .plazaMode{height:3.35em}\n .plazaMode small{margin-top:.18em;font-size:10px}\n .raceWords small{font-size:9px;letter-spacing:.06em}\n #plazaStage{height:69%;bottom:16%;left:39%}\n}\n@media (orientation:portrait){\n body.inHub{--pt:max(env(safe-area-inset-top),2.4vh);--pb:max(env(safe-area-inset-bottom),2.5vh);--pl:4.5vw;--pr:4.5vw}\n #hub{background:linear-gradient(0deg,#031036e6,transparent 42%,transparent 73%,#051337a6),linear-gradient(90deg,#06153263,transparent 30%)}\n #hub #achieve{font-size:clamp(9px,2.85vw,16px);gap:.55em}\n #experience,.plazaLevel{font-size:max(9px,.85em)}\n body.inHub #hud nav{gap:0}\n body.inHub #hud nav button{width:clamp(33px,9vw,48px)}\n body.inHub #plazaCurrency{font-size:clamp(12px,3.3vw,19px);padding-right:.7em;margin-right:.4em;gap:.32em}\n #plazaStage{left:55%;bottom:34%;width:84vw;height:46%}\n #plazaSign{bottom:auto;top:calc(var(--pt) + clamp(52px,14vw,82px));font-size:clamp(11px,2.8vw,17px)}\n #hubRecord{font-size:10px}\n #plazaTools{top:40%;left:2.5%;font-size:clamp(11px,min(3.06vw,1.73vh),17px);gap:1.1vh}\n #plazaTools button{gap:.23em;min-height:4.45em}\n #hub #plazaModes{top:auto;bottom:var(--pb);right:5%;width:90%;transform:none;\n  display:grid;grid-template-columns:1fr 1fr;gap:1.4vh .7em;font-size:clamp(16px,min(4.5vw,2.3vh),28px)}\n #hub #hubQuickRace{grid-column:1/-1;grid-row:2;width:min(85vw,48vh);justify-self:center;font-size:1.14em;margin:0}\n #hub #plazaModes .plazaMode{width:100%;margin:0;height:3.5em;gap:.5em}\n #hub .plazaMode svg{width:1.58em;margin-left:.2em}\n .plazaMode small{font-size:max(.55em,10px);margin-top:.26em}\n .plazaMode i{margin-right:.65em}\n .raceWords small{letter-spacing:.05em}\n}\n@media (max-height:660px) and (orientation:portrait){\n #plazaTools{gap:0;top:40%;font-size:10px}\n #plazaStage{bottom:35%;height:45%}\n #hub #plazaModes .plazaMode{height:3em}\n}\n@media (max-width:370px) and (orientation:portrait){\n #hub .cardInfo{width:10.2em}\n body.inHub #plazaCurrency{gap:.15em;font-size:11px;padding-right:.4em;margin-right:.22em}\n #hub #experience{font-size:8px}\n}\n@media (prefers-reduced-motion:no-preference){\n #hub:not([hidden]) #plazaStage svg{animation:plazaTurn 4.4s ease both}\n @keyframes plazaTurn{0%,100%{opacity:0}20%,69%{opacity:.88}}\n #hub:not([hidden]) #plazaModes{animation:plazaIn .36s ease-out}\n #hub:not([hidden]) #plazaTools{animation:plazaIn .32s ease-out}\n @keyframes plazaIn{from{opacity:0;translate:0 .72em}}\n}\n#hub #classroom.recommended{color:#e9ff62;position:relative}\n#classroom.recommended:after{content:\"\";position:absolute;width:.59em;height:.59em;background:#dfff37;top:9%;right:11%;rotate:45deg;box-shadow:0 0 .67em #ebff57}\n#quickFit:disabled{opacity:.45}\n#quickFit:not(:disabled){color:#a5fff9;background:linear-gradient(110deg,#11515e,#113552)}\n#arcLine{height:3px;width:100%;margin-top:6px;transform:skewX(-16deg);background:#001a37aa;overflow:hidden}\n#arcLine i{display:block;height:100%;background:#74fff0;transform:scaleX(var(--arc,0));transform-origin:left}\n#arcLine.release i{background:#e4ff41}\n#lessonCard{display:none}\nbody.training #scorebox>:not(#lessonCard){display:none}\nbody.training #lessonCard{display:grid;grid-template-columns:1fr auto;gap:.36em .84em;min-width:8.4em;align-items:center;line-height:1.1;transform:skewX(-8deg);font-size:clamp(12px,1.18vw,18px);padding:.68em .95em;background:linear-gradient(112deg,#041932cf,#123450eb);color:#fff}\n#lessonCard b{font-size:1.26em;font-weight:950}\n#lessonCard span{font:bold italic .92em Arial;color:#c8fffe}\n#lessonCard i{grid-column:1/-1;height:.37em;background:linear-gradient(to right,#e0ff44 var(--learn),#47708e var(--learn));mask:repeating-linear-gradient(to right,black 0 12.2%,transparent 12.2% 14.2857%)}\nbody.training.touch #run .lessonKey{outline:2px solid #e2ff5f;outline-offset:3px;box-shadow:0 0 22px #bafb5294}\nbody.training #pad.lessonKey:after{content:attr(data-cue);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(23px,4vh,39px);font-weight:1000;line-height:1;color:#153047;text-shadow:0 1px #b6ffff;pointer-events:none}\nbody.training #jump:not(.lessonKey),body.training #load:not(.lessonKey),body.training #charge:not(.lessonKey),body.training #edge:not(.lessonKey){opacity:.6}\n#run #hint.routeAlert{color:#fff4cf;border-left:3px solid #ffcc58;background:linear-gradient(112deg,#122744fa,#163c56e0);font-weight:850;box-shadow:0 .22em .5em #00203550}\n@media (orientation:landscape) and (max-height:400px){\n body.training #lessonCard{font-size:10px;padding:.52em .81em}\n}\n@media (orientation:portrait) and (max-width:360px){\n body.training #lessonCard{font-size:10.5px}\n}\n#run #hint.chasing{background:linear-gradient(to right,#08736f var(--chase),transparent var(--chase)) bottom/100% 3px no-repeat,#dfff51;color:#08213b;border-color:#fafeda;box-shadow:0 0 13px #defe5254}\nbody.hunting #objective{display:flex;align-items:center;gap:.8em;border-radius:0;clip-path:var(--slant);padding:.33em 1.26em;background:linear-gradient(105deg,#081a35ed,#103150df);line-height:1.1;font-weight:850;color:white;font-variant-numeric:tabular-nums}\n#huntLife{color:#ff6775;font-size:1.42em;letter-spacing:.09em;text-shadow:0 0 .37em #ff586960}\n#pursuit{width:4.8em;height:.46em;transform:skew(-23deg);background:#254660;overflow:hidden}\n#pursuit:before{content:'';display:block;height:100%;background:#78ffea;transform-origin:left;transform:scaleX(var(--gap))}\n.near #pursuit:before{background:#ff5351}\nbody.hunting #run #hint.hold{background:#ab2b19ed;box-shadow:inset .32em 0 #ffb338;color:white}\nbody.hunting #run #hint.cleared{background:#70ffcc;color:#071c33}\nbody.hunting #run #hint.routeAlert{font-weight:900;font-variant-numeric:tabular-nums}\nbody.hunting #run:is(.gliding,.rockStop) :is(.action,#charge){opacity:0;pointer-events:none}\nbody.hunting #run.gliding #pad span{visibility:hidden}\nbody.hunting #run.gliding #pad:after{content:\"‹　　　›\";position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font-size:calc(var(--d) * .21);letter-spacing:.03em;white-space:nowrap;color:#a9fff2}\nbody.hunting #run.gliding #guideMeter{bottom:9%;width:min(62vw,350px);font-size:clamp(12px,1.4vw,18px);background:#062339de;clip-path:var(--slant);padding:.7em 1.6em}\n@media(orientation:portrait){body.hunting #run.gliding #guideMeter{bottom:28%;width:min(78vw,350px)}}\n/* The artwork and the strip share one selection. The board stays full bleed\n   even in a short landscape viewport with safe-area insets. */\nbody #panel.soloMenu,body #panel.soloMenu .sheet{\n position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;\n padding:0;margin:0;border:0;overflow:hidden;touch-action:none;animation:none\n}\nbody #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop{display:none}\n:is(#soloScene,#briefScene){\n --key:#dcff3c;--gutter:max(5.7vw,env(safe-area-inset-left));--right:max(5vw,env(safe-area-inset-right));\n --base:max(7vh,calc(env(safe-area-inset-bottom) + 10px));\n --height:min(15.4vh,8.6vw);--artX:56%;\n position:absolute;inset:0;isolation:isolate;overflow:hidden;user-select:none;touch-action:none;\n background:#041429;color:white;font-weight:900\n}\n#soloScene[data-scene=\"1\"]{--key:#ffcf68;--artX:61%}\n#soloScene[data-scene=\"2\"]{--key:#61ffe9;--artX:59%}\n.sceneFrame,.sceneShade,.snowDust{position:absolute;inset:0;pointer-events:none}\n.sceneFrame{\n background-position:var(--artX) 0%;background-size:cover;background-repeat:no-repeat;\n opacity:0;transition:opacity .32s ease;transform-origin:66% 33%\n}\n.sceneFrame.on{opacity:1}\n.sceneShade{\n background:linear-gradient(90deg,#020e25ad,transparent 59%),\n linear-gradient(0deg,#031127fc 0%,#0213289c 19%,transparent 46%),\n linear-gradient(152deg,#020b20a8,transparent 31%)\n}\n.snowDust{\n inset:-70px;background:radial-gradient(ellipse 2px 1.3px at 12% 29%,#fff9 40%,transparent),\n radial-gradient(ellipse 1.3px 1px at 61% 81%,#fffb,transparent),radial-gradient(ellipse 3px 1.6px at 14% 69%,#fff7,transparent);\n background-size:197px 161px,109px 123px,309px 249px;mask-image:linear-gradient(95deg,#000,transparent 87%)\n}\n#panel.soloMenu #details button{\n color:inherit;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-weight:900;\n font-style:italic;cursor:pointer;outline-offset:4px;touch-action:manipulation\n}\n#panel.soloMenu #details button:focus-visible{outline:2px solid white}\n#panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{\n position:absolute;top:max(5.3vh,calc(env(safe-area-inset-top) + 6px));height:max(40px,6vh);\n display:flex;align-items:center;gap:.6em;line-height:1;text-shadow:0 2px 8px #011020;\n font-size:clamp(17px,min(2vw,4.1vh),34px);letter-spacing:.04em\n}\n:is(#soloBack,#confirmPlay){left:var(--gutter)}\n:is(#soloBack,#confirmPlay) svg{width:.92em;transform:rotate(180deg);filter:drop-shadow(0 1px 3px #052337)}\n#panel.soloMenu #details #soloRules{\n right:var(--right);font-size:clamp(13px,min(1.17vw,2.8vh),21px);\n clip-path:var(--slant);background:#0118329c;height:max(38px,5.5vh);padding:0 1.45em\n}\n#soloFocus{\n position:absolute;left:calc(var(--gutter) + .3vw);bottom:calc(var(--base) + var(--height) + 12vh);\n text-shadow:0 3px 14px #04152ec9;pointer-events:none;transform:rotate(-3deg);transform-origin:left bottom\n}\n.sceneType,.soloMeta,.supplyKey{display:flex;align-items:center;font-size:clamp(13px,min(1.53vw,3.42vh),26px)}\n.sceneType{color:var(--key);font:italic 1000 clamp(14px,min(1.7vw,3.8vh),32px)/1 Arial,sans-serif;letter-spacing:.18em;gap:.72em}\n.sceneType em{font-size:1.47em;letter-spacing:-.035em}\n.sceneType i{width:2.4em;height:.15em;background:currentColor;transform:skewX(-22deg)}\n#soloFocus strong{\n display:block;position:relative;font-size:min(8.05vw,16.4vh);line-height:1.24;font-weight:1000;\n font-style:normal;letter-spacing:-.04em;transform:skewX(-12deg);margin:.04em 0 .24em -.055em;\n -webkit-text-stroke:.018em white;text-shadow:.03em .045em 0 #16385b,.045em .085em 0 #02132c70,0 .08em .21em #0317377a\n}\n#soloFocus strong:after{\n content:'';position:absolute;bottom:-.078em;left:0;width:102%;height:.09em;background:var(--key);\n clip-path:polygon(0 47%,17% 34%,8% 31%,92% 0,90% 26%,100% 20%,72% 65%,79% 74%,4% 100%,11% 67%)\n}\n.soloMeta{gap:.52em;font-weight:850;margin-top:.3em;line-height:1.15}\n.soloMeta .iconArt{width:1.36em;height:1.36em;color:var(--key)}\n.supplyKey{margin-top:.65em;font-size:clamp(12px,min(1.24vw,2.9vh),22px);color:#ecf9ff}\n.supplyKey b{color:#ff747b;margin-right:.28em}.supplyKey b:nth-of-type(2){color:#51fffa}.supplyKey b:last-child{color:#ffda52;font-size:1.2em}\n#soloStrip{\n position:absolute;display:flex;height:var(--height);bottom:var(--base);left:var(--gutter);\n width:min(54vw,101vh);transform:skewX(-10deg);gap:max(5px,.58vw)\n}\n#panel.soloMenu #details #soloStrip button{\n position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;\n background:#0a1d35;box-shadow:inset 0 0 0 1px #b2d7f580;transition:transform .2s ease\n}\n#soloStrip span{position:absolute;inset:0 -12%;transform:skewX(10deg);background-size:cover;background-position:62% 32%;z-index:-2;opacity:.75}\n#soloStrip button:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#011027e0 0%,#05193355 52%,transparent)}\n#soloStrip b{position:absolute;left:9%;bottom:10%;font-size:clamp(13px,min(1.66vw,3.7vh),30px);text-shadow:0 2px 6px #010715;white-space:nowrap;font-weight:950;line-height:1.3;font-style:normal}\n#panel.soloMenu #details #soloStrip button[aria-pressed=true]{\n transform:translateY(-8%);box-shadow:0 0 16px #07182abc;color:var(--key)\n}\n#soloStrip button[aria-pressed=true] span{opacity:1}\n#soloStrip button:after{content:'';position:absolute;inset:0;border:1px solid #b5dbff70}\n#soloStrip button[aria-pressed=true]:after{border:clamp(2px,.26vw,5px) solid currentColor;border-bottom-width:clamp(4px,.48vw,9px)}\n#panel.soloMenu #details :is(#soloGo,#briefNext){\n position:absolute;right:var(--right);bottom:calc(var(--base) + var(--height)*.06);\n height:calc(var(--height)*.8);min-height:47px;width:min(26vw,47vh);display:flex;align-items:center;justify-content:center;\n color:#06152a;font-size:clamp(18px,min(2.73vw,6.3vh),56px);letter-spacing:.03em;\n transform:rotate(-2deg);filter:drop-shadow(0 4px 0 #00102ebb)\n}\n#panel.soloMenu #details :is(#soloGo,#briefNext):focus-visible{outline:none;filter:drop-shadow(0 0 7px #dbff6488)}\n:is(#soloGo,#briefNext):before{\n content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#ffffff4d,transparent 61%),var(--key);\n clip-path:polygon(3% 13%,23% 9%,14% 7%,85% 1%,80% 5%,100% 4%,96% 42%,98% 36%,92% 93%,99% 93%,75% 99%,81% 94%,2% 96%,6% 76%,0 85%,7% 24%,0 26%)\n}\n:is(#soloGo,#briefNext) b{font-weight:1000;-webkit-text-stroke:.02em;margin-right:.55em}\n:is(#soloGo,#briefNext) svg{width:.82em;margin-left:-.25em}\n@media(hover:hover){#soloStrip button:hover span{opacity:1}#panel.soloMenu #details :is(#soloGo,#briefNext):hover{scale:1.045}}\n@media(max-aspect-ratio:1/1){\n #soloScene{--height:min(17.2vw,10.5vh);--base:max(4.4vh,calc(env(safe-area-inset-bottom) + 9px));--artX:68%}\n #soloScene[data-scene=\"1\"]{--artX:73%}\n #soloScene[data-scene=\"2\"]{--artX:65%}\n .sceneFrame{height:65%;background-position:var(--artX) 18%}\n .sceneShade{background:linear-gradient(0deg,#041429 33%,#03132b9e 48%,transparent 66%,#03132d58 100%)}\n #panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{top:max(2.6vh,env(safe-area-inset-top))}\n #soloFocus{bottom:calc(var(--base) + var(--height)*2 + 8.4vh);left:7vw}\n #soloFocus strong{font-size:min(14.4vw,8.9vh)}\n .sceneType,.soloMeta{font-size:clamp(13px,3.4vw,23px)}\n #soloStrip{bottom:calc(var(--base) + var(--height) + 3vh);width:87vw;left:6.5vw}\n #soloStrip b{font-size:clamp(13px,3.7vw,24px)}\n #panel.soloMenu #details :is(#soloGo,#briefNext){bottom:var(--base);right:6.5vw;width:87vw;height:var(--height);font-size:min(6.6vw,4.2vh);transform:rotate(-1deg)}\n}\n@media(prefers-reduced-motion:no-preference){\n .sceneFrame.on{animation:sceneArrival .54s cubic-bezier(.17,.79,.29,1) both}\n #soloFocus>*{animation:sceneTitle .32s ease-out both}\n .snowDust{animation:soloPowder 8s ease-in-out infinite alternate}\n @keyframes sceneTitle{from{opacity:0;translate:-4vw 0}to{opacity:1;translate:0 0}}\n @keyframes sceneArrival{from{transform:scale(1.045)}to{transform:scale(1)}}\n @keyframes soloPowder{to{transform:translate(-42px,46px)}}\n}\n@media(prefers-reduced-motion:reduce){.sceneFrame,#panel.soloMenu #details #soloStrip button{transition:none}}\n/* Same back, chapter title and launch geometry as the mode selector. */\n#panel #details button.raceEntry{display:flex;align-items:center;gap:.55em;font-weight:850;font-style:italic;white-space:nowrap}\n.raceEntry svg{height:1.32em;width:1.32em;color:var(--lime)}\n#panel.soloMenu #details #soloRules{background:linear-gradient(122deg,#011834ed,#061b39bc);font-size:clamp(14px,min(1.35vw,3.5vh),24px);min-height:40px}\n#briefScene{--key:#e1ff45;--ice:#75fff4;--title:min(6.65vw,13vh)}\n#briefScene[data-chapter=air]{--key:#ffd563}\n#briefScene[data-chapter=chase],#briefScene[data-chapter=rank]{--key:#79ffef}\n#briefScene[data-chapter=line]{--key:#dab3ff}\n.briefHill,.briefHill:after{position:absolute;inset:0;pointer-events:none}\n.briefHill{z-index:-1;background-size:cover;background-position:55% 22%;background-color:#092546}\n.briefHill:after{\n content:\"\";background:linear-gradient(90deg,#01122dfc 0%,#031833e8 30%,#0820436b 61%,#0317333d),\n linear-gradient(0deg,#010c20 0%,#041633ab 23%,#09285066 50%,#02235130 80%,#04163099)\n}\n#briefCount{position:absolute;right:var(--right);top:max(5.3vh,calc(env(safe-area-inset-top) + 6px));height:max(40px,6vh);\n display:flex;gap:.6em;align-items:center;color:#e4f8ff;font:italic 900 clamp(15px,1.6vw,32px)/1 Arial,sans-serif;letter-spacing:.06em;text-shadow:0 2px 6px #00132a}\n#briefCount b{font-size:1.52em;color:var(--key)}\n#briefCard{pointer-events:none}\n.briefCopy{position:absolute;left:calc(var(--gutter) + .45vw);top:45%;transform:translateY(-50%);text-shadow:0 .13em .5em #001026}\n.briefCopy .sceneType{margin-left:.45em;letter-spacing:.2em}\n.briefCopy>strong{\n position:relative;display:block;width:max-content;transform:rotate(-3deg) skewX(-12deg);font-size:var(--title);\n font-weight:1000;line-height:1.26;margin:.13em 0 .48em;letter-spacing:-.02em;\n -webkit-text-stroke:.015em;text-shadow:.03em .05em #165285,.06em .1em #011226\n}\n.briefCopy>strong:after{\n content:'';position:absolute;bottom:-.095em;left:0;width:106%;height:.12em;background:var(--key);\n clip-path:polygon(0 52%,18% 25%,11% 22%,96% 1%,87% 19%,100% 22%,74% 58%,84% 69%,3% 100%,10% 69%)\n}\n.briefLine{font-size:clamp(13px,min(1.72vw,3.76vh),29px);font-weight:750;line-height:1.58;color:#f0f8ff;margin:.35em 0}\n.briefLine b,.briefLine strong{color:var(--key);font-size:1.16em;font-weight:950}\n.briefLine strong{color:#ff989c}\n.briefVisual{position:absolute;right:var(--right);top:44%;transform:translateY(-50%);width:min(48vw,99vh);aspect-ratio:1.4;display:grid;place-items:center}\n.raceLines{display:block;width:100%;height:100%;filter:drop-shadow(0 4px 7px #03162b99)}\n#briefNav{position:absolute;display:flex;align-items:stretch;bottom:var(--base);height:max(44px,var(--height));width:55vw;left:var(--gutter);gap:.5vw;transform:skewX(-11deg)}\n#panel.soloMenu #briefNav button{\n flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:.48em;\n background:linear-gradient(115deg,#1b466ded,#0b2545e0);color:#d3ebff;box-shadow:inset 0 1px #86c4ea77,inset 0 -2px #5ebaff44;\n font-size:clamp(13px,min(1.63vw,3.5vh),30px);font-style:normal;min-width:0;\n}\n#briefNav svg{width:1.56em;height:1.56em;transform:skewX(10deg)}\n#briefNav span{white-space:nowrap;transform:skewX(4deg)}\n#panel.soloMenu #details #briefNav [aria-pressed=true]{color:#041833;background:var(--key);box-shadow:inset 0 -4px #15303740;transform:translateY(-7%)}\n#panel.soloMenu #details #briefNext{font-size:clamp(17px,min(2.34vw,5.25vh),48px);height:var(--height);bottom:var(--base);white-space:nowrap}\n.briefTeams{width:88%;font-size:clamp(13px,min(1.8vw,4vh),32px);font-style:italic;transform:rotate(-3deg);text-shadow:1px 2px 5px #011129}\n.briefTeams small,.briefTeams em{display:block;margin:.6em .5em;color:white;font-size:1em}\n.briefTeams small:last-child{color:#d4eaff;font-size:.82em}\n.briefTeams div{display:flex;align-items:center;justify-content:space-between;color:#76fff0;clip-path:var(--slant);background:linear-gradient(100deg,#154564,#092042ed);margin-bottom:.26em;padding:.25em 1.6em}\n.briefTeams div+div{background:linear-gradient(100deg,#7d3240,#2a1736ed);color:#ffaf75}\n.briefTeams span{color:white}\n.briefTeams b{font:italic 1000 2.25em/1.25 Arial,sans-serif}\n@media(max-aspect-ratio:1/1){\n #briefScene{--title:min(11.6vw,6.2vh);--base:max(3.5vh,calc(env(safe-area-inset-bottom) + 9px));--height:max(42px,min(14vw,7.8vh))}\n #briefCount{top:max(2.6vh,env(safe-area-inset-top));font-size:clamp(14px,3.6vw,24px)}\n .briefHill:after{background:linear-gradient(0deg,#020d20 1%,#031631f2 35%,#05234f61 65%,#07193566 85%,#031736bb)}\n .briefVisual{right:50%;top:28%;transform:translate(50%,-50%);width:min(89vw,51vh)}\n .briefCopy{top:60%;left:7vw}\n .briefCopy .sceneType{font-size:min(3.35vw,2vh)}\n .briefLine{font-size:clamp(12px,min(3.82vw,2vh),25px)}\n .briefTeams{font-size:min(4.2vw,2.64vh)}\n #briefNav{bottom:calc(var(--base) + var(--height) + 2.4vh);width:87vw;left:6.5vw;gap:1vw}\n #panel.soloMenu #briefNav button{flex-direction:column;gap:.17em;font-size:clamp(12px,min(3.5vw,1.85vh),24px)}\n #briefNav svg{width:1.46em;height:1.46em}\n #panel.soloMenu #details #briefNext{font-size:min(6.6vw,4vh);width:87vw}\n}\n@media(min-aspect-ratio:1/1) and (max-width:760px){\n .briefLine{font-size:min(1.87vw,3.85vh)}\n #panel.soloMenu #briefNav button{gap:.2em}\n #briefNav svg{width:1.23em}\n}\n@media(prefers-reduced-motion:no-preference){\n .butterDeck{animation:pressSpin 3s ease-in-out infinite}\n @keyframes pressSpin{0%,12%{transform:rotate(0)}43%,54%{transform:rotate(180deg)}88%,100%{transform:rotate(360deg)}}\n .briefVisual,.briefCopy>*{animation:sceneTitle .26s ease-out both}\n #briefNav button{transition:transform .14s}\n}\n@media(prefers-reduced-motion:reduce){.lineRider{display:none}}\n";
 
 const PI=Math.PI,TWO=2*PI,rad=PI/180,clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x)),mix=(a,b,v)=>a+(b-a)*v,soft=(x)=>clamp(x)**2*(3-2*clamp(x)),smooth=(a,b,t)=>soft((t-a)/(b-a)),approach=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt)),sg=Math.sign,abs=Math.abs;
 let feel=1;
@@ -15,10 +15,8 @@ const MAPS=[
  {name:'极夜北壁',en:'POLAR FACE',theme:'极光陡壁',grade:'黑道',unlock:13,len:1720,drop:798,ng:29,start:[0,387,830,1260],sections:['极光站','折刃坡','鸦翼弯','北岩湾'],goals:['穿过 20 道旗门','完成 8 次换刃','125 秒内完赛'],req:[20,8,125],goal:'time',par:125,tip:'陡坡前减速，短弧过弯。',story:'北壁极光亮起，赶在最后一班缆车前下山。',width:18.4,spread:2.4,raceGates:36,radius:4,shift:6.7,waves:[6.55,3.8],bends:[[16,52],[11,43],[5,28]],tint:0xa595ff},
  {name:'逐星线',en:'STAR CHASER',theme:'星轨竞速',grade:'黑道',unlock:16,len:1960,drop:1015,ng:33,start:[0,430,940,1480],sections:['星门','银河弯','星陨坡','终夜台'],goals:['穿过 24 道旗门','完成 9 次换刃','135 秒内完赛'],req:[24,9,135],goal:'time',par:135,tip:'收住连续弯，出口冲刺。',story:'沿着星轨穿过最后的连续弯，在终夜台冲线。',width:21.8,spread:2.8,raceGates:41,radius:4.1,shift:7.1,waves:[8.4,4.8],bends:[[19,63],[10,36],[7,32]],tint:0xff81f1},
 ];
-// Permanent course IDs are also used by saves, race snapshots and the atlas.
 const ranges=['主峰','林海','野雪','公园'];
 const chapters=[
- // name, unlock, length, drop, sky, signature, feature order, challenge, requirement, story
  ['鹿铃径',1,840,78,1,'疏林寻踪','tTjtl','woods',2,'绕过铃铛树，循着雪兔的脚印找到第一座林间小屋。'],
  ['白桦窗',3,1030,129,3,'双排白桦','TtTJtT','woods',3,'日落前送到木屋的胶片，藏在白桦间的绿旗后。'],
  ['栖雀谷',5,1190,237,4,'鸟鸣急弯','tTjTtJt','arc',13,'追随山雀的飞行线，用一个长弯穿过整片雾林。'],
@@ -46,11 +44,8 @@ const chapters=[
 ];
 const challengeGoal=(key,n)=>({woods:'安全穿林 '+n+' 次',powder:'粉雪走刃 '+n+' 米',ramp:'跳台落稳 '+n+' 次',box:'滑完 '+n+' 段道具',rail:'滑完 '+n+' 根窄轨',spin:'落稳 '+n+'° 转体',combo:'压转接跳并落稳',grab:'抓板落稳 '+n+' 次',arc:'单次刻滑 '+n+' 米',flip:'完成 '+n+' 次压转',time:n+' 秒内冲线'})[key];
 const challengeLabels={woods:'穿林',powder:'浮雪',ramp:'跳台',box:'滑箱',rail:'滑轨',spin:'转体',combo:'接跳',grab:'抓板',arc:'刻滑',flip:'平花',time:'冲线',air:'落地'};
-// Permanent IDs follow the cable network, four sectors in each valley.
-// Each line is authored from top to bottom. Upper case means rider's left.
 const valleys=['月港','霜河','天际','焰城'];
 const satellites=[
- // sector, terrain family, palette, width, centreline wavelength, transit, stations, eight descents, eight lines
  ['鹿角岭',1,3,19.6,83,'林海慢车','木铃岗 苔桥 岩松坡 林场','风铃木 斑鹿涧 双木桥 长耳坡 追萤谷 枯木海 鹰爪沟 暗涌林','tTlTj tlTtJt tTTjtlT tTlpTtJT tPttJTtTj TtTltTTtJt ttTJTttTtJT TtjTttiTTtJt'],
  ['雾河源',2,0,23,103,'冰河吊厢','白雾站 河床 冰桥 渡口','白汽滩 青瓷湖 云河湾 碎镜泊 霜花港 薄冰沟 断河口 玄冰渊','pPjpP piPPjp pPIpjpP pjpIPpPj lPpIPjpiP PPjIpPpiJP PPjIPaPpjIP pPpIiPPaJPjP'],
  ['樱丘',3,4,20,72,'花见线','粉云台 石灯巷 双跳台 花见里','初樱台 花筏街 风车坂 草莓坡 绯云廊 花火町 朱雀台 满开祭','bJbjB bJbBjb bBjRjBj bJAjBaBj bBRrBjAbj AbBjRaJbjB bRBarjAbRbA rBaBRjAjaRBa'],
@@ -64,7 +59,6 @@ const satellites=[
  ['霞湾',2,4,23.8,96,'落日快线','日轮台 橙海湾 晚风坡 霞湾村','曙光湾 一线橙 灯塔湾 落日帆 逐浪坡 黄昏岭 熔金道 最后一束光','pJPjP pPjLPp lPjpPpJ PPjpJppJ pJpPlPpJp pPjaPjppJP pAjPPjpajPp PpjaPJPppAJp'],
  ['极限城',3,7,21.4,61,'霓光环线','聚光台 练习场 主舞台 观众席','彩虹箱 闪灯台 节拍街 霓光塔 反拍巷 重低音 冠军台 压轴秀','BbJbj jBJbJb bJbRjjB BrJAjbrJ rJbAbjRBj RbJrAbJajB bAjRrAbAJRa ArBJraBRaAjR']
 ];
-// Eight short scenes per lift. Riders can collect the three goals over separate runs.
 const dispatches=[
  '小鹿先一步钻进白桦。|溪面倒映着第一盏山灯。|桥头的摄影师要拍一次换脚。|山屋顶上还有昨夜的新雪。|沿一串荧光脚印赶往苔桥。|老林场的木桩也能当跳台。|向鹰爪沟的救援队报个平安。|天黑前把走失的小鹿带回牧场。',
  '水汽刚离开冰面，河谷还没人来过。|冻湖边的雪浪正适合练习腾空。|跟着蓝色倒影走一个长弯。|穿过浮冰，在粉雪里留下环线。|冰港码头需要一张空中封面。|小满想要近距离拍下抓板。|从冰川落差里跃过薄雾。|渡船就快离岸，收起最后的底片。',
@@ -112,8 +106,6 @@ const stations=MAPS.map((_,id)=>id).sort((a,b)=>MAPS[a].unlock-MAPS[b].unlock);
 const goalType=id=>MAPS[id].goal||['flip','air','time'][id];
 let mapID=0,course=MAPS[0],TOTAL=0,SECTIONS=[],starts=[],gates=[],boardID=0,matchType='free',selectedSuit=0;
 const part=d=>d<starts[1]?0:d<starts[2]?1:d<starts[3]?2:3;
-// Mountain traverses. The same profile drives geometry, gravity, surveys and race hosts.
-// ID, exposed side, minimum width, main bend amplitude and wavelength, phase.
 for(const [id,side,width,a,period,phase] of [
  [16,1,21,18,353,.45],[17,-1,19,21,321,1.6],[5,1,13,35,376,1.8],[6,-1,11,36,310,2.6],
  [19,-1,16,26,330,2.5],[20,1,14,33,392,1.2],[22,1,12,32,308,2],[23,-1,10,36,349,.1],
@@ -129,10 +121,10 @@ function ridgeHeight(m,d){
  return -m.drop*d/m.len+amp/q*(.74*(Math.sin(q*d+phase)-Math.sin(phase))+.13*Math.sin(2*q*d))
 }
 const elevation=(course,d)=>course.ridge?ridgeHeight(course,d):course.waves? -course.drop/course.len*d+course.waves[0]*Math.sin(PI*10*d/course.len)+course.waves[1]*Math.sin(PI*6*d/course.len)+.10*Math.sin(PI*40*d/course.len):-course.drop/course.len*d+(course===MAPS[1]?.82:1.58)*Math.sin(PI*12*d/course.len)+1.34*Math.sin(PI*6*d/course.len)+.112*Math.sin(PI*(course===MAPS[1]?38:70)*d/course.len);
-const heightAt=d=>matchType==='adventure'?-d*.176+2.3*Math.sin(d/26)+1.4*Math.sin(d/61):elevation(course,d);
+const heightAt=d=>matchType==='adventure'?wildElevation(d):elevation(course,d);
 const slopeAt=d=>(heightAt(d+.15)-heightAt(d-.15))/.3;
 function centerAt(d,id=mapID){
- if(matchType==='adventure'&&id===mapID)return (9*Math.sin(d/56)+4*Math.sin(d/31))*smooth(0,110,d);
+ if(matchType==='adventure'&&id===mapID)return wildLine(d);
  const course=MAPS[id];
  if(course.ridge){
   const {a,w,phase}=course.ridge;
@@ -151,9 +143,7 @@ function ridgeHalf(m,d){
  const choke=Math.max(smooth(.076,.013,abs(t-.143)),smooth(.083,.017,abs(t-.49)),smooth(.071,.01,abs(t-.886)));
  return mix(21,mix(16.4+2.25*Math.sin(d/61+phase)+1.5*Math.cos(d/31),width*.5,choke),smooth(67,110,d))
 }
-const halfAt=(d,id=mapID)=>matchType==='adventure'&&id===mapID?16-4*smooth(200,2100,d)+1.8*Math.sin(d/52):MAPS[id].ridge?ridgeHalf(MAPS[id],d):MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
-// Sample the same world-space centreline used to render the snow. d is the
-// longitudinal coordinate, not the length travelled along a winding descent.
+const halfAt=(d,id=mapID)=>matchType==='adventure'&&id===mapID?wildWidth(d):MAPS[id].ridge?ridgeHalf(MAPS[id],d):MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
 const trailSurvey=[];
 function survey(id=mapID){
  if(trailSurvey[id])return trailSurvey[id];
@@ -177,7 +167,6 @@ function mileage(d){
  return i===TOTAL?a[i]:mix(a[i],a[i+1],t-i)
 }
 const remainingMetres=d=>Math.round(survey().length-mileage(d));
-// World-space features. All room clients and the host build the same lines.
 const terrainPlans=[
  [['jump',.23,1],['fox',.39,-1],['jump',.79,-1]],
  [['hare',.22,1],['jump',.43,-1],['hare',.74,-1]],
@@ -247,7 +236,6 @@ const icy=(x,d)=>(mapID===0&&d>=870&&d<=1170&&abs(x-centerAt(d))<4.85)||features
 function rampRise(f,d,x){
  return f.height*clamp(1+(d-f.d)/f.len)**1.75*smooth(f.r+.7,f.r-.2,abs(x-f.x))
 }
-// One end-over-end rotation around the centre of mass, with a brief extension on each end.
 const flipName=dir=>dir<0?'前空翻':'后空翻';
 function flipAngle(s){
  if(!s.somersault||!s.air)return 0;
@@ -263,8 +251,6 @@ function startAir(s,power,lip=0){
   if(boardID===1)air-=.025
  }
  if(lip){
-  // Lip tangent and pop determine takeoff velocity. Solve the intersection
-  // with the downslope and refine it for the actual landing pitch.
   const forward=s.speed*Math.cos(s.yaw)/Math.hypot(1,slopeAt(s.d));
   const v=clamp(forward*.17*lip+power*3.25,1.4,lip>1.4?7.55:5.55);
   const rate=slopeAt(s.d)*forward;
@@ -274,6 +260,7 @@ function startAir(s,power,lip=0){
    air=clamp((v+Math.sqrt(Math.max(0,v*v+19.62*(lip+diff))))/9.81,.46,lip>1.4?1.92:1.48)
   }
  }
+ if(matchType==='adventure')s.popPower=power;
  s.onBox=0;s.air=s.airtime=air;s.takeoff=lip;s.loft=lip;s.lipLift=s.rampPitch=0;
  s.autoTurn=0;s.fromButter=s.t-s.lastButter<1.55;s.lastButter=-10;
  s.somersault=0;s.flipAt=0;s.spinLock=!!s.spin;
@@ -304,8 +291,6 @@ function raceContact(s,pack){
   const dx=a.x+vx*lag-s.x,dz=a.d+vz*lag-s.d;
   if(abs(dz)>1.28||abs(dx)>.86||dx*dx+.45*dz*dz>.81)continue;
   const across=s.speed*Math.sin(s.yaw)-vx,closing=s.speed*Math.cos(s.yaw)-vz;
-  // Only the rider closing the gap can take a heavy hit. A rider ahead
-  // cannot be knocked down from behind, even by a boosted attacker.
   if(dx*across+dz*closing<.06)continue;
   const into=abs(Math.sin(s.yaw)*s.speed)>abs(vx)+.8&&dx*across>0;
   const hard=s.speed>8&&((dz>.26&&closing>6.2)||(into&&abs(across)>7&&dz>-.22));
@@ -345,57 +330,247 @@ function terrainContact(s,f,prev,dx,u){
   add(s,rail?'滑轨出杆':'滑箱完成',rail?470:260,'出杆提速',.96)
  }
 }
-const journeyNames=['霜松林','碎冰溪','飞雪谷','星夜岭'];
-const supplyName={shield:'护盾',heart:'补心',rush:'疾风'};
-const journeyStage=d=>Math.floor(d/500);
-const journeyTitle=d=>'第 '+(journeyStage(d)+1)+' 关 · '+journeyNames[journeyStage(d)%4];
+const journeyNames=['极光猎场','滚雪球谷','断云崖','赤狐林','裂镜湖','鹰栖岭'];
+const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电'};
+const sector=360,journeyStage=d=>Math.floor(d/sector);
+const itineraries=new Map(),wildWidths=[16,18,12,11,19,13],drops=[64,72,85,56,26,83];
+function routePlan(block){
+ if(itineraries.has(block))return itineraries.get(block);
+ const order=[0,1,2,3,4,5],height=[0];
+ if(block){
+  let hash=(journeySeed^Math.imul(block,2654435761))>>>0;
+  for(let i=5;i>1;i--){
+   hash=(Math.imul(hash,1664525)+1013904223)>>>0;
+   const j=1+hash%i;
+   [order[i],order[j]]=[order[j],order[i]]
+  }
+  if(order[1]===1)[order[1],order[5]]=[order[5],order[1]]
+ }
+ for(const k of order)height.push(height[height.length-1]+drops[k]);
+ if(itineraries.size>=4)itineraries.delete(itineraries.keys().next().value);
+ const plan={order,height};itineraries.set(block,plan);return plan
+}
+function wildZone(d){
+ const stage=journeyStage(Math.max(0,d));
+ return routePlan(Math.floor(stage/6)).order[stage%6]
+}
+const wildPowder=d=>wildZone(d)===1&&d%sector>109||wildZone(d)===5&&d%sector>127;
+function wildWidth(d){
+ const k=wildZone(d),z=d%sector;
+ return mix(wildWidths[k],wildWidths[wildZone(d+sector)],smooth(315,360,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
+}
+function wildElevation(d){
+ const stage=journeyStage(Math.max(0,d)),block=Math.floor(stage/6),plan=routePlan(block);
+ const k=plan.order[stage%6],z=d%sector,w=TWO*z/sector;
+ const undulation=k===4?2.8*Math.sin(w):2.2*Math.sin(2*w)+1.03*Math.sin(3*w);
+ return -block*386-plan.height[stage%6]-drops[k]*z/sector+undulation
+}
+const journeyTitle=d=>'第 '+(journeyStage(d)+1)+' 关 · '+journeyNames[wildZone(d)];
+const wolves=d=>journeyStage(d)%2===0;
+const rollerX=(f,t)=>f.x+f.side*f.swing*Math.sin(f.phase+t*f.rate);
 let journeySeed=1,journeyNext=0;
-// Each 500 m sector is independent of the renderer's random sequence. Retain
-// a replay window behind the rider and prepare at least 600 m of track ahead.
+const middleBend=stage=>stage<2?212:[204,212,220][((journeySeed>>>4)+stage*7)%3];
+const journeySign=stage=>((journeySeed>>>(stage%24))&1)?1:-1;
+function wildLine(d){
+ const stage=journeyStage(d),z=d%sector,m=middleBend(stage);
+ const phase=z<=m?(z-164)/(m-164):1+(z-m)/(260-m);
+ return journeySign(stage)*6.8*Math.cos(phase*PI)*smooth(114,164,z)*smooth(310,260,z)
+}
+function nextBend(d){
+ const z=d%sector;
+ if(z<116||z>=260)return;
+ return features.find(f=>f.kind==='bend'&&f.d>d&&f.d-d<=56)
+}
+function bendGuide(s,f,steer,dt){
+ const left=f.d-s.d;
+ if(s.arcLen>=1.6&&s.arcSide===f.side&&s.edge*f.side>.24&&abs(s.slip)<.14&&steer*f.side>.15)s.carveSeal=f.d;
+ if(s.edge*f.side<.1||steer*f.side<.15)return;
+ const wanted=clamp(Math.atan2(f.x-s.x,Math.max(7,left)),-.8,.8);
+ s.yaw=approach(s.yaw,wanted,8,dt)
+}
+
 function extendJourney(d){
- if(journeyNext*500>d+600)return;
+ if(journeyNext*sector>d+600)return;
  features=features.filter(f=>f.d>d-540);
- while(journeyNext*500<=d+600){
-  const stage=journeyNext++,zone=stage%4;
+ while(journeyNext*sector<=d+600){
+  const stage=journeyNext++,base=stage*sector,zone=wildZone(base);
   let hash=(journeySeed+Math.imul(stage,2654435761))>>>0;
   const draw=()=>((hash=(Math.imul(hash,1664525)+1013904223)>>>0)/4294967296);
-  const lines=['ttphjpt','itpijti','jptjhtj','tihptjp'];
-  const count=Math.min(10,7+Math.floor(stage/2));
-  for(let i=0;i<count;i++){
-   const at=stage*500+Math.round(55+i*438/count+draw()*6),side=draw()<.5?-1:1;
-   let code=lines[zone][(i+Math.floor(stage/4))%7];
-   if(i===0&&stage===0)code='t';
-   const kind=({t:'tree',p:'pad',i:'ice',h:draw()<.5?'fox':'hare',j:'jump'})[code];
-   const big=code==='j'&&zone===2&&i===3;
-   const mid=centerAt(at),off=i===0&&stage===0?0:side*draw()*(code==='j'?2.8:4.7),x=mid+off;
-   const f={kind,x,d:at,side,off,big,animal:code==='h',height:code==='j'?(big?2.45:1.1):.97,
-    r:({t:1,p:2.1,i:4.2,h:1.3,j:big?4.8:3.25})[code],len:code==='i'?36:code==='j'?(big?14:9):0};
-   if(code==='t')f.trunks=stage===0?[x]:[x,mid-side*6.6,...(stage>=4?[mid+side*8.2]:[])];
-   features.push(f);
-   // A pickup on the open side of the obstacle rewards actually choosing a line.
-   if(i===0||i===3||i===count-2){
-    const type=i===0?'shield':i===3?'rush':stage%2?'heart':'rush';
-    const pos=at-(code==='j'?26:14);
-    features.push({kind:'item',type,d:pos,x:centerAt(pos)-side*(code==='j'?2.4:4.3),r:2.15})
-   }
+  const side=draw()<.5?-1:1;
+  function place(at,kind,r,off=0,extra={}){
+   const d=base+at,x=centerAt(d)+off;
+   features.push({kind,r,d,x,off,side,...extra})
   }
+  const item=(at,type,off,drop=false)=>place(at,'item',type==='wing'||type==='eagle'?2.8:2.25,off,{type,drop});
+  function wing(at,lane){
+   item(at,zone===5||!stage&&(journeySeed&2)?'eagle':'wing',lane);
+   for(let j=0;j<3;j++)place(at+23+21*j,'ring',3.4,lane+(j===1?side*3.95:0),{n:j,y:j===1?8.95:8.2})
+  }
+  function obstacle(at,kind,sign=side){
+   const w=halfAt(base+at),off=sign*(2.1+draw()*2);
+   if(kind==='ball')place(at,kind,2.32,0,{swing:w-2.7,phase:draw()*TWO,rate:.74+Math.min(.48,stage*.045)});
+   if(kind==='wall')place(at,kind,Math.max(3.7,5.3-stage*.16),sign*(3+draw()*2));
+   if(kind==='tree'){
+    const mid=centerAt(base+at);
+    place(at,kind,1,off,{trunks:[mid+off,mid-sign*5.4,...(stage>=5?[mid+sign*8.3]:[])]})
+   }
+   if(kind==='ice')place(at,kind,4.2,off,{len:36});
+   if(kind==='pad')place(at,kind,2.1,off,{height:.97});
+   if(kind==='fox'||kind==='hare')place(at,kind,1.3,0,{animal:true});
+   if(kind==='jump')place(at,kind,4.5,off*.4,{big:true,height:2.45,len:14})
+  }
+  if(zone===0||zone===5){
+   wing(30,stage?side*3:0);obstacle(79,stage?'ball':'wall')
+  }else if(zone===2){
+   place(49,'jump',5.3,0,{big:true,height:2.6,len:15,chasm:13});
+   item(88,'rush',side*2.8);obstacle(93,'ice',-side)
+  }else if(zone===3){
+   for(let j=0;j<3;j++)place(32+32*j,'paw',2.5,(1-j)*side*4,{n:j});
+   place(63,'tree',1,5,{trunks:[-6.2,5.3,8]})
+  }else if(zone===4){
+   for(let j=0;j<2;j++)place(51+j*53,'lake',6.4,side*(j?-3.1:3.1),{side:j?-side:side})
+  }else{
+   obstacle(42,'ball');item(70,'freeze',side*2.8,true);
+   obstacle(100,draw()<.6?'ball':'tree',-side)
+  }
+  for(let i=0;i<3;i++){
+   const at=i===1?middleBend(stage):164+48*i,sign=journeySign(stage)*(i===1?-1:1);
+   const span=i===0?48:i===1?at-164:260-middleBend(stage);
+   place(at,'bend',Math.max(3.8,5.6-stage*.18),0,{side:sign,span})
+  }
+  if(stage===0||stage%3===2&&draw()<.85||stage%5===4){
+   place(320,'rock',0,0,{duration:3.3+draw()*1.1});continue
+  }
+  if(stage===1||draw()<.42){
+   place(320,'split',1.82,side*6.5);continue
+  }
+  item(298,'rush',-journeySign(stage)*3,stage%2===0);
+  const choices=[['ball','ball'],['hare','pad'],['wall','tree'],['fox','jump'],['ball','pad'],['wall','hare']][zone];
+  obstacle(322,choices[draw()<.5?0:1])
  }
  features.sort((a,b)=>a.d-b.d)
 }
 function collectSupply(s,type){
  s.supplies++;
- if(type==='shield')s.shield=true;
- if(type==='heart'){
-  if(s.hearts<3)s.hearts++;else s.shield=true
+ if(type==='wing'||type==='eagle'){
+  s.eagle=type==='eagle';
+  s.glide=4.4;s.flightLane=contact(s);s.flights++;s.ringRun=0;
+  s.air=s.airtime=s.glide;s.somersault=s.spin=s.rate=s.angle=s.pivot=s.foot=s.autoTurn=s.charging=s.press=s.edge=s.slip=s.lipLift=s.rampPitch=s.takeoff=s.impact=0;
+  s.spinStart=s.yawSpin=s.stance*PI;s.airName=supplyName[type];s.jumpLatch=true;s.delay=s.grab=s.pressT=s.chargeType=s.bank=s.rollOver=0;
+  s.speed=20;s.flatRun=s.danger=0;s.hazard=s.warning='';return
  }
- if(type==='rush'){s.boost=Math.max(s.boost,2.35);s.boostTotal=2.35;s.boosts++}
- note(s,supplyName[type],type==='rush'?'自动加速':type==='shield'?'抵挡一次摔倒':'生命 '+s.hearts+' / 3',1.05)
+ if(type==='freeze')s.freeze=2.6;
+ else{s.boost=Math.max(s.boost,2.35);s.boostTotal=2.35;s.boosts++}
+ note(s,supplyName[type],type==='rush'?'自动加速':'暂停追击 2.6 秒',1.05)
+}
+function rockTick(s,u,dt){
+ if(!s.rockD){
+  const f=features.find(f=>f.kind==='rock'&&f.d>s.rockDone&&f.d-s.d<=52&&f.d>=s.d);
+  if(!f)return false;
+  s.rockD=f.d;s.wave=f.duration;s.tipT=0;s.hunt='';
+ }
+ if(!s.stop||s.air)return false;
+ s.yaw=approach(s.yaw,0,7,dt);s.slip=approach(s.slip,1.35,8,dt);
+ s.low=.42;s.speed=s.drive=s.edge=s.turnLoad=s.foot=s.charging=s.pivot=0;
+ s.old={...u};s.tactic='等待落石';
+ if(s.wave>0){s.wave=Math.max(0,s.wave-dt);return true}
+ s.tactic='可以通行';
+ if(u.y>=-.3)return true;
+ s.rockDone=s.rockD;s.rockD=0;s.stop=false;s.slip=0;s.speed=7;
+ s.blocked=true;s.landing=.65;return false
+}
+function endHunt(s){
+ s.retreat=s.hunt;s.exitAt=s.t;s.hunt='';s.escapes++;
+ note(s,s.retreat==='wolf'?'甩开狼群':'雪崩已停','安全脱险',.95)
+}
+function pursuitTick(s,dt){
+ const stage=journeyStage(s.d),z=s.d%sector;
+ if(s.huntStage!==stage&&z>=(stage===0?0:36+(stage*17)%60)&&z<130){
+  s.huntStage=stage;
+  if(stage<2||stage%3!==2){
+   s.hunt=wolves(s.d)?'wolf':'slide';s.gap=28;s.huntTime=stage?10.5:9;
+   note(s,s.hunt==='wolf'?'狼群出没':'雪崩来袭',stage?'穿弯门拉开距离':'瞄准'+supplyName[features[0].type],1.45)
+  }
+ }
+ if(!s.hunt)return;
+ s.huntTime-=dt;
+ if(s.gap>=36||s.huntTime<=0||z>=258){endHunt(s);return}
+ if(s.freeze<=0)s.gap-=(14.5+Math.min(5,stage*.45))*dt;
+ if(s.gap<=0&&!s.safe&&!s.glide){
+  const wolf=s.hunt==='wolf';s.hunt='';
+  crash(s,wolf?'被狼群追上':'被雪崩卷入','用冲刺或飞翼拉开距离')
+ }
+}
+function chaseTick(s,u,dt){
+ if(rockTick(s,u,dt))return true;
+ if(!s.rockD)pursuitTick(s,dt);
+ if(s.fall||s.finished)return true;
+ s.freeze=Math.max(0,s.freeze-dt);
+ if(!s.glide)return false;
+ const prev=s.d,z=Math.min(dt,s.glide);
+ s.d+=20*z;s.gap=Math.min(60,s.gap+20*z);s.glide=s.air=Math.max(0,s.glide-dt);
+ s.snowTicks++;s.snowMeters+=20*z;s.peak=Math.max(s.peak,20);
+ s.yaw=approach(s.yaw,u.x*.48,7,dt);s.flightLane=clamp(s.flightLane+Math.sin(s.yaw)*20*z,-8,8);
+ s.x=centerAt(s.d)+s.flightLane;
+ s.loft=8*smooth(4.4,3.05,s.glide)*smooth(0,1.35,s.glide);s.tactic=s.eagle?'雪鹰带飞':'极光滑翔';
+ slopeEvents(s,u,prev);
+ if(!s.glide){
+  s.yaw=Math.atan((centerAt(s.d+14)-centerAt(s.d))/14)-s.flightLane*.035;
+  s.landing=1;s.safe=.6;s.speed=16.5;s.airtime=0;s.old={...u};
+  if(s.ringRun===3){s.triples++;s.boost=s.boostTotal=1.8;add(s,'三环全中',500,'落地喷射')}
+  else note(s,'滑翔落地','穿环 '+s.ringRun+' / 3',.85)
+ }
+ return true
 }
 function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;
  for(const f of features){
-  if(f.d<prev-8||f.d>s.d+15)continue;
+  if(f.d<prev-(f.chasm||8)||f.d>s.d+15)continue;
   const dx=s.x-f.x;
+  if(f.kind==='rock'&&s.rockD===f.d&&s.d>=f.d-9){
+   s.d=f.d-9;s.safe=s.speed=0;s.stop=true;
+   crash(s,'闯入落石区','红线前刹停，绿灯后出发');return
+  }
+  if(f.kind==='ring'){
+   if(prev<f.d&&s.d>=f.d&&s.glide&&Math.hypot(dx,s.loft+.9-f.y)<f.r){
+    s.rings++;s.ringRun++;gain(s,20);add(s,'穿环 ×'+s.ringRun,150,'能量 +20')
+   }
+   continue
+  }
+  if(s.glide)continue;
+  if(f.kind==='paw'&&prev<f.d&&s.d>=f.d){
+   if(!f.n)s.foxRun=0;
+   if(abs(dx)<f.r&&s.loft<1){
+    s.foxRun++;gain(s,12);
+    if(s.foxRun===3){
+     s.foxWins++;s.boost=s.boostTotal=1.7;add(s,'雪狐领跑',480,'追踪成功 · 加速')
+    }else note(s,'狐迹 '+s.foxRun+' / 3','能量 +12',.7)
+   }
+   continue
+  }
+  if(f.kind==='split'&&prev<f.d&&s.d>=f.d){
+   if(abs(dx)<f.r&&s.loft<1.1){
+    s.goldPass++;s.boost=s.boostTotal=1.55;add(s,'黄金捷径',300,'雪币 +12')
+   }else if(abs(abs(dx)-f.r)<.87&&s.loft<2.2)crash(s,'擦到金门','走宽线，或瞄准金门中央');
+   continue
+  }
+  if(f.kind==='lake'&&s.d>=f.d&&s.d<f.d+7&&abs(dx)<f.r&&s.loft<.22&&!s.safe){
+   crash(s,'冰面塌陷','在裂缝前换线或跳过去',f.side);return
+  }
+  if(f.kind==='bend'&&prev<f.d&&s.d>=f.d){
+   if(abs(dx)>f.r||s.carveSeal!==f.d||s.air||s.foot){
+    crash(s,abs(dx)>f.r?'冲出弯门':'换刃未完成','按住刃，顺箭头转向',f.side);return
+   }
+   s.bends++;s.gap=Math.min(60,s.gap+5);gain(s,18);
+   add(s,'弧门 ×'+s.bends,200,s.hunt?'甩开 5 米':'能量 +18',.78);continue
+  }
+  if(f.kind==='ball'&&abs(s.d-f.d)<f.r+1&&
+    Math.hypot(s.x-rollerX(f,s.t),s.d-f.d,Math.max(0,s.loft-f.r))<f.r+.32){
+   crash(s,'被巨雪球撞倒','看滚动方向，绕到雪球身后',f.side);return
+  }
+  if(f.kind==='wall'&&prev<f.d&&s.d>=f.d&&abs(dx)>f.r&&s.loft<4.3){
+   crash(s,'撞上冰棱','对准两根发光的冰柱',sg(dx));return
+  }
   if(f.kind==='item'){
    if(prev<f.d&&s.d>=f.d&&abs(dx)<=f.r&&s.loft<2.6)collectSupply(s,f.type);
    continue
@@ -412,6 +587,14 @@ function slopeEvents(s,u,prev){
      startAir(s,s.charging,s.lipLift);s.jumps++
     }else s.lipLift=s.rampPitch=0
    }
+  }
+  if(f.chasm&&s.d>=f.d&&prev<f.d+f.chasm){
+   if(!s.air||s.takeoff<.95||s.popPower<.18){
+    if(!s.safe)crash(s,'没越过断崖','对准跳台，按住跳直到飞出');
+    if(!s.finished)s.bridge=f.d+f.chasm+1;
+    return
+   }
+   if(s.d>=f.d+f.chasm){s.clears++;gain(s,30);add(s,'飞越断崖',450,'能量 +30')}
   }else if(f.animal&&prev<f.d-7&&s.d>=f.d-7&&!s.air){
    const at=crossingX(f,s.t+7/Math.max(5,s.speed),s.heat);
    const path=s.x+7*Math.tan(s.yaw);
@@ -428,8 +611,6 @@ function slopeEvents(s,u,prev){
  }
 }
 
-// Two lines through the same timed gate. Choose bends where the direct chord
-// between adjacent blue gates sits on the inside of the centreline curve.
 const carveRadius=3.6;
 function setPassingLines(){
  for(const [lo,hi] of [[.16,.46],[.56,.87]]){
@@ -452,13 +633,12 @@ function setPassingLines(){
   if(best)Object.assign(best.g,{x:best.inside,carve:best.outside,inward:best.inward})
  }
 }
-// A short, straight training lane. The takeoff, flight and landing all use the race solver.
 let bigLesson=false;
 function setTrack(id){
  mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
  if(matchType==='adventure'){
   courseStyle='adventure';TOTAL=Infinity;starts=[0,Infinity,Infinity,Infinity];SECTIONS=['冒险'];
-  features=[];gates=[];journeyNext=0;extendJourney(0);return
+  features=[];gates=[];journeyNext=0;itineraries.clear();extendJourney(0);return
  }
  if(matchType==='clinic'){
   courseStyle='clinic';gates=[];starts=[0,Infinity,Infinity,Infinity];SECTIONS=[bigLesson?'空翻训练':'跳台训练'];
@@ -475,7 +655,6 @@ function setTrack(id){
    if(i%5===3&&space>11)g.gold=mid-side*Math.min(space-4.6,off+1.6);
    return g
   });setPassingLines();
-  // Alternate sides without leaving a straight corridor through the whole race.
   if(id===3||course.zone)for(let i=2;i<gates.length;i++){
    const g=gates[i];
    if(g.gold!=null||g.carve!=null||abs(g.x)>g.r+.8||gates[i-1]?.carve!=null||gates[i+1]?.carve!=null)continue;
@@ -498,7 +677,7 @@ function setTrack(id){
 setTrack(0);
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
- ...(matchType==='adventure'?{hearts:3,shield:false,supplies:0}:{}),
+ ...(matchType==='adventure'?{hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,supplies:0}:{}),
  styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -562,12 +741,9 @@ function gateResult(s,g,gx,prev){
 function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall||s.finished)return;
  if(matchType==='adventure'){
-  if(s.shield){
-   s.shield=false;s.safe=1.3;s.impact=s.danger=s.flatRun=0;s.hazard=s.warning='';
-   s.yaw=-sg(contact(s))*.27;s.speed=Math.max(6,s.speed*.88);note(s,'护盾挡下冲击','重新选线',1.2);return
-  }
   if(--s.hearts===0){s.fails++;s.why=why;s.finished=true;bank(s);return}
-  advice='剩余 '+s.hearts+' 颗心　·　注意补给'
+  s.hunt='';s.freeze=s.glide=s.carveSeal=0;
+  advice='剩余 '+s.hearts+' 颗心　·　'+advice
  }
  resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
  s.lastButter=-10;s.autoTurn=s.onBox=s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
@@ -587,9 +763,6 @@ function boostBlock(s,u){
  if(s.speed<=1.8||s.stop)return '先起滑';
  return '';
 }
-// Authoritative room physics and the predicted client both use rider positions.
-// Test in the leader's frame so following a curved line still works. At 20 Hz
-// project the last snapshot only over the room's short input jitter buffer.
 function wakeTarget(s,pack){
  let best=null,nearest=Infinity;
  for(const rider of pack||[]){
@@ -614,7 +787,6 @@ function resetSurges(s,keepChase=false){
  clearWake(s);s.linkTime=s.pumpTime=s.tuckTap=s.surge=s.surgeCap=0
 }
 const WIND_TIME=.8;
-// Uses the same snapshot time as drafting. The boost must be earned on snow.
 function trackChase(s,u,dt,pack,engaged){
  s.chaseLock=Math.max(0,s.chaseLock-dt);s.chaseWindow=Math.max(0,s.chaseWindow-dt);
  if(pack&&Math.round(s.t*120)%6===0){
@@ -641,8 +813,6 @@ function trackChase(s,u,dt,pack,engaged){
 function raceMoves(s,u,dt,pack,engaged){
  trackChase(s,u,dt,pack,engaged);
  s.windLock=Math.max(0,s.windLock-dt);
- // A burst is an opportunity. Only award the pass after crossing the
- // drafted rider's longitudinal position, with a small margin for jitter.
  if(s.passTime>0){
   s.passTime=Math.max(0,s.passTime-dt);
   if(pack&&Math.round(s.t*120)%6===0){
@@ -682,9 +852,8 @@ function raceMoves(s,u,dt,pack,engaged){
   s.windReady=1.4;s.windYaw=s.yaw
  }
 }
-// Count a clean press only once per stretch. A real lip can chain immediately.
 function styleRush(s,ramp,degree){
- if(matchType!=='race'&&matchType!=='lan')return;
+ if(matchType!=='race'&&matchType!=='lan'&&matchType!=='adventure')return;
  if(!ramp&&s.d-s.lastStyle<85)return;
  const high=degree>=360,charge=ramp?35:high?30:20;
  if(!ramp)s.lastStyle=s.d;
@@ -706,23 +875,25 @@ function step(s,u,dt=DT,pack=null){
  s.boostFX=approach(s.boostFX,s.boost?1:s.styleTime?.94:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
  s.contactLock=Math.max(0,s.contactLock-dt);s.rollOver=Math.max(0,s.rollOver-dt);
  s.t+=dt;s.safe=Math.max(0,s.safe-dt);s.tipT-=dt;s.ttl-=dt;s.jolt=Math.max(0,s.jolt-4.2*dt);s.landing=Math.max(0,s.landing-2*dt);s.rebound-=dt;s.err=Math.max(0,s.err-2.85*dt);s.stumble=approach(s.stumble,0,12,dt);
+ if(s.bridge&&!s.fall){s.d=s.bridge;s.bridge=0}
  if(s.fall){
   s.fall=Math.max(0,s.fall-dt);
   s.speed*=Math.exp(-4.5*dt);s.d=Math.min(TOTAL-.01,s.d+s.speed*.53*dt);s.yaw=approach(s.yaw,0,5,dt);s.edge=approach(s.edge,0,14,dt);s.slip=approach(s.slip,0,11,dt);
   s.yawSpin=mix(s.spinStart,s.stance*PI,smooth(1.38,.49,s.fall));s.switchF=mix(s.switchF,abs(s.stance%2),.11);
   s.x=mix(s.x,centerAt(s.d)+clamp(contact(s),-halfAt(s.d)+4.3,halfAt(s.d)-4.3),.082);
-  if(!s.fall){s.safe=1.15;s.speed=5.4;
+  if(!s.fall){if(s.bridge){s.d=s.bridge;s.bridge=0}
+   s.safe=1.15;s.speed=5.4;
+   if(matchType==='adventure'){s.safe=1.6;s.speed=11.5;s.wallLock=0}
    const inside=sg(contact(s)),tangent=Math.atan((centerAt(s.d+12)-centerAt(s.d))/12);
    s.wallLock=abs(contact(s))>halfAt(s.d)-6.3?1.44:0;
-   s.yaw=s.wallLock?tangent-inside*.53:tangent;s.drive=0;s.tuck=0;s.low=0;s.pivotV=s.pivot=0;s.foot=s.plant=0;s.angle=0;s.stop=false;s.half=0;note(s,'重新起滑',s.rescue,1.6)}
+   s.yaw=s.wallLock?tangent-inside*.53:tangent;s.drive=0;s.tuck=0;s.low=0;s.pivotV=s.pivot=0;s.foot=s.plant=0;s.angle=0;s.stop=!!s.rockD;s.half=0;
+   if(s.stop)s.speed=0;else note(s,'重新起滑',s.rescue,1.6)}
   s.old={...u};return
  }
- // A sustained edge is safe to resume after getting up. Require a fresh
- // press only for held tricks, which would otherwise launch on recovery.
+ if(matchType==='adventure'&&chaseTick(s,u,dt))return;
  if(s.blocked&&!(u.jump||u.load))s.blocked=false;
  if(!u.jump)s.jumpLatch=false;
  let x=clamp(u.x,-1,1),y=u.y,brake=y>=.6&&!s.air,ax=abs(x),edge=u.edge&&!s.blocked&&!brake,jump=u.jump&&!s.blocked&&!brake&&!s.jumpLatch,load=s.blocked||brake||jump?0:u.load;
- // A tap queues a full press and release. A second tap commits to the next half turn.
  if(brake||jump||s.impact||s.blocked||s.onBox)s.autoTurn=0;
  else if(!s.air&&s.speed>1.8){
   if(u.trick&&!s.autoTurn&&!s.foot){s.autoTurn=sg(u.trick);s.pivotGoal=1}
@@ -733,11 +904,9 @@ function step(s,u,dt=DT,pack=null){
    edge=false;x=0;ax=0
   }
  }
- // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
- // straight through the whole jump cannot repeatedly trigger a pump.
  s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
- s.ice=icy(s.x,s.d);
- s.powder=course.zone>0&&!s.air&&features.some(f=>f.kind==='powder'&&abs(s.d-f.d)<=36&&abs(contact(s)-f.off)<f.r);
+ s.ice=icy(s.x,s.d)||matchType==='adventure'&&wildZone(s.d)===4&&s.d%sector<114;
+ s.powder=matchType==='adventure'?!s.air&&wildPowder(s.d):course.zone>0&&!s.air&&features.some(f=>f.kind==='powder'&&abs(s.d-f.d)<=36&&abs(contact(s)-f.off)<f.r);
  if(s.impact>0){
   s.impact=Math.max(0,s.impact-dt);
   if(s.impact<HIT_WINDOW-.06&&(!edge&&ax<.3||brake)){
@@ -806,7 +975,6 @@ function step(s,u,dt=DT,pack=null){
  }
  if(!s.foot)s.press=approach(s.press,0,15,dt);
  if(s.air>0){
-  // Match the remaining airtime, including a late input after an automatic takeoff.
   if(s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<Math.min(.34,s.airtime*.42)&&(u.spin||u.trick)){
    const cap=spinLimit(s.takeoff,s.air);
    s.spin=clamp(u.spin||sg(u.trick)*.5,-cap,cap);
@@ -866,7 +1034,6 @@ function step(s,u,dt=DT,pack=null){
  s.low=approach(s.low,brake?1:0,10,dt);
  s.tuck=approach(s.tuck,engaged&&!brake&&(y<-.62||s.boost>0)&&ax<.34?1:0,6,dt);
  let carving=hard&&abs(s.slip)<.14&&abs(s.edge)>.27&&strain<1.07,sign=sg(s.edge);
- // Time on edge is independent of gate positions and the render frame rate.
  const flowing=edge&&engaged&&!jump&&!s.boost&&!s.stop&&s.speed>1.8&&!s.bank&&strain<1.07&&abs(s.slip)<.18;
  if(flowing)edgeCharge(s,carving?CHARGE.carve+(s.powder?10:0):CHARGE.glide,dt);
  if(carving&&s.powder)s.powderLine+=s.speed*dt;
@@ -893,8 +1060,6 @@ function step(s,u,dt=DT,pack=null){
   let damp=brake?2.25:abs(turn)<.1?1.39:hard?.87:1.6;
   if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
   let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
-  // Ease the board back into a curving run after a trick. Only nudge a
-  // neutral stick if the projected line is about to run out of snow.
   if(s.styleTime&&ax<.05&&!brake&&!s.wallLock){
    const look=clamp(s.speed,14,25),ahead=s.d+look,dx=centerAt(ahead)-s.x;
    const margin=halfAt(ahead)-abs(dx);
@@ -902,7 +1067,10 @@ function step(s,u,dt=DT,pack=null){
   }
   s.wallLock=Math.max(0,s.wallLock-dt);
   s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.11+.11*s.turnLoad):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
-  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
+  if(matchType==='adventure'&&hard){
+   const bend=nextBend(s.d);if(bend)bendGuide(s,bend,x,dt)
+  }
+  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?(s.rockD?13.5:10.4)+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
   if((s.boost||s.burst||s.lineBoost||s.surge||s.styleTime)&&!brake){
    const target=Math.max(s.styleTime?s.styleCap:0,s.boost?24.3:0,s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
    const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));
@@ -910,13 +1078,12 @@ function step(s,u,dt=DT,pack=null){
    if(s.speed<max)s.speed=approach(s.speed,max,(s.styleTime?2.4:s.boost?1.77:s.surge?1.9:1.49)*drag,dt)
   }
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
-  if(s.stop&&!(y<-.3||ax>.12))s.speed=0;else s.stop=false;
+  if(s.stop&&(s.rockD||!(y<-.3||ax>.12)))s.speed=0;else s.stop=false;
   s.tactic=s.onBox?'道具平衡':s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';
  }else{
   if(!s.air)s.yaw=approach(s.yaw,0,.8,dt);
   s.edge=approach(s.edge,0,10,dt);if(s.charging)s.tactic='蓄力起跳';
  }
- // A fast flat base chatters on steeps. Give time to release the tuck or set a shallow edge.
  const pitch=-slopeAt(s.d);
  const flat=matchType!=='school'&&engaged&&!s.safe&&!brake&&!s.onBox&&!s.lipLift&&ax<.105&&abs(s.edge)<.1&&s.speed>17.6&&(pitch>.22||s.ice||s.tuck>.6);
  s.flatRun=flat?Math.min(5,s.flatRun+dt*(.72+clamp(pitch)*1.4+(s.ice?.72:0)+clamp((s.speed-18)/10))):Math.max(0,s.flatRun-dt*(brake||ax>.14?6:2));
@@ -927,13 +1094,13 @@ function step(s,u,dt=DT,pack=null){
  const prev=s.d,oldX=s.x;
  const cosYaw=Math.cos(s.yaw),run=s.speed*dt/Math.hypot(1,cosYaw*slopeAt(prev));
  s.x+=Math.sin(s.yaw)*run;s.d+=cosYaw*run;s.peak=Math.max(s.peak,s.speed);
- // Do not count recovery movement or correction after hitting a rail.
  if(s.speed>.2&&!s.stop){
   s.snowTicks++;
   s.snowMeters+=s.speed*dt*Math.min(1,(TOTAL-prev)/(s.d-prev||1));
  }
+ if(matchType==='adventure')s.gap=Math.min(60,s.gap+s.d-prev);
  if(matchType==='adventure'&&journeyStage(prev)!==journeyStage(s.d)){
-  gain(s,25);note(s,journeyTitle(s.d),'通过 500 米　·　能量 +25',1.6)
+  gain(s,25);note(s,journeyTitle(s.d),'能量 +25',1.2)
  }
  if(features.length)slopeEvents(s,u,prev);
  if(racing&&pack&&Math.round(s.t*120)%6===0)raceContact(s,pack);
@@ -1060,7 +1227,7 @@ const groundFS=`
  vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
  vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.29*sin(d*.91)+h*6.;
  vec2 coat=(1.-smoothstep(vec2(16.),vec2(18.6),band))*(1.-smoothstep(vec2(3.9),vec2(4.45),edgeIce));
- ice=max(ice,max(coat.x,coat.y));
+ ice=max(max(ice,-road.w),max(coat.x,coat.y));
  vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
  ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
  c=mix(c,ic,ice*.92);
@@ -1140,8 +1307,6 @@ class Batch{
  }
 }
 const chunks=[],snowWhite=col(0xd5e9ff),white=[1,1,1],navy=col(0x0b2437),steel=col(0x33516c),amber=col(0xffaf60);let mint=col(0x68faff);
-// Continuous striated rock on the uphill side. On the exposed side the snow
-// drops into a second valley, with a distant broken ridgeline and village lights.
 function rockFace(b,trees,from,to,edge,side,open,emit){
  const rock=col(0x314968),ice=col(0xa4c9e9),dusk=col(0x233b5b);
  const profile=d=>{
@@ -1174,18 +1339,23 @@ function makeSection(from,to){
  let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
  let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
  let grid=new T.BufferGeometry(),pos=[],spec=[],idx=[];
- const edges=course.ridge?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
+ const wild=courseStyle==='adventure';
+ const edges=(wild||course.ridge)?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
  for(let j=from;j<=to;j++){
   let ctr=centerAt(j),hw=halfAt(j),base=heightAt(j);
+  const voidBelow=courseStyle==='adventure'&&features.some(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
   for(let k=0;k<edges.length;k++){
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
     let a=pos.length/3,b=a-edges.length;
-    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
-    if(k&&j>from)idx.push(b-1,a-1,a,b-1,a,b)
+    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,wild&&wildZone(j)===4?-1:wild&&wildPowder(j)?hw:drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
+    if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
   }
  }
  attr(grid,'position',pos,3);attr(grid,'specs',spec,4);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
+ if(wild)wildBanks(main,trees,from,to,emit);
+ else buildResort();
+ function buildResort(){
  for(let side of [-1,1]){
   const edgeX=d=>centerAt(d)+side*halfAt(d);
   const cliff=course.ridge?.side===side;
@@ -1256,7 +1426,6 @@ function makeSection(from,to){
     let x=centerAt(d)+side*(halfAt(d)+1.7);
     if(mapID===3){
      if(side>0)continue;
-     // A frozen brook runs outside the marked trail.
      const bx=t=>centerAt(t)-halfAt(t)-2;
      for(let a=d;a<d+32;a+=4){
       const y0=heightAt(a)+.94,y1=heightAt(a+4)+.94;
@@ -1407,14 +1576,13 @@ function makeSection(from,to){
    for(const sign of [-1,1])main.q(pt(4,0),pt(2.5,sign*1.6),pt(1.85,sign*1.6),pt(3.35,0),hue)
   }
  }
+ }
  buildCourseArt(main,group,from,to,emit,trees);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
  group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to,group})
 }
 
-// Keep the terrain random sequence independent of the rider's snow spray.
-// A long run is built in order, at most a few bends ahead of the camera.
 let sectionSeed=0,sectionStart=0,sectionMap=-1;
 function buildThrough(distance){
  if(sectionMap!==mapID||sectionStart>=distance||sectionStart>=TOTAL+140)return;
@@ -1432,6 +1600,7 @@ function releaseSection(ch){
 }
 function showTerrain(d,scouting=false){
  if(courseStyle==='adventure'){
+  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=[6,5,7,4,3,0][wildZone(d)];
   while(chunks[0]?.to<d-430)releaseSection(chunks.shift());
   while(wildlife[0]?.f.d<d-540)wildlife.shift();
   let i=0;
@@ -1442,8 +1611,6 @@ function showTerrain(d,scouting=false){
   if(!i)snowMat.uniforms.frostA.value.set(-500,0,0)
  }
  const far=d+(lowQuality?(scouting?160:155):225);
- // Include a spare segment while moving, and handle jumps to distant
- // checkpoints or seeks before submitting the new camera view.
  buildThrough(far+(scouting||d>0?80:0));
  for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
 }
@@ -1458,8 +1625,16 @@ function rebuild(whole=false){
  buildThrough(whole&&Number.isFinite(TOTAL)?TOTAL+140:sectionStart+305)
 }
 
-// Static safety furniture is batched with the surrounding 80 m of trail.
-// The only moving meshes are the animals and their contact shadows.
+function oval(part,x,y,z,a,h,w,tilt,color){
+ const coord=(u,v)=>{
+  const p=a*Math.cos(v)*Math.cos(u),q=h*Math.sin(v);
+  return [x+p*Math.cos(tilt)-q*Math.sin(tilt),y+p*Math.sin(tilt)+q*Math.cos(tilt),z+w*Math.cos(v)*Math.sin(u)]
+ };
+ for(let j=-3;j<3;j++)for(let i=0;i<9;i++){
+  const t=i*TWO/9,t1=(i+1)*TWO/9,v=j*PI/6,v1=(j+1)*PI/6;
+  part.q(coord(t,v),coord(t1,v),coord(t1,v1),coord(t,v1),dim(color,.81+.19*Math.sin(v)+.09*Math.sin(t)))
+ }
+}
 const wildlife=[];
 function buildCourseArt(b,group,from,to,emit,trees){
  const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
@@ -1467,18 +1642,19 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
-  if(kind==='item'){
-   const tint=f.type==='shield'?cyan:f.type==='rush'?gold:col(0xff4760);
+  if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
+   if(f.drop||f.type==='eagle')airDelivery(group,f);
+   const tint=f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
    const vertex=([u,v],front=0)=>[x+u,y+1.4+v,z+front];
    const diamond=[[0,1.19],[-1.04,0],[0,-1.19],[1.04,0]];
    b.q(...diamond.map(a=>vertex(a)),tint);
    b.q(...diamond.map(([u,v])=>vertex([u*.81,v*.81],.04)),ink);
    const shapes={
-    heart:[[-.6,.18],[-.33,.47],[0,.29],[.33,.47],[.6,.18],[0,-.52]],
-    shield:[[-.48,.39],[0,.54],[.48,.39],[.37,-.18],[0,-.57],[-.37,-.18]],
+    wing:[[-.74,.43],[-.25,.31],[0,.04],[.25,.31],[.74,.43],[.48,.02],[.25,-.09],[.39,-.11],[0,-.52],[-.39,-.11],[-.25,-.09],[-.48,.02]],
+    freeze:[[0,.69],[.44,.1],[.28,-.39],[0,-.62],[-.28,-.39],[-.44,.1]],
     rush:[[-.36,-.07],[.03,.62],[.35,.62],[.12,.14],[.4,.14],[-.23,-.62],[-.06,-.07]]
    };
-   const glyph=shapes[f.type];
+   const glyph=shapes[f.type==='eagle'?'wing':f.type];
    glyph.forEach((pt,i)=>b.q(vertex([0,0],.08),vertex(pt,.08),vertex(glyph[(i+1)%glyph.length],.08),vertex([0,0],.08),tint));
    for(const side of [-1,1])emit(x+side*.98,y+1.4,z,2.1,tint)
   }else if(kind==='tree'){
@@ -1518,7 +1694,7 @@ function buildCourseArt(b,group,from,to,emit,trees){
     if(n===d-36)b.q([a,h+.82,-n],[a+side*.67,h+.78,-n],[a+side*.58,h+.38,-n],[a,h+.47,-n],mint)
    }
   }else if(kind==='jump'){
-   // Use the exact same curved profile and bevel as the board contact solver.
+   if(f.chasm)ravine(b,f,emit);
    const pt=(u,l,h=0)=>[x+u,heightAt(l)+.009+rampRise(f,l,x+u)+h,-l];
    const cols=[-r-.7,-r-.35,-r,-r+.21,-r+.35,0,r-.35,r-.21,r,r+.35,r+.7];
    for(let i=1;i<cols.length;i++){
@@ -1567,17 +1743,6 @@ function buildCourseArt(b,group,from,to,emit,trees){
   }else if(f.animal){
    const body=new Batch(),legs=new Batch(),shadow=new Batch(),fox=kind==='fox';
    const coat=fox?col(0xed7026):col(0xdae6ed),belly=fox?col(0xfff0d6):white,boot=fox?col(0x3e2526):col(0x91aac4);
-   // Low-poly fur, articulated hind legs, dark ear tips and an eye catchlight.
-   function oval(part,x,y,z,a,h,w,tilt,color){
-    const coord=(u,v)=>{
-     const p=a*Math.cos(v)*Math.cos(u),q=h*Math.sin(v);
-     return [x+p*Math.cos(tilt)-q*Math.sin(tilt),y+p*Math.sin(tilt)+q*Math.cos(tilt),z+w*Math.cos(v)*Math.sin(u)]
-    };
-    for(let j=-3;j<3;j++)for(let i=0;i<9;i++){
-     const t=i*TWO/9,t1=(i+1)*TWO/9,v=j*PI/6,v1=(j+1)*PI/6;
-     part.q(coord(t,v),coord(t1,v),coord(t1,v1),coord(t,v1),dim(color,.81+.19*Math.sin(v)+.09*Math.sin(t)))
-    }
-   }
    oval(body,0,.39,0,fox?.47:.35,.246,.218,-.1,coat);
    oval(body,.31,.54,0,.234,.21,.193,-.22,coat);
    oval(body,.458,.475,0,.148,.104,.141,-.11,belly);
@@ -1616,11 +1781,12 @@ function buildCourseArt(b,group,from,to,emit,trees){
  }
 }
 function animateCrossings(s){
- for(const {f,root,feet,shade} of wildlife){
+ for(const entry of wildlife){
+  const {f,root,feet,shade}=entry;
   if(abs(s.d-f.d)>134)continue;
+  if(!f.animal){moveWild(entry,s);continue}
   let x=crossingX(f,s.t,s.heat);
   const v=crossingX(f,s.t+.02,s.heat)-x;
-  // The intercept only slows the board. Show the animal darting clear.
   if(s.yieldAt===f.d){
    const side=s.yieldSide,room=halfAt(f.d)-.7,c=centerAt(f.d);
    const clear=s.x+side*Math.max(2.45,side*(x-s.x));
@@ -1632,6 +1798,367 @@ function animateCrossings(s){
   feet.rotation.z=-.34*Math.cos(gait);
   shade.position.x=x;shade.scale.setScalar(1-lift*.23)
  }
+}
+
+function wildArt(b,group,f,emit,trees){
+ if(f.kind==='paw'||f.kind==='lake')return wildTrack(b,group,f);
+ const {x,d,r,kind,side}=f,y=heightAt(d),z=-d,w=halfAt(d);
+ const cyan=col(0x35fff1),red=col(0xff4a22),orange=col(0xffac39);
+ const paint=(x,n)=>[x,heightAt(n)+.053,-n];
+ if(kind==='split'){
+  for(const a of [-1,1]){
+   const m=x+a*(r+.36);
+   b.box(m,y-.12,z,.76,3.7,.74,navy);
+   for(let j=0;j<4;j++)b.box(m,y+.86*j,z,.79,.5,.77,orange);
+   emit(m,y+3.6,z,4.1,orange);
+   for(let n=d-19;n<d;n+=3)b.q(paint(m,n),paint(m+.22,n),paint(m+.22,n+1.8),paint(m,n+1.8),orange)
+  }
+  b.box(x,y+3.35,z,2*r+1.52,.32,.68,orange);
+  for(let k=0;k<12;k++){
+   const p=i=>[x+.75*Math.cos(i*PI/6),y+1.74+.75*Math.sin(i*PI/6),z];
+   b.tube(p(k),p(k+1),.23,orange,true)
+  }
+  return
+ }
+ if(kind==='ring'){
+  const rim=[cyan,col(0xff78d7),col(0xffdc47)][f.n];
+  const pt=(j,k=0)=>[x+(r+k)*Math.cos(j*PI/18),y+f.y+(r+k)*Math.sin(j*PI/18),z];
+  for(let j=0;j<36;j++){
+   b.tube(pt(j),pt(j+1),.32,rim,true);
+   b.tube(pt(j,-.11),pt(j+1,-.11),.083,white);
+   if(j%3===0)emit(...pt(j),3.6,rim);
+   if(j%9<6)b.tube(pt(j,.36),pt(j+1,.36),.09,rim)
+  }
+  return
+ }
+ if(kind==='bend'||kind==='wall'){
+  const gate=kind==='bend',tone=!gate?cyan:side<0?cyan:orange;
+  for(const dir of [-1,1]){
+   const m=x+dir*r,end=centerAt(d)+dir*(w+.9);
+   for(let i=0;i<abs(end-m);i+=1.65){
+    const a=m+i*dir,h=(gate?1.58:4.92)+.54*Math.sin(i*4+d),t=a+dir*1.64;
+    const tip=[a+dir*.22,y+h,z-.32],base=[a,y-.22,z],front=[t,y-.22,z],edge=[t,y+h*.55,z-.02];
+    b.q(base,tip,edge,front,col(0x315977));b.q(base,tip,edge,edge,col(0x518ab2));
+    b.q(tip,[t,y+h*.55+.24,z-.5],edge,tip,snowWhite);
+    b.q(tip,[a,y+h*.91,z-1.4],[t,y+h*.55+.24,z-.5],edge,white);
+    b.tube([a,y+.65,z+.11],[t,y+.65,z+.11],.17,tone)
+   }
+   b.box(m,y-.14,z,.2,4.05,.21,tone);
+   const p=m+dir*.93;
+   b.box(p,y+.88,z,1.84,2.78,.26,navy);
+   b.box(p,y+3.53,z,1.86,.19,.28,tone);
+   for(const a of [-1,1])for(const k of [-.36,.36]){
+    const face=gate?side:-dir;
+    b.tube([p+face*(k+.2),y+2.24,z+.19],[p+face*(k-.27),y+2.24+a*.62,z+.19],.21,tone)
+   }
+   emit(m,y+3.82,z,5.6,tone)
+  }
+  if(gate){
+   for(let n=d-Math.floor((f.span-1)/3)*3;n<d;n+=3){
+    const l=centerAt(n),m=centerAt(n+3);
+    for(const k of [-1,1]){
+     b.q(paint(l+k*.23,n),paint(l+k*.44,n),paint(m+k*.44,n+3),paint(m+k*.23,n+3),tone);
+     if((d-n)%9===0)b.q(paint(l+k*1.6,n),paint(l+k*1.6,n+.65),paint(m,n+3),paint(m,n+2.35),navy)
+    }
+   }
+  }
+  return
+ }
+ if(kind==='ball'){
+  const ball=new Batch();
+  oval(ball,0,0,0,r,r,r,0,snowWhite);
+  for(let j=0;j<12;j++){
+   const a=j*PI/6;
+   oval(ball,Math.cos(a)*r*.86,Math.sin(a)*r*.86,Math.sin(j*3)*.62,.55,.53,.74,a,j%2?white:col(0x91b6db))
+  }
+  const root=ball.build(geoMat,group);
+  for(let i=-w;i<w;i+=2)for(const e of [-1,1]){
+   b.q(paint(i,d+e*r),paint(i+1,d+e*r),paint(i+1.34,d+e*r+.35),paint(i+.34,d+e*r+.35),orange)
+  }
+  wildlife.push({root,f});return
+ }
+ const n=d-9,h=heightAt(n),stones=[],signal=[];
+ rockFace(b,trees,d-24,d+24,l=>centerAt(l)+side*(halfAt(l)+1.3),side,false,emit);
+ for(const color of [red,cyan]){
+  const light=new Batch();
+  for(let i=-w;i<w;i+=1.4){
+   light.q(paint(i,n),paint(i+1.4,n),paint(i+1.4,n+.78),paint(i,n+.78),color);
+   light.q(paint(i,n-.15),paint(i+.7,n-.15),paint(i+.22,n-.88),paint(i-.48,n-.88),navy)
+  }
+  for(const dir of [-1,1]){
+   const m=dir*(w-1);
+   light.box(m,h,-n,.29,5,.29,color);
+   light.box(m,h+2.42,-n,2.36,2.36,.3,navy);
+   light.box(m,h+2.59,-n+.1,2.03,2.03,.25,color);
+   for(const a of [-1,1])light.tube([m+a*.7,h+(color===red?3.61:3.04),-n+.28],[m,h+(color===red?3.61:4.02),-n+.28],.26,navy)
+  }
+  const mesh=light.build(geoMat,group);mesh.visible=false;signal.push(mesh)
+ }
+ for(let i=0;i<10;i++){
+  const r=i%3===0?1.96:i%3===1?.72:1.14,rock=new Batch();
+  for(let j=0;j<7;j++){
+   const pt=(k,h,l)=>[Math.cos(k*TWO/7)*l,h+.14*Math.sin(k*8),Math.sin(k*TWO/7)*l];
+   const a=pt(j,-.55,.89),c=pt(j+1,-.55,.89),v=pt(j,.41,1),q=pt(j+1,.41,1);
+   rock.q(a,c,q,v,dim(steel,.66+.27*Math.cos(j*3)));
+   rock.q(v,q,[.2,1,.06],v,j%3===2?snowWhite:dim(steel,1.08+j*.09));
+   rock.q(a,c,[0,-1,0],a,navy)
+  }
+  const stone=rock.build(geoMat,group);stone.scale.set(r,r,r*.92);stone.visible=false;stones.push(stone)
+ }
+ wildlife.push({f,stones,signal})
+}
+function moveWild(entry,s){
+ const {f,root,stones,signal}=entry;
+ if(!stones&&f.kind!=='ball')return moveEncounter(entry,s);
+ if(f.kind==='ball'){
+  const x=rollerX(f,s.t);
+  root.position.set(x,heightAt(f.d)+f.r,-f.d);root.rotation.z=-x/f.r;return
+ }
+ const live=s.rockD===f.d,open=s.rockDone>=f.d||live&&!s.wave;
+ signal[0].visible=!open;signal[1].visible=open;
+ for(let i=0;i<stones.length;i++){
+  const rock=stones[i],r=rock.scale.x;
+  const t=(s.t*(.41+i%3*.063)+i*.383)%1;
+  rock.visible=live&&s.wave>0&&s.wave>(1-t)/(.41+i%3*.063);
+  if(!rock.visible)continue;
+  const x=f.side*(1-2*t)*(halfAt(f.d)+4),n=f.d+i%5*1.8;
+  const lift=12*(1-smooth(0,.25,t))+abs(Math.sin((t-.25)*12.57))*(1-t)*3.8;
+  rock.position.set(x,heightAt(n)+r*.88+lift,-n);rock.rotation.set(t*6+i,2*t,-x/r)
+ }
+}
+
+let escapeRig;
+function makeEscape(){
+ const pack=[],wings=new T.Group(),snow=new T.Group();
+ scene.add(wings,snow);
+ for(const side of [-1,1]){
+  const group=new T.Group(),legs=[],body=new Batch(),tail=new Batch(),wing=new Batch();
+  scene.add(group);
+  const fur=col(side>0?0x536682:0x384966),dark=col(0x19283e),cream=col(0xbfccdb);
+  const shape=(...args)=>oval(body,...args);
+  shape(0,.78,0,.75,.33,.285,.08,fur);
+  shape(.38,.96,0,.42,.41,.34,.45,cream);
+  shape(.37,1.06,0,.47,.37,.34,.4,fur);
+  shape(.75,1.22,0,.326,.304,.284,-.17,fur);
+  shape(1.02,1.135,0,.27,.14,.165,-.13,cream);
+  shape(1.233,1.136,0,.077,.088,.116,0,dark);
+  shape(-.2,1.018,0,.53,.123,.19,.112,dark);
+  for(const k of [-1,1]){
+   const z=k*.192,tip=[.6,1.737,z*1.42],a=[.49,1.31,z],b=[.91,1.38,z],c=[.68,1.35,z*1.56];
+   body.q(a,tip,c,a,dark);body.q(c,tip,b,c,fur);body.q(b,tip,a,b,dark);
+   shape(.955,1.281,z*1.03,.082,.038,.047,-.25,col(0xffb33a));
+   for(const front of [-1,1]){
+    const leg=new Batch();
+    oval(leg,0,-.166,0,.164,.268,.134,-front*.17,fur);
+    oval(leg,-.03,-.477,0,.08,.224,.078,.23,cream);
+    oval(leg,.042,-.645,0,.153,.078,.08,0,dark);
+    const paw=leg.build(geoMat,group);paw.position.set(front*.43,.719,z);legs.push({paw,k,front})
+   }
+  }
+  body.build(geoMat,group);
+  oval(tail,-.32,-.09,0,.48,.168,.162,.28,fur);
+  oval(tail,-.669,-.201,0,.236,.124,.109,.37,cream);
+  const plume=tail.build(geoMat,group);plume.position.set(-.55,.83,0);
+  const shade=new Batch();oval(shade,0,.053,0,.32,.013,.91,0,col(0x7595af));
+  pack.push({group,plume,legs,side,shadow:shade.build(geoMat,scene)});
+  const ice=col(0x40fff3),blue=col(0x148fd5);
+  for(let j=0;j<7;j++){
+   const u=j/7,v=u+1/7;
+   const pt=k=>[side*(.17+1.04*k),1+.63*k,.24-.65*k];
+   const tip=[side*(1.35+2.04*v),1.15+1.19*v,1.65-1.8*v];
+   const mid=[side*(1.28+1.76*u),1.04+1.09*u,1.59-1.8*u];
+   wing.q(pt(u),pt(v),tip,mid,dim(blue,.52+v*.54));
+   wing.q(mid,tip,pt(v),mid,dim(ice,.44+.57*u));
+   wing.tube(pt(v),tip,.059,white,true)
+  }
+  wing.tube([side*.16,1,.24],[side*1.21,1.63,-.41],.149,navy,true);
+  wing.tube([side*1.21,1.63,-.41],[side*3.39,2.34,-.15],.098,ice,true);
+  wing.build(geoMat,wings);
+  const cloud=new Batch();
+  for(let j=0;j<15;j++){
+   const size=.84+1.52*Math.sin(j*.69)**2;
+   oval(cloud,side*(3.4+1.44*j),.51+.57*Math.cos(j*4),1-j*1.06,size*1.36,size,size,0,dim(snowWhite,1+j%4*.054))
+  }
+  cloud.build(geoMat,snow)
+ }
+ return {pack,wings,snow}
+}
+function animateEscape(s,ready){
+ const active=!ready&&matchType==='adventure'&&s.gap!=null&&mode!=='help'&&mode!=='finish';
+ if(!escapeRig){if(!active)return;escapeRig=makeEscape()}
+ const {pack,wings,snow}=escapeRig,fade=clamp((s.t-s.exitAt)/1.15);
+ const hunt=active&&(s.hunt||(fade<1?s.retreat:'')),exit=s.hunt?0:fade;
+ wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide';
+ if(wings.visible){
+  wings.position.set(s.x,heightAt(s.d)+s.loft,-s.d);
+  wings.rotation.set(.045*Math.sin(s.t*6),-s.yaw,-s.yaw*.76);
+  wings.scale.x=(portrait?.58:1)*(.2+.8*smooth(0,.36,Math.min(4.4-s.glide,s.glide)))
+ }
+ if(snow.visible){
+  const lift=1-exit;
+  snow.position.set(s.x,heightAt(s.d)+.16+Math.sin(s.t*6)*.24,-s.d+.37+s.gap*.021+9*exit);
+  snow.rotation.y=.07*Math.sin(s.t*2);
+  snow.scale.set((portrait?.54:1)*(.86+.011*s.gap+exit),lift*(1.58-s.gap*.024),1)
+ }
+ for(const {group,legs,plume,side,shadow} of pack){
+  shadow.visible=group.visible=hunt==='wolf';if(!group.visible)continue;
+  const gait=(s.t+(s.freeze||0))*15+side,close=1-clamp(s.gap/36);
+  const x=s.x+side*((portrait?1.28:2.55)*(1.12-.43*close)+exit*exit*9);
+  const d=s.d-1.06+close*1.43+side*.42-exit*2.4+.28*Math.cos(gait*.18);
+  shadow.position.set(x,heightAt(d),-d);shadow.rotation.set(Math.atan(slopeAt(d)),side*.29,0);
+  group.scale.setScalar(.87);
+  group.position.set(x,heightAt(d)+.038+.155*(1+Math.cos(gait)), -d);
+  group.rotation.order='YXZ';group.rotation.set(0,PI/2+side*(.32-exit),-.11+.125*Math.sin(gait));
+  plume.rotation.z=.23*Math.sin(gait+.55);plume.rotation.y=.22*Math.cos(gait);
+  for(const {paw,k,front} of legs)paw.rotation.z=.83*front*Math.cos(gait+.37*k)+.14*front
+ }
+}
+
+function wildBanks(b,trees,from,to,emit){
+ for(let n=from;n<to;n+=20){
+  const zone=wildZone(n),forest=zone===3,lake=zone===4;
+  for(const side of [-1,1]){
+   const edge=d=>centerAt(d)+side*halfAt(d);
+   if(zone===2||zone===5){
+    const open=side===(zone===2?1:-1);
+    rockFace(b,trees,n,n+20,edge,side,open,emit);
+    if(open){
+     for(let k=n;k<n+20;k+=5){
+      const pt=d=>[edge(d),heightAt(d)+.83,-d];
+      b.box(edge(k),heightAt(k),-k,.16,1,.16,navy);
+      b.tube(pt(k),pt(k+5),.067,amber,true)
+     }
+    }
+   }else{
+    const pt=(k,h)=>[edge(k)+side*h,heightAt(k)+(lake?0:h*.24),-k];
+    b.q(pt(n,0),pt(n+20,0),pt(n+20,95),pt(n,95),lake?col(0x6693be):col(0x88aace));
+    for(let i=0;i<(lake?3:forest?17:9);i++){
+     const d=n+20*rand(),x=edge(d)+side*((lake?38:0)+rand()**1.85*31),y=heightAt(d)-.69;
+     const h=6+rand()*13+(forest?5:0),w=h*.22,k=Math.floor(rand()*4);
+     for(const v of [-1,1]){
+      trees.q([x-w,y,-d+w*v*.65],[x+w,y,-d-w*v*.65],[x+w,y+h,-d-w*v*.65],[x-w,y+h,-d+w*v*.65],dim(snowWhite,.68+.33*rand()),k*.25+.002,k*.25+.248)
+     }
+    }
+   }
+   if(n%60===0&&zone!==2&&zone!==5){
+    const a=edge(n)+side*86,y=heightAt(n),top=[a,y+27+rand()*43,-n-24];
+    for(let j=0;j<9;j++){
+     const foot=k=>[a+side*(23*Math.sin(k*7)-12),y-15,-n-13*k+50];
+     const low=foot(j),high=foot(j+1),snow=(p,k)=>p.map((v,i)=>mix(top[i],v,.32+.12*Math.cos(k*4)));
+     const l=snow(low,j),r=snow(high,j+1);
+     b.q(low,high,r,l,dim(steel,.68+.38*rand()));b.q(l,r,top,l,dim(snowWhite,.58+rand()*.43))
+    }
+   }
+   for(let k=n;k<n+20;k+=10){
+    const x=edge(k),y=heightAt(k);
+    b.box(x,y,-k,.087,1.08,.087,navy);b.box(x,y+.9,-k,.15,.22,.15,mint);emit(x,y+1,-k,1.9,mint)
+   }
+  }
+ }
+}
+function ravine(b,f,emit){
+ const start=f.d,end=start+f.chasm;
+ for(const d of [start,end]){
+  const w=halfAt(d),y=heightAt(d);
+  for(let j=-w;j<w;j+=2){
+   b.box(j+1,y-48,-d,2.02,48,.83,dim(steel,.5+.2*Math.sin(j*8)));
+   b.box(j+1,y-.3,-d,2.02,.32,.95,d===end?mint:amber);
+   if(d===end)emit(j,y,-d,2.1,mint)
+  }
+ }
+ b.box(0,heightAt(end)-30,-(start+end)/2,40,1,f.chasm,navy)
+}
+function wildTrack(b,group,f){
+ const {x,d,r}=f;
+ if(f.kind==='paw'){
+  const a=new Batch();
+  const pad=(u,v,w)=>oval(b,x+u,heightAt(d+v)+.1,-d-v,w,.052,w*.91,0,col(0xffb222));
+  pad(0,-.53,1.16);for(let i=-1.5;i<=1.5;i++)pad(i*.76,1.32-.36*abs(i),.36);
+  if(!f.n){
+   const rust=col(0xeb6429);
+   oval(a,0,.54,0,.5,.31,.29,0,rust);oval(a,.41,.82,0,.29,.29,.24,0,rust);
+   oval(a,.68,.76,0,.15,.12,.13,0,white);
+   oval(a,-.67,.47,0,.49,.19,.18,.21,rust);oval(a,-1.07,.38,0,.16,.12,.12,.21,white);
+   for(let k of [-1,1]){
+    a.q([.24,.97,k*.14],[.32,1.33,k*.19],[.57,.95,k*.19],[.24,.97,k*.14],navy);
+    for(let j of [-1,1])oval(a,k*.26,.23,j*.16,.075,.26,.086,k*.18,navy)
+   }
+   wildlife.push({f,root:a.build(geoMat,group)})
+  }
+  return
+ }
+ const ice=new Batch(),pt=(u,v)=>[x+u,heightAt(d+v)+.084,-d-v];
+ b.q(pt(-r,0),pt(r,0),pt(r,7),pt(-r,7),col(0x05233c));
+ for(let j=0;j<12;j++){
+  const a=-r+2*r*j/12,c=a+2*r/12;
+  ice.q(pt(a,0),pt(c,0),pt(c,7),pt(a,7),dim(col(0x54cde4),.83+.14*Math.sin(j*6.9)));
+  for(let k=0;k<8;k++){
+   const point=i=>pt(a+.36*Math.sin(i*7+j),i-.47);
+   b.tube(point(k),point(k+1),.18,white,true)
+  }
+  b.tube(pt(a,0),pt(c,0),.19,amber,true)
+ }
+ const root=ice.build(geoMat,group);wildlife.push({f,root})
+}
+function airDelivery(group,f){
+ const body=new Batch(),silk=new Batch(),gold=col(0xffbc40);
+ if(f.drop){
+  oval(body,0,0,0,3.9,.76,.88,0,white);
+  oval(body,2,.56,0,1.23,.48,.66,-.14,navy);
+  body.box(-.14,-.12,0,1.96,.23,10.9,gold);body.box(-3,.12,0,1.45,.18,4.5,gold);
+  body.q([-3,.1,0],[-3.84,2.27,0],[-2.93,2.27,0],[-1.75,.16,0],gold);
+  for(const k of [-1,1]){
+   oval(body,.58,-.46,k*2.85,1.19,.51,.5,0,steel);
+   body.box(1.56,-.61,k*2.85,.43,.26,.88,gold)
+  }
+  silk.box(0,0,0,1.5,1.2,1.48,navy);silk.box(0,.26,0,1.52,.38,1.5,gold);
+  for(let j=0;j<16;j++){
+   const rim=(i,t)=>[Math.cos(i*PI/8)*2.7*t,6.1-1.6*t*t,Math.sin(i*PI/8)*2.7*t];
+   silk.q(rim(j,1),rim(j+1,1),rim(j+1,.58),rim(j,.58),j%2?white:gold);
+   silk.q(rim(j,.58),rim(j+1,.58),rim(j,0),rim(j,0),j%2?white:gold);
+   if(!(j%2))silk.tube(rim(j,1),[0,.85,0],.047,white,true)
+  }
+  wildlife.push({f,root:body.build(geoMat,group),chute:silk.build(geoMat,group)});return
+ }
+ const brown=col(0x62412e),tips=col(0x291e24);
+ oval(body,0,0,0,.46,.54,1.15,0,brown);
+ oval(body,0,.25,-.95,.4,.45,.48,0,white);oval(body,0,.19,-1.4,.25,.16,.33,0,gold);
+ for(const side of [-1,1]){
+  for(let j=0;j<9;j++){
+   const p=k=>[side*(.23+.39*k),.52*Math.sin(k*.3),-.53+k*.05];
+   const tip=k=>[side*(.68+.45*k),-.36*Math.cos(k*.52),1.72-k*.11];
+   const a=p(j),c=p(j+1),l=tip(j),r=tip(j+1);
+   body.q(a,c,r,l,dim(brown,1+.28*Math.sin(j*3)));body.q(l,r,[r[0]+side*.24,r[1]-.2,r[2]+.63],l,tips)
+  }
+  body.q([0,0,.63],[side*.42,0,.55],[side*.72,.09,2],[0,.16,2.1],white);
+  body.tube([side*.22,0,0],[side*.27,-.87,.04],.098,gold,true)
+ }
+ wildlife.push({f,root:body.build(geoMat,group)})
+}
+function moveEncounter({f,root,chute},s){
+ const left=f.d-s.d;
+ if(f.kind==='paw'){
+  const p=clamp((17-left)/64),x=f.x*(1-2*p);
+  root.visible=left> -69&&left<53;
+  root.position.set(x,heightAt(f.d+64*p)+.25*abs(Math.sin(12*s.t)),-f.d-64*p);
+  root.rotation.set(0,PI/2+.36*f.side,.15*Math.sin(12*s.t));root.scale.setScalar(1.57);return
+ }
+ if(f.kind==='lake'){
+  root.visible=left>4;root.position.y=.046+.05*clamp(1-left/32)*Math.sin(25*s.t);return
+ }
+ if(f.drop){
+  const t=clamp((64-left)/49);
+  root.visible=left>8&&left<85;chute.visible=left>15&&left<=64;
+  root.position.set(f.x+f.side*((64-left)/49)*65,heightAt(f.d)+16,-f.d);
+  root.scale.x=f.side;root.rotation.z=.08;chute.position.set(f.x,heightAt(f.d)+14*(1-t),-f.d);return
+ }
+ const carrying=s.eagle&&s.glide&&left<=0&&left>=-89;
+ root.visible=!!carrying||left>=0;
+ if(!root.visible)return;
+ const p=clamp(left/30);
+ root.position.set(carrying?s.x:f.x+f.side*10*p,carrying?heightAt(s.d)+s.loft+2.42:heightAt(f.d)+2.52+7*p,carrying?-s.d:-f.d);
+ root.rotation.set(0,carrying?-s.yaw:p*.9*f.side,.12*Math.sin(5*s.t));
+ root.scale.y=.96+.25*Math.sin(s.t*6);root.scale.x=portrait?.55:.86
 }
 
 rebuild();
@@ -1650,8 +2177,6 @@ function installRider({rig,gear,shape,prefix}){
   for(let j=0;j<p.length;j++)alternate[j]=Math.round(p[j]+shape[start+j]*(14000/900));
   keyframes.push({p,c,original:p,alternate})
  }
- // Unused poses (including the zero-weight switch blend) share the
- // neutral frame until the complete action set replaces this preview.
  if(prefix)keyframes=keyframes.map(frame=>frame||keyframes[4]);
  riderGeo=new T.BufferGeometry();xyz=new Float32Array(count*3);clrs=new Uint8Array(count*3);
  riderGeo.setIndex(new T.BufferAttribute(new Uint16Array(rig,12,idxN),1));
@@ -1692,7 +2217,6 @@ snowMat.fragmentShader=snowMat.fragmentShader.replace('uniform sampler2D grain;'
 const axisFlip=new V(),hip=new V(),flipRotation=new T.Quaternion();
 function invertBody(mesh,angle,yaw){
  if(!angle)return;
- // Keep the centre of rotation inside the tucked rider, with the axis across the fall line.
  axisFlip.set(Math.cos(yaw),0,Math.sin(yaw));
  flipRotation.setFromAxisAngle(axisFlip,angle);
  mesh.quaternion.premultiply(flipRotation);
@@ -1701,7 +2225,7 @@ function invertBody(mesh,angle,yaw){
 }
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
 function animatePlayer(s,dt,ready){
- animateCrossings(s);
+ animateCrossings(s);animateEscape(s,ready);
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
@@ -1797,6 +2321,14 @@ function snowFX(s,dt,ready){
    life[i]=.26+rand()*.41;sSize[i]=rand()<.13?(.037+rand()*.13):(.003+rand()*.021)
   }
  }else oldTrack=null;
+ if(s.hunt==='slide'&&!ready&&dt>0){
+  for(let k=0;k<dt*(lowQuality?380:710);k++){
+   const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
+   snowPts[j]=s.x+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
+   snowVers[j]=sign*rand()*3;snowVers[j+1]=rand()*5;snowVers[j+2]=-s.speed;
+   life[i]=.18+rand()*.31;sSize[i]=.03+rand()*.13
+  }
+ }
  for(let i=0;i<snowN;i++)if(life[i]>0){
   let j=i*3;life[i]-=dt;snowPts[j]+=snowVers[j]*dt;snowPts[j+1]+=snowVers[j+1]*dt;snowPts[j+2]+=snowVers[j+2]*dt;snowVers[j+1]-=dt*8.9;
  }
@@ -1816,17 +2348,19 @@ function cameraFollow(s,dt,mode,instant){
  let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
  let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
- let cy=y-p*l*.94+height-.25*abs(s.edge)+.54*air+.016*Math.sin(clockT*13)*(ready?0:.33);
+ let cy=y-p*l*.94+height-.25*abs(s.edge)+ (s.glide?1.02:.54)*air+.016*Math.sin(clockT*13)*(ready?0:.33);
  if(course.ridge&&!ready){
   const gap=halfAt(-cz)-.6;
   cx=centerAt(-cz)+clamp(cx-centerAt(-cz),-gap,gap);
   cy=Math.max(cy,heightAt(-cz)+.78)
  }
+ if(s.rockD&&s.stop){cy+=1.07;cx+=s.x<0?-1.28:1.28;targetX*=.82}
  let d=clamp(s.jolt)*.058;
  spot.set(cx,cy,cz);
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
- let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+.74*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ if(s.rockD&&s.stop)aimY+=.86;
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
  cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
  if(ready&&screenMode==='fit'){
@@ -1835,8 +2369,6 @@ function cameraFollow(s,dt,mode,instant){
  }
  cam.lookAt(aim);
  if(ready&&screenMode==='home'){
-  // Frame the board on the actual piste. The reserved stage stays clear
-  // of the gear rail and of the bottom controls on upright screens.
   const box=$('plazaStage').getBoundingClientRect();
   const scale=Math.min(box.width/1.73,box.height/(save.cover?1.95:1.78));
   cam.fov=2*Math.atan(innerHeight/(2*l*scale))/rad;
@@ -1849,8 +2381,6 @@ function cameraFollow(s,dt,mode,instant){
  showTerrain(s.d);
 }
 
-// The row index is a persistent inventory ID shared by saves, replays and peers.
-// Series, career stars, accent, then jacket, pants, deck, helmet and goggles.
 const collections=[
  ['初雪',0,'#41e4c4','雾白 e4f0fb','松绿 08765b','初雪 22364e','曜石黑 202f47','银灰 a6c7e2'],
  ['落日',0,'#ffdb82','橘焰 ff872f','炭灰 334354','疾电 3273ef','冰川白 edf4fc','琥珀 ffaa29'],
@@ -1872,11 +2402,9 @@ const gearFields=['worn','legs','board','helm','lensID'],gearTypes=['雪服','�
 const gearOrder=[0,1,5,6,7,8,9,10,2,11,12,3,13,4,14];
 const gearSets=collections.map(([series,stars,accent,...data],id)=>data.map((part,col)=>{
  const [name,hex]=part.split(' ');
- // Original helmets, lenses and three base decks remain starter equipment.
  const need=(col>=3&&id<4)||(col===2&&id<3)?0:stars;
  return {id,set:id,col,key:gearFields[col],type:gearTypes[col],series,name,need,accent,color:'#'+hex}
 }));
-// Alternate tops match existing outfits without changing the board or its handling.
 const extraTops=[
  ['雾松',0,'#24504e',2,'#e6eadf'],['峡谷',8,'#c96a3f',5,'#523f3b'],['北境',9,'#3565ba',9,'#cfedff'],
  ['砂岩',8,'#d9d3c6',10,'#5a5147'],['暖阳',1,'#faaf24',3,'#b95727'],['藏锋',5,'#223554',1,'#88b0e0'],
@@ -1900,7 +2428,6 @@ function normalizeGear(look){
  return look
 }
 function gearRGB(color){return color.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255)}
-// Panel layout, cut and contrasting fabric. Shared by thumbnails and the rider.
 const jacketCuts=['经典连帽','拼肩机能壳','半拉链套头衫','高领硬壳','长款收腰壳','多袋工装','横绗羽绒服','撞色滑雪衫','轻量风壳','复古速降服','长款风雪衣','斜襟套头衫'];
 const jacketDesigns=[
  [0,'#c9dfec'],[1,'#47323c'],[3,'#1968a4'],[7,'#5d39a1'],[4,'#822f50'],
@@ -1908,7 +2435,6 @@ const jacketDesigns=[
  [7,'#ff682e'],[8,'#133f41'],[1,'#3b265d'],[2,'#e73850'],[6,'#be8a37'],
  ...extraTops.map(([,,,cut,trim])=>[cut,trim])
 ];
-// These attachment slots are independent of the board. ID 0 means unequipped.
 const extras=['pad','ribbon','cover'],slotKeys=[...gearFields,...extras];
 const addOns=[
  [['小绿龟','#56cd8a','#ffdc82'],['蜜桃龟','#ff9cae','#ffe4bd'],['冰川龟','#55ccf7','#baf6ff'],['紫芋龟','#b995ff','#ffdbac'],['小企鹅','#294268','#f6fafb']],
@@ -1922,7 +2448,6 @@ const unlockLevels={2:2,3:5,5:3,6:4,9:7,11:9,13:12,14:15,15:2,18:4,19:6,22:8,24:
 for(const g of gearCatalog){
  g.code=g.key+'-'+g.id;byCode.set(g.code,g);
  g.sport=g.key==='board'?'snowboard':'shared';
- // Starter selection, progression rewards and coin exclusives never overlap.
  if(g.col<5){
   if(g.id<2||g.key==='board'&&g.id===2)g.level=1;
   else if(unlockLevels[g.id])g.level=unlockLevels[g.id];
@@ -1967,7 +2492,6 @@ function buyGear(item){
  return true
 }
 
-// Keep attachment points on the same material vertices through pose blends and LOD swaps.
 let pins=null;
 function bodyPins(){
  if(pins?.geometry===riderGeo)return pins;
@@ -2039,7 +2563,6 @@ function charm(g){
   }
   part(g.id===3?a:ink,-.165,.093,0,.01,.009,.017)
  }else{
-  // Each strip bends in its own local frame as the rider picks up speed.
   for(const side of [-1,1]){
    const geo=new T.PlaneGeometry(1,1,12,1);
    const mat=shader(`uniform float t;uniform float wind;uniform float side;varying float edge;
@@ -2125,7 +2648,6 @@ function switchBody(code,hair){
  for(let frame of keyframes)frame.p=code==='woman'?frame.alternate:frame.original;
  riderGeo.setDrawRange(0,hair?idxN:hairLimit);
 }
-// Use fixed body coordinates so the panels stay on the fabric during tricks.
 const colorsGL=`
 attribute float regionID;
 attribute vec3 restPose;
@@ -2150,7 +2672,6 @@ vec3 recolor(vec3 z,vec3 p,float regionID){
  if(regionID==4. && shellOn>.5) return min(vec3(1.),helmetTone*(.31+z.g*2.5)+z*.16);
  if(regionID==5. && visorOn>.5) return min(vec3(1.),visorTone*(.26+z.g*.95)+z*z*.18);
  if(regionID==1. && outerDye>.5){
-  // The baked jacket has a dark zipper down the front. Half zips stop at the chest.
   if((cut==2.||cut==7.||cut==11.)&&p.x<0.&&abs(p.z+.11)<.028&&p.y<1.04&&z.g<.43)
    z=vec3(.60,.65,.71);
   float mark=0.;
@@ -2193,7 +2714,6 @@ function uniformLook(id,legs=gearSets[id]?.[0].set||0,deck=0,helm=0,lensID=0){
 }
 function changeSuit(id,legs=id,deck=0,helm=0,lensID=0){selectedSuit=id;let un=uniformLook(id,legs,deck,helm,lensID);for(let k in un)rideMat.uniforms[k].value=un[k]}
 for(let [k,v] of Object.entries(uniformLook(0)))rideMat.uniforms[k]={value:v};
-// Put zips, flap pockets and quilting in cloth space, not screen space.
 const panelGL=`
 varying vec4 cloth;
 uniform float cut;
@@ -2237,10 +2757,7 @@ for(let i=0;i<5;i++){
   attribute vec3 shade; varying vec3 tint;varying float dist;varying float side;
   void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;side=abs((modelViewMatrix*vec4(0.,0.,0.,1.)).x);gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.,regionID);}
  `,`varying vec3 tint;varying float dist;varying float side;
- // Use one coverage mask across both sides of every triangle. Layered
- // transparent jacket/boot faces used to obscure the rider during a pass.
  void main(){
-  // Side-by-side rivals stay opaque. Fade only a rider blocking the camera.
   float nearFade=mix(smoothstep(2.95,4.35,dist),smoothstep(.8,1.65,dist),smoothstep(.4,.84,side));
   float coverage=nearFade*(1.-smoothstep(62.,108.,dist));
   if(coverage<1. && coverage<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
@@ -2272,7 +2789,6 @@ function makeRivals(heat=0,intro=false){
     let blend=clamp((dp-13)/30)*[.22,.49,.61][index];
     let targetYaw=mix(a0,Math.atan2(predicted-s.x,13),blend);
     if(course.ridge){
-     // Look through a narrow bend instead of cutting the chord across its outside fence.
      const lead=clamp(s.speed*1.04,9,19),q=s.d+lead;
      const half=halfAt(q),space=half-2.55;
      const desired=clamp(s.x+Math.tan(targetYaw)*lead-centerAt(q),-space,space);
@@ -2309,7 +2825,6 @@ function getBots(time){
   return {idBot:i+1,fall:a.f,air:mix(a.h,b.h,q),speed:mix(a.v,b.v,q),x:mix(a.x,b.x,q),d:mix(a.d,b.d,q),y:mix(a.y,b.y,q),e:mix(a.e,b.e,q),pass:a.p,checked:a.g,t:bot.time,name:bot.name,done:time>=bot.time,final:bot.final,suit:[1,2,4][i]}
  })
 }
-// Keep visible positions and live standings on the exact same simulation clock.
 function missPenalty(rider){return Math.max(0,rider.checked-rider.pass)*1.5}
 function roadPosition(s,others){
  let rank=1,finished=0,ahead=Infinity,behind=Infinity;
@@ -2331,7 +2846,6 @@ function roadPosition(s,others){
  }
  return {rank,label}
 }
-// All CPU runs are simulated to the finish. Only use their finish times at settlement.
 function raceResults(s,others){
  const penalty=missPenalty(s),me={name:'你',time:s.t,penalty,final:s.t+penalty,player:true};
  const rows=[me,...others.map(op=>({name:op.name,suit:op.suit,time:op.t,penalty:op.final-op.t,final:op.final}))];
@@ -2396,11 +2910,9 @@ let save={splits:{},checkpoint:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:
 let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length>=3){
  Object.assign(save,j);
- // The first three IDs always refer to the same resorts in old saves.
  save.legacyTracks=!!(j.legacyTracks||(j.joined&&j.stars.length===3));
  save.stars=MAPS.map((_,i)=>(j.stars[i]||0)&7);
  if(j.surfaceVersion===1){
-  // Keep prior PBs available but do not compare times after regrading the two legacy ridges.
   for(const [key,archive] of [['times','priorTimes'],['records','priorRecords'],['splits','priorSplits']]){
    for(const id of Object.keys(save[key]||{}))if(MAPS[parseInt(id,10)]?.ridge){
     (save[archive]??={})[id]=save[key][id];delete save[key][id]
@@ -2414,7 +2926,6 @@ try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(
 save.surfaceVersion=2;
 if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>6)save.checkpoint=0;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
-// Existing characters predate the discipline selector. Equipment IDs stay independent.
 save.sport='snowboard';
 if(save.joined&&(typeof save.nick!=='string'||!save.nick.trim()))save.nick='初雪滑手';
 function createIdentity(identity){
@@ -2429,8 +2940,6 @@ const starCount=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4)),allStars=()=>
 const levels=[[0,'未定级'],[1,'逐风'],[5,'破雪'],[15,'凌峰'],[40,'极光'],[100,'雪冠']];
 for(const k of ['rankedWins','rankedRaces','xp','snowTicks'])if(!Number.isSafeInteger(save[k])||save[k]<0)save[k]=0;
 if(!Array.isArray(save.rankedLog))save.rankedLog=[];
-// Preserve previously earned wins on the first upgrade. Only rated results
-// move the score from here on. A defeat at zero still costs one point.
 if(!Number.isSafeInteger(save.summit))save.summit=save.rankedWins;
 const grade=()=>levels.filter(([n])=>Math.max(0,save.summit)>=n).pop()[1];
 const teamName=id=>id===0?'冰川队':'焰峰队';
@@ -2460,7 +2969,6 @@ function recordDuel(r,quit=false){
 const xpAt=l=>(l-1)*(300+30*(l-2));
 const level=(xp=save.xp)=>{let l=1;while(l<50&&xp>=xpAt(l+1))l++;return l};
 if(!save.mileageXP){
- // Preserve old equipment and access; convert the progress within the old level once.
  const l=Math.min(50,1+Math.floor(save.xp/300));
  save.xp=xpAt(l)+Math.floor((xpAt(l+1)-xpAt(l))*(save.xp%300)/300);
  save.mileageXP=true
@@ -2472,8 +2980,6 @@ const canRide=i=>!!MAPS[i]&&(level()>=MAPS[i].unlock||i<3&&save.legacyTracks);
 const openStations=()=>stations.filter(canRide);
 const firstStory=()=>openStations().find(i=>save.stars[i]!==7)??1;
 const nextStation=(i,dir=1)=>{const ids=openStations();return ids[(ids.indexOf(i)+dir+ids.length)%ids.length]};
-// A mode owns its selection screen. The hub is always one level behind it.
-// A transfer connects a finish to the next open sector, at or below the current grade.
 function transferFrom(id,express=false){
  const source=sectorOf(id),difficulty=districts[source].indexOf(id)>>1;
  for(let offset=1;offset<(express?valleys.length:districts.length);offset++){
@@ -2503,7 +3009,6 @@ function logSnow(ticks,meters){
  save.xp+=Math.floor(credit);save.remainder=credit%1;
  unflushedTicks+=ticks;if(unflushedTicks>=1200)commit()
 }
-// The server can resend or rewind a snapshot. Count only acknowledged motion once.
 function recordRoomSnow(r){
  const s=r.self,id=r.id+'-'+r.me+'-'+r.round,old=save.meterRound;
  const prev=old?.id===id?old:{ticks:0,meters:0};
@@ -2544,7 +3049,7 @@ function trainingStep(s){
 function settle(s,official=null){
  if(settled)return settled;
  if(matchType==='adventure'){
-  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8;
+  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12;
   save.bestAdventure=Math.max(old,score);save.coins+=coins;save.runs++;
   commit();return settled={score,old,coins,xp:save.xp-runStartXP}
  }
@@ -2566,7 +3071,6 @@ function settle(s,official=null){
  commit();return settled={xp,coins,earned,goals,old,bestT,score,actual,result}
 }
 
-// Normalise CPU times (seconds) and authoritative room ticks without re-ranking a race.
 function finishRace(s,room){
  if(!room){
   const r=settled.result;
@@ -2610,7 +3114,7 @@ function finishStats(s){
   ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],s.carveGates?['紫门提速',s.carveGates]:['出弯回弹',s.bonus],
   ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
   ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.round(s.snowMeters)+' m']];
- if(matchType==='adventure')values.splice(1,2,['拾取补给',s.supplies],['通过关卡',journeyStage(s.d)]);
+ if(matchType==='adventure')values.splice(1,2,['飞行穿环',s.rings],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass]);
  if(s.chases)values.push(['连门追击',s.chases]);
  if(s.jumps)values.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
  if(s.contacts||s.savedHits)values.push(['滑手接触',s.contacts],['碰撞救回',s.savedHits]);
@@ -2624,7 +3128,7 @@ function finishSolo(s){
   ui('finishTitle',z.score>z.old?'刷新纪录':'本次冒险');ui('finishTime',z.score.toLocaleString('en-US')+' m');
   ui('finishDelta','最远 '+save.bestAdventure+' m');ui('finishLine',s.why+'　·　'+strtime(s.t));
   $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
-  $('resultView').innerHTML='<div class="finishGoals"><div><span>通过关卡</span><b>'+journeyStage(s.d)+'</b></div><div><span>拾取补给</span><b>'+s.supplies+'</b></div><div><span>下一关</span><b>再滑 '+Math.ceil(500-s.d%500)+' m</b></div></div>';
+  $('resultView').innerHTML='<div class="finishGoals"><div><span>通过关卡</span><b>'+journeyStage(s.d)+'</b></div><div><span>通过弧门</span><b>'+s.bends+'</b></div><div><span>安全脱险</span><b>'+s.escapes+' 次</b></div></div>';
   return
  }
  const title=story?'生涯挑战':school?'新手课程':'自由滑行';
@@ -2703,8 +3207,6 @@ function showFinish(s,room=null,updating=false){
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }
 
-// A single offscreen portrait using the equipped mesh, the actual grab pose and
-// the same dye shader. Keep the live race geometry and replay camera untouched.
 let finishOutfit='';
 function drawFinishArt(){
  const outfit=JSON.stringify([save.avatar,save.lead,...Object.values(savedLook(save))]);
@@ -2774,8 +3276,6 @@ function finishSnow(canvas){
  canvas.dataset.ready='true'
 }
 
-// Each chapter drives a fresh, unscored rider through the same fixed-step simulation as a run.
-// Steps contain the starting time, instruction, keyboard chord and touch gesture.
 const drills=[
  {tab:'刻滑',title:'连续换刃',en:'CARVING',end:3.55,
   icon:'M8 28C30 22 1 13 23 4M15 28C37 22 8 13 30 4M3 8l5-4m-5 9 5-4',
@@ -2848,7 +3348,6 @@ function demoClip(index){
  return samples
 }
 
-// Practice starts a regular free run. Only the prompt is specific to the chosen chapter.
 let practiceDrill=null;
 function checkPractice(s,u){
  const p=practiceDrill;
@@ -2893,8 +3392,6 @@ function practiceCue(s){
  return drill.tab+'　·　'+hints[index]
 }
 const coach={index:0,time:0,rate:.5,playing:true,dirty:true,step:-1,clip:[],origin:'ready',touch:false};
-// Temporarily borrow a separate piste for coaching. Preserve generated adventure
-// segments and the paused run's exact course, even if the player changes lessons.
 function restoreLessonTrack(){
  const keep=coach.saved;if(!keep)return;
  ({mapID,course,TOTAL,starts,SECTIONS,gates,features,matchType,courseStyle,bigLesson}=keep);
@@ -2990,8 +3487,6 @@ function guideReadout(s,index){
   default:return [['跟随','远景','低机位'][coach.step],'CAMERA']
  }
 }
-// A carve can move the hands well over a metre to either side of the board.
-// Frame the animated mesh, including the board, in the unobscured part of the piste.
 const guideMatrix=new T.Matrix4();
 function frameDemo(tall,paused=false){
  cam.updateMatrixWorld();
@@ -3025,7 +3520,6 @@ function renderGuide(dt){
  $('coachSeek').value=Math.round(time/d.end*1000);
  $('coachSeek').style.setProperty('--played',time/d.end*100+'%');
  const [value,unit]=guideReadout(s,index);ui('coachValue',value);ui('coachUnit',unit);
- // Offset the projection instead of cropping the canvas so both the board and the landing stay in frame.
  const tall=innerWidth<=innerHeight*1.04,wideShot=index===7&&part===1,lowShot=index===7&&part===2;
  const distance=(index>=8?5.75:wideShot?5.9:index===7?3.9:index===4||index===5?4.05:3.84)*(tall?2:Math.max(1,1.65/cam.aspect));
  const heading=index===7?s.yaw*.48:((index===0?-.5:index===3?.88:.62)*leadSign+s.yaw*.65);
@@ -3109,7 +3603,6 @@ function beginBalance(dir){
 }
 function endBalance(k){
  if(mode!=='run'||k.grab||k.warning||state.fall||state.air||state.flipHold||state.speed<=1.8)return;
- // A single tap should show a whole balance pose, even between render frames.
  const active=state.foot===k.dir?state.pressT:0;
  if(state.t-k.began<.40&&active<.40){
   tapBalance={dir:k.dir,until:state.t+.81-active};
@@ -3128,7 +3621,6 @@ function input(){
  let swipe=0;
  for(let k of hands.values()){
   if(k.id==='pad'){u.x=abs(k.x)>.12?k.x:0;u.y=k.y}
-  // Sliding the edge thumb onto the charged button releases the edge for one tick.
   if(k.id==='edge')u.edge=!(rushTap&&k.boostSent&&state.releaseTime>0);
   if(k.id==='load'){
    if(k.grab)u.grab=true;
@@ -3158,7 +3650,6 @@ function finger(e){
 function drag(e){
  let k=hands.get(e.pointerId);if(!k)return;
  k.x=k.id==='jump'?(e.clientX-k.x0)/k.r:clamp((e.clientX-k.x0)/k.r,-1,1);k.y=clamp((e.clientY-k.y0)/k.r,-1,1);
- // Pointer capture keeps a thumb moving from the edge button on this handler.
  if(k.id==='edge'&&!k.boostSent&&state.energy===100&&(e.type==='pointermove'||e.type==='pointerup')){
   const b=$('charge').getBoundingClientRect();
   if(Math.hypot(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2)<=b.width*.52){
@@ -3190,7 +3681,7 @@ for(let id of ['lh','lt'])$(id).onclick=e=>{
 };
 function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
-function heads(){vis('netNames',mode==='run'&&isRace());
+function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  if(ready)useHD();
  vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
@@ -3199,10 +3690,9 @@ function heads(){vis('netNames',mode==='run'&&isRace());
  document.body.classList.toggle('training',mode==='run'&&matchType==='school');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));updateAudio(state);
 }
-// Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt'.split(' ');
+const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave'.split(' ');
 function remember(s){
  if(online())return;
  const f=clip[clipHead]??(clip[clipHead]={});
@@ -3265,9 +3755,8 @@ function play(computer=false,introRace=false,drillIndex=null){
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
  if(matchType==='adventure')state.previousBest=save.bestAdventure||0;
- if(matchType==='adventure')note(state,'雪道冒险','每 500 米一关　·　摔倒扣一颗心',2.45);
+
  if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
-  // Keep the source chapter after the success cue clears practiceDrill.
   const index=matchType==='clinic'?(bigLesson?9:8):drillIndex;
   state.practiceIndex=index;practiceDrill={index,lens};
   if(matchType==='clinic'){
@@ -3412,7 +3901,46 @@ $('butter').onpointerdown=e=>{
  if(mode!=='run'||e.button>0)return;
  e.preventDefault();trickTap=sg([...hands.values()].find(k=>k.id==='pad')?.x||1)
 };
+function escapeCue(s){
+ if(s.rockD){
+  if(!s.stop)return '落石　'+Math.max(0,Math.ceil(s.rockD-s.d-9))+' m　'+(touchUI?'↓ 下拉刹停':'按住 S 刹停');
+  if(s.wave)return '落石通过中　'+s.wave.toFixed(1)+' s';
+  return '可以通行　'+(touchUI?'↑ 上推起滑':'按 W 起滑')
+ }
+ const bend=nextBend(s.d);
+ if(bend){
+  const dir=bend.side<0?'← 左':'右 →',key=touchUI?'按住刃':bend.side<0?'Shift + A':'Shift + D';
+  return (s.carveSeal===bend.d?'✓ 保持':key)+'　'+dir+'　'+Math.ceil(bend.d-s.d)+' m'
+ }
+ const jump=features.find(f=>f.chasm&&f.d>=s.d&&f.d-s.d<51);
+ if(jump)return '断崖　'+(abs(jump.x-s.x)>jump.r?(s.x>jump.x?'← 左移':'右移 →'):touchUI?'按住跳到台沿':'按住空格到台沿')+'　'+Math.ceil(jump.d-s.d)+' m';
+ return ''
+}
+function escapeHUD(s){
+ const bar=$('objective');
+ $('run').classList.toggle('gliding',!!s.glide);
+ $('run').classList.toggle('rockStop',!!s.rockD);
+ const record=s.previousBest-Math.floor(s.d);
+ const zone=journeyNames[wildZone(s.d)];
+ const name=s.previousBest&&record<=55&&record>=-22?(record<0?'刷新纪录':'距纪录 '+record+' m'):zone;
+ if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
+ ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
+ ui('wildName',s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt==='wolf'?'狼群追击':s.hunt?'雪崩来袭':name);
+ vis('pursuit',!!s.hunt);
+ if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
+ bar.classList.toggle('near',!!s.hunt&&s.gap<10);
+ $('hint').classList.toggle('hold',!!s.rockD&&s.wave>0);
+ $('hint').classList.toggle('cleared',!!s.rockD&&!s.wave);
+ if(s.glide){
+  const ring=features.find(f=>f.kind==='ring'&&f.d>s.d&&f.d<s.d+20*s.glide);
+  ui('gText',(s.eagle?'雪鹰带飞':'极光翼')+'　'+('◆'.repeat(s.ringRun)+'◇'.repeat(3-s.ringRun))+'　'+(!ring?'准备落地':abs(ring.x-s.x)<2.2?'↑ 穿环':ring.x<s.x?'← 左移':'右移 →'));
+  $('gLength').style.width=s.glide/4.4*100+'%'
+ }
+}
 function trailCue(s){
+ if(matchType==='adventure'){
+  const must=escapeCue(s);if(must)return must
+ }
  if(matchType==='free'&&!startID&&TOTAL-s.d<80){
   const a=transferFrom(mapID),b=transferFrom(mapID,true);
   return a===b?'换乘　'+MAPS[a].name:'← '+MAPS[a].name+'　换乘　'+MAPS[b].name+' →'
@@ -3423,7 +3951,7 @@ function trailCue(s){
   if(width<16||pitch>24)return (abs(dx)<3?'↑':dx<0?'↖':'↗')+'  '+(width<16?'窄道 '+width+' m':'陡坡 '+pitch+'°')+'　提前控速'
  }
  if(s.onBox)return '平衡　'+(s.railBalance>.34?'← 左修':s.railBalance<-.34?'右修 →':'◆　回中');
- if(s.powder)return '粉雪　·　走刃蓄能';
+ if(s.powder&&matchType!=='adventure')return '粉雪　·　走刃蓄能';
  if(s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32)return touchUI?'点花转体':'Q / E　空中转体';
  if(matchType==='school')return '';
  for(const f of features){
@@ -3431,7 +3959,12 @@ function trailCue(s){
   if((left<0&&f.kind!=='ice')||left< -18)continue;
   if(left>Math.max(39,s.speed*3.1)+(f.kind==='ice'?18:f.kind==='powder'?36:0))continue;
   const gap=Math.ceil(left),dx=(f.trunks?closestTree(f,s.x):f.x)-s.x;
-  if(f.kind==='item')return supplyName[f.type]+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m';
+  if(f.kind==='split')return (f.side>0?'← 宽道　金门 +12 →':'← 金门 +12　宽道 →');
+  if(f.kind==='paw')return '追踪狐迹　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m';
+  if(f.kind==='lake')return '冰裂　'+gap+' m　'+(f.side>0?'← 左绕':'右绕 →');
+  if(f.kind==='ball')return '滚雪球　'+gap+' m　'+(rollerX(f,s.t+left/Math.max(6,s.speed))>s.x?'← 左绕':'右绕 →');
+  if(f.kind==='wall')return '冰棱　'+gap+' m　'+(abs(dx)<f.r?'↑ 穿过':dx<0?'← 左移':'右移 →');
+  if(f.kind==='item')return (f.drop?'空投 · ':'')+supplyName[f.type]+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m';
   if(f.park)return (f.kind==='rail'?'窄轨':'滑箱')+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+Math.max(0,gap-7)+' m';
   if(f.kind==='tree')return '松树　'+gap+' m　'+(abs(dx)>2?'贴边穿过':dx>0?'← 左绕':'右绕 →');
   if(f.kind==='powder'&&left>36)return '粉雪　'+(gap-36)+' m　'+(f.side>0?'↗':'↖');
@@ -3458,8 +3991,8 @@ function update(s,u){
  ui('velocity',Math.round(s.speed*3.6));ui('timer',strtime(s.t));const adventure=matchType==='adventure',clinic=matchType==='clinic';
  ui('remaining',(adventure?Math.floor(s.d):clinic?Math.max(0,Math.ceil(36-s.d)):remainingMetres(s.d)).toLocaleString('en-US')+' m');
  ui('stage',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
- $('progress').style.width=(adventure?s.d%500/5:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
- ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'补给':clinic?'落稳':'旗门');ui('gate',adventure?s.supplies:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
+ $('progress').style.width=(adventure?s.d%sector/sector*100:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
+ ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'弧门':clinic?'落稳':'旗门');ui('gate',adventure?s.bends:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
  ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.tactic);
  let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
  vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air);
@@ -3496,12 +4029,16 @@ function update(s,u){
   txt=tip;
  }else if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story||adventure);
- if(adventure)ui('objective','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts)+(s.shield?'　◆ 护盾':'')+'　'+journeyNames[journeyStage(s.d)%4]+'　纪录 '+Math.max(save.bestAdventure||0,Math.floor(s.d))+' m');
+ if(adventure){
+  escapeHUD(s);txt=s.stop&&!s.rockD?(touchUI?'上推起滑':'按 W 起滑'):s.powder&&!gauge&&!danger?'粉雪　·　走刃蓄能':'';
+  if(!s.glide&&s.charging&&!s.air&&escapeCue(s))ui('gText',escapeCue(s))
+ }
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
  if(practiceDrill&&!danger&&!gauge)txt=practiceCue(s);
  const cue=trailCue(s);
- const accent=!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
+ const accent=adventure?!!cue&&!s.fall&&(!gauge||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
+ if(adventure&&s.rockD)vis('guideMeter',false);
  $('hint').classList.toggle('routeAlert',accent);
  const meter=$('arcLine');
  vis('arcLine',!s.fall&&!gauge&&!!(s.releaseTime>0||abs(s.edge)>.18));
@@ -3527,12 +4064,9 @@ let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){
  if(launchDone||bootFailed||lost||!skyImg.image||!pineImg.image)return;
  launchDone=true;bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
- // Fade as soon as the first textured frame is submitted, even on cache hits.
  $('boot').classList.add('fade');
  setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},150)
 }
-// Sample the same CPU trajectories used by the on-screen riders. The
-// authoritative server recomputes wake eligibility; no client reward is sent.
 function stepRace(s,u){
  let pack=null;
  if((Math.round(s.t*120)+1)%6===0){
@@ -3542,7 +4076,6 @@ function stepRace(s,u){
  step(s,u,DT,pack)
 }
 function frame(now){
- // Avoid compiling and drawing a textureless scene that the boot screen hides.
  if(!launchDone&&(!skyImg.image||!pineImg.image)){requestAnimationFrame(frame);return}
  if(atlasFlight&&!lost&&mode==='ready'){if(!document.hidden)drawFlight(now);requestAnimationFrame(frame);return}
  if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||trailMap.open||now-prevReady<1000/(spinPointer?60:15))))){requestAnimationFrame(frame);return}
@@ -3556,6 +4089,7 @@ function frame(now){
   clockT+=dt;let u=input(),s=state;
   if(mode==='run'){
    if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
+   const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave;
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
    while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trickTap=u.trick=0;trainingStep(s);remember(s);acc-=DT}
    if(matchType==='clinic'&&((s.d>96&&!s.air)||s.t>9||s.fall&&s.fall<.5)){
@@ -3567,6 +4101,13 @@ function frame(now){
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.impact&&!wasImpact)pulse(198,.19,.12,62);else if(s.savedHits>saves)pulse(386,.13,.05,710);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb)pulse(610,.12,.035,844);
    if(s.slings+s.links+s.pumps+s.chases>oldMoves){pulse(292,.27,.077,1170);pulse(112,.43,.083,432)}
    else if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
+   if(matchType==='adventure'){
+    if(!hunt&&s.hunt){if(s.hunt==='wolf'){pulse(352,1.32,.051,640);pulse(378,1.1,.033,601)}else pulse(114,2.6,.17,39)}
+    if(rings<s.rings)pulse(520+s.ringRun*144,.33,.065,1650);
+    if(!rock&&s.rockD)pulse(274,.55,.14,96);
+    if(wave&&!s.wave)pulse(615,.36,.09,1220);
+    if(s.wave&&Math.floor(s.t*4)!==Math.floor((s.t-dt)*4))pulse(92,.26,.12,31)
+   }
    if(wasAir&&!s.air)pulse(108,.16,.13,44);
    if(s.introRace&&passed<3&&s.pass>=3)note(s,'首战过门　3 / 3',s.energy===100?(touchUI?'点「冲」加速':'按 J 冲刺'):'继续连门蓄能',1.25);
    if(online())netOpponents(s,dt);
@@ -3582,8 +4123,6 @@ function frame(now){
    }
    updateAudio(s);
    adaptQuality(dt);
-   // Keep sampling input and stepping the simulation at every refresh.
-   // Only skip a GPU pass on high-refresh phones, never on 60/90 Hz panels.
    if(smallDevice&&dt<.0105&&!s.finished&&!drawNow&&now<nextPaint-1){
     requestAnimationFrame(frame);return
    }
@@ -3596,7 +4135,6 @@ function frame(now){
   }
   cameraFollow(s,dt,mode,drawNow);animatePlayer(s,dt,mode==='ready');snowFX(s,dt,mode==='ready');
   if(mode==='ready'&&screenMode==='home'){
-   // The lobby always has night lighting, even when a sunset run is selected.
    updateBadge();
    sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=snowMat.uniforms.theme.value=0;
    renderer.render(scene,cam);
@@ -3610,7 +4148,6 @@ function frame(now){
 window.addEventListener('resize',()=>{touchUI=smallDevice||innerWidth<=670;document.body.classList.toggle('touch',touchUI);vis('touch',touchUI);drawNow=true;repaint=true});
 window.addEventListener('orientationchange',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
 
-// Screen, switch-control and keyboard all enqueue the same one-shot input.
 function requestBoost(){
  if(mode!=='run'||state.finished)return;
  const reason=boostBlock(state,input());
@@ -3669,14 +4206,13 @@ function raceHUD(s,danger,gauge,u){
 }
 
 let pausedPose=null;
-// Pause is a frozen snapshot. Use the existing camera and meshes, without stepping the race.
 function showPause(s){
  const adventure=matchType==='adventure',clinic=matchType==='clinic';
  ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school');
  vis('reviewBtn',clip.length>6);
  ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
- ui('pauseMap',adventure?journeyNames[journeyStage(s.d)%4]:course.name);ui('pauseSegment',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
- $('pauseFill').style.width=(adventure?s.d%500/5:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
+ ui('pauseMap',adventure?journeyNames[wildZone(s.d)]:course.name);ui('pauseSegment',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
+ $('pauseFill').style.width=(adventure?s.d%sector/sector*100:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
  all('.pauseTrack i',(b,i)=>b.style.left=(adventure||clinic?(i+1)*25:mileage(starts[i+1])/survey().length*100)+'%');
  const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
   matchType==='school'?'课程 '+Math.min(lesson+1,lessons.length)+' / '+lessons.length:'已滑 '+Math.round(s.snowMeters)+' m';
@@ -3759,7 +4295,7 @@ function menuSolo(){
  const options=[
   ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
   ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'最远纪录　'+best.toLocaleString('en-US')+' m':'3 颗心　/　每 500 米一关','开始冒险',startAdventure]
+  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'最远纪录　'+best.toLocaleString('en-US')+' m':'3 颗心　/　穿越六大雪域','开始冒险',startAdventure]
  ];
  const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
  const arrow=menuArrow;
@@ -3782,7 +4318,7 @@ function menuSolo(){
   all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
   $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
    '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 补心　<b>◆</b> 护盾　<b>ϟ</b> 加速</div>':'');
+   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 生存　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
   $('soloGo').firstElementChild.textContent=action;
   $('soloGo').onclick=launch;vis('soloRules',!soloIndex)
  }
@@ -3945,8 +4481,6 @@ function teamExample(){
  const squad=(name,places)=>`<div><strong>${name}</strong><span>${places.map(p=>7-p).join(' + ')} = </span><b>${places.reduce((s,p)=>s+7-p,0)}</b></div>`;
  return `<div class="briefTeams"><small>3v3　·　示例</small>${squad('冰川队',[1,3,5])}${squad('焰峰队',[2,4,6])}<em>雪峰分　胜 +1　负 −1　平 0</em><small>好友房不计分</small></div>`
 }
-// Each frame shows the intended line even with animation disabled. The moving
-// cursor is illustrative and never touches the rider, map or race clock.
 function raceDiagram(id){
  const cyan='#61faff',lime='#e1ff45',gold='#ffd653',violet='#cf91ff';
  const gate=(x,y,scale,c=cyan)=>`<g transform="translate(${x} ${y}) scale(${scale})" color="${c}">
@@ -4005,8 +4539,6 @@ function raceDiagram(id){
  ${action}`,'raceLines')
 }
 
-// A course keeps the same save key across both panoramas. The paths follow
-// the painted runs. The 3D flyover and metrics use the actual terrain sampler.
 const atlasColors=['#74ffcf','#69d7ff','#ffae5b','#d9acff'];
 const atlasMarks=['●','■','▲','◆'];
 const atlasScenes=[
@@ -4031,8 +4563,6 @@ const atlasScenes=[
   [637,407,'M500 470 C485 510 595 496 565 540 S548 555 542 573']
  ]}
 ];
-// Some lines merge into a shared runout. Only the active descent lights
-// the entire runout; unselected routes retain their own hit targets.
 const runouts=[
  ['','','',' Q707 500 723 515 C819 577 622 641 664 687',
  ' C1063 548 1077 604 977 647',' C819 577 622 641 664 687',
@@ -4068,8 +4598,6 @@ $('mountainNav').onclick=e=>{
  atlasIndex=Math.max(0,list.findIndex(i=>canRide(i)&&(atlasMode!=='career'||save.stars[i]!==7)));
  drawAtlas();pulse(710,.12,.03,940)
 };
-// Keep trailheads and shared runouts on their painted landmarks, but sample
-// lateral movement from the playable descent for the local trail on each peak.
 function plotDescent(g,i){
  const id=atlasIds()[i],m=MAPS[id],hit=g.querySelector('.hit');
  if(!m.zone&&!m.ridge)return;
@@ -4189,13 +4717,9 @@ $('briefPlay').onclick=()=>launchTrail();
 $('briefClose').onclick=()=>trailBrief.close();
 trailBrief.onclick=e=>{if(e.target===trailBrief)trailBrief.close()};
 
-// Reuse the actual meshes, camera and renderer. Restore the active course key
-// immediately: scouting a locked run never changes the lobby, room or save.
 function beginFlight(){
  if(atlasFlight||!trailMap.open||mode!=='ready'||lost)return;
  const id=atlasIds()[atlasIndex],active=mapID;
- // Scouting a different course temporarily borrows the active sampler.
- // Finish its geometry before restoring the actual rider's track.
  if(id!==active){setTrack(id);try{rebuild(true)}finally{setTrack(active)}}
  atlasFlight={id,progress:0,held:false,last:0};
  mount.visible=false;clearParticles();document.body.classList.add('scouting');
@@ -4256,7 +4780,6 @@ atlasPan.addEventListener('pointerup',e=>{
  const dx=e.clientX-atlasSwipe[0],dy=e.clientY-atlasSwipe[1];atlasSwipe=null;
  if(abs(dx)>46&&abs(dx)>1.5*abs(dy)){
   cycleTrail(dx<0?1:-1);
-  // Ignore the synthetic tap produced at the end of a horizontal swipe.
   const swallow=ev=>{ev.preventDefault();ev.stopPropagation()};
   atlasPan.addEventListener('click',swallow,{capture:true,once:true});
   setTimeout(()=>atlasPan.removeEventListener('click',swallow,true),80)
@@ -4288,8 +4811,6 @@ function navTo(dest){
  }
  heads()
 }
-// A new rider can revise their draft until the final pass is confirmed.
-// Once created, only equipment, hair and stance flow back from the preview.
 let identityReview=null,quickRide=false;
 function showGear(){
  originView=screenMode;preview={...save,looks:{...save.looks}};
@@ -4360,7 +4881,6 @@ function showKit(){
  applyKit(preview)
 }
 function saveOutfit(draft){
- // Only copy wardrobe fields. Draft identity values never overwrite a created rider.
  const look=savedLook(draft);
  Object.assign(save,look,{looks:{...save.looks,[save.avatar]:look},lead:draft.lead});
  commit()
@@ -4414,7 +4934,6 @@ function initPlayer(){
  if(!save.joined)showGear();else{applyKit(save);navTo('home')}
 }
 
-// Vector kit illustrations. Each instance has its own paint and clipping IDs.
 function kitArt(item,slot=false){
  if(item.col>=5)return accessoryArt(item);
  const {col,id,color,accent}=item,uid=(slot==='shop'?'goods':slot?'slot':'tile')+col+'x'+id;
@@ -4625,7 +5144,6 @@ function initRack(){
  }
 }
 
-// The store borrows a copy of the current look. Only a confirmed sale changes inventory.
 let storefront=null;
 const shopSections=['全部',...gearTypes,'护具','饰品'];
 const shopIcons=[
@@ -4792,7 +5310,6 @@ function initShop(){
  $('shopBuy').onclick=shopPurchase;$('shopNo').onclick=()=>{storefront.confirm=false;showGoods()}
 }
 
-// A separate showroom shares the skinned rider buffers, never the course camera.
 let studio=null;
 function releaseStudio(){
  if(!studio)return;
@@ -4835,7 +5352,6 @@ function showroomSky(w,h,cx,cy,unit,zoom){
   const x=random()*w,y=sunY+unit*(random()-.76),len=unit*(.14+random()*1.4);
   poly(i%3?'#ffddbb40':'#6943691a',x-len,y+len*.054,x-len*.45,y+len*.011,x,y-len*.015,x+len*.34,y-len*.026,x-len*.29,y+len*.014)
  }
- // Broken snow lines and sunlit facets on three successively darker ridges.
  function ridge(baseY,height,span,shade,light,snow){
   const points=[];
   function segment(x,y,b,d,depth){
@@ -4881,7 +5397,6 @@ function showroomSky(w,h,cx,cy,unit,zoom){
  const floor=stops(ctx.createLinearGradient(0,ground-unit*.23,0,ground+unit*.23),[[0,'#26294400'],[.45,'#272846'],[1,'#10152c']]);
  ctx.fillStyle=floor;ctx.fillRect(0,ground-.23*unit,w,h);
  if(!zoom){
-  // A machined, elliptical podium with a narrow amber light around the rim.
   const rx=unit*1.01,ry=unit*.127;
   oval(cx,ground+.056*unit,rx,ry,'#11132c','#e1806670');
   oval(cx,ground+.032*unit,rx,ry,'#bc675d','#ffc476');
@@ -4927,7 +5442,6 @@ function renderStudio(){
  rideMat.uniforms.lumi.value=1.12;
  dressExtras(body,s.look,xyz,1,0);
  if(!s.zoom){renderer.render(world,camera);return}
- // Crop the enlarged avatar only, keeping the backdrop continuous behind the UI.
  const bg=world.background;
  body.visible=false;renderer.render(world,camera);
  body.visible=true;world.background=null;renderer.autoClear=false;
@@ -4936,7 +5450,6 @@ function renderStudio(){
  renderer.setScissorTest(false);renderer.autoClear=true;world.background=bg
 }
 
-// Layered vector course illustrations stay sharp even on small map cards.
 const artSVG=(box,inside,cls='')=>'<svg class="'+cls+'" aria-hidden="true" viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg">'+inside+'</svg>';
 const glyphs={
  team:'<g fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="15" r="7"/><path d="M4 38v-3c0-6 6-10 14-10s14 4 14 10v3H4ZM30 9a7 7 0 0 1 0 13m6 5q8 2 8 10h-6"/></g>',
@@ -4997,8 +5510,6 @@ function gameLook(){
  $('hubSolo').onclick=menuSolo;
 }
 
-// Render a small portrait after the outfit is posed, once per appearance or
-// mesh upgrade. The vector badge remains available if readback is unavailable.
 let badgeMesh=null,badgeLook='';
 function updateBadge(){
  const badge=$('portraitBadge');
@@ -5028,7 +5539,6 @@ function updateBadge(){
  finally{renderer.setRenderTarget(priorTarget);renderer.setClearColor(oldColor,oldAlpha);rt.dispose()}
 }
 
-// Pages uses friend rooms unless an operator has configured a dedicated host.
 const pagesHost=document.querySelector('meta[name="whitearc-server"]');
 const pagesBase=pagesHost?.content.trim().replace(/\/+$/,'')||'';
 const directMode=!!pagesHost&&!pagesBase;
@@ -5333,8 +5843,6 @@ function netFinish(r){
  }
  showFinish(r.self,r,updating);
 }
-// Predict locally at the same 120 Hz as the server. Reapply unacknowledged inputs
-// over authoritative snapshots, including momentary jump, press and boost actions.
 function queueInput(s,u){
  const tick=Math.round(s.t*120),q=multi.queue,last=q[q.length-1];
  const k={x:u.x,y:u.y,load:u.load,spin:u.spin,invert:u.invert||0,trick:u.trick||0,edge:!!u.edge,jump:!!u.jump,grab:!!u.grab,boost:!!u.boost,balanceOnly:!!u.balanceOnly};
@@ -5445,8 +5953,6 @@ function initOnline(){
  }else checkInvitation()
 }
 
-// The menu is interactive while the rest of the poses arrive. Never
-// advance a race clock, practice drill or network join on a partial rig.
 const plainMotion=!canUnzip||initialRig.plain;
 let movesReady=!initialRig.prefix,loadingMoves=false,afterMoves=null;
 const waitPanel=$('moveWait');
@@ -5473,7 +5979,6 @@ async function fetchMoves(){
  try{
   if(plainMotion)data=await loadMotion(arcFiles.legacy,progress);
   else data=await loadMotion(arcFiles.moves,progress,initialRig.prefix).catch(()=>{
-   // Recover a missing or corrupt continuation using the complete pack.
    label.textContent='正在恢复动作';progress(0,1);
    return loadMotion(arcFiles.quick,progress)
   })
@@ -5490,7 +5995,6 @@ async function fetchMoves(){
 }
 if(!movesReady)fetchMoves();
 
-// Keep downloading optional art off the critical path. Swap only between runs.
 let hdStarted=false,hdPending=null;
 const pendingTextures=[];
 function requestHD(){

@@ -1,0 +1,366 @@
+// Avalanche country. All distances and openings use the collision features.
+function wildArt(b,group,f,emit,trees){
+ if(f.kind==='paw'||f.kind==='lake')return wildTrack(b,group,f);
+ const {x,d,r,kind,side}=f,y=heightAt(d),z=-d,w=halfAt(d);
+ const cyan=col(0x35fff1),red=col(0xff4a22),orange=col(0xffac39);
+ const paint=(x,n)=>[x,heightAt(n)+.053,-n];
+ if(kind==='split'){
+  for(const a of [-1,1]){
+   const m=x+a*(r+.36);
+   b.box(m,y-.12,z,.76,3.7,.74,navy);
+   for(let j=0;j<4;j++)b.box(m,y+.86*j,z,.79,.5,.77,orange);
+   emit(m,y+3.6,z,4.1,orange);
+   for(let n=d-19;n<d;n+=3)b.q(paint(m,n),paint(m+.22,n),paint(m+.22,n+1.8),paint(m,n+1.8),orange)
+  }
+  b.box(x,y+3.35,z,2*r+1.52,.32,.68,orange);
+  for(let k=0;k<12;k++){
+   const p=i=>[x+.75*Math.cos(i*PI/6),y+1.74+.75*Math.sin(i*PI/6),z];
+   b.tube(p(k),p(k+1),.23,orange,true)
+  }
+  return
+ }
+ if(kind==='ring'){
+  const rim=[cyan,col(0xff78d7),col(0xffdc47)][f.n];
+  const pt=(j,k=0)=>[x+(r+k)*Math.cos(j*PI/18),y+f.y+(r+k)*Math.sin(j*PI/18),z];
+  for(let j=0;j<36;j++){
+   b.tube(pt(j),pt(j+1),.32,rim,true);
+   b.tube(pt(j,-.11),pt(j+1,-.11),.083,white);
+   if(j%3===0)emit(...pt(j),3.6,rim);
+   if(j%9<6)b.tube(pt(j,.36),pt(j+1,.36),.09,rim)
+  }
+  return
+ }
+ if(kind==='bend'||kind==='wall'){
+  const gate=kind==='bend',tone=!gate?cyan:side<0?cyan:orange;
+  for(const dir of [-1,1]){
+   const m=x+dir*r,end=centerAt(d)+dir*(w+.9);
+   for(let i=0;i<abs(end-m);i+=1.65){
+    const a=m+i*dir,h=(gate?1.58:4.92)+.54*Math.sin(i*4+d),t=a+dir*1.64;
+    const tip=[a+dir*.22,y+h,z-.32],base=[a,y-.22,z],front=[t,y-.22,z],edge=[t,y+h*.55,z-.02];
+    b.q(base,tip,edge,front,col(0x315977));b.q(base,tip,edge,edge,col(0x518ab2));
+    b.q(tip,[t,y+h*.55+.24,z-.5],edge,tip,snowWhite);
+    b.q(tip,[a,y+h*.91,z-1.4],[t,y+h*.55+.24,z-.5],edge,white);
+    b.tube([a,y+.65,z+.11],[t,y+.65,z+.11],.17,tone)
+   }
+   b.box(m,y-.14,z,.2,4.05,.21,tone);
+   const p=m+dir*.93;
+   b.box(p,y+.88,z,1.84,2.78,.26,navy);
+   b.box(p,y+3.53,z,1.86,.19,.28,tone);
+   for(const a of [-1,1])for(const k of [-.36,.36]){
+    const face=gate?side:-dir;
+    b.tube([p+face*(k+.2),y+2.24,z+.19],[p+face*(k-.27),y+2.24+a*.62,z+.19],.21,tone)
+   }
+   emit(m,y+3.82,z,5.6,tone)
+  }
+  if(gate){
+   for(let n=d-Math.floor((f.span-1)/3)*3;n<d;n+=3){
+    const l=centerAt(n),m=centerAt(n+3);
+    for(const k of [-1,1]){
+     b.q(paint(l+k*.23,n),paint(l+k*.44,n),paint(m+k*.44,n+3),paint(m+k*.23,n+3),tone);
+     if((d-n)%9===0)b.q(paint(l+k*1.6,n),paint(l+k*1.6,n+.65),paint(m,n+3),paint(m,n+2.35),navy)
+    }
+   }
+  }
+  return
+ }
+ if(kind==='ball'){
+  const ball=new Batch();
+  oval(ball,0,0,0,r,r,r,0,snowWhite);
+  for(let j=0;j<12;j++){
+   const a=j*PI/6;
+   oval(ball,Math.cos(a)*r*.86,Math.sin(a)*r*.86,Math.sin(j*3)*.62,.55,.53,.74,a,j%2?white:col(0x91b6db))
+  }
+  const root=ball.build(geoMat,group);
+  for(let i=-w;i<w;i+=2)for(const e of [-1,1]){
+   b.q(paint(i,d+e*r),paint(i+1,d+e*r),paint(i+1.34,d+e*r+.35),paint(i+.34,d+e*r+.35),orange)
+  }
+  wildlife.push({root,f});return
+ }
+ // A red stop line spans the entire piste. The rock chute is 9 m beyond it.
+ const n=d-9,h=heightAt(n),stones=[],signal=[];
+ rockFace(b,trees,d-24,d+24,l=>centerAt(l)+side*(halfAt(l)+1.3),side,false,emit);
+ for(const color of [red,cyan]){
+  const light=new Batch();
+  for(let i=-w;i<w;i+=1.4){
+   light.q(paint(i,n),paint(i+1.4,n),paint(i+1.4,n+.78),paint(i,n+.78),color);
+   light.q(paint(i,n-.15),paint(i+.7,n-.15),paint(i+.22,n-.88),paint(i-.48,n-.88),navy)
+  }
+  for(const dir of [-1,1]){
+   const m=dir*(w-1);
+   light.box(m,h,-n,.29,5,.29,color);
+   light.box(m,h+2.42,-n,2.36,2.36,.3,navy);
+   light.box(m,h+2.59,-n+.1,2.03,2.03,.25,color);
+   for(const a of [-1,1])light.tube([m+a*.7,h+(color===red?3.61:3.04),-n+.28],[m,h+(color===red?3.61:4.02),-n+.28],.26,navy)
+  }
+  const mesh=light.build(geoMat,group);mesh.visible=false;signal.push(mesh)
+ }
+ for(let i=0;i<10;i++){
+  const r=i%3===0?1.96:i%3===1?.72:1.14,rock=new Batch();
+  for(let j=0;j<7;j++){
+   const pt=(k,h,l)=>[Math.cos(k*TWO/7)*l,h+.14*Math.sin(k*8),Math.sin(k*TWO/7)*l];
+   const a=pt(j,-.55,.89),c=pt(j+1,-.55,.89),v=pt(j,.41,1),q=pt(j+1,.41,1);
+   rock.q(a,c,q,v,dim(steel,.66+.27*Math.cos(j*3)));
+   rock.q(v,q,[.2,1,.06],v,j%3===2?snowWhite:dim(steel,1.08+j*.09));
+   rock.q(a,c,[0,-1,0],a,navy)
+  }
+  const stone=rock.build(geoMat,group);stone.scale.set(r,r,r*.92);stone.visible=false;stones.push(stone)
+ }
+ wildlife.push({f,stones,signal})
+}
+function moveWild(entry,s){
+ const {f,root,stones,signal}=entry;
+ if(!stones&&f.kind!=='ball')return moveEncounter(entry,s);
+ if(f.kind==='ball'){
+  const x=rollerX(f,s.t);
+  root.position.set(x,heightAt(f.d)+f.r,-f.d);root.rotation.z=-x/f.r;return
+ }
+ const live=s.rockD===f.d,open=s.rockDone>=f.d||live&&!s.wave;
+ signal[0].visible=!open;signal[1].visible=open;
+ for(let i=0;i<stones.length;i++){
+  const rock=stones[i],r=rock.scale.x;
+  const t=(s.t*(.41+i%3*.063)+i*.383)%1;
+  // Drain moving rocks through the far edge before the signal changes.
+  rock.visible=live&&s.wave>0&&s.wave>(1-t)/(.41+i%3*.063);
+  if(!rock.visible)continue;
+  const x=f.side*(1-2*t)*(halfAt(f.d)+4),n=f.d+i%5*1.8;
+  const lift=12*(1-smooth(0,.25,t))+abs(Math.sin((t-.25)*12.57))*(1-t)*3.8;
+  rock.position.set(x,heightAt(n)+r*.88+lift,-n);rock.rotation.set(t*6+i,2*t,-x/r)
+ }
+}
+
+// One pack and one pair of wings per scene, shared across runs.
+let escapeRig;
+function makeEscape(){
+ const pack=[],wings=new T.Group(),snow=new T.Group();
+ scene.add(wings,snow);
+ for(const side of [-1,1]){
+  const group=new T.Group(),legs=[],body=new Batch(),tail=new Batch(),wing=new Batch();
+  scene.add(group);
+  const fur=col(side>0?0x536682:0x384966),dark=col(0x19283e),cream=col(0xbfccdb);
+  const shape=(...args)=>oval(body,...args);
+  shape(0,.78,0,.75,.33,.285,.08,fur);
+  shape(.38,.96,0,.42,.41,.34,.45,cream);
+  shape(.37,1.06,0,.47,.37,.34,.4,fur);
+  shape(.75,1.22,0,.326,.304,.284,-.17,fur);
+  shape(1.02,1.135,0,.27,.14,.165,-.13,cream);
+  shape(1.233,1.136,0,.077,.088,.116,0,dark);
+  shape(-.2,1.018,0,.53,.123,.19,.112,dark);
+  for(const k of [-1,1]){
+   const z=k*.192,tip=[.6,1.737,z*1.42],a=[.49,1.31,z],b=[.91,1.38,z],c=[.68,1.35,z*1.56];
+   body.q(a,tip,c,a,dark);body.q(c,tip,b,c,fur);body.q(b,tip,a,b,dark);
+   shape(.955,1.281,z*1.03,.082,.038,.047,-.25,col(0xffb33a));
+   for(const front of [-1,1]){
+    const leg=new Batch();
+    oval(leg,0,-.166,0,.164,.268,.134,-front*.17,fur);
+    oval(leg,-.03,-.477,0,.08,.224,.078,.23,cream);
+    oval(leg,.042,-.645,0,.153,.078,.08,0,dark);
+    const paw=leg.build(geoMat,group);paw.position.set(front*.43,.719,z);legs.push({paw,k,front})
+   }
+  }
+  body.build(geoMat,group);
+  oval(tail,-.32,-.09,0,.48,.168,.162,.28,fur);
+  oval(tail,-.669,-.201,0,.236,.124,.109,.37,cream);
+  const plume=tail.build(geoMat,group);plume.position.set(-.55,.83,0);
+  const shade=new Batch();oval(shade,0,.053,0,.32,.013,.91,0,col(0x7595af));
+  pack.push({group,plume,legs,side,shadow:shade.build(geoMat,scene)});
+  const ice=col(0x40fff3),blue=col(0x148fd5);
+  for(let j=0;j<7;j++){
+   const u=j/7,v=u+1/7;
+   const pt=k=>[side*(.17+1.04*k),1+.63*k,.24-.65*k];
+   const tip=[side*(1.35+2.04*v),1.15+1.19*v,1.65-1.8*v];
+   const mid=[side*(1.28+1.76*u),1.04+1.09*u,1.59-1.8*u];
+   wing.q(pt(u),pt(v),tip,mid,dim(blue,.52+v*.54));
+   wing.q(mid,tip,pt(v),mid,dim(ice,.44+.57*u));
+   wing.tube(pt(v),tip,.059,white,true)
+  }
+  wing.tube([side*.16,1,.24],[side*1.21,1.63,-.41],.149,navy,true);
+  wing.tube([side*1.21,1.63,-.41],[side*3.39,2.34,-.15],.098,ice,true);
+  wing.build(geoMat,wings);
+  const cloud=new Batch();
+  for(let j=0;j<15;j++){
+   const size=.84+1.52*Math.sin(j*.69)**2;
+   oval(cloud,side*(3.4+1.44*j),.51+.57*Math.cos(j*4),1-j*1.06,size*1.36,size,size,0,dim(snowWhite,1+j%4*.054))
+  }
+  cloud.build(geoMat,snow)
+ }
+ return {pack,wings,snow}
+}
+function animateEscape(s,ready){
+ const active=!ready&&matchType==='adventure'&&s.gap!=null&&mode!=='help'&&mode!=='finish';
+ if(!escapeRig){if(!active)return;escapeRig=makeEscape()}
+ const {pack,wings,snow}=escapeRig,fade=clamp((s.t-s.exitAt)/1.15);
+ const hunt=active&&(s.hunt||(fade<1?s.retreat:'')),exit=s.hunt?0:fade;
+ wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide';
+ if(wings.visible){
+  wings.position.set(s.x,heightAt(s.d)+s.loft,-s.d);
+  wings.rotation.set(.045*Math.sin(s.t*6),-s.yaw,-s.yaw*.76);
+  wings.scale.x=(portrait?.58:1)*(.2+.8*smooth(0,.36,Math.min(4.4-s.glide,s.glide)))
+ }
+ if(snow.visible){
+  const lift=1-exit;
+  snow.position.set(s.x,heightAt(s.d)+.16+Math.sin(s.t*6)*.24,-s.d+.37+s.gap*.021+9*exit);
+  snow.rotation.y=.07*Math.sin(s.t*2);
+  snow.scale.set((portrait?.54:1)*(.86+.011*s.gap+exit),lift*(1.58-s.gap*.024),1)
+ }
+ for(const {group,legs,plume,side,shadow} of pack){
+  shadow.visible=group.visible=hunt==='wolf';if(!group.visible)continue;
+  const gait=(s.t+(s.freeze||0))*15+side,close=1-clamp(s.gap/36);
+  const x=s.x+side*((portrait?1.28:2.55)*(1.12-.43*close)+exit*exit*9);
+  const d=s.d-1.06+close*1.43+side*.42-exit*2.4+.28*Math.cos(gait*.18);
+  shadow.position.set(x,heightAt(d),-d);shadow.rotation.set(Math.atan(slopeAt(d)),side*.29,0);
+  group.scale.setScalar(.87);
+  group.position.set(x,heightAt(d)+.038+.155*(1+Math.cos(gait)), -d);
+  group.rotation.order='YXZ';group.rotation.set(0,PI/2+side*(.32-exit),-.11+.125*Math.sin(gait));
+  plume.rotation.z=.23*Math.sin(gait+.55);plume.rotation.y=.22*Math.cos(gait);
+  for(const {paw,k,front} of legs)paw.rotation.z=.83*front*Math.cos(gait+.37*k)+.14*front
+ }
+}
+
+// Terrain is continuous at sector boundaries. Only the exposed side drops
+// away on the ridge. The lake and the forest use different shore profiles.
+function wildBanks(b,trees,from,to,emit){
+ for(let n=from;n<to;n+=20){
+  const zone=wildZone(n),forest=zone===3,lake=zone===4;
+  for(const side of [-1,1]){
+   const edge=d=>centerAt(d)+side*halfAt(d);
+   if(zone===2||zone===5){
+    const open=side===(zone===2?1:-1);
+    rockFace(b,trees,n,n+20,edge,side,open,emit);
+    if(open){
+     for(let k=n;k<n+20;k+=5){
+      const pt=d=>[edge(d),heightAt(d)+.83,-d];
+      b.box(edge(k),heightAt(k),-k,.16,1,.16,navy);
+      b.tube(pt(k),pt(k+5),.067,amber,true)
+     }
+    }
+   }else{
+    const pt=(k,h)=>[edge(k)+side*h,heightAt(k)+(lake?0:h*.24),-k];
+    b.q(pt(n,0),pt(n+20,0),pt(n+20,95),pt(n,95),lake?col(0x6693be):col(0x88aace));
+    for(let i=0;i<(lake?3:forest?17:9);i++){
+     const d=n+20*rand(),x=edge(d)+side*((lake?38:0)+rand()**1.85*31),y=heightAt(d)-.69;
+     const h=6+rand()*13+(forest?5:0),w=h*.22,k=Math.floor(rand()*4);
+     for(const v of [-1,1]){
+      trees.q([x-w,y,-d+w*v*.65],[x+w,y,-d-w*v*.65],[x+w,y+h,-d-w*v*.65],[x-w,y+h,-d+w*v*.65],dim(snowWhite,.68+.33*rand()),k*.25+.002,k*.25+.248)
+     }
+    }
+   }
+   if(n%60===0&&zone!==2&&zone!==5){
+    const a=edge(n)+side*86,y=heightAt(n),top=[a,y+27+rand()*43,-n-24];
+    for(let j=0;j<9;j++){
+     const foot=k=>[a+side*(23*Math.sin(k*7)-12),y-15,-n-13*k+50];
+     const low=foot(j),high=foot(j+1),snow=(p,k)=>p.map((v,i)=>mix(top[i],v,.32+.12*Math.cos(k*4)));
+     const l=snow(low,j),r=snow(high,j+1);
+     b.q(low,high,r,l,dim(steel,.68+.38*rand()));b.q(l,r,top,l,dim(snowWhite,.58+rand()*.43))
+    }
+   }
+   for(let k=n;k<n+20;k+=10){
+    const x=edge(k),y=heightAt(k);
+    b.box(x,y,-k,.087,1.08,.087,navy);b.box(x,y+.9,-k,.15,.22,.15,mint);emit(x,y+1,-k,1.9,mint)
+   }
+  }
+ }
+}
+function ravine(b,f,emit){
+ const start=f.d,end=start+f.chasm;
+ for(const d of [start,end]){
+  const w=halfAt(d),y=heightAt(d);
+  for(let j=-w;j<w;j+=2){
+   b.box(j+1,y-48,-d,2.02,48,.83,dim(steel,.5+.2*Math.sin(j*8)));
+   b.box(j+1,y-.3,-d,2.02,.32,.95,d===end?mint:amber);
+   if(d===end)emit(j,y,-d,2.1,mint)
+  }
+ }
+ b.box(0,heightAt(end)-30,-(start+end)/2,40,1,f.chasm,navy)
+}
+function wildTrack(b,group,f){
+ const {x,d,r}=f;
+ if(f.kind==='paw'){
+  const a=new Batch();
+  const pad=(u,v,w)=>oval(b,x+u,heightAt(d+v)+.1,-d-v,w,.052,w*.91,0,col(0xffb222));
+  pad(0,-.53,1.16);for(let i=-1.5;i<=1.5;i++)pad(i*.76,1.32-.36*abs(i),.36);
+  if(!f.n){
+   const rust=col(0xeb6429);
+   oval(a,0,.54,0,.5,.31,.29,0,rust);oval(a,.41,.82,0,.29,.29,.24,0,rust);
+   oval(a,.68,.76,0,.15,.12,.13,0,white);
+   oval(a,-.67,.47,0,.49,.19,.18,.21,rust);oval(a,-1.07,.38,0,.16,.12,.12,.21,white);
+   for(let k of [-1,1]){
+    a.q([.24,.97,k*.14],[.32,1.33,k*.19],[.57,.95,k*.19],[.24,.97,k*.14],navy);
+    for(let j of [-1,1])oval(a,k*.26,.23,j*.16,.075,.26,.086,k*.18,navy)
+   }
+   wildlife.push({f,root:a.build(geoMat,group)})
+  }
+  return
+ }
+ const ice=new Batch(),pt=(u,v)=>[x+u,heightAt(d+v)+.084,-d-v];
+ b.q(pt(-r,0),pt(r,0),pt(r,7),pt(-r,7),col(0x05233c));
+ for(let j=0;j<12;j++){
+  const a=-r+2*r*j/12,c=a+2*r/12;
+  ice.q(pt(a,0),pt(c,0),pt(c,7),pt(a,7),dim(col(0x54cde4),.83+.14*Math.sin(j*6.9)));
+  for(let k=0;k<8;k++){
+   const point=i=>pt(a+.36*Math.sin(i*7+j),i-.47);
+   b.tube(point(k),point(k+1),.18,white,true)
+  }
+  b.tube(pt(a,0),pt(c,0),.19,amber,true)
+ }
+ const root=ice.build(geoMat,group);wildlife.push({f,root})
+}
+function airDelivery(group,f){
+ const body=new Batch(),silk=new Batch(),gold=col(0xffbc40);
+ if(f.drop){
+  oval(body,0,0,0,3.9,.76,.88,0,white);
+  oval(body,2,.56,0,1.23,.48,.66,-.14,navy);
+  body.box(-.14,-.12,0,1.96,.23,10.9,gold);body.box(-3,.12,0,1.45,.18,4.5,gold);
+  body.q([-3,.1,0],[-3.84,2.27,0],[-2.93,2.27,0],[-1.75,.16,0],gold);
+  for(const k of [-1,1]){
+   oval(body,.58,-.46,k*2.85,1.19,.51,.5,0,steel);
+   body.box(1.56,-.61,k*2.85,.43,.26,.88,gold)
+  }
+  silk.box(0,0,0,1.5,1.2,1.48,navy);silk.box(0,.26,0,1.52,.38,1.5,gold);
+  for(let j=0;j<16;j++){
+   const rim=(i,t)=>[Math.cos(i*PI/8)*2.7*t,6.1-1.6*t*t,Math.sin(i*PI/8)*2.7*t];
+   silk.q(rim(j,1),rim(j+1,1),rim(j+1,.58),rim(j,.58),j%2?white:gold);
+   silk.q(rim(j,.58),rim(j+1,.58),rim(j,0),rim(j,0),j%2?white:gold);
+   if(!(j%2))silk.tube(rim(j,1),[0,.85,0],.047,white,true)
+  }
+  wildlife.push({f,root:body.build(geoMat,group),chute:silk.build(geoMat,group)});return
+ }
+ const brown=col(0x62412e),tips=col(0x291e24);
+ oval(body,0,0,0,.46,.54,1.15,0,brown);
+ oval(body,0,.25,-.95,.4,.45,.48,0,white);oval(body,0,.19,-1.4,.25,.16,.33,0,gold);
+ for(const side of [-1,1]){
+  for(let j=0;j<9;j++){
+   const p=k=>[side*(.23+.39*k),.52*Math.sin(k*.3),-.53+k*.05];
+   const tip=k=>[side*(.68+.45*k),-.36*Math.cos(k*.52),1.72-k*.11];
+   const a=p(j),c=p(j+1),l=tip(j),r=tip(j+1);
+   body.q(a,c,r,l,dim(brown,1+.28*Math.sin(j*3)));body.q(l,r,[r[0]+side*.24,r[1]-.2,r[2]+.63],l,tips)
+  }
+  body.q([0,0,.63],[side*.42,0,.55],[side*.72,.09,2],[0,.16,2.1],white);
+  body.tube([side*.22,0,0],[side*.27,-.87,.04],.098,gold,true)
+ }
+ wildlife.push({f,root:body.build(geoMat,group)})
+}
+function moveEncounter({f,root,chute},s){
+ const left=f.d-s.d;
+ if(f.kind==='paw'){
+  const p=clamp((17-left)/64),x=f.x*(1-2*p);
+  root.visible=left> -69&&left<53;
+  root.position.set(x,heightAt(f.d+64*p)+.25*abs(Math.sin(12*s.t)),-f.d-64*p);
+  root.rotation.set(0,PI/2+.36*f.side,.15*Math.sin(12*s.t));root.scale.setScalar(1.57);return
+ }
+ if(f.kind==='lake'){
+  root.visible=left>4;root.position.y=.046+.05*clamp(1-left/32)*Math.sin(25*s.t);return
+ }
+ if(f.drop){
+  const t=clamp((64-left)/49);
+  root.visible=left>8&&left<85;chute.visible=left>15&&left<=64;
+  root.position.set(f.x+f.side*((64-left)/49)*65,heightAt(f.d)+16,-f.d);
+  root.scale.x=f.side;root.rotation.z=.08;chute.position.set(f.x,heightAt(f.d)+14*(1-t),-f.d);return
+ }
+ const carrying=s.eagle&&s.glide&&left<=0&&left>=-89;
+ root.visible=!!carrying||left>=0;
+ if(!root.visible)return;
+ const p=clamp(left/30);
+ root.position.set(carrying?s.x:f.x+f.side*10*p,carrying?heightAt(s.d)+s.loft+2.42:heightAt(f.d)+2.52+7*p,carrying?-s.d:-f.d);
+ root.rotation.set(0,carrying?-s.yaw:p*.9*f.side,.12*Math.sin(5*s.t));
+ root.scale.y=.96+.25*Math.sin(s.t*6);root.scale.x=portrait?.55:.86
+}

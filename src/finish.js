@@ -42,7 +42,7 @@ function finishStats(s){
   ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],s.carveGates?['紫门提速',s.carveGates]:['出弯回弹',s.bonus],
   ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
   ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.round(s.snowMeters)+' m']];
- if(matchType==='adventure')values.splice(1,2,['拾取补给',s.supplies],['通过关卡',journeyStage(s.d)]);
+ if(matchType==='adventure')values.splice(1,2,['飞行穿环',s.rings],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass]);
  if(s.chases)values.push(['连门追击',s.chases]);
  if(s.jumps)values.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
  if(s.contacts||s.savedHits)values.push(['滑手接触',s.contacts],['碰撞救回',s.savedHits]);
@@ -56,7 +56,7 @@ function finishSolo(s){
   ui('finishTitle',z.score>z.old?'刷新纪录':'本次冒险');ui('finishTime',z.score.toLocaleString('en-US')+' m');
   ui('finishDelta','最远 '+save.bestAdventure+' m');ui('finishLine',s.why+'　·　'+strtime(s.t));
   $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
-  $('resultView').innerHTML='<div class="finishGoals"><div><span>通过关卡</span><b>'+journeyStage(s.d)+'</b></div><div><span>拾取补给</span><b>'+s.supplies+'</b></div><div><span>下一关</span><b>再滑 '+Math.ceil(500-s.d%500)+' m</b></div></div>';
+  $('resultView').innerHTML='<div class="finishGoals"><div><span>通过关卡</span><b>'+journeyStage(s.d)+'</b></div><div><span>通过弧门</span><b>'+s.bends+'</b></div><div><span>安全脱险</span><b>'+s.escapes+' 次</b></div></div>';
   return
  }
  const title=story?'生涯挑战':school?'新手课程':'自由滑行';

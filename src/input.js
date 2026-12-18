@@ -148,7 +148,7 @@ for(let id of ['lh','lt'])$(id).onclick=e=>{
 };
 function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
-function heads(){vis('netNames',mode==='run'&&isRace());
+function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready';
  if(ready)useHD();
  vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
@@ -160,7 +160,7 @@ function heads(){vis('netNames',mode==='run'&&isRace());
 // Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt'.split(' ');
+const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave'.split(' ');
 function remember(s){
  if(online())return;
  const f=clip[clipHead]??(clip[clipHead]={});
@@ -223,7 +223,7 @@ function play(computer=false,introRace=false,drillIndex=null){
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
  if(matchType==='adventure')state.previousBest=save.bestAdventure||0;
- if(matchType==='adventure')note(state,'雪道冒险','每 500 米一关　·　摔倒扣一颗心',2.45);
+
  if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
   // Keep the source chapter after the success cue clears practiceDrill.
   const index=matchType==='clinic'?(bigLesson?9:8):drillIndex;
@@ -370,7 +370,46 @@ $('butter').onpointerdown=e=>{
  if(mode!=='run'||e.button>0)return;
  e.preventDefault();trickTap=sg([...hands.values()].find(k=>k.id==='pad')?.x||1)
 };
+function escapeCue(s){
+ if(s.rockD){
+  if(!s.stop)return '落石　'+Math.max(0,Math.ceil(s.rockD-s.d-9))+' m　'+(touchUI?'↓ 下拉刹停':'按住 S 刹停');
+  if(s.wave)return '落石通过中　'+s.wave.toFixed(1)+' s';
+  return '可以通行　'+(touchUI?'↑ 上推起滑':'按 W 起滑')
+ }
+ const bend=nextBend(s.d);
+ if(bend){
+  const dir=bend.side<0?'← 左':'右 →',key=touchUI?'按住刃':bend.side<0?'Shift + A':'Shift + D';
+  return (s.carveSeal===bend.d?'✓ 保持':key)+'　'+dir+'　'+Math.ceil(bend.d-s.d)+' m'
+ }
+ const jump=features.find(f=>f.chasm&&f.d>=s.d&&f.d-s.d<51);
+ if(jump)return '断崖　'+(abs(jump.x-s.x)>jump.r?(s.x>jump.x?'← 左移':'右移 →'):touchUI?'按住跳到台沿':'按住空格到台沿')+'　'+Math.ceil(jump.d-s.d)+' m';
+ return ''
+}
+function escapeHUD(s){
+ const bar=$('objective');
+ $('run').classList.toggle('gliding',!!s.glide);
+ $('run').classList.toggle('rockStop',!!s.rockD);
+ const record=s.previousBest-Math.floor(s.d);
+ const zone=journeyNames[wildZone(s.d)];
+ const name=s.previousBest&&record<=55&&record>=-22?(record<0?'刷新纪录':'距纪录 '+record+' m'):zone;
+ if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
+ ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
+ ui('wildName',s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt==='wolf'?'狼群追击':s.hunt?'雪崩来袭':name);
+ vis('pursuit',!!s.hunt);
+ if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
+ bar.classList.toggle('near',!!s.hunt&&s.gap<10);
+ $('hint').classList.toggle('hold',!!s.rockD&&s.wave>0);
+ $('hint').classList.toggle('cleared',!!s.rockD&&!s.wave);
+ if(s.glide){
+  const ring=features.find(f=>f.kind==='ring'&&f.d>s.d&&f.d<s.d+20*s.glide);
+  ui('gText',(s.eagle?'雪鹰带飞':'极光翼')+'　'+('◆'.repeat(s.ringRun)+'◇'.repeat(3-s.ringRun))+'　'+(!ring?'准备落地':abs(ring.x-s.x)<2.2?'↑ 穿环':ring.x<s.x?'← 左移':'右移 →'));
+  $('gLength').style.width=s.glide/4.4*100+'%'
+ }
+}
 function trailCue(s){
+ if(matchType==='adventure'){
+  const must=escapeCue(s);if(must)return must
+ }
  if(matchType==='free'&&!startID&&TOTAL-s.d<80){
   const a=transferFrom(mapID),b=transferFrom(mapID,true);
   return a===b?'换乘　'+MAPS[a].name:'← '+MAPS[a].name+'　换乘　'+MAPS[b].name+' →'
@@ -381,7 +420,7 @@ function trailCue(s){
   if(width<16||pitch>24)return (abs(dx)<3?'↑':dx<0?'↖':'↗')+'  '+(width<16?'窄道 '+width+' m':'陡坡 '+pitch+'°')+'　提前控速'
  }
  if(s.onBox)return '平衡　'+(s.railBalance>.34?'← 左修':s.railBalance<-.34?'右修 →':'◆　回中');
- if(s.powder)return '粉雪　·　走刃蓄能';
+ if(s.powder&&matchType!=='adventure')return '粉雪　·　走刃蓄能';
  if(s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32)return touchUI?'点花转体':'Q / E　空中转体';
  if(matchType==='school')return '';
  for(const f of features){
@@ -389,7 +428,12 @@ function trailCue(s){
   if((left<0&&f.kind!=='ice')||left< -18)continue;
   if(left>Math.max(39,s.speed*3.1)+(f.kind==='ice'?18:f.kind==='powder'?36:0))continue;
   const gap=Math.ceil(left),dx=(f.trunks?closestTree(f,s.x):f.x)-s.x;
-  if(f.kind==='item')return supplyName[f.type]+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m';
+  if(f.kind==='split')return (f.side>0?'← 宽道　金门 +12 →':'← 金门 +12　宽道 →');
+  if(f.kind==='paw')return '追踪狐迹　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m';
+  if(f.kind==='lake')return '冰裂　'+gap+' m　'+(f.side>0?'← 左绕':'右绕 →');
+  if(f.kind==='ball')return '滚雪球　'+gap+' m　'+(rollerX(f,s.t+left/Math.max(6,s.speed))>s.x?'← 左绕':'右绕 →');
+  if(f.kind==='wall')return '冰棱　'+gap+' m　'+(abs(dx)<f.r?'↑ 穿过':dx<0?'← 左移':'右移 →');
+  if(f.kind==='item')return (f.drop?'空投 · ':'')+supplyName[f.type]+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m';
   if(f.park)return (f.kind==='rail'?'窄轨':'滑箱')+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+Math.max(0,gap-7)+' m';
   if(f.kind==='tree')return '松树　'+gap+' m　'+(abs(dx)>2?'贴边穿过':dx>0?'← 左绕':'右绕 →');
   if(f.kind==='powder'&&left>36)return '粉雪　'+(gap-36)+' m　'+(f.side>0?'↗':'↖');
@@ -416,8 +460,8 @@ function update(s,u){
  ui('velocity',Math.round(s.speed*3.6));ui('timer',strtime(s.t));const adventure=matchType==='adventure',clinic=matchType==='clinic';
  ui('remaining',(adventure?Math.floor(s.d):clinic?Math.max(0,Math.ceil(36-s.d)):remainingMetres(s.d)).toLocaleString('en-US')+' m');
  ui('stage',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
- $('progress').style.width=(adventure?s.d%500/5:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
- ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'补给':clinic?'落稳':'旗门');ui('gate',adventure?s.supplies:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
+ $('progress').style.width=(adventure?s.d%sector/sector*100:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
+ ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'弧门':clinic?'落稳':'旗门');ui('gate',adventure?s.bends:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
  ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.tactic);
  let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
  vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air);
@@ -454,12 +498,16 @@ function update(s,u){
   txt=tip;
  }else if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story||adventure);
- if(adventure)ui('objective','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts)+(s.shield?'　◆ 护盾':'')+'　'+journeyNames[journeyStage(s.d)%4]+'　纪录 '+Math.max(save.bestAdventure||0,Math.floor(s.d))+' m');
+ if(adventure){
+  escapeHUD(s);txt=s.stop&&!s.rockD?(touchUI?'上推起滑':'按 W 起滑'):s.powder&&!gauge&&!danger?'粉雪　·　走刃蓄能':'';
+  if(!s.glide&&s.charging&&!s.air&&escapeCue(s))ui('gText',escapeCue(s))
+ }
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
  if(practiceDrill&&!danger&&!gauge)txt=practiceCue(s);
  const cue=trailCue(s);
- const accent=!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
+ const accent=adventure?!!cue&&!s.fall&&(!gauge||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
+ if(adventure&&s.rockD)vis('guideMeter',false);
  $('hint').classList.toggle('routeAlert',accent);
  const meter=$('arcLine');
  vis('arcLine',!s.fall&&!gauge&&!!(s.releaseTime>0||abs(s.edge)>.18));
@@ -514,6 +562,7 @@ function frame(now){
   clockT+=dt;let u=input(),s=state;
   if(mode==='run'){
    if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
+   const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave;
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
    while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trickTap=u.trick=0;trainingStep(s);remember(s);acc-=DT}
    if(matchType==='clinic'&&((s.d>96&&!s.air)||s.t>9||s.fall&&s.fall<.5)){
@@ -525,6 +574,13 @@ function frame(now){
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.impact&&!wasImpact)pulse(198,.19,.12,62);else if(s.savedHits>saves)pulse(386,.13,.05,710);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb)pulse(610,.12,.035,844);
    if(s.slings+s.links+s.pumps+s.chases>oldMoves){pulse(292,.27,.077,1170);pulse(112,.43,.083,432)}
    else if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
+   if(matchType==='adventure'){
+    if(!hunt&&s.hunt){if(s.hunt==='wolf'){pulse(352,1.32,.051,640);pulse(378,1.1,.033,601)}else pulse(114,2.6,.17,39)}
+    if(rings<s.rings)pulse(520+s.ringRun*144,.33,.065,1650);
+    if(!rock&&s.rockD)pulse(274,.55,.14,96);
+    if(wave&&!s.wave)pulse(615,.36,.09,1220);
+    if(s.wave&&Math.floor(s.t*4)!==Math.floor((s.t-dt)*4))pulse(92,.26,.12,31)
+   }
    if(wasAir&&!s.air)pulse(108,.16,.13,44);
    if(s.introRace&&passed<3&&s.pass>=3)note(s,'首战过门　3 / 3',s.energy===100?(touchUI?'点「冲」加速':'按 J 冲刺'):'继续连门蓄能',1.25);
    if(online())netOpponents(s,dt);

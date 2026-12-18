@@ -78,7 +78,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("care", "motion", "terrain", "features", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("care", "motion", "terrain", "features", "escape", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -188,6 +188,8 @@ def fast_pages(page, rooms):
     body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
     body = body.replace("@@TREE@@", data(QUICK / "pine.webp"))
     body = body.replace("bootProgress(47,", "bootProgress(92,").replace("bootProgress(79,", "bootProgress(96,")
+    # Omit standalone source comments from the network bundle.
+    body = re.sub(r'(?m)^[ \t]*//[^\n]*\n', '', body)
     # Deliver post-boot menus with the engine, keeping the first paint self-contained.
     head, rest = shell.split('<style id="playStyles">', 1)
     style_text, tail = rest.split("</style>", 1)

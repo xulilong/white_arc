@@ -151,7 +151,7 @@ function trainingStep(s){
 function settle(s,official=null){
  if(settled)return settled;
  if(matchType==='adventure'){
-  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8;
+  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12;
   save.bestAdventure=Math.max(old,score);save.coins+=coins;save.runs++;
   commit();return settled={score,old,coins,xp:save.xp-runStartXP}
  }

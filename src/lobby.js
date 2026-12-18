@@ -38,7 +38,7 @@ function menuSolo(){
  const options=[
   ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
   ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'最远纪录　'+best.toLocaleString('en-US')+' m':'3 颗心　/　每 500 米一关','开始冒险',startAdventure]
+  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'最远纪录　'+best.toLocaleString('en-US')+' m':'3 颗心　/　穿越六大雪域','开始冒险',startAdventure]
  ];
  const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
  const arrow=menuArrow;
@@ -61,7 +61,7 @@ function menuSolo(){
   all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
   $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
    '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 补心　<b>◆</b> 护盾　<b>ϟ</b> 加速</div>':'');
+   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 生存　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
   $('soloGo').firstElementChild.textContent=action;
   $('soloGo').onclick=launch;vis('soloRules',!soloIndex)
  }

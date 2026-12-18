@@ -15,6 +15,7 @@ const context={
  createBuffer:(_,n)=>{const samples=new Float32Array(n);return {getChannelData:()=>samples}},
  createBufferSource:()=>({connect(){},start(){if(this.buffer.name)started.push(this)},stop(){this.stopped=true}}),
  createGain:()=>({gain:param(),connect(){}}),
+ createStereoPanner:()=>({pan:param(),connect(){}}),
  createBiquadFilter:()=>({frequency:param(),Q:param(),connect(){}}),
  decodeAudioData:async name=>({name}),
  async suspend(){this.state='suspended'},async resume(){this.state='running'}
@@ -45,7 +46,12 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  const full=mix.level,straight=mix.hiss.g.value;
  state.edge=.95;env.updateAudio(state);
  assert(mix.level<full);assert(mix.hiss.g.value>straight);
+ assert(mix.hiss.pan.value>0&&mix.wind.pan.value<0);
+ const surfaceWind=mix.wind.g.value;
  state.air=.4;env.updateAudio(state);
+ assert(mix.wind.g.value>surfaceWind);
+ env.save.snowVolume=0;env.updateAudio(state);assert.equal(mix.wind.g.value,0);
+ env.save.snowVolume=8;
  assert.equal(mix.snow.g.value,0);assert.equal(mix.hiss.g.value,0);assert.equal(mix.level,full);
  state.air=0;state.edge=0;state.landing=.5;env.updateAudio(state);
  assert(mix.level<full);assert(mix.snow.g.value>0);

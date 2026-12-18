@@ -2129,7 +2129,8 @@ vec2 p=vec2(local.x*.8+local.z*.61,local.y+.16*local.x+.13*local.z);
 p.y+=1.23*sin(p.x*.8)+.57*sin(p.x*1.7+p.y*.25);
 float gravel=texture2D(grain,p*vec2(.0048,.0033)).r-.5;
 float rock=texture2D(grain,p*vec2(.00086,.00067)).r-.5;
-float slope=abs(n.y)+gravel*.33+rock*.55+.14*u.z;
+float slope=abs(n.y)+gravel*.29+rock*.48+.17*u.z;
+slope+=.047*sin(.21*p.x+.039*p.y+rock*3.)-.04*u.y;
 float snow=smoothstep(.36,.69,slope-.15*u.x);
 float key=.55+.42*dot(n,normalize(vec3(.76,.45,-.17)));
 float rim=(1.-smoothstep(.0,.32,u.x))*key;
@@ -2138,8 +2139,17 @@ face=mix(face,face*vec3(1.19,.85,.76)+vec3(.15,.075,.084)+rim*vec3(.38,.167,.037
 vec3 haze=mix(vec3(.268,.427,.618),vec3(.984,.645,.507),arcAir.x);
 face+=arcAir.w*(vec3(.13,.17,.188)+key*snow*.24);
 haze=mix(haze,vec3(.71,.83,.96),arcAir.w);
-float foggy=clamp(.48-.21*u.y+.74*smoothstep(.012,.62,u.x)+arcAir.z*.53,0.,1.);
-gl_FragColor=vec4(mix(face,haze,foggy)*(1.-.24*arcAir.y),1.);
+face+=rim*(.22+.78*snow)*mix(vec3(.065,.088,.111),vec3(.34,.182,.08),arcAir.x);
+float az=atan(local.x,-local.z),elev=local.y/length(local.xz);
+vec2 uv=vec2(az*.013,elev*.029);
+float wisp=texture2D(grain,uv).r+.37*texture2D(grain,uv*3.57).r;
+float shelf=elev+.036*sin(az*6.4)+.018*cos(az*13.)-.039*wisp;
+float bank=(1.-smoothstep(-.17,.022,shelf))*(1.-.76*u.y);
+float foggy=clamp(.44-.24*u.y+.69*smoothstep(.03,.61,u.x)+arcAir.z*.51+.24*bank,0.,1.);
+vec3 lit=mix(face,haze,foggy)*(1.-.24*arcAir.y);
+vec3 vapor=mix(vec3(.38,.525,.72),vec3(.93,.96,1.),arcAir.w);
+vapor=mix(vapor,vec3(1.,.82,.719),arcAir.x);
+gl_FragColor=vec4(mix(lit,vapor,bank*(.16+.26*wisp+.12*arcAir.z)),1.);
 }`,{grain:dust},{depthWrite:false});
 const peaks=new T.Mesh(grid,mat);peaks.renderOrder=-98;sky.add(peaks);return peaks
 }
@@ -2149,7 +2159,7 @@ attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec
 void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
 varying vec3 wp,albedo;varying vec4 road;varying float dist;
-uniform vec4 arcAir,contactShade;uniform float gallery;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
+uniform vec4 arcAir,contactShade;uniform float gallery;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
 float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
 void main(){
 float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
@@ -2160,10 +2170,13 @@ float pool=exp(-.0039*(off*off+pow(abs(ex+3.),2.)))+.29*exp(-.0014*(off*off+ex*e
 float f=sin(.047*d)+.25*sin(.61*x+d*.18);
 vec3 c=vec3(.469,.656,.819)+vec3(.237,.204,.135)*pool+f*vec3(.015,.014,.009);
 c+=.039*exp(-abs(dx)*.15);
-float vv=x+.011*sin(d*.74)+.026*sin(.3*d);
+float vv=dx+.011*sin(d*.74)+.026*sin(.3*d);
 float h=noise2(vec2(vv*2.7,d*.72))*.042+noise2(vec2(vv*8.3+d*.37,d*2.8))*.053;
 float n1=noise2(vec2(vv*42.5,d*7.)),n2=noise2(vec2(x*117.,d*57.));
-float comb=(abs(fract(vv*16.7)-.5)-.25)*.075*(1.-smoothstep(.2,.7,fwidth(vv)*16.7));
+float tooth=fract(vv*13.4);
+float comb=(.063*smoothstep(.48,.93,tooth)-.031)*(1.-smoothstep(.17,.74,fwidth(vv)*13.4));
+float relief=noise2(vec2(x*.64+d*.29,d*.41))+.45*noise2(vec2(x*1.8,d*.67));
+h+=.041*relief;
 float marks=0.;
 for(int i=0;i<3;i++){float k=float(i);float v=x+2.4*sin(d*(.037+k*.018)+k*44.)+(k-1.)*d*.14+1.9*k;
 float t=abs(fract(v*.16)-.5)*6.25;
@@ -2173,7 +2186,9 @@ if(road.w>.0){
 float softEdge=abs(dx-road.z)+.33*sin(d*1.2)+h*12.;
 float drift=1.-smoothstep(road.w-1.1,road.w+.4,softEdge);
 float ridge=sin(d*1.36+x*.62+sin(x*.53)*2.+h*6.);
-c=mix(c,vec3(.65,.72,.97)+.13*pool+ridge*.04+h*2.+.03*n1,drift);
+vec3 powder=vec3(.65,.744,.905)+.114*pool+ridge*.034+h*1.42+.04*n1;
+powder+=vec3(.16,.13,.105)*smoothstep(.27,.69,relief+.12*ridge);
+c=mix(c,powder,drift);
 }
 float ice=(1.-step(.5,theme))*smoothstep(869.,871.,d)*(1.-smoothstep(1169.,1171.,d))*(1.-smoothstep(4.72,4.92,abs(dx)+h*4.));
 vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
@@ -2183,7 +2198,16 @@ float bank=road.z< -4.99?smoothstep(-5.7,-4.7,dx+.22*sin(d*.75)+h*3.):1.;
 ice=max(max(ice,-road.w*bank),max(coat.x,coat.y));
 vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
 ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
-c=mix(c,ic,ice*.92);
+if(ice>.0){
+vec3 eye=normalize(cameraPosition-wp);
+float grazing=1.-clamp(abs(eye.y)+h*.53,.0,1.);
+float seam=abs(fract((dx+d*.31+.29*relief)*.27)-.5);
+float fracture=(1.-smoothstep(.001,.009+fwidth(seam),seam))*near;
+float glint=smoothstep(.43,.89,grazing)*(.68+.43*relief);
+ic=mix(ic,vec3(.676,.875,.961),.51*glint);
+ic+=vec3(.14,.20,.23)*fracture*(.54+relief)+vec3(.068,.087,.101)*near*n2;
+c=mix(c,ic,ice*.97);
+}
 c=mix(c,vec3(.213,.482,.676)+h*1.4,smoothstep(-.5,.28,ex)*.82);
 c+=.11*(1.-smoothstep(.02,.11,abs(ex+.65)))*(1.-smoothstep(36.,100.,dist));
 c*=1.-.53*smoothstep(.6,10.,ex);
@@ -2215,13 +2239,20 @@ lit=mix(lit,bank,.85*rim);
 lit=mix(lit,vec3(.944,.698,.61),.44*smoothstep(42.,179.,dist));
 snow=mix(snow,lit,arcAir.x);
 }
-if(arcAir.y>.001){
-float cone=exp(-abs(rel.x)/max(2.3,-rel.y*.36))*(1.-smoothstep(9.,38.,dist));
-snow*=mix(vec3(1.),vec3(.65,.75,.90)+vec3(.36,.32,.25)*cone,arcAir.y);
+float dark=1.-clamp(arcAir.x+arcAir.w+.35*arcAir.z,0.,1.);
+if(dark>.001){
+float along=dot(rel,headlamp.xy);
+float across=dot(rel,vec2(-headlamp.y,headlamp.x));
+float axis=across/max(1.5,1.18+.29*along);
+float beam=exp(-axis*axis)*smoothstep(-.35,4.,along)*(1.-smoothstep(8.,31.,along))*headlamp.z;
+snow*=1.-dark*vec3(.11,.088,.045)*(1.-.68*pool);
+snow*=mix(vec3(1.),vec3(.71,.78,.89),arcAir.y);
+snow+=dark*vec3(.135,.147,.146)*beam*(.74+.85*arcAir.y+crystals*.58);
 }
 if(arcAir.w>.001){
 float penumbra=smoothstep(.45,.84,sin(d*.16+dx*.29)+.37*sin(d*.53+dx));
-vec3 light=snow*vec3(.86,.86,.82)+vec3(.14,.157,.18);
+vec3 light=snow*vec3(.81,.799,.762)+vec3(.116,.136,.167);
+light+=vec3(.043,.041,.035)*relief*near;
 light*=1.-vec3(.105,.062,.014)*penumbra*near;
 snow=mix(snow,light,arcAir.w);
 }
@@ -2236,9 +2267,11 @@ if(contactShade.z>0.){
 vec2 q=(wp.xz-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
 snow*=1.-contactShade.w*exp(-dot(q,q));
 }
+vec3 shoulder=max(snow-vec3(.728),vec3(0.));
+snow+=shoulder/(1.+3.26*shoulder)-shoulder;
 gl_FragColor=vec4(snow,1.);
 }`;
-const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V()});
+const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V(),headlamp:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
 void main(){c=tint;tc=uv;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const fog=`uniform vec4 arcAir;
@@ -2268,17 +2301,60 @@ float seam=texture2D(grain,p*vec2(.00068,.0024)).r;
 float grit=texture2D(grain,p*.0073).r;
 float schist=texture2D(grain,(p+seam)*vec2(.002,.011)).r;
 albedo*=.65+.4*seam+.28*schist+.15*(grit-.5);
-float frost=smoothstep(.65,.9,seam*.6+schist*.31+grit*.21);
-albedo=mix(albedo,vec3(.65,.76,.84),frost*.66);
+vec3 normal=normalize(cross(dFdx(cliff),dFdy(cliff)));
+float ledge=smoothstep(.12,.84,normal.y);
+float fissure=smoothstep(.61,.93,seam*.69+schist*.35+grit*.18);
+float frost=clamp(fissure*(.25+.5*ledge)+ledge*(.38+.44*schist),0.,1.);
+albedo*=.86+.23*abs(dot(normal,vec3(.53,.69,-.48)));
+albedo=mix(albedo,vec3(.62,.733,.855)+.085*(grit-.5),frost);
 }
 gl_FragColor=vec4(mist(albedo,dist),1.);
 }`,{grain:dust});
 function surface(tex,tree=false){
 return shader(sceneryVS,`varying vec3 c;varying float dist;varying vec2 tc;uniform sampler2D pic;`+fog+`
 void main(){vec4 tt=texture2D(pic,tc);if(tt.a<`+(tree?'.31':'.5')+`)discard;
-gl_FragColor=vec4(mist(c*tt.rgb,dist),1.);}`,{pic:tex})
+vec3 tint=c*tt.rgb;`+(tree?`
+float side=fract(tc.x*4.)-.5;
+float cap=smoothstep(.14,.73,tt.g);
+float rim=smoothstep(.11,.48,abs(side))*smoothstep(.05,.6,tc.y+.26);
+tint*=.71+.32*smoothstep(.03,.58,tc.y)+.22*cap;
+tint+=mix(vec3(.04,.083,.121),vec3(.33,.186,.088),arcAir.x)*rim*(.4+.6*cap)*(1.-1.36*side);
+`:'')+`
+gl_FragColor=vec4(mist(tint,dist),1.);}`,{pic:tex})
 }
 const pineMat=surface(pineImg,true);
+const boughMat=shader(sceneryVS,`
+varying float dist;varying vec2 tc;uniform vec4 arcAir;uniform sampler2D pic;
+void main(){
+float light=.055+.18*arcAir.w+.19*arcAir.x;
+float a=texture2D(pic,tc).a*light*(1.-smoothstep(23.,83.,dist))*(1.-.63*arcAir.z);
+gl_FragColor=vec4(.09,.18,.345,a);
+}`,{pic:pineImg},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+function pineShadows(trees,group,wild){
+const shade=new Batch(),v=trees.pos;
+let last=-Infinity;
+for(let i=0;i<v.length;i+=12){
+const x=(v[i]+v[i+3])*.5,d=-(v[i+2]+v[i+5])*.5,h=v[i+7]-v[i+1];
+const start=centerAt(d)-halfAt(d),end=x+Math.min(29,h*1.47);
+if(x>start+1||end<start+1||abs(d-last)<4.5||abs(v[i+1]-heightAt(d))>2.2)continue;
+if(wild&&features.some(f=>f.chasm&&d>f.d-6&&d<f.d+f.chasm+6))continue;
+last=d;
+const u=trees.uv[i/12*8],r=Math.min(5,h*.22);
+const span=j=>{
+const a=Math.max(x,centerAt(j)-halfAt(j)),b=Math.min(end,centerAt(j)+halfAt(j));
+return [a,Math.max(a,b),heightAt(j),-j,clamp((j-d+r)/(2*r))*.246+u]
+};
+let a=span(Math.floor(d-r));
+for(let j=Math.floor(d-r)+1;j<=Math.ceil(d+r);j++){
+const b=span(j),k=shade.uv.length;
+shade.q([a[0],a[2],a[3]],[b[0],b[2],b[3]],[b[1],b[2],b[3]],[a[1],a[2],a[3]],white,a[4],b[4]);
+shade.uv[k+1]=(a[0]-x)/(end-x);shade.uv[k+3]=(b[0]-x)/(end-x);
+shade.uv[k+5]=(b[1]-x)/(end-x);shade.uv[k+7]=(a[1]-x)/(end-x);
+a=b
+}
+}
+shade.build(boughMat,group)
+}
 const vapourMat=shader(`
 attribute float radius;uniform float pixel,seconds;
 varying float opacity;varying vec2 phase;
@@ -2848,6 +2924,7 @@ for(const sign of [-1,1])main.q(pt(4,0),pt(2.5,sign*1.6),pt(1.85,sign*1.6),pt(3.
 }
 }
 buildCourseArt(main,group,from,to,emit,trees);
+pineShadows(trees,group,wild);
 main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
 let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
 group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
@@ -2879,7 +2956,9 @@ mountainAir[2]*=.86+.14*Math.sin(d*.022)
 }
 if(courseStyle==='adventure'){
 trailSky(d);
-while(chunks[0]?.to<d-430)releaseSection(chunks.shift());
+const oldest=clip.length?atPose(0).d:d;
+const keepFrom=Math.min(d-430,oldest-25);
+while(chunks[0]?.to<keepFrom)releaseSection(chunks.shift());
 while(wildlife[0]?.f.d<d-540)wildlife.shift();
 let i=0;
 for(const f of features)if(f.kind==='ice'&&f.d>d-23){
@@ -4663,6 +4742,8 @@ z+=rim*(.34+.66*key)*mix(vec3(.078,.145,.19),vec3(.66,.31,.106),arcAir.x);
 z+=c*vec3(.21,.054,-.069)*arcAir.x*key;
 z*=1.-arcAir.y*.076;
 z+=arcAir.w*(c*.083+rim*key*.22);
+vec3 shoulder=max(z-.814,vec3(0.));
+z+=shoulder/(1.+3.45*shoulder)-shoulder;
 gl_FragColor=vec4(z,1.);}`,{lumi:1});
 const mount=new T.Group(),actor=new T.Mesh(riderGeo,rideMat);
 actor.rotation.order='YXZ';actor.frustumCulled=false;mount.add(actor);scene.add(mount);
@@ -4794,27 +4875,49 @@ rideMat.uniforms.lumi.value=1.05+.051*Math.sin(s.d*.224+s.x*.06)+.015*Math.sin(.
 shActor.matrix.copy(actor.matrixWorld);shActor.matrixWorldNeedsUpdate=true;shActor.material.uniforms.root.value.copy(mount.position);
 renderer.setRenderTarget(shTarget);renderer.setClearColor(0);renderer.render(shScene,shCam);renderer.setRenderTarget(null);
 snowMat.uniforms.rider.value.set(s.x+pivotX,Math.exp(-s.loft*5),-s.d+pivotZ);snowMat.uniforms.shadowAxis.value.set(Math.cos(yaw),Math.sin(yaw),0);
+snowMat.uniforms.headlamp.value.set(Math.sin(s.yaw),-Math.cos(s.yaw),ready||s.fall?0:Math.exp(-s.loft*.25));
 }
 const snowN=990,particleGeo=new T.BufferGeometry(),snowPts=new Float32Array(snowN*3),snowVers=new Float32Array(snowN*3),life=new Float32Array(snowN),sSize=new Float32Array(snowN);
 let pIndex=0,emitAcc=0;
-const snowSh=shader(`attribute float age;attribute float diam;uniform float pixel;varying float opacity;
-void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
-gl_PointSize=clamp(pixel*diam/max(.28,-p.z),1.,60.);opacity=smoothstep(.0,.28,age)*(.29+.62*(1.-smoothstep(.004,.04,diam)));}`,`
-varying float opacity;void main(){vec2 xy=gl_PointCoord-.5;float q=dot(xy,xy);gl_FragColor=vec4(.909,.966,1.,opacity*(1.-smoothstep(.001,.245,q)));}`,{pixel:pxh},{transparent:true,depthWrite:false});
+const snowSh=shader(`attribute float age;attribute float diam;uniform float pixel;varying float opacity,haze;
+void main(){
+vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
+haze=smoothstep(.037,.105,diam);
+float stretch=1.+haze*(1.-smoothstep(.0,.65,age))*.83;
+gl_PointSize=clamp(pixel*diam*stretch/max(.28,-p.z),1.,88.);
+opacity=smoothstep(.0,.26,age)*mix(.84,.17,haze)*smoothstep(.24,1.4,-p.z);
+}`,`
+uniform vec4 arcAir;varying float opacity,haze;
+void main(){
+vec2 xy=gl_PointCoord-.5;float q=dot(xy,xy);
+vec3 flake=mix(vec3(.907,.967,1.),vec3(1.,.873,.742),arcAir.x);
+flake-=haze*vec3(.086,.059,.017);
+gl_FragColor=vec4(flake,opacity*(1.-smoothstep(.008,.246,q)));
+}`,{pixel:pxh},{transparent:true,depthWrite:false});
 particleGeo.setAttribute('position',new T.BufferAttribute(snowPts,3));particleGeo.setAttribute('age',new T.BufferAttribute(life,1));particleGeo.setAttribute('diam',new T.BufferAttribute(sSize,1));
 const powder=new T.Points(particleGeo,snowSh);powder.frustumCulled=false;scene.add(powder);
 const streakGeom=new T.BufferGeometry(),ns=420,ribbon=new Float32Array(3*4*ns),indices=[];
 for(let j=0;j<ns;j++){let i=4*j;indices.push(i,i+1,i+2,i+2,i+1,i+3)}
 streakGeom.setIndex(indices);streakGeom.setAttribute('position',new T.BufferAttribute(ribbon,3));
-let markMat=shader(`varying vec3 world;void main(){world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
-varying vec3 world;void main(){gl_FragColor=vec4(.071,.247,.381,.37*(1.-smoothstep(5.,22.,length(cameraPosition-world))));}`,{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
+const furrow=new Float32Array(4*ns);
+for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
+streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
+let markMat=shader(`attribute float lip;varying vec3 world;varying float edge;
+void main(){edge=lip;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+varying vec3 world;varying float edge;
+void main(){
+float q=abs(edge),lip=smoothstep(.39,.72,q);
+float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
+vec3 c=mix(vec3(.052,.192,.349),vec3(.94,.977,1.),lip);
+gl_FragColor=vec4(c,fade*(.38-.08*lip)*(1.-smoothstep(.78,1.,q)));
+}`,{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
 let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
-function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
+function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
 function snowFX(s,dt,ready){
 let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+.26*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
 const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*Math.tanh(4*s.edge),d=s.d-.46*Math.cos(dir);
 if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
-let width=.009+.012*abs(s.edge)+.12*abs(s.slip)+s.boostFX*.05;
+let width=(.023+.032*abs(s.edge)+.165*abs(s.slip)+s.boostFX*.038)*(s.powder?1.48:s.ice?.66:1);
 if(s.fall)oldTrack=null;
 if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
 if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
@@ -4822,12 +4925,18 @@ let [xx,dd,ww]=oldTrack,zz=heightAt(dd)+.014,yy=heightAt(d)+.014;
 ribbon.set([xx-ww,zz,-dd,xx+ww,zz,-dd,x-width,yy,-d,x+width,yy,-d],(trackN++%ns)*12);streakGeom.attributes.position.needsUpdate=true;
 }oldTrack=[x,d,width]
 }
-emitAcc+=dt*(lowQuality?.64:1)*(24+1270*factor+410*s.boostFX)*clamp(s.speed/8);
+const plume=clamp(factor*(s.powder?1.19:s.ice?.59:1)+.32*s.landing);
+emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
 while(emitAcc>=1){
 emitAcc--;let i=(pIndex++%snowN),j=i*3;
 snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
-snowVers[j]=side*(.3+factor*(rand()*3.9+.45))+(rand()-.5)*1.7;snowVers[j+1]=rand()*(1+3.55*factor);snowVers[j+2]=rand()*1.7-1.3;
-life[i]=.26+rand()*.41;sSize[i]=rand()<.13?(.037+rand()*.13):(.003+rand()*.021)
+const mist=rand()<(s.powder?.29:s.ice?.044:.156);
+const bank=s.landing>.16&&i%2?-side:side;
+const kick=bank*(.23+plume*(rand()*4.1+.48))+(rand()-.5)*1.22;
+snowVers[j]=kick*Math.cos(dir);
+snowVers[j+1]=rand()*(.86+3.34*plume);
+snowVers[j+2]=kick*Math.sin(dir)+rand()*1.27-.76;
+life[i]=.26+rand()*.41;sSize[i]=mist?.056+rand()*(.091+.104*plume):.003+rand()*.019
 }
 }else oldTrack=null;
 if(!ready&&dt>0&&(matchType==='adventure'||mountainAir[2]>.24)){
@@ -4865,13 +4974,15 @@ let f=instant?1:1-Math.exp(-dt*5.4);
 const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
 let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end&&canRescue(s)?.39:end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
 if(!ready&&!end&&course.ridge)heading+=.37*Math.atan((centerAt(s.d+21)-s.x)/21);
-if(mode==='review'){heading+=course.ridge?.31*course.ridge.side:.57;low=true;far=false}
+const review=mode==='review',arc=review?Math.sin(PI*cursor/Math.max(1,clip.length-1)):0;
+if(review){heading+=course.ridge?(.16+.17*arc)*course.ridge.side:.2+.51*arc;low=true;far=false}
+const flow=!ready&&!end&&!low&&!far?smooth(10,25,s.speed):0;
 const liftView=s.rideLift&&!ready&&!end?clamp(s.loft/8.2):0;
 heading+=.73*liftView;
 followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
 let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
 const flyby=s.rescueAge<3?smooth(0,.55,s.rescueAge)*smooth(2.8,1.65,s.rescueAge):0;
-l+=flyby*2.45;
+l+=flyby*2.45+.17*flow+(review?.47*(1.-arc):0);
 let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
 const vistaView=!ready&&!end&&!low&&!far&&matchType==='adventure'?eveningLight(s.d):0;
 let lookout=0;
@@ -4885,6 +4996,7 @@ lookout=clamp(lookout)
 }
 l+=.94*vistaView+10.7*liftView+.52*lookout;
 height+=.29*vistaView+5.7*liftView+1.16*lookout;
+height+=(review?.29*(1-arc):.115*flow);
 let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
 let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
 let cy=y-p*l*.94+height-.25*abs(s.edge)+ (s.glide?1.02:.54)*air+.016*Math.sin(clockT*13)*(ready?0:.33);
@@ -4910,11 +5022,12 @@ cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
 let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
 if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
 aimY+=.49*vistaView+5.21*liftView+.76*lookout;
+aimY+=.16*flow;
 aimY+=flyby*(far?1.52:low?.86:1.08);
 if(s.rockD&&s.stop)aimY+=.86;
 aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
 const fitFov=kitTab?(preview?.cover?43:40):35;
-cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready&&screenMode==='fit'?fitFov:ready||low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
+cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready&&screenMode==='fit'?fitFov:ready||low?43:46)+clamp(s.speed/17)*3.8+flow*2.48+s.boostFX*5.8,f);cam.updateProjectionMatrix();
 if(ready&&screenMode==='fit'){
 if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=kitTab?-.61:-.473}
 else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
@@ -6680,21 +6793,30 @@ vis('lastHit',mode==='lastHit');
 document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||preview||(ready&&screenMode!=='shop'));syncAudio();
 }
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
+const clipCapacity=Math.round(20/DT)+1;
 const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
 const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 let focusReel=null,tailReel=null;
-function keepHighlight(s,f){
-if(s.starAt!==focusReel?.at){
-const count=Math.min(clip.length,Math.round(5/DT)+1);
-const frames=Array.from({length:count},(_,i)=>atPose(clip.length-count+i));
-for(const pose of frames)pose.protectedAt=s.starAt;
-focusReel={at:s.starAt,d:s.d,title:s.starName,frames,terrain:features.slice()};
-}else if(s.t-s.starAt<=2.5){
-f.protectedAt=s.starAt;focusReel.frames.push(f)
+function pinHighlight(){
+const shot=focusReel;
+if(!shot||shot.frames)return;
+shot.frames=Array.from({length:clip.length},(_,i)=>atPose(i));
+for(const pose of shot.frames)pose.protectedAt=shot.at;
+shot.terrain=features.slice()
 }
+function keepHighlight(s){
+if(s.starAt!==focusReel?.at){
+focusReel={at:s.starAt,d:s.d,title:s.starName,until:s.starAt+8}
+}
+if(s.finished||clip.length===clipCapacity&&s.t+DT*.5>=focusReel.until)pinHighlight()
+}
+function preferHighlight(){
+const n=focusReel?.frames?.length;
+return !!focusReel&&(!n||(n-1)*DT>=15||n>=clip.length)
 }
 function chooseHighlight(enabled){
 if(enabled&&!tailReel&&focusReel){
+pinHighlight();
 tailReel={clip,head:clipHead,terrain:features};
 clip=focusReel.frames;clipHead=0;features=focusReel.terrain;
 }else if(!enabled&&tailReel){
@@ -6710,8 +6832,8 @@ if(focusReel&&clip[clipHead]?.protectedAt===focusReel.at)clip[clipHead]=null;
 const f=clip[clipHead]??(clip[clipHead]={});
 for(const k of poseKeys)f[k]=s[k];
 for(const k of poseFlags)f[k]=s[k];
-clipHead=(clipHead+1)%960;
-if(s.starAt)keepHighlight(s,f)
+clipHead=(clipHead+1)%clipCapacity;
+if(s.starAt)keepHighlight(s)
 }
 const atPose=i=>clip[(clipHead+i)%clip.length];
 function replayPose(pos){
@@ -6727,7 +6849,8 @@ if(!clip.length)return;
 replayMode=mode;mode='review';hideOpponents();cursor=0;rolling=true;repaint=true;clearParticles();heads();vis('review',true);
 const highlights=replayMode==='finish'&&!!focusReel;
 vis('bestMoment',highlights);vis('lastPart',highlights);vis('ordinaryReview',!highlights);
-if(highlights)selectClip(true);
+if(highlights)selectClip(preferHighlight());
+ui('revStatus','');
 vis('saveClip',!!(renderer.domElement?.captureStream&&globalThis.MediaRecorder));
 prior=0;reviewRate=1;ui('reviewRate','1×');ui('playback','暂停');
 }
@@ -6744,28 +6867,34 @@ finishVideo(true);chooseHighlight(false);
 vis('review',false);mode=replayMode;heads();drawNow=true;clearParticles()
 }
 $('live').onclick=leaveReview;$('reviewBtn').onclick=watch;
-$('reviewRate').onclick=()=>{reviewRate=reviewRate===.25?1:reviewRate/2;ui('reviewRate',reviewRate+'×')};
-$('playback').onclick=()=>{if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放');syncAudio()};
-$('rewind').onclick=()=>{cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停');syncAudio()};
-$('scrub').oninput=e=>{cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles();syncAudio()};
+$('reviewRate').onclick=()=>{if(webVideo)return;reviewRate=reviewRate===.25?1:reviewRate/2;ui('reviewRate',reviewRate+'×')};
+$('playback').onclick=()=>{if(webVideo)return;if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放');syncAudio()};
+$('rewind').onclick=()=>{if(webVideo)return;cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停');syncAudio()};
+$('scrub').oninput=e=>{if(webVideo)return;cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles();syncAudio()};
 let webVideo=null;
 function finishVideo(cancel){
 const r=webVideo;if(!r)return;
-r.cancel=cancel;
-if(r.recorder?.state==='recording')r.recorder.stop();
+r.cancel=r.cancel||cancel;
+if(r.stopping)return;
+r.stopping=true;
+if(r.recorder?.state==='recording'){try{r.recorder.stop()}catch{r.error=true;r.release()}}
 else r.release()
 }
 $('saveClip').onclick=()=>{
 if(webVideo){finishVideo(true);return}
 if((clip.length-1)*DT<1){ui('revStatus','片段不足 1 秒');return}
-const r=webVideo={pieces:[]};
+const r=webVideo={pieces:[],label:tailReel?focusReel.title:'动作回看'};
 r.release=()=>{
-clearTimeout(r.deadline);
-if(r.dest)audio.output.disconnect(r.dest);
+if(r.released)return;
+r.released=true;clearTimeout(r.deadline);
+if(r.dest){
+audio.output.disconnect(r.dest);
+for(const track of r.dest.stream.getTracks())track.stop()
+}
 for(const track of r.stream?.getTracks()||[])track.stop();
 if(webVideo!==r)return;
 webVideo=null;ui('saveClip','保存视频');$('review').classList.remove('recording');
-ui('revStatus',r.error?'录制未完成':r.cancel?'已取消':'视频已生成')
+ui('revStatus',r.error?'录制未完成':r.cancel?'已取消':'已生成 · 查看浏览器下载')
 };
 try{
 const fmt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -6774,13 +6903,13 @@ if(save.audio&&audio?.output&&audio.c.createMediaStreamDestination){
 r.dest=audio.c.createMediaStreamDestination();audio.output.connect(r.dest);
 r.stream.addTrack(r.dest.stream.getAudioTracks()[0])
 }
-const rec=r.recorder=new MediaRecorder(r.stream,fmt?{mimeType:fmt}:{});
+const rec=r.recorder=new MediaRecorder(r.stream,{...(fmt?{mimeType:fmt}:{}),videoBitsPerSecond:6000000});
 rec.ondataavailable=e=>{if(e.data.size)r.pieces.push(e.data)};
 rec.onerror=()=>{r.error=true;finishVideo(true)};
 rec.onstop=()=>{
-if(!r.cancel&&r.pieces.length){
+if(!r.cancel&&!r.error&&r.pieces.length){
 const type=rec.mimeType||fmt||'video/webm',link=document.createElement('a');
-link.download='白弧-'+(tailReel?focusReel.title:'动作回看')+(type.includes('mp4')?'.mp4':'.webm');
+link.download='白弧-'+r.label+'-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');
 link.href=URL.createObjectURL(new Blob(r.pieces,{type}));link.click();
 setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }else if(!r.cancel)r.error=true;
@@ -6799,18 +6928,20 @@ if(slowTime>1.12){slowTime=0;resolution=Math.max(.63,resolution-.125);resize()}
 }
 function drawReview(dt){
 if(!rolling&&!repaint)return;
-if(rolling&&!repaint)adaptQuality(dt);
+if(rolling&&!repaint&&!webVideo)adaptQuality(dt);
 const last=clip.length-1,elapsed=rolling&&!repaint?dt*reviewRate:0;
 cursor=Math.min(last,cursor+elapsed/DT);
 const s=replayPose(cursor);
-if(cursor>=last){finishVideo(false);rolling=false;ui('playback','播放');syncAudio()}else if(rolling)updateAudio(s);
+if(cursor>=last){rolling=false;ui('playback','播放');syncAudio()}else if(rolling)updateAudio(s);
 $('scrub').value=1000*cursor/(last||1);
 $('scrub').style.setProperty('--played',100*cursor/(last||1)+'%');
-ui('revTime',(s.t-atPose(0).t).toFixed(1)+' s');
+ui('revTime',(cursor*DT).toFixed(1)+' / '+(last*DT).toFixed(1)+' s');
+if(webVideo)ui('revStatus','录制中 · '+Math.ceil((last-cursor)*DT)+' s');
 if(!webVideo)ui('revStatus',s.fall?s.why:s.impact?'松刃回中 · 救回平衡':s.warning||s.tactic);
 clockT+=elapsed;
 cameraFollow(s,elapsed,'review',repaint);animatePlayer(s,repaint?.28:elapsed,false);snowFX(s,elapsed,false);
-renderer.render(scene,cam);repaint=false
+renderer.render(scene,cam);repaint=false;
+if(webVideo&&cursor>=last)finishVideo(false)
 }
 function play(computer=false,introRace=false,drillIndex=null){
 if(!online()&&!canRide(mapID))return;
@@ -6955,7 +7086,7 @@ if(mode!=='ready'&&['Space','Escape','KeyP','Enter'].includes(k))resume();
 window.addEventListener('keyup',e=>balanceUp(e.code));
 window.addEventListener('blur',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
 window.addEventListener('pagehide',flushSnow);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&webVideo)finishVideo(true);if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
 host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted();syncAudio()});
 host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);syncAudio();drawNow=true});
 function coachHUD(s){
@@ -7346,8 +7477,11 @@ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
 const channel=(type,f,q)=>{
 const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
 filter.type=type;filter.frequency.value=f;filter.Q.value=q;gain.gain.value=0;
-source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);gain.connect(output);source.start();
-return {f:filter.frequency,g:gain.gain}
+source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);
+const stereo=c.createStereoPanner?.();
+if(stereo){gain.connect(stereo);stereo.connect(output)}else gain.connect(output);
+source.start();
+return {f:filter.frequency,g:gain.gain,pan:stereo?.pan}
 };
 const music=c.createGain();
 music.gain.value=0;music.connect(output);
@@ -7401,7 +7535,10 @@ const bell=wild&&board&&stretch(journeyStage(s.d)).place===5;
 if(bell&&!a.atBelfry)loadTheme('bronze');
 a.atBelfry=!!bell;
 if(!bell&&a.bronze){a.bronze.stop();a.bronze=null}
-const blades=wild&&s.ice&&!s.air&&!s.fall?clamp(s.speed/14)*(.11+.25*abs(s.edge)+.12*abs(s.slip)):0;
+const onIce=riding&&s.ice&&board;
+if(onIce&&!a.onIce)loadTheme('blueice');
+a.onIce=!!onIce;
+const blades=onIce&&!s.air&&!s.fall?clamp(s.speed/14)*(.11+.25*abs(s.edge)+.12*abs(s.slip)):0;
 layer('blueice',board*blades);
 layer('pawsteps',wild&&s.hunt==='wolf'?board*(.13+.35*clamp(1-s.gap/34)):0);
 layer('rockfall',wild&&s.rockD&&s.wave>0?board*(.24+.25*clamp(1-(s.rockD-s.d)/52)):0);
@@ -7496,7 +7633,12 @@ const v=riding&&!countdown?s.speed/14:0;
 const board=save.snowVolume/8,grip=s.air?0:v*board;
 const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
 const set=(param,value)=>param.setTargetAtTime(value,t,.065);
-set(a.wind.g,.21*v);set(a.wind.f,240+275*v);
+const pan=Math.tanh(s.edge*.92+s.slip*.53);
+if(a.hiss.pan){set(a.hiss.pan,pan*.39);set(a.snow.pan,pan*.24);set(a.wind.pan,-pan*.14)}
+const hush=riding&&typeof matchType!=='undefined'&&matchType==='adventure'?eveningLight(s.d):0;
+const flow=s.stop||fall?0:clamp((v*14-3)/20);
+const rush=flow*(.19+.145*flow+(s.air?.09:0))*(1-.85*hush)*(1-.24*edge);
+set(a.wind.g,rush*board);set(a.wind.f,230+390*flow+(s.air?121:0));
 const softSnow=s.powder&&!s.ice;
 set(a.hiss.g,grip*(.023+.07*edge+.11*slip)*(softSnow?.61:1));
 set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1380*edge);
@@ -7504,7 +7646,6 @@ set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.10*s.landi
 set(a.snow.f,(softSnow?306:430)+95*Math.sin(s.d*2.5));
 const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
 const scoreGain=mountainMix(a,s,riding,board,focus);
-if(riding&&typeof matchType!=='undefined'&&matchType==='adventure')set(a.wind.g,.21*v*(1-.85*eveningLight(s.d)));
 const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
 const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));
 if(a.level!==level){

@@ -148,7 +148,9 @@ function makeRange(){
    p.y+=1.23*sin(p.x*.8)+.57*sin(p.x*1.7+p.y*.25);
    float gravel=texture2D(grain,p*vec2(.0048,.0033)).r-.5;
    float rock=texture2D(grain,p*vec2(.00086,.00067)).r-.5;
-   float slope=abs(n.y)+gravel*.33+rock*.55+.14*u.z;
+   // Wind-scoured rock and snow chutes follow the actual ridge normals.
+   float slope=abs(n.y)+gravel*.29+rock*.48+.17*u.z;
+   slope+=.047*sin(.21*p.x+.039*p.y+rock*3.)-.04*u.y;
    float snow=smoothstep(.36,.69,slope-.15*u.x);
    float key=.55+.42*dot(n,normalize(vec3(.76,.45,-.17)));
    float rim=(1.-smoothstep(.0,.32,u.x))*key;
@@ -157,8 +159,19 @@ function makeRange(){
    vec3 haze=mix(vec3(.268,.427,.618),vec3(.984,.645,.507),arcAir.x);
    face+=arcAir.w*(vec3(.13,.17,.188)+key*snow*.24);
    haze=mix(haze,vec3(.71,.83,.96),arcAir.w);
-   float foggy=clamp(.48-.21*u.y+.74*smoothstep(.012,.62,u.x)+arcAir.z*.53,0.,1.);
-   gl_FragColor=vec4(mix(face,haze,foggy)*(1.-.24*arcAir.y),1.);
+   face+=rim*(.22+.78*snow)*mix(vec3(.065,.088,.111),vec3(.34,.182,.08),arcAir.x);
+   // A softer second ridge and low, broken cloud between the two ridges.
+   // Use world angles, so a turn or a camera cut never moves the cloud.
+   float az=atan(local.x,-local.z),elev=local.y/length(local.xz);
+   vec2 uv=vec2(az*.013,elev*.029);
+   float wisp=texture2D(grain,uv).r+.37*texture2D(grain,uv*3.57).r;
+   float shelf=elev+.036*sin(az*6.4)+.018*cos(az*13.)-.039*wisp;
+   float bank=(1.-smoothstep(-.17,.022,shelf))*(1.-.76*u.y);
+   float foggy=clamp(.44-.24*u.y+.69*smoothstep(.03,.61,u.x)+arcAir.z*.51+.24*bank,0.,1.);
+   vec3 lit=mix(face,haze,foggy)*(1.-.24*arcAir.y);
+   vec3 vapor=mix(vec3(.38,.525,.72),vec3(.93,.96,1.),arcAir.w);
+   vapor=mix(vapor,vec3(1.,.82,.719),arcAir.x);
+   gl_FragColor=vec4(mix(lit,vapor,bank*(.16+.26*wisp+.12*arcAir.z)),1.);
   }`,{grain:dust},{depthWrite:false});
  const peaks=new T.Mesh(grid,mat);peaks.renderOrder=-98;sky.add(peaks);return peaks
 }
@@ -168,7 +181,7 @@ const groundVS=`
  void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
  varying vec3 wp,albedo;varying vec4 road;varying float dist;
- uniform vec4 arcAir,contactShade;uniform float gallery;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
+ uniform vec4 arcAir,contactShade;uniform float gallery;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
  float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
  void main(){
  float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
@@ -180,10 +193,14 @@ const groundFS=`
  float f=sin(.047*d)+.25*sin(.61*x+d*.18);
  vec3 c=vec3(.469,.656,.819)+vec3(.237,.204,.135)*pool+f*vec3(.015,.014,.009);
  c+=.039*exp(-abs(dx)*.15);
- float vv=x+.011*sin(d*.74)+.026*sin(.3*d);
+ // Lay grooves along the centre line, even where it winds across the hill.
+ float vv=dx+.011*sin(d*.74)+.026*sin(.3*d);
  float h=noise2(vec2(vv*2.7,d*.72))*.042+noise2(vec2(vv*8.3+d*.37,d*2.8))*.053;
  float n1=noise2(vec2(vv*42.5,d*7.)),n2=noise2(vec2(x*117.,d*57.));
- float comb=(abs(fract(vv*16.7)-.5)-.25)*.075*(1.-smoothstep(.2,.7,fwidth(vv)*16.7));
+ float tooth=fract(vv*13.4);
+ float comb=(.063*smoothstep(.48,.93,tooth)-.031)*(1.-smoothstep(.17,.74,fwidth(vv)*13.4));
+ float relief=noise2(vec2(x*.64+d*.29,d*.41))+.45*noise2(vec2(x*1.8,d*.67));
+ h+=.041*relief;
  float marks=0.;
  for(int i=0;i<3;i++){float k=float(i);float v=x+2.4*sin(d*(.037+k*.018)+k*44.)+(k-1.)*d*.14+1.9*k;
   float t=abs(fract(v*.16)-.5)*6.25;
@@ -193,7 +210,9 @@ const groundFS=`
   float softEdge=abs(dx-road.z)+.33*sin(d*1.2)+h*12.;
   float drift=1.-smoothstep(road.w-1.1,road.w+.4,softEdge);
   float ridge=sin(d*1.36+x*.62+sin(x*.53)*2.+h*6.);
-  c=mix(c,vec3(.65,.72,.97)+.13*pool+ridge*.04+h*2.+.03*n1,drift);
+  vec3 powder=vec3(.65,.744,.905)+.114*pool+ridge*.034+h*1.42+.04*n1;
+  powder+=vec3(.16,.13,.105)*smoothstep(.27,.69,relief+.12*ridge);
+  c=mix(c,powder,drift);
  }
  float ice=(1.-step(.5,theme))*smoothstep(869.,871.,d)*(1.-smoothstep(1169.,1171.,d))*(1.-smoothstep(4.72,4.92,abs(dx)+h*4.));
  vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
@@ -203,7 +222,17 @@ const groundFS=`
  ice=max(max(ice,-road.w*bank),max(coat.x,coat.y));
  vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
  ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
- c=mix(c,ic,ice*.92);
+ if(ice>.0){
+  // Shallow reflections and fractured seams stay attached to the lake.
+  vec3 eye=normalize(cameraPosition-wp);
+  float grazing=1.-clamp(abs(eye.y)+h*.53,.0,1.);
+  float seam=abs(fract((dx+d*.31+.29*relief)*.27)-.5);
+  float fracture=(1.-smoothstep(.001,.009+fwidth(seam),seam))*near;
+  float glint=smoothstep(.43,.89,grazing)*(.68+.43*relief);
+  ic=mix(ic,vec3(.676,.875,.961),.51*glint);
+  ic+=vec3(.14,.20,.23)*fracture*(.54+relief)+vec3(.068,.087,.101)*near*n2;
+  c=mix(c,ic,ice*.97);
+ }
  c=mix(c,vec3(.213,.482,.676)+h*1.4,smoothstep(-.5,.28,ex)*.82);
  c+=.11*(1.-smoothstep(.02,.11,abs(ex+.65)))*(1.-smoothstep(36.,100.,dist));
  c*=1.-.53*smoothstep(.6,10.,ex);
@@ -239,13 +268,20 @@ const groundFS=`
   lit=mix(lit,vec3(.944,.698,.61),.44*smoothstep(42.,179.,dist));
   snow=mix(snow,lit,arcAir.x);
  }
- if(arcAir.y>.001){
-  float cone=exp(-abs(rel.x)/max(2.3,-rel.y*.36))*(1.-smoothstep(9.,38.,dist));
-  snow*=mix(vec3(1.),vec3(.65,.75,.90)+vec3(.36,.32,.25)*cone,arcAir.y);
+ float dark=1.-clamp(arcAir.x+arcAir.w+.35*arcAir.z,0.,1.);
+ if(dark>.001){
+  float along=dot(rel,headlamp.xy);
+  float across=dot(rel,vec2(-headlamp.y,headlamp.x));
+  float axis=across/max(1.5,1.18+.29*along);
+  float beam=exp(-axis*axis)*smoothstep(-.35,4.,along)*(1.-smoothstep(8.,31.,along))*headlamp.z;
+  snow*=1.-dark*vec3(.11,.088,.045)*(1.-.68*pool);
+  snow*=mix(vec3(1.),vec3(.71,.78,.89),arcAir.y);
+  snow+=dark*vec3(.135,.147,.146)*beam*(.74+.85*arcAir.y+crystals*.58);
  }
  if(arcAir.w>.001){
   float penumbra=smoothstep(.45,.84,sin(d*.16+dx*.29)+.37*sin(d*.53+dx));
-  vec3 light=snow*vec3(.86,.86,.82)+vec3(.14,.157,.18);
+  vec3 light=snow*vec3(.81,.799,.762)+vec3(.116,.136,.167);
+  light+=vec3(.043,.041,.035)*relief*near;
   light*=1.-vec3(.105,.062,.014)*penumbra*near;
   snow=mix(snow,light,arcAir.w);
  }
@@ -260,9 +296,12 @@ const groundFS=`
   vec2 q=(wp.xz-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
   snow*=1.-contactShade.w*exp(-dot(q,q));
  }
+ // Compress bright lamps and sunlit snow without clipping blue detail.
+ vec3 shoulder=max(snow-vec3(.728),vec3(0.));
+ snow+=shoulder/(1.+3.26*shoulder)-shoulder;
  gl_FragColor=vec4(snow,1.);
  }`;
-const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V()});
+const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V(),headlamp:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
  void main(){c=tint;tc=uv;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const fog=`uniform vec4 arcAir;
@@ -293,17 +332,65 @@ const geoMat=shader('varying vec3 cliff;'+sceneryVS.replace('c=tint;', 'cliff=po
    float grit=texture2D(grain,p*.0073).r;
    float schist=texture2D(grain,(p+seam)*vec2(.002,.011)).r;
    albedo*=.65+.4*seam+.28*schist+.15*(grit-.5);
-   float frost=smoothstep(.65,.9,seam*.6+schist*.31+grit*.21);
-   albedo=mix(albedo,vec3(.65,.76,.84),frost*.66);
+   vec3 normal=normalize(cross(dFdx(cliff),dFdy(cliff)));
+   float ledge=smoothstep(.12,.84,normal.y);
+   float fissure=smoothstep(.61,.93,seam*.69+schist*.35+grit*.18);
+   float frost=clamp(fissure*(.25+.5*ledge)+ledge*(.38+.44*schist),0.,1.);
+   albedo*=.86+.23*abs(dot(normal,vec3(.53,.69,-.48)));
+   albedo=mix(albedo,vec3(.62,.733,.855)+.085*(grit-.5),frost);
   }
   gl_FragColor=vec4(mist(albedo,dist),1.);
  }`,{grain:dust});
 function surface(tex,tree=false){
  return shader(sceneryVS,`varying vec3 c;varying float dist;varying vec2 tc;uniform sampler2D pic;`+fog+`
  void main(){vec4 tt=texture2D(pic,tc);if(tt.a<`+(tree?'.31':'.5')+`)discard;
- gl_FragColor=vec4(mist(c*tt.rgb,dist),1.);}`,{pic:tex})
+ vec3 tint=c*tt.rgb;`+(tree?`
+ // Texture atlas holds four spruce silhouettes. Ground the lower boughs
+ // and light the edge facing the sun without tinting signs or lodges.
+ float side=fract(tc.x*4.)-.5;
+ float cap=smoothstep(.14,.73,tt.g);
+ float rim=smoothstep(.11,.48,abs(side))*smoothstep(.05,.6,tc.y+.26);
+ tint*=.71+.32*smoothstep(.03,.58,tc.y)+.22*cap;
+ tint+=mix(vec3(.04,.083,.121),vec3(.33,.186,.088),arcAir.x)*rim*(.4+.6*cap)*(1.-1.36*side);
+ `:'')+`
+ gl_FragColor=vec4(mist(tint,dist),1.);}`,{pic:tex})
 }
 const pineMat=surface(pineImg,true);
+// Project nearby trees once, from the actual trunk and sprite variant.
+// Each row follows the same one-metre height samples as the piste. No
+// extra shadow camera, texture allocation or per-frame raycasts.
+const boughMat=shader(sceneryVS,`
+ varying float dist;varying vec2 tc;uniform vec4 arcAir;uniform sampler2D pic;
+ void main(){
+  float light=.055+.18*arcAir.w+.19*arcAir.x;
+  float a=texture2D(pic,tc).a*light*(1.-smoothstep(23.,83.,dist))*(1.-.63*arcAir.z);
+  gl_FragColor=vec4(.09,.18,.345,a);
+ }`,{pic:pineImg},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+function pineShadows(trees,group,wild){
+ const shade=new Batch(),v=trees.pos;
+ let last=-Infinity;
+ for(let i=0;i<v.length;i+=12){
+  const x=(v[i]+v[i+3])*.5,d=-(v[i+2]+v[i+5])*.5,h=v[i+7]-v[i+1];
+  const start=centerAt(d)-halfAt(d),end=x+Math.min(29,h*1.47);
+  if(x>start+1||end<start+1||abs(d-last)<4.5||abs(v[i+1]-heightAt(d))>2.2)continue;
+  if(wild&&features.some(f=>f.chasm&&d>f.d-6&&d<f.d+f.chasm+6))continue;
+  last=d;
+  const u=trees.uv[i/12*8],r=Math.min(5,h*.22);
+  const span=j=>{
+   const a=Math.max(x,centerAt(j)-halfAt(j)),b=Math.min(end,centerAt(j)+halfAt(j));
+   return [a,Math.max(a,b),heightAt(j),-j,clamp((j-d+r)/(2*r))*.246+u]
+  };
+  let a=span(Math.floor(d-r));
+  for(let j=Math.floor(d-r)+1;j<=Math.ceil(d+r);j++){
+   const b=span(j),k=shade.uv.length;
+   shade.q([a[0],a[2],a[3]],[b[0],b[2],b[3]],[b[1],b[2],b[3]],[a[1],a[2],a[3]],white,a[4],b[4]);
+   shade.uv[k+1]=(a[0]-x)/(end-x);shade.uv[k+3]=(b[0]-x)/(end-x);
+   shade.uv[k+5]=(b[1]-x)/(end-x);shade.uv[k+7]=(a[1]-x)/(end-x);
+   a=b
+  }
+ }
+ shade.build(boughMat,group)
+}
 // A bank of snow clouds and three sizes of thermal plume share one draw
 // per landmark. Sorting-independent, with no second scene render or image.
 const vapourMat=shader(`
@@ -888,6 +975,7 @@ function makeSection(from,to){
  }
  }
  buildCourseArt(main,group,from,to,emit,trees);
+ pineShadows(trees,group,wild);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
  group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
@@ -921,7 +1009,11 @@ function showTerrain(d,scouting=false){
  }
  if(courseStyle==='adventure'){
   trailSky(d);
-  while(chunks[0]?.to<d-430)releaseSection(chunks.shift());
+  // A 20 s replay can span 520 m at full speed. Keep its camera buffer
+  // through the last frame so rewind and a second export still see snow.
+  const oldest=clip.length?atPose(0).d:d;
+  const keepFrom=Math.min(d-430,oldest-25);
+  while(chunks[0]?.to<keepFrom)releaseSection(chunks.shift());
   while(wildlife[0]?.f.d<d-540)wildlife.shift();
   let i=0;
   for(const f of features)if(f.kind==='ice'&&f.d>d-23){

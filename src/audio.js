@@ -15,8 +15,11 @@ function initAudio(){
   const channel=(type,f,q)=>{
    const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
    filter.type=type;filter.frequency.value=f;filter.Q.value=q;gain.gain.value=0;
-   source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);gain.connect(output);source.start();
-   return {f:filter.frequency,g:gain.gain}
+   source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);
+   const stereo=c.createStereoPanner?.();
+   if(stereo){gain.connect(stereo);stereo.connect(output)}else gain.connect(output);
+   source.start();
+   return {f:filter.frequency,g:gain.gain,pan:stereo?.pan}
   };
   const music=c.createGain();
   music.gain.value=0;music.connect(output);
@@ -75,7 +78,10 @@ function mountainMix(a,s,riding,board,focus){
  a.atBelfry=!!bell;
  if(!bell&&a.bronze){a.bronze.stop();a.bronze=null}
  // Terrain and approach cues follow the playhead, including during a replay.
- const blades=wild&&s.ice&&!s.air&&!s.fall?clamp(s.speed/14)*(.11+.25*abs(s.edge)+.12*abs(s.slip)):0;
+ const onIce=riding&&s.ice&&board;
+ if(onIce&&!a.onIce)loadTheme('blueice');
+ a.onIce=!!onIce;
+ const blades=onIce&&!s.air&&!s.fall?clamp(s.speed/14)*(.11+.25*abs(s.edge)+.12*abs(s.slip)):0;
  layer('blueice',board*blades);
  layer('pawsteps',wild&&s.hunt==='wolf'?board*(.13+.35*clamp(1-s.gap/34)):0);
  layer('rockfall',wild&&s.rockD&&s.wave>0?board*(.24+.25*clamp(1-(s.rockD-s.d)/52)):0);
@@ -174,7 +180,14 @@ function updateAudio(s){
  const board=save.snowVolume/8,grip=s.air?0:v*board;
  const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
  const set=(param,value)=>param.setTargetAtTime(value,t,.065);
- set(a.wind.g,.21*v);set(a.wind.f,240+275*v);
+ // Shift the snow subtly to the loaded side. Zero snow volume mutes
+ // airflow as well, even during a jump when the board has left the ground.
+ const pan=Math.tanh(s.edge*.92+s.slip*.53);
+ if(a.hiss.pan){set(a.hiss.pan,pan*.39);set(a.snow.pan,pan*.24);set(a.wind.pan,-pan*.14)}
+ const hush=riding&&typeof matchType!=='undefined'&&matchType==='adventure'?eveningLight(s.d):0;
+ const flow=s.stop||fall?0:clamp((v*14-3)/20);
+ const rush=flow*(.19+.145*flow+(s.air?.09:0))*(1-.85*hush)*(1-.24*edge);
+ set(a.wind.g,rush*board);set(a.wind.f,230+390*flow+(s.air?121:0));
  const softSnow=s.powder&&!s.ice;
  set(a.hiss.g,grip*(.023+.07*edge+.11*slip)*(softSnow?.61:1));
  set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1380*edge);
@@ -183,7 +196,6 @@ function updateAudio(s){
  // Quick attack on edge changes and impacts, gentler recovery out of a turn.
  const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
  const scoreGain=mountainMix(a,s,riding,board,focus);
- if(riding&&typeof matchType!=='undefined'&&matchType==='adventure')set(a.wind.g,.21*v*(1-.85*eveningLight(s.d)));
  const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
  const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));
  if(a.level!==level){

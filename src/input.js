@@ -155,25 +155,38 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
  vis('lastHit',mode==='lastHit');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||preview||(ready&&screenMode!=='shop'));syncAudio();
 }
-// Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
+// Keep one pose per physics tick, including both ends of the 20 s interval.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
+const clipCapacity=Math.round(20/DT)+1;
 const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
 const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 // A marked pose stays immutable while the ring wraps. Only one winning
 // sequence and its local course features survive, even on an endless ride.
 let focusReel=null,tailReel=null;
-function keepHighlight(s,f){
+// Wait for the landing/runout before pinning the ring. Early moments
+// borrow more footage after the event, late ones borrow from the approach.
+function pinHighlight(){
+ const shot=focusReel;
+ if(!shot||shot.frames)return;
+ shot.frames=Array.from({length:clip.length},(_,i)=>atPose(i));
+ for(const pose of shot.frames)pose.protectedAt=shot.at;
+ shot.terrain=features.slice()
+}
+function keepHighlight(s){
  if(s.starAt!==focusReel?.at){
-  const count=Math.min(clip.length,Math.round(5/DT)+1);
-  const frames=Array.from({length:count},(_,i)=>atPose(clip.length-count+i));
-  for(const pose of frames)pose.protectedAt=s.starAt;
-  focusReel={at:s.starAt,d:s.d,title:s.starName,frames,terrain:features.slice()};
- }else if(s.t-s.starAt<=2.5){
-  f.protectedAt=s.starAt;focusReel.frames.push(f)
+  focusReel={at:s.starAt,d:s.d,title:s.starName,until:s.starAt+8}
  }
+ if(s.finished||clip.length===clipCapacity&&s.t+DT*.5>=focusReel.until)pinHighlight()
+}
+// A rescue starts a new continuous recording. Prefer the longer ending
+// when the saved highlight from before the rescue is shorter than 15 s.
+function preferHighlight(){
+ const n=focusReel?.frames?.length;
+ return !!focusReel&&(!n||(n-1)*DT>=15||n>=clip.length)
 }
 function chooseHighlight(enabled){
  if(enabled&&!tailReel&&focusReel){
+  pinHighlight();
   tailReel={clip,head:clipHead,terrain:features};
   clip=focusReel.frames;clipHead=0;features=focusReel.terrain;
  }else if(!enabled&&tailReel){
@@ -190,8 +203,8 @@ function remember(s){
  const f=clip[clipHead]??(clip[clipHead]={});
  for(const k of poseKeys)f[k]=s[k];
  for(const k of poseFlags)f[k]=s[k];
- clipHead=(clipHead+1)%960;
- if(s.starAt)keepHighlight(s,f)
+ clipHead=(clipHead+1)%clipCapacity;
+ if(s.starAt)keepHighlight(s)
 }
 const atPose=i=>clip[(clipHead+i)%clip.length];
 function replayPose(pos){
@@ -207,7 +220,8 @@ function watch(){
  replayMode=mode;mode='review';hideOpponents();cursor=0;rolling=true;repaint=true;clearParticles();heads();vis('review',true);
  const highlights=replayMode==='finish'&&!!focusReel;
  vis('bestMoment',highlights);vis('lastPart',highlights);vis('ordinaryReview',!highlights);
- if(highlights)selectClip(true);
+ if(highlights)selectClip(preferHighlight());
+ ui('revStatus','');
  vis('saveClip',!!(renderer.domElement?.captureStream&&globalThis.MediaRecorder));
  prior=0;reviewRate=1;ui('reviewRate','1×');ui('playback','暂停');
 }
@@ -224,30 +238,36 @@ function leaveReview(){
  vis('review',false);mode=replayMode;heads();drawNow=true;clearParticles()
 }
 $('live').onclick=leaveReview;$('reviewBtn').onclick=watch;
-$('reviewRate').onclick=()=>{reviewRate=reviewRate===.25?1:reviewRate/2;ui('reviewRate',reviewRate+'×')};
-$('playback').onclick=()=>{if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放');syncAudio()};
-$('rewind').onclick=()=>{cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停');syncAudio()};
-$('scrub').oninput=e=>{cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles();syncAudio()};
+$('reviewRate').onclick=()=>{if(webVideo)return;reviewRate=reviewRate===.25?1:reviewRate/2;ui('reviewRate',reviewRate+'×')};
+$('playback').onclick=()=>{if(webVideo)return;if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放');syncAudio()};
+$('rewind').onclick=()=>{if(webVideo)return;cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停');syncAudio()};
+$('scrub').oninput=e=>{if(webVideo)return;cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles();syncAudio()};
 // Browser recording is opt-in. Capture just the renderer and the game's
 // audio bus, with no microphone, UI, network transfer or automatic sharing.
 let webVideo=null;
 function finishVideo(cancel){
  const r=webVideo;if(!r)return;
- r.cancel=cancel;
- if(r.recorder?.state==='recording')r.recorder.stop();
+ r.cancel=r.cancel||cancel;
+ if(r.stopping)return;
+ r.stopping=true;
+ if(r.recorder?.state==='recording'){try{r.recorder.stop()}catch{r.error=true;r.release()}}
  else r.release()
 }
 $('saveClip').onclick=()=>{
  if(webVideo){finishVideo(true);return}
  if((clip.length-1)*DT<1){ui('revStatus','片段不足 1 秒');return}
- const r=webVideo={pieces:[]};
+ const r=webVideo={pieces:[],label:tailReel?focusReel.title:'动作回看'};
  r.release=()=>{
-  clearTimeout(r.deadline);
-  if(r.dest)audio.output.disconnect(r.dest);
+  if(r.released)return;
+  r.released=true;clearTimeout(r.deadline);
+  if(r.dest){
+   audio.output.disconnect(r.dest);
+   for(const track of r.dest.stream.getTracks())track.stop()
+  }
   for(const track of r.stream?.getTracks()||[])track.stop();
   if(webVideo!==r)return;
   webVideo=null;ui('saveClip','保存视频');$('review').classList.remove('recording');
-  ui('revStatus',r.error?'录制未完成':r.cancel?'已取消':'视频已生成')
+  ui('revStatus',r.error?'录制未完成':r.cancel?'已取消':'已生成 · 查看浏览器下载')
  };
  try{
   const fmt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -256,13 +276,13 @@ $('saveClip').onclick=()=>{
    r.dest=audio.c.createMediaStreamDestination();audio.output.connect(r.dest);
    r.stream.addTrack(r.dest.stream.getAudioTracks()[0])
   }
-  const rec=r.recorder=new MediaRecorder(r.stream,fmt?{mimeType:fmt}:{});
+  const rec=r.recorder=new MediaRecorder(r.stream,{...(fmt?{mimeType:fmt}:{}),videoBitsPerSecond:6000000});
   rec.ondataavailable=e=>{if(e.data.size)r.pieces.push(e.data)};
   rec.onerror=()=>{r.error=true;finishVideo(true)};
   rec.onstop=()=>{
-   if(!r.cancel&&r.pieces.length){
+   if(!r.cancel&&!r.error&&r.pieces.length){
     const type=rec.mimeType||fmt||'video/webm',link=document.createElement('a');
-    link.download='白弧-'+(tailReel?focusReel.title:'动作回看')+(type.includes('mp4')?'.mp4':'.webm');
+    link.download='白弧-'+r.label+'-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');
     link.href=URL.createObjectURL(new Blob(r.pieces,{type}));link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
    }else if(!r.cancel)r.error=true;
@@ -281,18 +301,20 @@ function adaptQuality(dt){
 }
 function drawReview(dt){
  if(!rolling&&!repaint)return;
- if(rolling&&!repaint)adaptQuality(dt);
+ if(rolling&&!repaint&&!webVideo)adaptQuality(dt);
  const last=clip.length-1,elapsed=rolling&&!repaint?dt*reviewRate:0;
  cursor=Math.min(last,cursor+elapsed/DT);
  const s=replayPose(cursor);
- if(cursor>=last){finishVideo(false);rolling=false;ui('playback','播放');syncAudio()}else if(rolling)updateAudio(s);
+ if(cursor>=last){rolling=false;ui('playback','播放');syncAudio()}else if(rolling)updateAudio(s);
  $('scrub').value=1000*cursor/(last||1);
  $('scrub').style.setProperty('--played',100*cursor/(last||1)+'%');
- ui('revTime',(s.t-atPose(0).t).toFixed(1)+' s');
+ ui('revTime',(cursor*DT).toFixed(1)+' / '+(last*DT).toFixed(1)+' s');
+ if(webVideo)ui('revStatus','录制中 · '+Math.ceil((last-cursor)*DT)+' s');
  if(!webVideo)ui('revStatus',s.fall?s.why:s.impact?'松刃回中 · 救回平衡':s.warning||s.tactic);
  clockT+=elapsed;
  cameraFollow(s,elapsed,'review',repaint);animatePlayer(s,repaint?.28:elapsed,false);snowFX(s,elapsed,false);
- renderer.render(scene,cam);repaint=false
+ renderer.render(scene,cam);repaint=false;
+ if(webVideo&&cursor>=last)finishVideo(false)
 }
 function play(computer=false,introRace=false,drillIndex=null){
  if(!online()&&!canRide(mapID))return;
@@ -438,7 +460,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>balanceUp(e.code));
 window.addEventListener('blur',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
 window.addEventListener('pagehide',flushSnow);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&webVideo)finishVideo(true);if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
 host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted();syncAudio()});
 host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);syncAudio();drawNow=true});
 function coachHUD(s){

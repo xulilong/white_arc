@@ -358,6 +358,8 @@ function routePlan(block){
    const j=1+hash%i;
    [order[i],order[j]]=[order[j],order[i]]
   }
+  // Keep the cliff at the fork. The other four biomes can trade places.
+  const cliff=order.indexOf(2);[order[cliff],order[2]]=[order[2],2];
   if(order[1]===1)[order[1],order[5]]=[order[5],order[1]]
  }
  for(const k of order)height.push(height[height.length-1]+drops[k]);
@@ -379,10 +381,118 @@ function wildElevation(d){
  const undulation=k===4?2.8*Math.sin(w):2.2*Math.sin(2*w)+1.03*Math.sin(3*w);
  return -block*386-plan.height[stage%6]-drops[k]*z/sector+undulation
 }
+// Each 2.16 km circuit reserves the valley between two sets of bends.
+// Offsets are measured from the start of the encounter (a 164 m corridor).
+const events=['夜行列车','冰河破晓','山谷救援'];
+const expeditionAt=lap=>lap*sector*6+5*sector-62;
+const expeditionType=lap=>(journeySeed%3+lap)%3;
+const trainGaps=[57,96],iceGaps=[64,103],iceBeds=[[29,62],[66,101],[105,135]];
+const trainShift=(p,t)=>clamp(p-22,0,130)*.19+1.4*Math.sin(t*.68);
+const floeX=(i,t)=>[.8,3.8,.8][i]+1.6*Math.sin(i*2.4+t*1.26);
+const forking=d=>d>=0&&d%(6*sector)>=680&&d%(6*sector)<816;
+function expedition(d){
+ const lap=Math.floor(d/(sector*6)),p=d-expeditionAt(lap);
+ return p>=-28&&p<166?{p,lap,type:expeditionType(lap)}:null
+}
+function winEvent(s,i){
+ s.eventWins++;s.souvenirs|=1<<i;gain(s,40);s.boost=s.boostTotal=1.35;
+ add(s,events[i],650,s.trial?'练习成功':'纪念章　·　雪币 +25',1.45)
+}
+function eventStep(s,prev){
+ const e=expedition(s.d);
+ if(!e)return;
+ const {lap,p,type}=e,old=p-(s.d-prev);
+ if(s.eventLap!==lap){
+  s.eventLap=lap;s.eventMiss=s.onTrain=s.beacon=0;s.crossed=0;s.rescueBy=0
+ }
+ if(s.eventMiss){
+  if(type===0&&p<152&&s.x>.55){s.x=.55;s.yaw=Math.min(0,s.yaw)}
+  if(type===1&&p<135&&s.x> -4.7){s.x=-4.7;s.yaw=Math.min(0,s.yaw)}
+  return
+ }
+ if(p<0)return;
+ function miss(why,hint){
+  s.eventMiss=1;s.onTrain=0;
+  if(why){
+   crash(s,why,hint);
+   if(!s.finished){s.rejoin=-7;s.bridge=s.d+3}
+  }else note(s,'沿岸滑行','前方汇合',.92)
+ }
+ if(type===0){
+  const q=p-trainShift(p,s.t);
+  if(!s.onTrain&&q>=14&&q<24&&abs(s.x-4)<2.2&&!s.air)s.onTrain=1;
+  if(!s.onTrain){
+   if(q>=24){s.eventMiss=1;s.x=Math.min(.55,s.x);note(s,'沿线滑行','前方汇合',.92)}
+   return
+  }
+  if(abs(s.x-4)>2.65){
+   if(q>27&&q<108)miss('滑出车顶','站稳中线再跳');
+   else if(q<28)miss();
+   else {s.onTrain=0;s.eventMiss=1;if(s.crossed===2)winEvent(s,type)}
+   return
+  }
+  s.lipLift=3.05*smooth(14,30,q)*smooth(132,113,q);
+  for(const gap of trainGaps){
+   if(abs(q-gap)<1.6&&s.loft<.08){miss('踩空车厢','接缝前蓄力松跳');return}
+  }
+  if(q>=trainGaps[s.crossed]+1.6)s.crossed++;
+  if(q>=132){s.onTrain=0;s.eventMiss=1;if(s.crossed===2)winEvent(s,type)}
+ }else if(type===1){
+  if(p<29)return;
+  if(s.x< -4.5){miss();return}
+  if(p>=135){s.eventMiss=1;if(s.crossed===2)winEvent(s,type);return}
+  const i=iceBeds.findIndex(([a,b])=>p>=a&&p<=b);
+  if(!s.air&&(i<0||abs(s.x-floeX(i,s.t))>3.8)){
+   miss('落入冰河','看准浮冰，提前松跳');return
+  }
+  if(i>s.crossed&&!s.air)s.crossed=i
+ }else{
+  if(old<35&&p>=35){
+   if(abs(s.x+3)>3){s.eventMiss=1;note(s,'错过信标','继续滑行');return}
+   s.beacon=1;s.rescueBy=s.t+11.5;note(s,'接到信标','跟随橙烟',1.1)
+  }
+  if(s.beacon&&s.t>s.rescueBy){s.eventMiss=1;note(s,'救援超时','巡逻队已接手');return}
+  if(old<91&&p>=91&&s.beacon&&abs(s.x-4)<3.2){s.beacon=2;gain(s,25);note(s,'定位成功','左侧接应',1)}
+  if(old<142&&p>=142){
+   s.eventMiss=1;
+   if(s.beacon===2&&abs(s.x+3)<3.8&&s.loft<1.5)winEvent(s,type);
+   else note(s,'错过救援','下次跟紧橙烟')
+  }
+ }
+}
+function forkStep(s,prev){
+ const z=s.d%(6*sector);
+ if(!forking(s.d))return;
+ if(z-(s.d-prev)<680||!s.branch){s.branch=s.x>=3?'high':'low';s.branchClean=true}
+ // Keep the two branches physically separated until the bridge lands.
+ if(z>=680&&z<802){
+  if(s.branch==='low'&&z<718&&!s.air){s.x=mix(s.x,-2.3,.009);s.yaw*=.965}
+  const sign=s.branch==='high'?1:-1;
+  if((s.x-2)*sign<.65){s.x=2+.65*sign;s.yaw=sign*.06}
+ }
+ if(s.branch==='low'){
+  if(z>710&&z<800)s.powder=true;
+  for(const [gate,x] of [[723,-2.1],[774,-3.6]]){
+   if(z>=gate&&z-(s.d-prev)<gate&&abs(s.x-x)>3.65&&s.loft<2){
+    crash(s,'擦到林口','贴着绿灯穿林');return
+   }
+  }
+ }
+ if(z>=806&&z-(s.d-prev)<806){
+  if(s.branch==='high'&&s.clearLap===Math.floor(s.d/(6*sector))&&abs(s.x-6)<3.6){
+   s.souvenirs|=8;collectSupply(s,'rush');gain(s,30);note(s,'峡谷飞越','补给到手')
+  }else if(s.branch==='low'&&s.branchClean){s.forestRuns++;gain(s,18);note(s,'穿过林场','能量 +18')}
+ }
+}
+
 const journeyTitle=d=>'第 '+(journeyStage(d)+1)+' 关 · '+journeyNames[wildZone(d)];
 const wolves=d=>journeyStage(d)%2===0;
 const rollerX=(f,t)=>f.x+f.side*f.swing*Math.sin(f.phase+t*f.rate);
-let journeySeed=1,journeyNext=0;
+let journeySeed=1,journeyNext=0,journeyFlag=0;
+function plantFlag(){
+ features.push({kind:'personal',x:centerAt(journeyFlag),d:journeyFlag,r:0});
+ features.sort((a,b)=>a.d-b.d);journeyFlag=0
+}
 const middleBend=stage=>stage<2?212:[204,212,220][((journeySeed>>>4)+stage*7)%3];
 const journeySign=stage=>((journeySeed>>>(stage%24))&1)?1:-1;
 function wildLine(d){
@@ -408,6 +518,7 @@ function bendGuide(s,f,steer,dt){
 // Leave a full landing corridor beyond each wing. Only pickups, rings and
 // obstacles that can be cleared in the air may share the flight corridor.
 function extendJourney(d){
+ if(journeyFlag&&journeyFlag<=d+600)plantFlag();
  if(journeyNext*sector>d+600)return;
  features=features.filter(f=>f.d>d-540);
  while(journeyNext*sector<=d+600){
@@ -437,11 +548,13 @@ function extendJourney(d){
    if(kind==='fox'||kind==='hare')place(at,kind,1.3,0,{animal:true});
    if(kind==='jump')place(at,kind,4.5,off*.4,{big:true,height:2.45,len:14})
   }
-  if(zone===0||zone===5){
+  if(stage%6===5){
+   place(15,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))})
+  }else if(zone===0||zone===5){
    wing(30,stage?side*3:0);obstacle(79,stage?'ball':'wall')
   }else if(zone===2){
-   place(49,'jump',5.3,0,{big:true,height:2.6,len:15,chasm:13});
-   item(88,'rush',side*2.8);obstacle(93,'ice',-side)
+   place(49,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
+   place(70,'arch',0,6)
   }else if(zone===3){
    for(let j=0;j<3;j++)place(32+32*j,'paw',2.5,(1-j)*side*4,{n:j});
    place(63,'tree',1,5,{trunks:[-6.2,5.3,8]})
@@ -449,7 +562,7 @@ function extendJourney(d){
    for(let j=0;j<2;j++)place(51+j*53,'lake',6.4,side*(j?-3.1:3.1),{side:j?-side:side})
   }else{
    obstacle(42,'ball');item(70,'freeze',side*2.8,true);
-   obstacle(100,draw()<.6?'ball':'tree',-side)
+   obstacle(100,stage>1?'pad':draw()<.6?'ball':'tree',-side)
   }
   // The three alternating openings never share a straight line.
   for(let i=0;i<3;i++){
@@ -457,10 +570,21 @@ function extendJourney(d){
    const span=i===0?48:i===1?at-164:260-middleBend(stage);
    place(at,'bend',Math.max(3.8,5.6-stage*.18),0,{side:sign,span})
   }
+  if(stage%6===4)continue;
+  if(stage%6===3){
+   if(stage%12===3)obstacle(318,'fox');else obstacle(318,'hare');
+   continue
+  }
+  if(stage%6===1){
+   place(295,'fork',0);place(320,'split',1.82,6);continue
+  }
+  if(stage%6===0&&stage>0){
+   obstacle(43,'ice',-side);
+  }
   if(stage===0||stage%3===2&&draw()<.85||stage%5===4){
    place(320,'rock',0,0,{duration:3.3+draw()*1.1});continue
   }
-  if(stage===1||draw()<.42){
+  if(draw()<.42){
    place(320,'split',1.82,side*6.5);continue
   }
   item(298,'rush',-journeySign(stage)*3,stage%2===0);
@@ -506,11 +630,12 @@ function endHunt(s){
 }
 function pursuitTick(s,dt){
  const stage=journeyStage(s.d),z=s.d%sector;
+ if(stage%6===5||stage%6===2)return;
  if(s.huntStage!==stage&&z>=(stage===0?0:36+(stage*17)%60)&&z<130){
   s.huntStage=stage;
   if(stage<2||stage%3!==2){
    s.hunt=wolves(s.d)?'wolf':'slide';s.gap=28;s.huntTime=stage?10.5:9;
-   note(s,s.hunt==='wolf'?'狼群出没':'雪崩来袭',stage?'穿弯门拉开距离':'瞄准'+supplyName[features[0].type],1.45)
+   note(s,s.hunt==='wolf'?'狼群出没':'雪崩来袭',stage?'穿弯门拉开距离':'瞄准'+(supplyName[features.find(f=>f.kind==='item')?.type]||'飞行补给'),1.45)
   }
  }
  if(!s.hunt)return;
@@ -547,6 +672,10 @@ function chaseTick(s,u,dt){
 }
 function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;
+ if(matchType==='adventure'){
+  forkStep(s,prev);eventStep(s,prev);
+  if(s.fall||s.finished)return;
+ }
  for(const f of features){
   if(f.d<prev-(f.chasm||8)||f.d>s.d+15)continue;
   const dx=s.x-f.x;
@@ -573,7 +702,7 @@ function slopeEvents(s,u,prev){
   }
   if(f.kind==='split'&&prev<f.d&&s.d>=f.d){
    if(abs(dx)<f.r&&s.loft<1.1){
-    s.goldPass++;s.boost=s.boostTotal=1.55;add(s,'黄金捷径',300,'雪币 +12')
+    s.goldPass++;s.boost=s.boostTotal=1.55;add(s,'黄金捷径',300,s.trial?'峡谷线':'雪币 +12')
    }else if(abs(abs(dx)-f.r)<.87&&s.loft<2.2)crash(s,'擦到金门','走宽线，或瞄准金门中央');
    continue
   }
@@ -601,6 +730,7 @@ function slopeEvents(s,u,prev){
   if(f.park||f.kind==='tree'){
    terrainContact(s,f,prev,dx,u);if(s.fall)return;continue
   }
+  if(f.branch&&s.branch==='low')continue;
   if(f.kind==='jump'&&!s.air&&!s.fall&&abs(dx)<f.r+.7&&s.d>=f.d-f.len&&prev<f.d){
    s.lipLift=rampRise(f,s.d,s.x);
    s.rampPitch=s.lipLift*1.75/Math.max(.25,s.d-f.d+f.len);
@@ -617,7 +747,7 @@ function slopeEvents(s,u,prev){
     if(!s.finished)s.bridge=f.d+f.chasm+1;
     return
    }
-   if(s.d>=f.d+f.chasm){s.clears++;gain(s,30);add(s,'飞越断崖',450,'能量 +30')}
+   if(s.d>=f.d+f.chasm){s.clearLap=Math.floor(s.d/(6*sector));s.clears++;gain(s,30);add(s,'飞越断崖',450,'能量 +30')}
   }else if(f.animal&&prev<f.d-7&&s.d>=f.d-7&&!s.air){
    const at=crossingX(f,s.t+7/Math.max(5,s.speed),s.heat);
    const path=s.x+7*Math.tan(s.yaw);
@@ -664,7 +794,7 @@ function setTrack(id){
  mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
  if(matchType==='adventure'){
   courseStyle='adventure';TOTAL=Infinity;starts=[0,Infinity,Infinity,Infinity];SECTIONS=['冒险'];
-  features=[];gates=[];journeyNext=0;itineraries.clear();extendJourney(0);return
+  features=[];gates=[];journeyNext=journeyFlag=0;itineraries.clear();extendJourney(0);return
  }
  if(matchType==='clinic'){
   courseStyle='clinic';gates=[];starts=[0,Infinity,Infinity,Infinity];SECTIONS=[bigLesson?'空翻训练':'跳台训练'];
@@ -704,7 +834,7 @@ function setTrack(id){
 setTrack(0);
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
- ...(matchType==='adventure'?{hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,supplies:0}:{}),
+ ...(matchType==='adventure'?{eventWins:0,souvenirs:0,forestRuns:0,hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,supplies:0}:{}),
  styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -768,7 +898,9 @@ function gateResult(s,g,gx,prev){
 function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall||s.finished)return;
  if(matchType==='adventure'){
-  if(--s.hearts===0){s.fails++;s.why=why;s.finished=true;bank(s);return}
+  s.branchClean=false;s.onTrain=0;s.knockAt=s.d;s.advice=advice;
+  if(expedition(s.d))s.eventMiss=1;
+  if(--s.hearts===0||s.trial){s.fails++;s.why=why;s.finished=true;bank(s);return}
   s.hunt='';s.freeze=s.glide=s.carveSeal=0;
   advice='剩余 '+s.hearts+' 颗心　·　'+advice
  }
@@ -901,7 +1033,10 @@ function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
- if(matchType==='adventure')extendJourney(s.d);
+ if(matchType==='adventure'){
+  extendJourney(s.d);
+  if(s.trial&&s.d>=s.trial.end&&!s.fall){s.finished=true;bank(s);return}
+ }
 
  s.styleTime=Math.max(0,s.styleTime-dt);
  s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
@@ -916,6 +1051,7 @@ function step(s,u,dt=DT,pack=null){
   s.yawSpin=mix(s.spinStart,s.stance*PI,smooth(1.38,.49,s.fall));s.switchF=mix(s.switchF,abs(s.stance%2),.11);
   s.x=mix(s.x,centerAt(s.d)+clamp(contact(s),-halfAt(s.d)+4.3,halfAt(s.d)-4.3),.082);
   if(!s.fall){if(s.bridge){s.d=s.bridge;s.bridge=0}
+   if(s.rejoin){s.x=s.rejoin;s.rejoin=0}
    s.safe=1.15;s.speed=5.4;
    if(matchType==='adventure'){s.safe=1.6;s.speed=11.5;s.wallLock=0}
    const inside=sg(contact(s)),tangent=Math.atan((centerAt(s.d+12)-centerAt(s.d))/12);
@@ -944,7 +1080,7 @@ function step(s,u,dt=DT,pack=null){
  // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
  // straight through the whole jump cannot repeatedly trigger a pump.
  s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
- s.ice=icy(s.x,s.d)||matchType==='adventure'&&wildZone(s.d)===4&&s.d%sector<114;
+ s.ice=icy(s.x,s.d)||matchType==='adventure'&&!expedition(s.d)&&wildZone(s.d)===4&&s.d%sector<114;
  s.powder=matchType==='adventure'?!s.air&&wildPowder(s.d):course.zone>0&&!s.air&&features.some(f=>f.kind==='powder'&&abs(s.d-f.d)<=36&&abs(contact(s)-f.off)<f.r);
  if(s.impact>0){
   s.impact=Math.max(0,s.impact-dt);
@@ -1007,7 +1143,7 @@ function step(s,u,dt=DT,pack=null){
    s.charging=Math.min(.60,s.charging+dt);s.spin=u.spin
   }else if(s.charging>0){
    if(s.charging>=.15&&!brake&&s.speed>1.7){
-    startAir(s,s.charging,s.lipLift);if(s.takeoff>.05)s.jumps++;
+    startAir(s,s.charging,s.onTrain?0:s.lipLift);if(s.takeoff>.05)s.jumps++;
    }else if(!brake)note(s,'起跳未蓄足','按住至少 0.15 秒再松手',.8);
    s.charging=0;
   }

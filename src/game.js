@@ -118,8 +118,55 @@ function recordRoomSnow(r){
  save.meterRound={id,ticks:s.snowTicks,meters:s.snowMeters};
  logSnow(s.snowTicks-prev.ticks,s.snowMeters-prev.meters)
 }
+// Monday 00:00 in the resort's UTC+8 timezone. Snapshot the week at launch.
+const snowWeek=(now=Date.now())=>Math.floor((now+8*3600000-4*86400000)/604800000);
+const weekSeed=w=>Math.imul(w^0x7650a31,2654435761)>>>0;
+const byAdventure=(a,b)=>b.d-a.d||b.bends-a.bends||b.air-a.air;
+function weeklyResults(w){
+ const board=save.snowWeek;
+ return board?.week===w?board:{week:w,guests:[]}
+}
+function weeklyEntry(w,entry,own=false){
+ const board=weeklyResults(w);
+ if(board.week<(save.snowWeek?.week||0))return;
+ if(own){
+  if(!board.best||byAdventure(entry,board.best)<0)board.best=entry
+ }else{
+  const entries=board.guests.concat(entry).sort(byAdventure);
+  board.guests=entries.filter((a,i)=>entries.findIndex(b=>b.name===a.name)===i).slice(0,20)
+ }
+ save.snowWeek=board
+}
+function readChallenge(hash,w){
+ if(!hash.startsWith('#snow=')||hash.length>480)return;
+ try{
+  const [week,name,d,bends,air]=JSON.parse(decodeURIComponent(hash.slice(6)));
+  if(w===week&&typeof name==='string'&&name.trim()&&name.length<=12&&
+     [d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8)&&bends<=3*(1+Math.floor(d/sector))&&air<=d+1)
+   return {name,d,bends,air}
+ }catch{}
+}
+const prizeCodes=['board-4','ribbon-5','cover-3','board-7'];
+function awardJourney(s){
+ const won=s.souvenirs&~(save.stamps||0);
+ save.stamps=(save.stamps||0)|s.souvenirs;
+ save.owned??=[];
+ prizeCodes.forEach((code,i)=>{if(won&(1<<i)&&!save.owned.includes(code))save.owned.push(code)});
+ return won
+}
+function trainingRoute(s){
+ const stop=s.knockAt??s.d,lap=Math.floor(stop/(6*sector)),z=stop%sector;
+ const e=expedition(stop);
+ if(e)return {start:expeditionAt(lap)-19,end:expeditionAt(lap)+165,seed:journeySeed,name:events[e.type]};
+ if(forking(stop))return {start:lap*6*sector+624,end:lap*6*sector+818,seed:journeySeed,name:'山口岔路'};
+ if(s.why.includes('落石'))return {start:stop-z+264,end:stop-z+344,seed:journeySeed,name:'落石刹停'};
+ if(z>=140&&z<=264)return {start:stop-z+116,end:stop-z+265,seed:journeySeed,name:'连续换刃'};
+ return {start:Math.max(0,stop-46),end:stop+22,seed:journeySeed,name:'险段重试'}
+}
+let adventureChoice={};
+
 function flushSnow(){
- if(matchType==='adventure'&&typeof state!=='undefined'&&state.d>(save.bestAdventure||0)){
+ if(matchType==='adventure'&&typeof state!=='undefined'&&state.hearts!=null&&!state.trial&&state.week==null&&state.d>(save.bestAdventure||0)){
   save.bestAdventure=Math.floor(state.d);commit()
  }else if(unflushedTicks)commit()
 }
@@ -151,9 +198,13 @@ function trainingStep(s){
 function settle(s,official=null){
  if(settled)return settled;
  if(matchType==='adventure'){
-  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12;
-  save.bestAdventure=Math.max(old,score);save.coins+=coins;save.runs++;
-  commit();return settled={score,old,coins,xp:save.xp-runStartXP}
+  if(s.trial)return settled={score:Math.floor(Math.min(s.d,s.trial.end)-s.trial.start),old:0,coins:0,xp:0};
+  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25;
+  if(s.week!=null)weeklyEntry(s.week,{name:save.nick,d:score,bends:s.bends,air:s.cleanAir||0},true);
+  else save.bestAdventure=Math.max(save.bestAdventure||0,old,score);
+  const won=awardJourney(s);
+  save.coins+=coins;save.runs++;
+  commit();return settled={score,old,coins,won,xp:save.xp-runStartXP}
  }
  const key=mapID+'-'+matchType+'-'+startID;
  let score=s.points+s.chain,old=save.records[key]||0,prev=save.stars[mapID],earned=0;

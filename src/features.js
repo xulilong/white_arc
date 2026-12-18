@@ -17,6 +17,8 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
+  if(kind==='expedition'){expeditionArt(b,group,f,emit);continue}
+  if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
   if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
    if(f.drop||f.type==='eagle')airDelivery(group,f);
    const tint=f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
@@ -161,6 +163,7 @@ function animateCrossings(s){
  for(const entry of wildlife){
   const {f,root,feet,shade}=entry;
   if(abs(s.d-f.d)>134)continue;
+  if(entry.parts){moveExpedition(entry,s);continue}
   if(!f.animal){moveWild(entry,s);continue}
   let x=crossingX(f,s.t,s.heat);
   const v=crossingX(f,s.t+.02,s.heat)-x;

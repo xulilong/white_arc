@@ -21,6 +21,9 @@ async function prepareFriends(){
 }
 function inviteNumber(){return /^#room=([1-9]\d{5})$/.exec(location.hash)?.[1]||''}
 function checkInvitation(){
+ if(!care.guarded&&save.joined&&!multi.key&&mode==='ready'&&!panelOpen&&screenMode==='home'&&readChallenge(location.hash,snowWeek())){
+  closeTrails();soloIndex=2;menuSolo();openExpeditions(true);return
+ }
  if(care.guarded||!pagesHost||!inviteNumber()||!save.joined||multi.key||mode!=='ready'||panelOpen||screenMode==='fit'||screenMode==='shop')return;
  closeTrails();menuRaces()
 }

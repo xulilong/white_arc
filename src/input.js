@@ -160,7 +160,7 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
 // Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave'.split(' ');
+const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain'.split(' ');
 function remember(s){
  if(online())return;
  const f=clip[clipHead]??(clip[clipHead]={});
@@ -217,12 +217,30 @@ function play(computer=false,introRace=false,drillIndex=null){
  if(online()&&!multi.room)return;
  if(waitForMoves(()=>play(computer,introRace,drillIndex)))return;
  if(matchType==='adventure'){
-  journeySeed=Math.floor(Math.random()*4294967296);setTrack(1);rebuild();refreshCourseHUD()
+  const choice=adventureChoice,trial=choice.trial;
+  choice.week=choice.weekly?snowWeek():null;
+  choice.best=trial?0:choice.weekly?weeklyResults(choice.week).best?.d||0:save.bestAdventure||0;
+  journeySeed=trial?trial.seed:choice.weekly?weekSeed(choice.week):Math.floor(Math.random()*4294967296);
+  setTrack(1);
+  if(trial){
+   // Only build the nearby sectors, even for a practice run many km in.
+   journeyNext=Math.max(0,journeyStage(trial.start)-1);features=[];extendJourney(trial.start)
+  }
+  journeyFlag=choice.best;
+  if(journeyFlag&&journeyFlag<=600)plantFlag();
+  rebuild();refreshCourseHUD()
  }
  practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
- if(matchType==='adventure')state.previousBest=save.bestAdventure||0;
+ if(matchType==='adventure'){
+  const {trial,week,best}=adventureChoice;
+  Object.assign(state,{trial,week,previousBest:best});
+  if(trial){
+   state.d=trial.start;state.x=trial.name==='山口岔路'?0:centerAt(state.d);state.speed=14;
+   state.huntStage=journeyStage(state.d);note(state,trial.name,'练习　·　不计纪录',1.35)
+  }
+ }
 
  if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
   // Keep the source chapter after the success cue clears practiceDrill.
@@ -241,6 +259,7 @@ function play(computer=false,introRace=false,drillIndex=null){
   if(lesson)note(state,'接上次进度',lessons[lesson][0],1.2)
  }
  if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
+ if(matchType!=='adventure')changeHorizon(sectorOf(mapID));
  clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');pulse(450,.18,.056)}
 function leaveRun(target=runDestination(),id=mapID){
  if(online())return;
@@ -248,6 +267,7 @@ function leaveRun(target=runDestination(),id=mapID){
  flushSnow();hideOpponents();clearKeys();clearParticles();
  clip=[];clipHead=0;practiceDrill=null;pausedPose=null;rivals=[];
  mode='ready';startID=0;
+ if(typeof changeHorizon==='function')changeHorizon(-1);
  if(matchType==='school')matchType='free';
  if(matchType==='clinic'||matchType==='adventure'){matchType='free';setMap(1)}
  state=setupCourse();navTo('home');
@@ -381,6 +401,23 @@ function escapeCue(s){
   const dir=bend.side<0?'← 左':'右 →',key=touchUI?'按住刃':bend.side<0?'Shift + A':'Shift + D';
   return (s.carveSeal===bend.d?'✓ 保持':key)+'　'+dir+'　'+Math.ceil(bend.d-s.d)+' m'
  }
+ const z=s.d%(6*sector),e=expedition(s.d);
+ if(z>=621&&z<680)return '← 林场　/　峡谷跳台 →';
+ if(z>=680&&z<808&&s.branch==='low')return z<774?'穿绿灯　·　林场线':'前方汇合';
+ if(e&&(!s.eventMiss||s.eventLap!==e.lap)){
+  const {type,p}=e,button=touchUI?'跳':'空格';
+  if(type===2){
+   if(p<35)return '← 左侧接信标';
+   const time=Math.max(0,s.rescueBy-s.t).toFixed(1)+' s';
+   return p<91?'追橙烟 →　'+time:p<142?'← 接应巡逻员　'+time:''
+  }
+  const train=type===0,q=train?p-trainShift(p,s.t):p;
+  if(q<(train?24:29))return train?'← 绕行　/　右侧登车 →':'← 河岸　/　踏冰过河 →';
+  const gap=(train?trainGaps:iceGaps).find(x=>x>q);
+  if(!gap)return train?'前方下车　·　稳住中线':'靠中落冰　·　准备上岸';
+  const left=gap-q,launch=clamp(s.speed*(train?.31:.38),3.8,9);
+  return (train?'车厢':'冰隙')+' '+Math.ceil(left)+' m　'+(s.air?'看落点':left<launch?'松开'+button+'！':left<launch+s.speed*.7?'按住'+button+'蓄力':train?'保持中线':'看准浮冰')
+ }
  const jump=features.find(f=>f.chasm&&f.d>=s.d&&f.d-s.d<51);
  if(jump)return '断崖　'+(abs(jump.x-s.x)>jump.r?(s.x>jump.x?'← 左移':'右移 →'):touchUI?'按住跳到台沿':'按住空格到台沿')+'　'+Math.ceil(jump.d-s.d)+' m';
  return ''
@@ -390,8 +427,8 @@ function escapeHUD(s){
  $('run').classList.toggle('gliding',!!s.glide);
  $('run').classList.toggle('rockStop',!!s.rockD);
  const record=s.previousBest-Math.floor(s.d);
- const zone=journeyNames[wildZone(s.d)];
- const name=s.previousBest&&record<=55&&record>=-22?(record<0?'刷新纪录':'距纪录 '+record+' m'):zone;
+ const e=expedition(s.d),zone=e?events[e.type]:forking(s.d)?s.branch==='high'?'峡谷飞越':'林场穿行':journeyNames[wildZone(s.d)];
+ const name=s.previousBest&&record<=55&&record>=-22?(record<0?'超出纪录 '+(-record)+' m':'距纪录 '+record+' m'):zone;
  if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
  ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
  ui('wildName',s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt==='wolf'?'狼群追击':s.hunt?'雪崩来袭':name);
@@ -458,9 +495,9 @@ function trailCue(s){
 }
 function update(s,u){
  ui('velocity',Math.round(s.speed*3.6));ui('timer',strtime(s.t));const adventure=matchType==='adventure',clinic=matchType==='clinic';
- ui('remaining',(adventure?Math.floor(s.d):clinic?Math.max(0,Math.ceil(36-s.d)):remainingMetres(s.d)).toLocaleString('en-US')+' m');
- ui('stage',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
- $('progress').style.width=(adventure?s.d%sector/sector*100:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
+ ui('remaining',(s.trial?Math.max(0,Math.ceil(s.trial.end-s.d)):adventure?Math.floor(s.d):clinic?Math.max(0,Math.ceil(36-s.d)):remainingMetres(s.d)).toLocaleString('en-US')+' m');
+ ui('stage',s.trial?'练习':adventure?(s.week!=null?'周赛 ':'')+'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
+ $('progress').style.width=(s.trial?clamp((s.d-s.trial.start)/(s.trial.end-s.trial.start))*100:adventure?s.d%sector/sector*100:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
  ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'弧门':clinic?'落稳':'旗门');ui('gate',adventure?s.bends:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
  ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.tactic);
  let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
@@ -570,11 +607,12 @@ function frame(now){
     if(missed)note(state,'再试一次',practiceCue(state),1.7);
     requestAnimationFrame(frame);return
    }
-   if(!online()&&matchType!=='clinic')logSnow(s.snowTicks-beforeTicks,s.snowMeters-beforeMeters);
+   if(!online()&&matchType!=='clinic'&&!s.trial)logSnow(s.snowTicks-beforeTicks,s.snowMeters-beforeMeters);
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.impact&&!wasImpact)pulse(198,.19,.12,62);else if(s.savedHits>saves)pulse(386,.13,.05,710);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb)pulse(610,.12,.035,844);
    if(s.slings+s.links+s.pumps+s.chases>oldMoves){pulse(292,.27,.077,1170);pulse(112,.43,.083,432)}
    else if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
    if(matchType==='adventure'){
+    if(s.previousBest&&!s.rang&&s.d>s.previousBest){s.rang=true;pulse(940,.24,.055,1480);pulse(1880,.32,.03,1780)}
     if(!hunt&&s.hunt){if(s.hunt==='wolf'){pulse(352,1.32,.051,640);pulse(378,1.1,.033,601)}else pulse(114,2.6,.17,39)}
     if(rings<s.rings)pulse(520+s.ringRun*144,.33,.065,1650);
     if(!rock&&s.rockD)pulse(274,.55,.14,96);

@@ -178,15 +178,12 @@ body.scouting .atlasWorld:after{background:linear-gradient(0deg,#020f29b8,transp
 #mountainNav{position:absolute;z-index:3;top:max(1.7vh,env(safe-area-inset-top));left:50%;translate:-50%;width:min(42vw,528px);font-size:clamp(12px,1.12vw,18px);background:linear-gradient(118deg,#00162cc9,#122b4fd9);clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);padding:0 1%;text-shadow:0 2px 3px #031e34}
 #mountainNav div{display:grid;grid-template-columns:repeat(4,1fr)}
 #mountainNav button{position:relative;background:none;color:#daf2ff;font-weight:850;white-space:nowrap;line-height:1.15;padding:0;min-height:clamp(32px,4.3vh,48px);font-style:italic}
-#mountainNav svg{height:.84em;width:.84em;opacity:.72;margin-left:.19em}
+#mountainNav svg.iconArt{position:static;display:inline-block;vertical-align:baseline;height:.84em;width:.84em;opacity:.72;margin-left:.19em}
 #basinTabs button{letter-spacing:.24em}
 #basinTabs button[aria-pressed=true]{color:#06223f;background:var(--lime);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
 #peakTabs{border-top:1px solid #a2ccef52;font-size:.9em}
 #peakTabs button[aria-pressed=true]{color:#79fff7;box-shadow:inset 0 -3px #72faea;background:linear-gradient(0deg,#29dec739,transparent)}
 #mountainNav button:focus-visible{outline:2px solid white;outline-offset:-3px}
-#trailMap[data-basin="1"] #atlasPan:before{background:linear-gradient(150deg,#00544970,#89fbe919 48%,#0f2c5c33)}
-#trailMap[data-basin="2"] #atlasPan:before{background:linear-gradient(180deg,#3e74de40,#ffe4a633 50%,#8896ff0a)}
-#trailMap[data-basin="3"] #atlasPan:before{background:linear-gradient(130deg,#5f164794,#fd752e47 54%,#25043547)}
 @media(max-aspect-ratio:9/10){
  #mountainNav{top:max(10.3vh,calc(env(safe-area-inset-top) + 58px));width:min(94vw,520px);font-size:clamp(13px,3.65vw,21px);padding-inline:2vw}
  #mountainNav button{min-height:clamp(32px,4.7vh,49px)}
@@ -200,3 +197,15 @@ body.scouting .atlasWorld:after{background:linear-gradient(0deg,#020f29b8,transp
 }
 
 #atlasPins .airPin{font-size:.84em;color:#ffda65;font-style:normal}#atlasPins [aria-pressed=true] .airPin{color:inherit}
+
+#atlasArt line,#atlasArt circle{pointer-events:none;vector-effect:non-scaling-stroke}
+#atlasArt line{stroke:#f3fbffca;stroke-width:1.3;filter:drop-shadow(0 1px 1px #03132f)}
+#atlasArt circle{fill:var(--trail);stroke:#081831;stroke-width:1.6}
+#atlasArt .lit line{stroke:var(--lime);stroke-width:2}
+#atlasArt .lit circle{fill:var(--lime)}
+#atlasPins button i{display:none}
+@media(max-aspect-ratio:9/10){
+ #atlasPan{top:19%;height:53%;mask-image:linear-gradient(transparent,black 10%,black 88%,transparent)}
+ #atlasPins button{font-size:clamp(10px,2.85vw,17px)}
+ #atlasGrade span{font-size:.91em}
+}

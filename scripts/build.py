@@ -89,16 +89,14 @@ def data(file):
 
 
 def resort_art(page, online=False):
-    # Keep both large panoramas off the initial Pages download. The small
-    # fallback remains behind each panorama on slow or intermittent links.
-    for tag, name in (("WIDE", "resort.webp"), ("TALL", "resort-tall.webp")):
-        main = ASSETS / name
-        if online:
-            layers = [publish_asset(name, main.read_bytes()),
-                      "data:image/webp;base64," + data(QUICK / name)]
-        else:
-            layers = ["data:image/webp;base64," + data(main)]
-        page = page.replace("@@ATLAS_" + tag + "@@", json.dumps(layers))
+    # Full-resolution plates are fetched only for the open district.
+    plates = []
+    for i in range(16):
+        name = f"peak-{i}.webp"
+        plate = ASSETS / "atlas" / name
+        plates.append(publish_asset(name, plate.read_bytes()) if online
+                      else "data:image/webp;base64," + data(plate))
+    page = page.replace("@@ATLAS_PHOTOS@@", json.dumps(plates))
     # Artwork is requested by the mode selector, never by the splash screen.
     scenes = []
     for slug in ("sprint", "story", "wild"):

@@ -121,3 +121,35 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
  @keyframes soloPowder{to{transform:translate(-42px,46px)}}
 }
 @media(prefers-reduced-motion:reduce){.sceneFrame,#panel.soloMenu #details #soloStrip button{transition:none}}
+#journeyLinks{position:absolute;right:var(--right);top:max(5vh,env(safe-area-inset-top));display:flex;gap:.4em}
+#panel.soloMenu #details #journeyLinks button,#retryPass,#journeyDesk button{color:#f1faff;background:#061e38d9;font:italic 900 clamp(13px,min(1.4vw,3.2vh),24px) 'PingFang SC',sans-serif;padding:.65em 1.2em;border:0;clip-path:var(--slant);min-height:40px}
+#panel.soloMenu #details #journeyLinks button+button,#retryPass,#journeyDesk button[aria-pressed=true]{background:var(--aqua);color:#05263d}
+#journeyDesk{padding:0;border:0;color:white;background:radial-gradient(ellipse at 70% 5%,#24557b80,#021127dd);width:100%;height:100%;max-width:none;max-height:none;overflow:auto}
+#journeyDesk::backdrop{background:#02162bbb;backdrop-filter:blur(6px)}
+#trekBack,#trekTabs{position:absolute;top:max(5vh,env(safe-area-inset-top))}
+#trekBack{left:5vw}#trekTabs{right:5vw;display:flex}
+#trekGrid,#weekTrack{display:grid;position:absolute;inset:23% 6% 18%;grid-template-columns:repeat(4,1fr);gap:1.2vw}
+#journeyDesk #trekGrid button{display:flex;flex-direction:column;justify-content:flex-end;text-align:left;align-items:flex-start;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);padding:1.6em 1.5em;background:linear-gradient(#031630c9,transparent 34%,#04112d 99%),var(--plate) center/cover;box-shadow:inset 0 -4px var(--aqua);transition:transform .2s}
+#journeyDesk #trekGrid button:is(:hover,:focus-visible){transform:translateY(-2%);box-shadow:inset 0 -6px var(--lime)}
+#trekGrid small{margin-bottom:auto;color:var(--aqua);text-shadow:1px 2px 4px #08233a}
+#trekGrid b{font-size:1.67em;font-weight:1000}
+#trekGrid span{color:var(--lime);margin-top:.35em}
+.stampNote{position:absolute;bottom:5%;width:100%;text-align:center;color:#c5e0ef;font-size:clamp(11px,1.2vw,19px)}
+#weekTrack{grid-template-columns:1fr 1.2fr;gap:5vw;font-size:clamp(12px,min(1.4vw,3.1vh),24px);align-items:center}
+#weekTrack em{color:var(--lime);letter-spacing:.26em;font-weight:900}
+#weekTrack h2{font-size:3.3em;font-style:italic;margin:0}
+#journeyDesk #weekPlay{display:block;margin-top:.7em;font-size:1.36em;background:var(--lime);color:#031630}
+#weekTrack h3 small,#weekTrack .own{color:var(--aqua)}
+.weekRanks{max-height:32vh;overflow:auto;touch-action:pan-y}
+.weekRanks p{display:flex;align-items:center;gap:1em;background:#05223dcc;clip-path:var(--slant);margin:.3em 0;padding:.75em 1em}
+.weekRanks b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#weekTrack input{pointer-events:auto;user-select:text}
+#journeyDesk button:hover{filter:brightness(1.23)}
+@media(max-aspect-ratio:9/10){
+ #journeyDesk button,#panel.soloMenu #details #journeyLinks button{padding:.54em .8em;font-size:clamp(12px,3.4vw,18px)}
+ #trekGrid,#weekTrack{inset:15% 5% 14%;grid-template-columns:1fr 1fr;gap:2.5vw}
+ #journeyDesk #trekGrid button{padding:1.3em 1em}
+ #weekTrack{grid-template-columns:1fr;align-content:center}
+ #weekTrack h2{font-size:2.72em}
+ .weekRanks{max-height:22vh}
+}

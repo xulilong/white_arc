@@ -1,40 +1,67 @@
-// A course keeps the same save key across both panoramas. The paths follow
-// the painted runs. The 3D flyover and metrics use the actual terrain sampler.
 const atlasColors=['#74ffcf','#69d7ff','#ffae5b','#d9acff'];
 const atlasMarks=['●','■','▲','◆'];
-const atlasScenes=[
- {width:1672,height:941,art:@@ATLAS_WIDE@@,lines:[
-  [730,545,'M696 482 C689 524 804 537 731 592 S643 665 664 687'],
-  [291,540,'M230 220 C311 263 157 247 226 304 S336 328 284 410 S129 447 269 505 S444 613 657 690'],
-  [1149,486,'M1251 395 C1148 424 1306 453 1141 516 S1081 595 977 647'],
-  [503,318,'M679 209 C550 246 434 322 538 368 S574 428 692 492'],
-  [1417,331,'M1461 300 C1346 343 1441 401 1344 473 S1235 500 1141 519'],
-  [879,329,'M921 277 C815 322 920 365 788 433 S698 490 723 515'],
-  [572,167,'M760 129 C704 151 710 189 640 213 S602 263 536 286'],
-  [1031,174,'M851 145 C856 205 989 188 966 233 S950 263 926 278']
- ]},
- {width:941,height:1672,art:@@ATLAS_TALL@@,lines:[
-  [383,888,'M377 820 C467 889 300 952 352 1009'],
-  [150,767,'M93 560 C191 621 11 603 113 663 S125 743 80 781 S230 923 327 997'],
-  [647,814,'M712 658 C718 715 571 715 641 780 S563 870 544 968'],
-  [244,564,'M395 522 C291 563 178 593 267 645 S259 711 276 758 S349 814 376 843'],
-  [794,628,'M854 606 C774 661 824 690 833 746 S775 814 721 844 S588 935 566 973'],
-  [493,656,'M536 570 C451 629 526 669 418 734 S373 811 385 842'],
-  [304,391,'M449 469 C414 486 452 512 398 526 S326 545 305 566'],
-  [637,407,'M500 470 C485 510 595 496 565 540 S548 555 542 573']
- ]}
+// Surveyed control points in image percentages (XXYY). The short paths
+// converge at the lift bases. Each row follows that district's own terrain.
+const atlasPhotos=@@ATLAS_PHOTOS@@;
+const atlasPlaces=['月牙港湾','跨河石桥','海角石峰','海岸雪槽','红缆冰川','蓝冰洞','樱花鸟居','松林双桥','天池雪碗','云端飞台','深峡吊桥','极光天文台','货港吊塔','红钢栈桥','温泉地谷','钢厂夜场'];
+const skiLines=[
+ '2853366145735275 1942185717722182 4625483658466856 15252132194314531473 36243441435451586464 25153022283630485364 3007261623231525 35134323463252526464',
+ '4953465942653166 7965686959876897 67175428373829423665 8119923290507965 76226331473845534362 8327753876526368 6908541827332942 6908712572295645',
+ '0248135329624177 1556326447745789 1534354849566084 07211734224735525472 11203532494755596774 5520755079579480 30104531483853645979 38174525513065448066',
+ '2836205317661080 5159586976768785 46265237504457706282 50326343565471769182 36293444396139704487 45276141725685709383 2714222811390248 48195130563667488466',
+ '26392451386627791791 415632692596 49194636324721510774 85376742494841565067 84257242565443645581 6932674760664797 25093019313525423247 68167623563238413556',
+ '3659486759826989 73276936974786586765 16302941445258596978 31235334604177598178 70097021533646544267 06172233374752797294 38084616432230294342 78126027534666528460',
+ '1661267235805289 78508063687077798194 38072327143207451462 91187830734479516275 49235345415031664577 73085429414330462858 59096220634249526767 41083721433424543166',
+ '14502066277635774481 86557964817391899596 19252734214513531459 54224840365136574576 92547559726776778790 20303738384944545156 200720182236 9413882699438655',
+ '2754316344753891 5632625661695490 36172335293839483463 80097620512739583380 32163528293541563676 45223533454859695985 24081421202922383646 34104715402046263235',
+ '3015563533421455 607956834697 65195433464129481259 84197332574052846487 8010682157333450 9118764476645090 11092137284338713294 88139322773880666189',
+ '35216238415041596577 29501956277138724288 49225631514035515068 71146138555353663788 55094424223321393950 61114527373851454562 23084128473541583664 32143926563358455670',
+ '4260457352816592 7745666070697895 43223139154405522181 48233736323920453072 64196526683859534275 81197235694664517581 48185222453350394749 58176032684270605473',
+ '3666367242785084 615049656378 63424652475935652978 73457652635956725184 63177228723662695378 76227634605152625477 70215130554433503966 92087726674162645477',
+ '4358556972736995 715478737894 22204944545354747893 58336147685775657891 38165429484549575362 65157733744662706472 40094424443851435255 57085122542857455762',
+ '4264557163787995 6655526871788094 47164733424952606278 87276843624961776888 48335846505557696572 72095126423240455063 37153129283939485466 55155323513247365542',
+ '2957466656725190 4638695568615372 43346143635647576285 77526868637645914696 82127832624556625570 87187233714757545160 39093118433149455550 58124924583465485365'
 ];
-// Some lines merge into a shared runout. Only the active descent lights
-// the entire runout; unselected routes retain their own hit targets.
-const runouts=[
- ['','','',' Q707 500 723 515 C819 577 622 641 664 687',
- ' C1063 548 1077 604 977 647',' C819 577 622 641 664 687',
- ' C478 328 515 357 538 368 S574 428 692 492 C792 562 633 648 664 687',
- ' C815 322 920 365 788 433 S698 490 723 515 C819 577 622 641 664 687'],
- ['','','',' C459 914 309 962 352 1009','',' C463 916 309 962 352 1009',
- ' C234 584 227 614 267 645 S259 711 276 758 S349 814 376 843 C459 914 309 962 352 1009',
- ' C451 629 526 669 418 734 S373 811 385 842 C463 916 309 962 352 1009']
-];
+// XY control points stay monotone downhill where possible. Small procedural
+// bends come from the same centreline used by the camera and course survey.
+function atlasPath(code,id){
+ const anchors=code.match(/..../g).map(v=>[+v.slice(0,2)*10,+v.slice(2)*5]);
+ const points=[],m=MAPS[id],end=anchors.length-1;
+ for(let j=0;j<=80;j++){
+  const t=j/80,k=Math.min(end-1,Math.floor(t*end)),u=t*end-k;
+  const [a,b,c,d]=[-1,0,1,2].map(i=>anchors[clamp(k+i,0,end)]);
+  const coord=i=>b[i]+.5*u*(c[i]-a[i]+u*(2*a[i]-5*b[i]+4*c[i]-d[i]+u*(3*(b[i]-c[i])+d[i]-a[i])));
+  points.push([Math.round(coord(0)+centerAt(t*m.len,id)*.36*Math.sin(t*PI)),Math.round(coord(1))])
+ }
+ return points
+}
+function localAtlas(){
+ const used=[],lines=[];
+ const tall=atlasTall.matches;
+ const box=atlasPan.getBoundingClientRect(),ww=box.width||innerWidth,hh=box.height||innerHeight;
+ const width=tall?Math.min(355,123000/ww):Math.max(119,111000/ww),height=Math.max(40,23500/hh);
+ const minY=tall?43:114,maxY=tall?441:310;
+ // Reserve the lower left for the player’s selection, and distribute pins
+ // along their own runs before drawing a leader out to the label.
+ skiLines[areaIndex].split(' ').forEach((code,i)=>{
+  const route=atlasPath(code,atlasIds()[i]);
+  let choice=null,best=Infinity;
+  for(let k=6;k<=76;k+=5){
+   const [u,v]=route[k];
+   for(let dy=-5;dy<=5;dy++)for(let dx=-7;dx<=7;dx++){
+    const x=clamp(u+dx*width*.36,width*.71,1000-width*.71),y=clamp(v-height*.5+dy*height*.55,minY,maxY);
+    if(used.some(([l,t])=>abs(l-x)<width&&abs(t-y)<height))continue;
+    const loss=Math.hypot(x-u,2*(y+height*.47-v))+abs(43-k)*.93;
+    if(loss<best){choice=[x,y,u,v];best=loss}
+   }
+  }
+  const [x,y,u,v]=choice||[i%2?745:255,minY+Math.floor(i/2)*(maxY-minY)/3,...route[42]];
+  used.push([x,y]);lines.push([x,y,'M'+route.join(' L'),u,v])
+ });
+ return lines
+}
+
+let atlasLines=[];
 const trailMap=$('trailMap'),atlasPan=$('atlasPan'),atlasArt=$('atlasArt');
 const atlasTall=window.matchMedia('(max-aspect-ratio: 9/10)');
 const lowMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,31 +88,18 @@ $('mountainNav').onclick=e=>{
  atlasIndex=Math.max(0,list.findIndex(i=>canRide(i)&&(atlasMode!=='career'||save.stars[i]!==7)));
  drawAtlas();pulse(710,.12,.03,940)
 };
-// Keep trailheads and shared runouts on their painted landmarks, but sample
-// lateral movement from the playable descent for the local trail on each peak.
-function plotDescent(g,i){
- const id=atlasIds()[i],m=MAPS[id],hit=g.querySelector('.hit');
- if(!m.zone&&!m.ridge)return;
- const length=hit.getTotalLength(),points=[];
- for(let j=0;j<=64;j++){
-  const t=j/64,p=hit.getPointAtLength(length*t);
-  const x=p.x+centerAt(t*m.len,id)*Math.sin(t*PI)*(atlasTall.matches?1.08:1.65);
-  points.push(Math.round(x)+','+Math.round(p.y))
- }
- hit.setAttribute('d','M'+points.join(' L'))
-}
 function drawAtlas(){
  if(!trailMap.open||atlasFlight)return;
  mountainNav();
- const {width,height,art,lines}=atlasScenes[+atlasTall.matches];
+ const width=1000,height=500,lines=atlasLines=localAtlas(),art=[atlasPhotos[areaIndex]];
  atlasPan.style.backgroundImage=art.map(src=>'url("'+src+'")').join(',');
  atlasArt.setAttribute('viewBox','0 0 '+width+' '+height);
- atlasArt.innerHTML=lines.map(([x,y,d],i)=>{
+ atlasArt.innerHTML=lines.map(([x,y,d,u,v],i)=>{
   const id=atlasIds()[i],tier=i>>1;
   return '<g data-route="'+i+'" style="--trail:'+atlasColors[tier]+'" class="'+(canRide(id)?'open':'locked')+'">'+
-    '<path class="bed" d="'+d+'"/><path class="line" d="'+d+'"/><path class="sparkle" d="'+d+'" pathLength="100"/><path class="hit" d="'+d+'"/></g>'
+    '<path class="bed" d="'+d+'"/><path class="line" d="'+d+'"/><path class="sparkle" d="'+d+'" pathLength="100"/><path class="hit" d="'+d+'"/><line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'"/><circle cx="'+u+'" cy="'+v+'" r="3.8"/></g>'
  }).join('');
- all('#atlasArt g',plotDescent);
+
  $('atlasPins').innerHTML=lines.map(([x,y],i)=>{
   const id=atlasIds()[i],m=MAPS[id],tier=i>>1,locked=!canRide(id);
   const big=terrainPlans[id].some(([kind])=>kind==='big');
@@ -100,16 +114,16 @@ function selectTrail(index,initial=false){
  const id=atlasIds()[index],m=MAPS[id],tier=index>>1,open=canRide(id),race=atlasMode==='cpu'||atlasMode==='race'||atlasMode==='host';
  const time=save.times[id+'-'+(atlasMode==='host'?'lan':race?'race':atlasMode)+'-0'];
  all('#atlasPins button',(el,i)=>el.setAttribute('aria-pressed',String(i===index)));
- const variant=+atlasTall.matches,{lines,width,height}=atlasScenes[variant],point=lines[index];
+ const width=1000,height=500,point=atlasLines[index];
  all('#atlasArt g',(g,i)=>{
   g.classList.toggle('lit',i===index);
-  const d=g.querySelector('.hit').getAttribute('d')+(i===index?runouts[variant][i]:'');
+  const d=g.querySelector('.hit').getAttribute('d');
   for(const path of g.querySelectorAll('path:not(.hit)'))path.setAttribute('d',d)
  });
  atlasPan.style.transformOrigin=(25+50*point[0]/width)+'% '+(25+50*point[1]/height)+'%';
  trailMap.style.setProperty('--trail',atlasColors[tier]);
  const kickers=terrainPlans[id].filter(([k])=>k==='big').length;
- $('atlasGrade').innerHTML='<b>'+atlasMarks[tier]+' '+m.grade+'</b><span>'+(m.ridge?'临崖山道':kickers?'大跳台 × '+kickers:m.theme)+'</span>';
+ $('atlasGrade').innerHTML='<b>'+atlasMarks[tier]+' '+m.grade+'</b><span>'+atlasPlaces[areaIndex]+'　·　'+(m.ridge?'临崖山道':kickers?'大跳台 × '+kickers:m.theme)+'</span>';
  ui('atlasName',m.name);
  const info=survey(id);
  $('atlasMeta').innerHTML=[['全长',Math.round(info.length),'m'],['道宽',Math.round(info.narrow)+'–'+Math.round(info.wide),'m'],['落差',m.drop,'m'],['平均坡度',info.avg.toFixed(1),'°'],['最大坡度',info.maximum.toFixed(1),'°']].map(([n,v,unit])=>'<span>'+n+'<b>'+v+'<em>'+unit+'</em></b></span>').join('');
@@ -190,6 +204,7 @@ function beginFlight(){
  // Scouting a different course temporarily borrows the active sampler.
  // Finish its geometry before restoring the actual rider's track.
  if(id!==active){setTrack(id);try{rebuild(true)}finally{setTrack(active)}}
+ changeHorizon(sectorOf(id));
  atlasFlight={id,progress:0,held:false,last:0};
  mount.visible=false;clearParticles();document.body.classList.add('scouting');
  vis('flightHUD',true);ui('trailHeading',MAPS[id].name);ui('flightName',MAPS[id].sections[0]);
@@ -216,6 +231,7 @@ function drawFlight(now){
 function endFlight(){
  if(!atlasFlight)return;
  const id=atlasFlight.id;atlasFlight=null;
+ changeHorizon(-1);
  if(id!==mapID)rebuild();
  mount.visible=true;document.body.classList.remove('scouting');
  ui('trailHeading',atlasHeading());vis('flightHUD',false);drawAtlas();drawNow=true;
@@ -258,3 +274,8 @@ atlasPan.addEventListener('pointerup',e=>{
 atlasPan.addEventListener('pointercancel',()=>{atlasSwipe=null});
 if(atlasTall.addEventListener)atlasTall.addEventListener('change',drawAtlas);
 else atlasTall.addListener(drawAtlas);
+
+let atlasResize=0;
+window.addEventListener('resize',()=>{
+ clearTimeout(atlasResize);if(trailMap.open)atlasResize=setTimeout(drawAtlas,100)
+});

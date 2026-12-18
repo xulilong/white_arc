@@ -23,7 +23,7 @@ const uniforms=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k
 function shader(vertexShader,fragmentShader,vals={},options={}){return new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:uniforms(vals),side:T.DoubleSide,...options})}
 const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,`
- varying vec3 ray;uniform sampler2D pano;uniform float resort;uniform float canyon;
+ varying vec3 ray;uniform sampler2D pano;uniform sampler2D vista;uniform float horizon;uniform float resort;uniform float canyon;
  void main(){vec3 dir=normalize(ray);float az=atan(dir.x,-dir.z)-.48;float alt=asin(dir.y)+.116;
  vec3 co=texture2D(pano,vec2(.5+az/6.283185,.39+alt*.82905)).rgb;
  co=mix(co,vec3(.012,.033,.091),smoothstep(.64,1.20,alt));
@@ -51,7 +51,14 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
   vec3 haze=mix(vec3(.074,.164,.302),vec3(.273,.46,.7),bank);
   co=mix(haze,co,smoothstep(-.02,.11,valley));
  }
- gl_FragColor=vec4(co,1.);}`,{pano:skyImg,resort:0,canyon:0},{depthWrite:false,side:T.BackSide}));
+ if(horizon>0.){
+  float yaw=az+.48;
+  vec2 uv=vec2(.50+yaw*.29,.703+alt*.75);
+  float fade=(1.-smoothstep(1.28,1.72,abs(yaw)))*(1.-smoothstep(.82,.995,uv.y))*smoothstep(.0,.26,uv.y);
+  vec3 vistaRGB=texture2D(vista,uv).rgb;
+  co=mix(co,vistaRGB*.84+vec3(.045,.088,.143),horizon*fade);
+ }
+ gl_FragColor=vec4(co,1.);}`,{pano:skyImg,vista:skyImg,horizon:0,resort:0,canyon:0},{depthWrite:false,side:T.BackSide}));
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
 const dust=new T.DataTexture(noiseBytes,1024,1024,T.RedFormat);dust.wrapS=dust.wrapT=T.RepeatWrapping;dust.magFilter=T.LinearFilter;dust.minFilter=T.LinearMipMapLinearFilter;dust.generateMipmaps=true;dust.needsUpdate=true;dust.anisotropy=4;
@@ -175,7 +182,8 @@ function rockFace(b,trees,from,to,edge,side,open,emit){
  const rock=col(0x314968),ice=col(0xa4c9e9),dusk=col(0x233b5b);
  const profile=d=>{
   const x=edge(d),y=heightAt(d),v=1.7*Math.sin(.21*d)+.9*Math.cos(.39*d),h=18+6*Math.sin(d/18)+v;
-  const pt=(off,lift)=>[x+side*off,y+lift,-d];
+  const blend=courseStyle==='adventure'?smooth(0,54,Math.min(d%sector,sector-d%sector)):1;
+  const pt=(off,lift)=>[x+side*off,y+lift*blend,-d];
   if(!open)return [pt(-.05,-.04),pt(2.6+v*.4,5+v),pt(4+v*.32,6+v),pt(6+v*.5,h),pt(10,h+1.8),pt(24,28)];
   const az=side*(109+11*Math.sin(.032*d)),top=y-8+28*Math.sin(.017*d)+11*Math.sin(.052*d)+v;
   return [pt(-.03,-.02),pt(6+v,-32),pt(21,-78),pt(52,-106),[az-side*12,top-17+v,-d],[az,top,-d],[az+side*58,top-36,-d]]
@@ -199,6 +207,165 @@ function rockFace(b,trees,from,to,edge,side,open,emit){
   a=c
  }
 }
+
+// The atlas and mountain share permanent district IDs. Scenery attaches to
+// the local snow edge, so a narrow traverse never runs through a building.
+function districtArt(b,from,to,emit){
+ const id=sectorOf(mapID),coral=col(0xef4226),gold=col(0xffb845),glass=col(0x71c5ed),ink=col(0x111d33),pink=col(0xff91c1);
+ const post=(x,y,z,h,t=steel,w=.32)=>b.box(x,y-1,z,w,h+1,w,t);
+ const start=mapID%8*4+58;
+ const bank=(side,d,extra=0)=>centerAt(d)+side*(halfAt(d)+extra);
+ const light=(x,y,z,c=amber)=>{b.box(x,y,z,.47,.41,.46,c);emit(x,y+.18,z,4.8,c)};
+ if([0,5,7,8,12,14].includes(id)&&!course.ridge){
+  const k=id===7||id===12?-1:1;
+  for(let j=from;j<to;j+=4){
+   if(id===0&&j<course.len*.55)continue;
+   const p=(d,u)=>[bank(k,d,2+u),heightAt(d)+1.16+.04*u,-d];
+   const width=id===7?8:id===5?16:66;
+   b.q(p(j,0),p(j,width),p(j+4,width),p(j+4,0),col(id===7?0x298f9f:id===5?0x50a9e4:0x19466f));
+   const n=2+2*Math.sin(.26*j);
+   b.tube(p(j,n),p(j+4,n+1.4),.13,glass,true)
+  }
+ }
+ // Off-piste bowls, shore cliffs and icefalls are built in strips.
+ if([2,5,8,10,14].includes(id)){
+  for(const k of [-1,1]){
+   if(course.ridge?.side===k||k===1&&(id===8||id===14))continue;
+   const ice=id===5,wall=ice?glass:col(id===10?0x925e50:id===14?0x452f3d:0x375174);
+   const row=d=>{
+    const h=(ice?14:id===8?9:25)+5*Math.sin(.046*d+mapID)+3*Math.cos(d*.36);
+    const p=(r,u)=>[bank(k,d,r),heightAt(d)+u,-d];
+    return [p(3,-2),p(7,3),p(ice?9:16,h*.73),p(13+6*Math.cos(.21*d),h),p(29,h+3),p(61,h*.48)]
+   };
+   let a=row(from);
+   for(let d=from+4;d<=to;d+=4){
+    const c=row(d);
+    for(let j=1;j<a.length;j++){
+     const hue=j===1||j>3||id===8?snowWhite:wall;
+     b.q(a[j-1],a[j],c[j],c[j],dim(hue,.78+.17*Math.sin(j+d)));
+     b.q(a[j-1],c[j],c[j-1],c[j-1],dim(hue,.68+.19*Math.cos(d*.69)))
+    }
+    a=c
+   }
+  }
+ }
+ const spacing=[228,174,158,109,73,183,99,152,123,179,205,170,129,162,91,118][id];
+ for(let n=Math.max(0,Math.ceil((from-start)/spacing));start+n*spacing<to;n++){
+  const d=start+n*spacing,y=heightAt(d),z=-d,o=centerAt(d),r=halfAt(d)+1.8,k=course.ridge?-course.ridge.side:n%2?-1:1;
+  const p=o+k*(r+7);
+  if(id===0){
+   if(mapID===2)continue;
+   // Striped harbour beacon and glazed lantern.
+   for(let j=0;j<5;j++)b.box(p,y-1+j*3,z,4-j*.38,3,4-j*.38,j%2?coral:snowWhite);
+   b.box(p,y+14,z,4,.45,4,navy);b.box(p,y+14.45,z,2.6,2.6,2.6,gold);
+   b.box(p,y+17,z,3.7,.55,3.7,coral);emit(p,y+15.4,z+1.5,11,[1,.79,.32])
+  }else if(id===1||id===7||id===10||id===13){
+   const high=id===10?17:id===7?8:11,truss=id===13,H=y+high,base=id===1?col(0x594d49):truss?col(0xa74628):steel;
+   const w=r+6;
+   b.box(o,H,z,w*2+18,.86,4.7,base);b.box(o,H+.86,z,2*w+18,.17,4.8,snowWhite);
+   for(const s of [-1,1]){
+    post(o+s*w,y-8,z,high+8+(id===10?10:0),base,id===10?.91:3);
+    light(o+s*w,H+1,z+2.4);
+    if(id===10)for(let j=1;j<=5;j++)b.tube([o+s*w,H+9,z+2],[o+s*w*(1-j/5),H+.9,z+2],.15,white,true)
+   }
+   for(let j=0;j<16;j++){
+    const x=o-w+w*j/8;
+    if(id===1||id===7){
+     const v=i=>[o-w*Math.cos(i*PI/16),H-4+4*Math.sin(i*PI/16),z+2];
+     b.q(v(j),v(j+1),[v(j+1)[0],H,z+2],[v(j)[0],H,z+2],dim(base,.9+.1*(j%2)))
+    }else if(truss)b.tube([x,H-(j%2)*3,z],[x+w/8,H-(1-j%2)*3,z],.37,base,true)
+   }
+   if((id===1||truss)&&n%2===0)for(let j=-2;j<=2;j++){
+    const x=o+8.4*j;
+    b.box(x,H+1.17,z,8,2.8,3,coral);b.box(x,H+3.97,z,8,.32,3.3,navy);
+    for(let u=-2;u<=2;u++)b.box(x+1.44*u,H+2.43,z+1.52,1.13,.92,.1,gold)
+   }
+  }else if(id===2){
+   b.box(p,y-2,z,5,5,5,coral);b.box(p,y+1,z+2.54,3,1,.12,gold);
+   for(const s of [-1,1])b.tube([p,y+5,z],[p+s*3.7,y+3,z],.4,white,true);
+   post(p+4,y,z,9);light(p+4,y+9,z,coral)
+  }else if(id===3||id===15){
+   const tone=id===3?glass:pink;
+   for(const s of [-1,1]){
+    const x=o+s*(r+2);
+    for(let j=0;j<5;j++)b.box(x+s*1.55*j,y-3,z,1.66,4.2+j*.96,23,j%2?tone:ink);
+    post(x+s*8,y,z,14);b.box(x+s*8,y+13,z,5,2,.56,white);
+    for(let i=-1;i<=1;i++)emit(x+s*8+i*2,y+14,z+.4,9,tone)
+   }
+   if(id===15)for(const s of [-1,1]){
+    b.tube([o+s*r,y,z],[o+s*(r-8),y+13,z],.56,pink,true);
+    b.tube([o+s*(r-8),y+13,z],[o,y+16,z],.36,mint,true)
+   }
+  }else if(id===4){
+   const x=o+r;
+   post(x,y,z,13,steel,.62);b.box(x,y+12.6,z,9,.55,.47,steel);
+   for(const s of [-1,1]){
+    const a=x+s*3.7;
+    b.tube([a,y+13,z],[bank(1,d+spacing,1.8)+s*3.7,heightAt(d+spacing)+13,z-spacing],.09,ink,true);
+    post(a,y+10.6,z,2.4,ink,.16);b.box(a,y+7.6,z,3.4,3,2.62,coral);
+    b.box(a,y+8.6,z,3.5,1.55,2.72,ink);b.box(a,y+10.27,z,3.6,.38,2.82,snowWhite)
+   }
+  }else if(id===6){
+   for(const s of [-1,1]){
+    const x=o+s*r;
+    post(x,y,z,11,coral,.78);b.box(x,y+9,z,2.15,.67,1,ink);
+    for(let j=0;j<4;j++){
+     const tx=x+s*(2+j*1.3),tz=z-j*5;
+     post(tx,y-2,tz,9,ink,.46);
+     for(const t of [-1,1])oval(b,tx+t*1.7,y+5+j%2,tz,3.6,2.6,2.9,t*.26,j%2?pink:col(0xffc1de))
+    }
+   }
+   b.box(o,y+8,z,2*r+2,.52,.6,coral);b.box(o,y+10,z,2*r+7,1,1.4,coral);b.box(o,y+11,z,2*r+9,.32,1.56,ink)
+  }else if(id===8||id===5){
+   post(p,y,z,8,steel,.15);
+   for(let i=0;i<5;i++)b.box(p+k*(i+.5)*.83,y+7-i*.15,z,.84,1.1-i*.13,.14,i%2?white:coral);
+   if(id===5)for(let i=0;i<5;i++)b.tube([p+i,y+12,z],[p+i,y+4+i%3,z],.65,glass,true)
+  }else if(id===9){
+   const x=o-r-7;
+   for(let j=0;j<24;j++){
+    const h=5+23*(1-j/24)**2;
+    b.box(x,y+h,z-2*j,8,.56,2.4,white);
+    for(const s of [-1,1]){
+     if(!(j%4))post(x+s*3.8,y-15,z-2*j,h+15,steel,.62);
+     b.box(x+s*4,y+h+.42,z-2*j,.3,1.25,2.4,gold)
+    }
+   }
+  }else if(id===11){
+   b.box(p,y-2,z,12,12,12,navy);b.box(p,y+8,z,12.3,1,12.3,gold);
+   oval(b,p,y+10,z,6,5.9,6,0,snowWhite);b.box(p,y+10,z+5.7,1.1,4.7,1.12,ink);
+   post(p+7,y,z,19,steel,.24);light(p+7,y+19,z,coral)
+  }else if(id===12){
+   const x=o+r+5;
+   for(const s of [-1,1]){
+    post(x+s*3,y,z,17,gold,1);b.tube([x+s*3,y+14,z],[x-17,y+17,z],.3,gold,true)
+   }
+   b.box(x-9,y+16,z,33,.93,1.42,gold);b.tube([x,y+22,z],[x-23,y+17,z],.17,steel,true);
+   post(x,y+16,z,6,steel);post(x-19,y+11,z,5,ink,.16);light(x-19,y+11,z);
+   for(let j=0;j<6;j++)b.box(x+3,y-2+(j%2)*3,z-10*Math.floor(j/2),4,3,9.8,[coral,glass,navy][j%3])
+  }else if(id===14){
+   for(let j=0;j<3;j++){
+    const x=bank(-1,d,4+j*2);
+    b.box(x,y-2,z,2,5+j,2,ink);light(x,y+3+j,z,coral);
+    for(let u=0;u<6;u++)emit(x+u*.5,y+u*1.5+4+j,z,6+u,[.36,.19,.09])
+   }
+  }
+ }
+}
+
+// One live horizon, never block boot or the start signal on a photo.
+let horizonID=-1,viewVersion=0;
+function changeHorizon(id){
+ if(id===horizonID)return;
+ const u=sky.material.uniforms,version=++viewVersion;
+ horizonID=id;
+ if(u.vista.value!==skyImg)u.vista.value.dispose();
+ u.vista.value=skyImg;u.horizon.value=0;
+ if(id<0)return;
+ loader.load(atlasPhotos[id],tex=>{
+  if(version!==viewVersion){tex.dispose();return}
+  u.vista.value=tex;u.horizon.value=.88;drawNow=true
+ },undefined,()=>{if(version===viewVersion)horizonID=-1})
+}
 function makeSection(from,to){
  let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
  let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
@@ -207,10 +374,13 @@ function makeSection(from,to){
  const edges=(wild||course.ridge)?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
  for(let j=from;j<=to;j++){
   let ctr=centerAt(j),hw=halfAt(j),base=heightAt(j);
-  const voidBelow=courseStyle==='adventure'&&features.some(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
+  const ravine=wild&&features.find(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
+  const event=wild&&expedition(j),river=event?.type===1&&event.p>=29&&event.p<=135;
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
   for(let k=0;k<edges.length;k++){
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
+    if(wild&&!u)x=river?-4.5:forking(j)?2:x;
+    const voidBelow=ravine&&(!ravine.branch||k===2)||river&&event.p>29&&k===2;
     let a=pos.length/3,b=a-edges.length;
     pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,wild&&wildZone(j)===4?-1:wild&&wildPowder(j)?hw:drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
     if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
@@ -220,13 +390,15 @@ function makeSection(from,to){
  if(wild)wildBanks(main,trees,from,to,emit);
  else buildResort();
  function buildResort(){
+ const region=sectorOf(mapID),backcountry=course.zone===2;
+ districtArt(main,from,to,emit);
  for(let side of [-1,1]){
   const edgeX=d=>centerAt(d)+side*halfAt(d);
   const cliff=course.ridge?.side===side;
   if(course.ridge)rockFace(main,trees,from,to,edgeX,side,cliff,emit);
   for(let d=from;d<to;d+=4){
    let x=edgeX(d),y=heightAt(d),x2=edgeX(d+4),y2=heightAt(d+4);
-   if(cliff){
+   if(cliff||backcountry){
     main.box(x,y-.08,-d,.11,1.12,.11,navy);
     main.box(x,y+.68,-d,.15,.31,.15,amber);
     for(const h of [.44,.92])main.tube([x,y+h,-d],[x2,y2+h,-d-4],.034,h>.5?amber:steel,true);
@@ -243,7 +415,7 @@ function makeSection(from,to){
    }
    if((d+800)%40===0)brand.q([x-side*.03,y+.14,-d],[x2-side*.03,y2+.14,-d-4],[x2-side*.03,y2+1.23,-d-4],[x-side*.03,y+1.23,-d],white,side>0?1:0,side>0?0:1);
   }
-  if(cliff)continue;
+  if(cliff||backcountry)continue;
   for(let d=Math.ceil((from-(side>0?14:0))/28)*28+(side>0?14:0);d<to;d+=28){
    let x=edgeX(d)+side*.61,y=heightAt(d),z=-d,h=8.2,lx=x-side*1.46;
    main.box(x,y,-d,.19,h,.2,steel);main.box(x,y,-d,.41,1.87,.4,navy);
@@ -252,7 +424,7 @@ function makeSection(from,to){
    for(let r of [-1,1]){main.box(lx+r*.34,y+h-.18,z+.18,.61,.28,.23,white);emit(lx+r*.34,y+h-.1,z+.38,5.4,(mapID===1?[1,.69,.28]:mapID===2?[1,.37,.11]:course.tint?mint:[.61,.82,1]))}
   }
   for(let n=0;n<(course.zone===1?2:mapID===2||mapID>=5?1:smallDevice?2:3);n++)for(let d=from+rand()*3;d<to;d+=1.45+rand()*2.7){
-   if(course.ridge)continue;
+   if(course.ridge||[3,6,9,12,15].includes(region)||region===7&&side<0||!region&&side>0&&d>course.len*.55)continue;
    if((mapID===5&&side<0)||(mapID>=6&&course.zone!==1&&Math.sin(d/43+side)>.06))continue;
    if(!mapID&&side<0&&d>835&&d<1190&&n!==2)continue;
    let x=edgeX(d)+side*(course.zone===1?1.2+n*6+rand()*5:4.5+n*11+rand()*11),y=heightAt(d)+.05,z=-d,h=(6.1+rand()*13)*(1+n*.13),r=h*.206;
@@ -283,7 +455,7 @@ function makeSection(from,to){
    if(tint[0]>.9)emit(tx,ty+.58,z+3.62,2.5,[.52,.22,.08])
   }
  }
- if(mapID>=3&&course.zone!==1&&!course.ridge){
+ if(mapID>=3&&course.zone!==1&&!course.ridge&&!backcountry){
   for(let d=Math.ceil(from/32)*32;d<to;d+=32){
    const y=heightAt(d),z=-d;
    for(const side of [-1,1]){
@@ -353,7 +525,7 @@ function makeSection(from,to){
    }
   }
  }
- if(mapID===2||course.sky===2){
+ if(mapID===2||course.sky===2&&region!==12){
   for(let d=Math.ceil((from-18)/48)*48+18;d<to;d+=48){
    const ox=centerAt(d),y=heightAt(d),z=-d,ext=halfAt(d)+.64,a=col(0x364254),b=col(0x985437),dark=col(0x162938);
    for(let sign of [-1,1]){
@@ -445,7 +617,7 @@ function makeSection(from,to){
  buildCourseArt(main,group,from,to,emit,trees);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
- group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to,group})
+ group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
 }
 
 // Keep the terrain random sequence independent of the rider's snow spray.

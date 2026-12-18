@@ -264,7 +264,7 @@ function ravine(b,f,emit){
  const start=f.d,end=start+f.chasm;
  for(const d of [start,end]){
   const w=halfAt(d),y=heightAt(d);
-  for(let j=-w;j<w;j+=2){
+  for(let j=f.branch?2:-w;j<w;j+=2){
    b.box(j+1,y-48,-d,2.02,48,.83,dim(steel,.5+.2*Math.sin(j*8)));
    b.box(j+1,y-.3,-d,2.02,.32,.95,d===end?mint:amber);
    if(d===end)emit(j,y,-d,2.1,mint)
@@ -363,4 +363,150 @@ function moveEncounter({f,root,chute},s){
  root.position.set(carrying?s.x:f.x+f.side*10*p,carrying?heightAt(s.d)+s.loft+2.42:heightAt(f.d)+2.52+7*p,carrying?-s.d:-f.d);
  root.rotation.set(0,carrying?-s.yaw:p*.9*f.side,.12*Math.sin(5*s.t));
  root.scale.y=.96+.25*Math.sin(s.t*6);root.scale.x=portrait?.55:.86
+}
+
+// Sign symbols stay visible from the last required bend. The cliff is only
+// on the right-hand track, leaving a continuous snow shelf on the left.
+function passArt(b,trees,f,emit){
+ const {d,x,kind}=f,h=heightAt(d),leaf=col(0x53ffbc),fire=col(0xff8625);
+ function arch(n,c,r,t,colour){
+  const y=heightAt(n);
+  for(const k of [-1,1]){
+   b.box(c+k*r,y-.3,-n,.35,t+.3,.43,navy);
+   b.box(c+k*r,y+.4,-n+.22,.28,t*.65,.1,colour);
+   emit(c+k*r,y+t,-n,3,colour)
+  }
+  b.box(c,y+t,-n,2*r+.4,.32,.5,colour)
+ }
+ if(kind==='personal'){
+  const side=halfAt(d)-1.1,a=x-side;
+  b.box(a,h,-d,.13,5,.13,white);
+  b.q([a,h+5,-d],[a+3,h+4.28,-d],[a+2,h+3.8,-d],[a,h+3.4,-d],leaf);
+  for(let k=0;k<16;k+=2)b.box(a+side*(k+.5)/8,h+.018,-d,side/8,.025,.17,leaf);
+  emit(a,h+5,-d,4,leaf);return
+ }
+ if(kind==='arch'){
+  arch(d,6,4.45,7.5,fire);
+  for(const side of [-1,1])b.tube([6+side*4.4,h+4,-d],[6+side*2.3,h+7.5,-d],.48,steel,true);
+  for(const side of [-1,1])b.box(6,h+2.6+(side<0?-.8:0),-d+.15,side>0?2.3:.51,side>0?.51:2.1,.25,leaf);
+  emit(6,h+2.95,-d,5,leaf);return
+ }
+ for(const k of [-1,1]){
+  const c=k<0?-3.8:6,y=h+4.5,t=k<0?leaf:fire;
+  b.box(c+k*2.8,h,-d,.26,6.8,.28,steel);b.box(c,y,-d,6.2,3.32,.42,navy);b.box(c,y,-d+.23,6.2,.19,.08,t);
+  const v=(u,l)=>[c+u,y+l,-d+.28];
+  for(const dir of [-1,1])b.tube(v(k*2.5,1.63),v(k*.98,1.63+dir*.99),.39,t);
+  if(k<0)for(let i=0;i<2;i++)b.q(v(-.25,.7+i*.89),v(1.94,.7+i*.89),v(.86,2.19+i*.8),v(.86,2.19+i*.8),t);
+  else for(const dir of [-1,1])b.tube(v(-1.18,2.49),v(-1.18+dir*1.17,.72),.39,t);
+  emit(c+k*2.5,y+1.61,-d+.35,3,t)
+ }
+ for(let n=d+52;n<d+167;n+=4){
+  const a=j=>[2,heightAt(j)+.1,-j];
+  b.tube(a(n),a(n+4),.28,fire,true);
+  b.box(2,heightAt(n),-n,.12,.78,.12,steel)
+ }
+ for(const [n,c] of [[d+68,-2.1],[d+119,-3.6]]){
+  arch(n,c,3.85,4.8,leaf);
+  for(const k of [-1,1]){
+   const a=c+4.45*k,y=heightAt(n);
+   trees.q([a-2,y,-n],[a+2,y,-n],[a+2,y+11,-n],[a-2,y+11,-n],white,.002,.248)
+  }
+ }
+}
+function expeditionArt(b,group,f,emit){
+ const base=f.d-77,fire=col(0xff5722),gold=col(0xffce43),teal=col(0x40faff),parts=[];
+ const build=(batch,data)=>parts.push({root:batch.build(geoMat,group),...data});
+ const ground=(x,p,y=.075)=>[x,heightAt(base+p)+y,-base-p];
+ if(f.typeID===0){
+  for(let p=0;p<165;p+=3){
+   for(const x of [2.3,5.7])b.tube(ground(x,p),ground(x,p+3),.16,steel,true);
+   b.tube(ground(1.35,p,.03),ground(6.65,p,.03),.22,navy,true)
+  }
+  for(const [a,z] of [[14,30],[30,55.4],[58.6,94.4],[97.6,113],[113,132]]){
+   const span=z-a,mid=(a+z)*.5,ramp=a===14||z===132;
+   const car=new Batch(),deck=col(0x2676a1);
+   if(!ramp){
+    car.box(0,-.5,0,5.14,3.4,span,fire);
+    car.box(0,2.87,0,5.3,.18,span,deck);
+    car.box(0,1.54,0,5.19,.92,span-.45,navy);
+    for(let i=2;i<span;i+=2.8)car.box(0,1.67,span/2-i,5.21,.66,1.97,gold);
+    for(const k of [-1,1]){
+     car.box(k*2.48,3.05,0,.22,.04,span,teal);
+     car.box(0,3.05,k*(span/2-.31),5.3,.04,.52,gold)
+    }
+    for(let j=1;j<4;j++)for(const side of [-1,1])car.tube([0,3.11,-span/2+3*j],[side*1.34,3.11,-span/2+3*j+1],.32,white,true)
+   }else{
+    for(let i=0;i<span;i++){
+     const v=(x,j)=>[x,3.05*(a===14?smooth(0,span,j):smooth(span,0,j))+.06,span/2-j];
+     car.q(v(-2.65,i),v(2.65,i),v(2.65,i+1),v(-2.65,i+1),i%3?deck:teal)
+    }
+   }
+   build(car,{a,z,mid})
+  }
+  for(let p=156;p<166;p+=5){
+   for(const k of [-1,1])b.box(4+k*5,heightAt(base+p)-2,-base-p,1.5,10,3,steel);
+   b.box(4,heightAt(base+p)+7.3,-base-p,11,2,3,navy);
+   b.box(4,heightAt(base+p)+7.29,-base-p+1.53,9,.22,.1,gold)
+  }
+ }else if(f.typeID===1){
+  for(let i=29;i<135;i++){
+   const point=(u,v)=>ground(u,v,-.55+.06*Math.sin(v*.8));
+   b.q(point(-4.6,i),point(halfAt(base+i),i),point(halfAt(base+i+1),i+1),point(-4.6,i+1),col(i%3?0x075475:0x0c6182));
+   if(i%3===0)b.tube(point(-4.6,i),point(-4.6,i+2.7),.26,white,true)
+  }
+  iceBeds.forEach(([a,z],id)=>{
+   const ice=new Batch();
+   for(let i=a;i<z;i++){
+    const v=(x,j,y)=>ground(x,j,y);
+    ice.q(v(-3.8,i,.04),v(3.8,i,.04),v(3.8,i+1,.04),v(-3.8,i+1,.04),col(i>=z-1?0xefff5d:0xc5f5ff));
+    for(const k of [-1,1]){
+     const x=k*3.8;
+     ice.q(v(x,i,.05),v(x,i+1,.05),v(x,i+1,-.8),v(x,i,-.8),teal);
+     ice.tube(v(x,i,.06),v(x,i+1,.06),.17,teal,true);
+     if(i%7===0)ice.tube(v(x,i,.07),v(k*1.2,i+1,.07),.1,col(0x67c4f3),true)
+    }
+   }
+   build(ice,{id})
+  })
+ }else{
+  const heli=new Batch(),rotor=new Batch(),pod=new Batch();
+  oval(heli,0,0,0,1.78,1.45,2.2,0,fire);oval(heli,0,.18,.55,1.67,1.2,1.92,0,navy);
+  heli.tube([0,0,-1],[5.6,1,-2.9],.62,fire,true);heli.box(5.3,.9,-2.9,.55,1.61,.25,white);
+  heli.box(0,1.24,0,.2,.72,.2,steel);rotor.box(0,0,0,12,.11,.32,navy);rotor.box(0,0,0,.32,.11,12,navy);
+  for(const k of [-1,1]){
+   heli.box(k,-1.73,0,.15,.12,4,steel);heli.box(k,-1.7,0,.11,.84,.11,steel)
+  }
+  pod.box(0,0,0,1.2,1.28,1.2,fire);pod.box(0,.53,.63,.94,.24,.05,white);pod.box(0,.17,.63,.24,.94,.05,white);
+  build(heli,{heli:true});build(rotor,{rotor:true});build(pod,{pod:true});
+  for(const [x,p] of [[-3,35],[4,91],[-3,142]]){
+   const [a,y,z]=ground(x,p);
+   for(const k of [-1,1]){b.box(x+k*3,y,z,.18,3.4,.18,fire);emit(x+k*3,y+3.4,z,4,fire)}
+   if(p>35)for(let i=0;i<9;i++)emit(x+Math.sin(i*.5)*i*.27,y+1+i*.84,z,4+i*.64,[1,.18,.01]);
+   if(p===142){
+    b.box(a,y+.3,z,.91,1.17,.61,fire);oval(b,a,y+1.77,z,.43,.46,.44,0,gold);
+    for(const k of [-1,1])b.tube([x+k*.35,y+1.3,z],[x+k*.9,y+2,z],.21,fire,true);
+    b.box(a,y+.96,z+.33,.64,.16,.06,white);b.box(a,y+.7,z+.33,.16,.67,.06,white)
+   }
+  }
+ }
+ wildlife.push({f,parts,base})
+}
+function moveExpedition({f,parts,base},s){
+ const p=s.d-base,t=s.t;
+ for(const {root,id,mid,a,z,heli,rotor,pod} of parts){
+  if(f.typeID===0){
+   const l=base+trainShift(p,t),d=l+mid;
+   root.position.set(4,(heightAt(l+a)+heightAt(l+z))/2,-d);
+   root.rotation.x=Math.atan((heightAt(l+z)-heightAt(l+a))/(z-a));
+   root.scale.z=1/Math.cos(root.rotation.x)
+  }else if(f.typeID===1)root.position.x=floeX(id,t);
+  else{
+   const d=base+35,q=smooth(-15,20,p),y=heightAt(d);
+   if(pod){root.visible=p<36;root.position.set(-3,y+1+6.5*(1-q),-d)}
+   if(heli||rotor){
+    root.position.set(-3+22*smooth(6,61,p),y+8.7+1.96*Number(!!rotor)+.45*Math.sin(3*t),-d);
+    if(rotor)root.rotation.y=t*31
+   }
+  }
+ }
 }

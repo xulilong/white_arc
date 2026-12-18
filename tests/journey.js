@@ -68,8 +68,8 @@ for(const speed of [9,16,21,26]){
 const red=at(305);
 run(red,600);assert.equal(red.hearts,2);assert.equal(red.why,'闯入落石区');
 assert(red.stop&&red.d<=311);run(red,480,{y:-1});assert(red.d>311&&red.hearts===2);
-const ramp=at(744);run(ramp,480,{jump:true});assert.equal(ramp.clears,1);assert.equal(ramp.hearts,3);
-const loss=at(743);run(loss,480);assert.equal(loss.clears,0);assert.equal(loss.hearts,2);
+const ramp=at(744,6);run(ramp,480,{jump:true});assert.equal(ramp.clears,1);assert.equal(ramp.hearts,3);
+const loss=at(743,6);run(loss,480);assert.equal(loss.clears,0);assert.equal(loss.hearts,2);
 assert(loss.d>782&&loss.why==='没越过断崖');
 const fox=at(1080);for(const f of features.filter(f=>f.kind==='paw'&&f.d<1200)){
  fox.d=f.d-.01;fox.x=f.x;run(fox,1)
@@ -121,3 +121,61 @@ assert.equal(save.coins,total+Math.floor(auto.d/100)*8);
 assert.equal(allStars(),stars);assert.equal(save.summit,points);
 matchType='free';setTrack(1);assert.equal(TOTAL,920);assert(gates.length>0);
 console.log('Short hunts, ring flight, alternating bends, stop and release, cliff jumps, tracks, lake and 100 km streaming OK');
+
+// Drive real steering, jump hold/release, aerial and landing through both
+// moving surfaces at several entry speeds. Never advance d by hand here.
+matchType='adventure';
+function valleyRun(type,speed,miss=false,bypass=false){
+ journeySeed=type;setTrack(1);
+ const start=expeditionAt(0),s=at(start-19,0,speed);
+ for(let i=0;i<3000&&s.d<start+165&&!s.finished;i++){
+  const p=s.d-start,train=type===0,q=train?p-trainShift(p,s.t):p;
+  const target=bypass?-7:train?4:type===1?1.9:miss?8:p<35?-3:p<91?4:-3;
+  const x=s.air?0:clamp((target-s.x)*.34-s.yaw*1.75,-1,1);
+  const gap=(train?trainGaps:iceGaps).find(g=>g>q),launch=clamp(s.speed*(train?.31:.38),3.8,9);
+  const jump=type<2&&!miss&&gap-q<launch+s.speed*.7&&gap-q>=launch;
+  step(s,{...blank(),x,jump})
+ }
+ return s
+}
+for(let type=0;type<3;type++){
+ for(const v of [10,14,21]){
+  const s=valleyRun(type,v);
+  assert.equal(s.hearts,3);assert.equal(s.eventWins,1);
+  assert.equal(s.souvenirs,1<<type);
+  if(type!==2)assert.equal(s.cleanAir,2);
+  else assert.equal(s.beacon,2)
+ }
+ const miss=valleyRun(type,14,true);
+ assert.equal(miss.hearts,type===2?3:2);assert.equal(miss.eventWins,0);
+ const bypass=valleyRun(type,14,true,true);
+ assert.equal(bypass.hearts,3);assert.equal(bypass.eventWins,0)
+}
+const forest=at(624);
+while(forest.d<818&&forest.t<24)step(forest,blank());
+assert.equal(forest.hearts,3);assert.equal(forest.forestRuns,1);assert.equal(forest.clears,0);
+const flyer=at(676,6);
+while(flyer.d<818&&flyer.t<24)step(flyer,{...blank(),jump:flyer.d>750});
+assert.equal(flyer.hearts,3);assert.equal(flyer.clears,1);assert(flyer.souvenirs&8);
+for(let j=0;j<45;j++)assert.equal(new Set([0,1,2].map(k=>expeditionType(j+k))).size,3);
+const monday=Date.UTC(2026,11,13,16);
+assert.equal(snowWeek(monday),snowWeek(monday-1)+1);
+const w=snowWeek(monday);
+assert.equal(weekSeed(w),weekSeed(snowWeek(monday+2e8)));
+assert.notEqual(weekSeed(w),weekSeed(w+1));
+const peer='#snow='+encodeURIComponent(JSON.stringify([w,'小雪',460,2,5]));
+assert.equal(readChallenge(peer,w).name,'小雪');assert(!readChallenge(peer,w+1));assert(!readChallenge('#snow=%',w));
+const result={...flyer,week:w,bends:3,d:1700,previousBest:0};
+const oldBest=save.bestAdventure;
+settled=null;settle(result);
+assert.equal(save.bestAdventure,oldBest);assert.equal(save.snowWeek.best.d,1700);assert(save.owned.includes('board-7'));
+for(const b of [3,2,4,1])weeklyEntry(w,{name:'小雪',d:1700,bends:b,air:0});
+assert.equal(save.snowWeek.guests.length,1);assert.equal(save.snowWeek.guests[0].bends,4);
+assert(byAdventure({d:1,bends:1,air:2},{d:1,bends:1,air:1})<0);
+const saved=JSON.stringify(save);
+settled=null;assert.equal(settle({...result,trial:{start:1500,end:1700}}).coins,0);
+assert.equal(JSON.stringify(save),saved);
+setTrack(1);journeyFlag=17345;
+for(let d=0;d<=17320;d+=125)extendJourney(d);
+assert.equal(features.filter(f=>f.kind==='personal').length,1);
+console.log('Both mountain passes, train and ice jumps, timed rescue, practice isolation, flags, weekly ties and prizes OK')

@@ -18,6 +18,34 @@ function resource(url){
  assert.equal(crypto.createHash('sha256').update(file).digest('hex').slice(0,14),hash);
  return file
 }
+// Area art is requested on demand. Eight independent downhill routes per panorama.
+const engineCode=resource(manifest.engine).toString();
+const plates=JSON.parse(engineCode.match(/const atlasPhotos=(.*);/)[1]);
+assert.equal(plates.length,16);
+assert.equal(new Set(plates.map((url,i)=>{
+ assert(!page.includes(url),'area art should stay out of the startup page');
+ const image=resource(url);
+ assert(image.equals(fs.readFileSync('assets/atlas/peak-'+i+'.webp')));
+ return crypto.createHash('sha256').update(image).digest('hex')
+})).size,16);
+const routes=vm.runInNewContext(engineCode.match(/const skiLines=(\[[\s\S]+?\]);/)[1]);
+assert.equal(routes.length,16);
+const pathSet=new Set();
+for(const row of routes){
+ const paths=row.split(' ');
+ assert.equal(paths.length,8);
+ for(const route of paths){
+  assert(/^(?:\d{4}){3,}$/.test(route),route);
+  let last=-1;
+  for(const p of route.match(/\d{4}/g)){
+   const y=Number(p.slice(2));
+   assert(y>last,route+' must descend');
+   last=y
+  }
+  pathSet.add(route)
+ }
+}
+assert.equal(pathSet.size,128);
 // The splash may render before the engine, on a phone with no cached images.
 const art=page.match(/<div class="bootArt".*?<\/div>/s)[0];
 for(const name of ['carve.webp','carve-tall.webp']){

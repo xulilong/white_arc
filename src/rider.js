@@ -192,6 +192,15 @@ function cameraFollow(s,dt,mode,instant){
   cx=centerAt(-cz)+clamp(cx-centerAt(-cz),-gap,gap);
   cy=Math.max(cy,heightAt(-cz)+.78)
  }
+ if(matchType==='adventure'){
+  const e=expedition(s.d);
+  if(e?.type===0&&e.p>=6&&e.p<165){
+   const lift=smooth(6,28,e.p)*smooth(165,144,e.p);
+   cy+=lift*(s.onTrain||s.lipLift>1?2.05:1.45);
+   if(!s.onTrain&&s.lipLift<1)cx=Math.min(.7,cx)
+  }
+  if(e?.type===1)cy+=1.25*smooth(-10,30,e.p)*smooth(160,135,e.p)
+ }
  if(s.rockD&&s.stop){cy+=1.07;cx+=s.x<0?-1.28:1.28;targetX*=.82}
  let d=clamp(s.jolt)*.058;
  spot.set(cx,cy,cz);
@@ -218,5 +227,9 @@ function cameraFollow(s,dt,mode,instant){
   cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
  }
  viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
+ if(matchType==='adventure'){
+  const e=expedition(s.d);
+  changeHorizon(e?[1,5,10][e.type]:[11,8,2,7,5,10][wildZone(s.d)])
+ }
  showTerrain(s.d);
 }

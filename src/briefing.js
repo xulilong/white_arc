@@ -37,7 +37,7 @@ function raceRules(){
    <button id="briefNext"><b></b>${menuArrow+menuArrow}</button>
   </div>`,'soloMenu');
  const screen=$('briefScene');
- screen.querySelector('.briefHill').style.backgroundImage=atlasScenes[0].art.map(src=>'url('+src+')').join(',');
+ screen.querySelector('.briefHill').style.backgroundImage=[atlasPhotos[sectorOf(mapID)]].map(src=>'url('+src+')').join(',');
  let at=0;
  function show(i){
   at=(i+pages.length)%pages.length;

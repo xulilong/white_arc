@@ -304,7 +304,7 @@ function makeSlide(){
  void main(){
   float edge=abs(q.x);
   float front=max(.84*edge-.32*q.y,-.78*q.y+.25*edge*edge);
-  float depth=front-.96+.42*nearby+1.32*hit;
+  float depth=front-.895+.36*nearby+1.32*hit;
   if(depth<-.43)discard;
   vec2 p=q*vec2(6.*width,3.6);
   p*=1.+.22*sin(tm*1.3+edge*3.);
@@ -342,6 +342,48 @@ function makeSlide(){
  {pixels:1},{transparent:true,depthWrite:false});
  for(const k of ['tm','nearby','hit','width','opacity'])sheet.uniforms[k]=flakes.uniforms[k]={value:0};
  const sprayCloud=new T.Points(bits,flakes);sprayCloud.frustumCulled=false;sprayCloud.renderOrder=4;snow.add(sprayCloud);
+ // Roll the two lateral fronts through the trees in world space. Ground
+ // occlusion and parallax distinguish the avalanche from lens snow. Reserve
+ // the centre for the next gate and the rider, even on a hard edge.
+ const rims=new T.BufferGeometry(),verts=[];
+ for(const side of [-1,1])for(let i=1;i<=4;i++)
+  for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])verts.push(x,y,side*i);
+ attr(rims,'position',verts,3);
+ const rolls=shader(`
+ uniform float tm,nearby,width;
+ varying vec2 uvRim;varying vec3 motion;varying vec2 viewX;
+ void main(){
+  float id=abs(position.z),side=sign(position.z);
+  float life=fract(.41*tm+.25*id+.07*side);
+  float range=life*(6.+nearby*3.)+.34;
+  float surge=.5+.5*sin(tm*1.63+id*.71+side*1.57);
+  float radius=(1.42+life*1.69+nearby*.9)*(.91+.53*surge);
+  float offset=(3.74+range*.65-nearby-.34*surge)*width;
+  vec3 centre=vec3(side*offset,.21+radius*.16,-range);
+  vec4 v=modelViewMatrix*vec4(centre,1.);
+  v.xy+=position.xy*radius*vec2(1.32*width,1.);
+  gl_Position=projectionMatrix*v;
+  uvRim=position.xy;
+  motion=vec3(position.z*9.63,life,sin(life*3.14159));
+  viewX=gl_Position.xw;
+ }`,`
+ uniform float tm,nearby,opacity;uniform sampler2D grain;
+ varying vec2 uvRim;varying vec3 motion;varying vec2 viewX;
+ float drift(vec2 q){return texture2D(grain,q/1024.).r-.5;}
+ void main(){
+  float x=abs(viewX.x/max(viewX.y,.01));
+  float r=dot(uvRim,uvRim);
+  if(x<.24||r>1.05)discard;
+  vec2 p=uvRim*3.6+vec2(motion.x,-motion.y*4.);
+  float n=drift(p)+.5*drift(p*2.53+.67*tm);
+  n+=.27*drift(p*6.8+n)+.16*drift(p*15.7-tm);
+  float a=1.-smoothstep(.13,1.,r+.41*n);
+  a*=smoothstep(.25,.69,x)*motion.z*opacity*(.76+.2*nearby);
+  float light=clamp(.54+.31*uvRim.y+.52*n+.19*r,0.,1.);
+  gl_FragColor=vec4(mix(vec3(.40,.56,.74),vec3(.99,1.,1.),light),a);
+ }`,{grain:dust},{transparent:true,depthWrite:false});
+ for(const k of ['tm','nearby','width','opacity'])rolls.uniforms[k]=sheet.uniforms[k];
+ const bank=new T.Mesh(rims,rolls);bank.frustumCulled=false;bank.renderOrder=2;snow.add(bank);
  scene.add(snow);return snow
 }
 // One pack and one pair of wings per scene, shared across runs.
@@ -820,13 +862,17 @@ function railBridge(b,group,f,emit){
  train.box(5.14,1.47,0,.1,1.05,2.88,navy);
  for(const k of [-1,1])train.box(5.25,.86,k,.12,.32,.5,white);
  const root=train.build(geoMat,group);
- root.position.set(-97,y+.07,z);
+ root.visible=false;root.position.set(-112,y+.07,z);
  wildlife.push({f,root,bridge:true})
 }
 function moveBridge({f,root},s){
- const a=s.d-f.d;
- root.visible=a> -86&&a<13;
- if(root.visible)root.position.x=-102+2.59*(a+86)
+ // After the horn the locomotive can pass even if the rider brakes.
+ // A paused game or a replay uses the exact same recorded simulation time.
+ const pass=s.trainPass;
+ if(!pass||pass.bridge!==f.d){root.visible=false;return}
+ const lead=-112+(s.t-pass.at)*pass.speed;
+ root.visible=lead>=-112&&lead<184&&s.d<f.d+13;
+ if(root.visible)root.position.x=lead
 }
 function alpineVista(b,group,f,emit){
  const base=f.d-147,id=f.id,parts=[],gold=col(0xffcd54),red=col(0xef542e),blue=col(0x47cbea),pink=col(0xff638a);

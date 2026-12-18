@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 // Validate the actual assets too. The routing test below uses lightweight buffers.
 const master=name=>fs.readFileSync('assets/music/'+name+'.mp3');
 assert(!master('summit').equals(master('descent')), 'Lobby and ride must have separate scores');
-for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze','howl','fracture','shutter','summitbell']){
+const names=['summit','descent','valley','whistle','spindrift','rotor','bronze','howl','fracture','shutter','summitbell','blueice','pawsteps','rockfall'];
+for(const name of names){
  assert(master(name).equals(fs.readFileSync('docs/static/'+name+'.mp3')), 'Published track is stale: '+name);
 }
 const events={},downloads=[],started=[];
@@ -26,7 +27,8 @@ const env={
  abs:Math.abs,clamp:v=>Math.max(0,Math.min(v,1)),
  fetch:name=>new Promise(resolve=>downloads.push({name,finish:(ok=true)=>resolve({ok,arrayBuffer:async()=>name})}))
 };
-const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@','{"summit":"summit","descent":"descent","valley":"valley","whistle":"whistle","spindrift":"spindrift","rotor":"rotor","bronze":"bronze","howl":"howl","fracture":"fracture","shutter":"shutter","summitbell":"summitbell"}');
+const tracks=Object.fromEntries(names.map(k=>[k,k]));
+const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@',JSON.stringify(tracks));
 vm.runInNewContext(code+'\nthis.mix=()=>audio;',env);
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -66,7 +68,7 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  // Enter and leave the snow cloud, valley and railway on the real mixer.
  Object.assign(env,{matchType:'adventure',sunsetMetre:d=>d,journeyStage:()=>0,rotorGain:()=>0,stretch:()=>({place:-1}),eveningLight:d=>d>=1430&&d<=1655?1:0});
  state.d=900;env.updateAudio(state);
- assert.deepEqual(downloads.slice(3).map(t=>t.name),['spindrift','valley','whistle','howl','fracture','shutter','summitbell']);
+ assert.deepEqual(downloads.slice(3).map(t=>t.name),['spindrift','valley','whistle','blueice','pawsteps','rockfall','howl','fracture','shutter','summitbell']);
  for(const t of downloads.slice(3))t.finish();
  await settle();
  Object.assign(state,{d:1200,hunt:'slide',gap:14,landing:0});
@@ -75,9 +77,29 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  Object.assign(state,{d:1499,hunt:'',edge:.63});env.updateAudio(state);
  assert(!mix.spindrift&&mix.valley.volume>0&&mix.level===0);
  assert(mix.wind.g.value<rush*.2&&mix.hiss.g.value>0);
- state.d=1645;env.updateAudio(state);env.updateAudio(state);
+ state.d=1645;env.updateAudio(state);
+ assert.equal(started.filter(s=>s.buffer.name==='whistle').length,0);
+ const trainPass={bridge:1717,at:state.t};
+ state.trainPass=trainPass;env.updateAudio(state);env.updateAudio(state);
  assert.equal(started.filter(s=>s.buffer.name==='whistle').length,1);
- state.d=1855;env.updateAudio(state);assert(!mix.valley&&!mix.horn&&mix.level>0);
+ state.d=1855;state.trainPass=null;env.updateAudio(state);assert(!mix.valley&&!mix.horn&&mix.level>0);
+ // Replaying across the marker rings once. Seeking into the middle stays quiet.
+ state.d=1645;state.t=trainPass.at+2;state.trainPass=trainPass;env.updateAudio(state);
+ assert.equal(started.filter(s=>s.buffer.name==='whistle').length,1);
+ state.trainPass=null;env.updateAudio(state);
+ state.t=trainPass.at;state.trainPass=trainPass;env.updateAudio(state);env.updateAudio(state);
+ assert.equal(started.filter(s=>s.buffer.name==='whistle').length,2);
+ state.d=1855;state.trainPass=null;env.updateAudio(state);
+ Object.assign(state,{hunt:'wolf',gap:29,ice:true,edge:.3});env.updateAudio(state);
+ const distant=mix.pawsteps.volume;
+ assert(mix.blueice.volume>0&&distant>0);
+ state.gap=3;env.updateAudio(state);assert(mix.pawsteps.volume>distant*2);
+ Object.assign(state,{air:.25,hunt:''});env.updateAudio(state);
+ assert(!mix.blueice&&!mix.pawsteps);
+ Object.assign(state,{air:0,ice:false,rockD:1900,wave:3});env.updateAudio(state);
+ const groomed=mix.snow.g.value;assert(mix.rockfall.volume>0);
+ Object.assign(state,{wave:0,powder:true});env.updateAudio(state);
+ assert(!mix.rockfall&&mix.snow.g.value>groomed);
  env.rotorGain=()=>1;
  env.updateAudio(state);downloads.at(-1).finish();await settle();env.updateAudio(state);
  assert(mix.rotor.volume>0);

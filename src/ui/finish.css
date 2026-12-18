@@ -71,6 +71,8 @@
 #finishTime{font:italic 950 clamp(32px,min(5.15vw,8.4vh),106px)/1.09 Arial,Helvetica,sans-serif;letter-spacing:-.052em}
 #finishDelta{position:relative;display:block;color:var(--lime);font-size:1em;font-weight:780;white-space:nowrap;margin-top:.65em;text-shadow:0 1px 5px #001027,0 0 16px #041125}
 #finishLine{font-size:.94em;color:#cce4fc;font-weight:550;white-space:nowrap}
+#finishScreen:not(.hitResult) #finishAdvice,#finishAdvice:empty{display:none}
+#finishAdvice{margin-top:.36em;font-size:.91em;font-weight:700;color:var(--aqua);line-height:1.28}
 #finishLine b{color:#fff;font-weight:800}
 .finishBoard{position:absolute;top:max(14.5vh,env(safe-area-inset-top));left:51%;right:var(--right);
  bottom:calc(var(--bar) + var(--bottom) + 8vh);display:flex;flex-direction:column;gap:2.3vh}
@@ -172,6 +174,7 @@
  .finishPlace{top:23%;left:8%;font-size:min(38cqw,38cqh)}
  #finishRider{top:41%;left:69%;width:min(69cqw,77cqh)}
  .finishCaption{bottom:auto;top:31%}
+ .hitResult .finishCaption{top:28%}
  #finishTitle{font-size:.93em}
  .finishClock{gap:1em;margin:.17em 0}
  #finishTime{font-size:min(9vw,5.2vh)}

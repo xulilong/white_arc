@@ -34,11 +34,11 @@ function pulse(f,d,v,end=f*1.5){
 // transport stays in sync when the rider stops, pauses or seeks a replay.
 function mountainMix(a,s,riding,board,focus){
  const wild=riding&&typeof matchType!=='undefined'&&matchType==='adventure';
- const c=a.c,t=c.currentTime,d=wild?sunsetMetre(s.d):0;
+ const c=a.c,t=c.currentTime;
  const hush=wild?eveningLight(s.d):0;
- if(wild&&d>=870&&d<1720&&!a.warmed){
+ if(wild&&s.d>=870&&!a.warmed){
   a.warmed=true;
-  for(const name of ['spindrift','valley','whistle'])loadTheme(name)
+  for(const name of ['spindrift','valley','whistle','blueice','pawsteps','rockfall'])loadTheme(name)
  }
  if(!riding)a.warmed=false;
  function layer(name,target){
@@ -61,12 +61,23 @@ function mountainMix(a,s,riding,board,focus){
  if(bell&&!a.atBelfry)loadTheme('bronze');
  a.atBelfry=!!bell;
  if(!bell&&a.bronze){a.bronze.stop();a.bronze=null}
+ // Terrain and approach cues follow the playhead, including during a replay.
+ const blades=wild&&s.ice&&!s.air&&!s.fall?clamp(s.speed/14)*(.11+.25*abs(s.edge)+.12*abs(s.slip)):0;
+ layer('blueice',board*blades);
+ layer('pawsteps',wild&&s.hunt==='wolf'?board*(.13+.35*clamp(1-s.gap/34)):0);
+ layer('rockfall',wild&&s.rockD&&s.wave>0?board*(.24+.25*clamp(1-(s.rockD-s.d)/52)):0);
  const quiet=save.music&&a.buffers.has('valley')?hush:0;
  layer('valley',quiet*save.music/10*.62*(1-.46*focus));
  layer('spindrift',wild&&s.hunt==='slide'?.46*board*(.45+.55*clamp(1-s.gap/32)):0);
- if(!wild||d<1620||d>1820||!board){
+ // A late buffer or a seek into an already passing train must not
+ // re-fire the horn. Rewinding across the approach re-arms it.
+ const pass=wild?s.trainPass:null;
+ if(!pass||!board||a.heardTrain&&a.heardTrain!==pass){
   if(a.horn){a.horn.stop();a.horn=null}
- }else if(d>=1644&&d<1668&&!a.horn&&a.buffers.has('whistle')){
+  a.heardTrain=board?null:pass
+ }
+ if(pass&&board&&a.heardTrain!==pass&&s.t-pass.at<.65&&a.buffers.has('whistle')){
+  a.heardTrain=pass;
   const src=c.createBufferSource(),g=c.createGain();
   src.buffer=a.buffers.get('whistle');src.connect(g);g.connect(audio.output);
   g.gain.value=.49*board;src.start();a.horn=src
@@ -147,12 +158,15 @@ function updateAudio(s){
  const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
  const set=(param,value)=>param.setTargetAtTime(value,t,.065);
  set(a.wind.g,.21*v);set(a.wind.f,240+275*v);
- set(a.hiss.g,grip*(.023+.07*edge+.11*slip));set(a.hiss.f,900+1380*edge);
- set(a.snow.g,grip*(.044+slip*.15+.32*fall+.10*s.landing));set(a.snow.f,430+95*Math.sin(s.d*2.5));
+ const softSnow=s.powder&&!s.ice;
+ set(a.hiss.g,grip*(.023+.07*edge+.11*slip)*(softSnow?.61:1));
+ set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1380*edge);
+ set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.10*s.landing));
+ set(a.snow.f,(softSnow?306:430)+95*Math.sin(s.d*2.5));
  // Quick attack on edge changes and impacts, gentler recovery out of a turn.
  const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
  const quiet=mountainMix(a,s,riding,board,focus);
- if(quiet)set(a.wind.g,.21*v*(1-.85*quiet));
+ if(riding&&typeof matchType!=='undefined'&&matchType==='adventure')set(a.wind.g,.21*v*(1-.85*eveningLight(s.d)));
  const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
  const level=(1-quiet)* (countdown?0:save.music/10*(riding?.5+.095*record:mode==='help'?.22:.42)*(1-.65*focus));
  if(a.level!==level){

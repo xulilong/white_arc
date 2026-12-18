@@ -36,7 +36,7 @@ for(const html of [page,standalone,fs.readFileSync('build/白弧.html','utf8')])
  assert(html.includes('<div data-nosnippet><section id="boot"'));
  assert(html.includes('健康游戏忠告')&&html.includes('抵制不良游戏，拒绝盗版游戏。'));
 }
-for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze','howl','fracture','shutter','summitbell']){
+for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze','howl','fracture','shutter','summitbell','blueice','pawsteps','rockfall']){
  const song=fs.readFileSync('assets/music/'+name+'.mp3');
  assert(resource(tracks[name]).equals(song));
  assert(!page.includes(tracks[name]),'soundtrack must not block first paint');

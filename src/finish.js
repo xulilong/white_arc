@@ -65,6 +65,7 @@ function finishSolo(s){
   ui('finishCourse',journeyZone(s.d));ui('resultLabel','冒险纪录');ui('finishMode',weekly?'每周挑战':'雪道冒险');
   ui('finishTitle',s.why||'本次冒险');ui('finishTime',distanceText(z.score));
   ui('finishDelta',(weekly?'本周最佳 ':'历史最佳 ')+distanceText(Math.max(z.old,z.score)));
+  ui('finishAdvice',s.advice||'');
   const result=resultChase(z);
   ui('finishLine',result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
   $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';

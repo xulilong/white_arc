@@ -129,7 +129,7 @@ def opening_art(page, online=False):
 
 def soundtrack(page, online=False):
     tracks = {}
-    for name in ("summit", "descent", "valley", "whistle", "spindrift", "rotor", "bronze", "howl", "fracture", "shutter", "summitbell"):
+    for name in ("summit", "descent", "valley", "whistle", "spindrift", "rotor", "bronze", "howl", "fracture", "shutter", "summitbell", "blueice", "pawsteps", "rockfall"):
         file = ASSETS / "music" / (name + ".mp3")
         tracks[name] = (publish_asset(file.name, file.read_bytes()) if online
                         else "data:audio/mpeg;base64," + data(file))

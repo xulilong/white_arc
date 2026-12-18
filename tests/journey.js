@@ -248,12 +248,12 @@ for(const seed of [0,1,478,0xffffffff]){
   while(s.d<265&&s.t<20)run(s,1,{x:(nextBend(s.d)?.side||0)*.72,edge:manual});
   assert.deepEqual([s.hearts,s.bends,s.manualBends],[3,3,manual?3:0])
  }
- const s=at(1304,0,15);
+ const s=at(1304,0,15);s.clearedHunt=3;
  let whistleAt=0;
  while(s.d<1710&&s.t<45){
   step(s,blank());
   assert(!s.hunt&&!s.rockD&&!nextBend(s.d)&&!s.fall);
-  if(!whistleAt&&s.d>=1644)whistleAt=s.t
+  if(s.trainPass&&!whistleAt)whistleAt=s.trainPass.at
  }
  assert(s.hearts===3&&whistleAt>20&&whistleAt<30&&s.t<31);
  assert(features.some(f=>f.kind==='viaduct'&&f.d===1717));
@@ -367,3 +367,86 @@ for(let k=1;k<=36;k++){
 }
 }
 console.log('192 clean encounter routes, 36 long expeditions, deterministic seeking and quiet valleys OK')
+
+// An integer PB is tied for the full metre. Crossing while on the rope
+// must also mark a replay moment, exactly once.
+{
+ matchType='adventure';journeySeed=378;
+ const s=at(80.98);s.t=6;s.previousBest=80;
+ personalBestStep(s);assert(!s.pbFlash);
+ ropeStep(s,blank(),DT);
+ assert.equal(s.pbFlash,6);assert.equal(s.starName,'刷新纪录');
+ s.t=7;personalBestStep(s);assert.equal(s.pbFlash,6);
+ for(let k=0;k<24;k++){
+  journeySeed=(k*0x9e3779b1)>>>0;
+  for(const kind of [0,1]){
+   let prior;
+   for(let cycle=0;cycle<6;cycle++){
+    const draw=i=>expeditionDraw(cycle*12+i,kind);
+    const deck=Array.from({length:12},(_,i)=>draw(i));
+    assert.equal(new Set(deck).size,12);
+    assert.deepEqual(deck.slice().reverse(),deck.map((_,i)=>draw(11-i)));
+    if(prior){assert.notEqual(deck[0],prior[11]);assert.notDeepEqual(deck,prior)}
+    prior=deck
+   }
+  }
+ }
+}
+// From the start, only use controls. Never move the rider by hand, clear
+// a hazard or reset lives between the first stars and the railway.
+for(const seed of [378,2654436139,1013904604,3668340365]){
+ journeySeed=seed;setTrack(1);
+ const s=fresh();let escaped,quiet,whistle,lives;
+ while(!s.finished&&s.d<1710&&s.t<165){
+  const u=blank(),bend=nextBend(s.d);
+  if(!s.air){
+   if(bend){u.x=bend.side*.78;u.edge=true}
+   else {
+    let x=0;
+    if(s.d<91)x=features.find(f=>f.d>s.d&&f.type==='spark')?.x||0;
+    if(s.d>=265&&s.d<312)x=.4;
+    const guest=features.find(f=>f.kind==='guest'&&f.d+6>s.d&&f.d-s.d<56);
+    if(guest)x=-guest.side*4.2;
+    if(forkMetre(s.d)>=615&&forkMetre(s.d)<832)x=-3.5;
+    if(s.d>=1070&&s.d<1170)x=-.3;
+    if(quietSlope(s.d))x=s.d<1644?4.4*Math.sin((s.d-1304)*.067):-3.8;
+    u.x=clamp((x-s.x)*.31-s.yaw*2.45,-.9,.9);
+    if(s.speed>16&&Math.abs(u.x)<.16&&!quietSlope(s.d))u.x+=.2*Math.sign(Math.sin(s.t*4));
+    if(s.hunt&&s.energy===100)u.boost=true
+   }
+  }
+  step(s,u);
+  if(!escaped&&s.escapes)escaped=s.t;
+  if(!quiet&&s.d>=1304){quiet=s.t;lives=s.hearts}
+  if(s.trainPass&&!whistle)whistle=s.trainPass.at
+ }
+ assert(s.d>=1710&&s.sparks>=3&&s.jumps&&s.bends&&escaped<quiet);
+ assert.equal(s.hearts,lives);
+ assert(whistle-quiet>20&&whistle-quiet<30&&whistle-escaped<30.5)
+}
+console.log('PB, multi-cycle draws and continuous opening to railway OK')
+
+// The evening railway is a route event. Waiting before the crossing never
+// starts it. Getting caught or clearing another chase cannot earn this pass.
+{
+ const missed=at(1643.94);missed.clearedHunt=2;
+ run(missed,120);assert(missed.d>1644&&!missed.trainPass);
+ const parked=at(1643.92,0,0);
+ parked.clearedHunt=3;parked.stop=true;
+ run(parked,120*90,{y:1});assert(!parked.trainPass&&parked.d<1644);
+ run(parked,30,{y:-1});const pass=parked.trainPass;
+ assert(pass&&pass.bridge===1717&&pass.at>90);
+ run(parked,120*11,{y:1});
+ assert(parked.stop&&parked.trainPass===pass&&parked.t-pass.at>10);
+ assert(!fresh().trainPass);
+ // Every later bridge uses its own actual location, not the opening's
+ // distance, nor a repeated wall-clock alarm.
+ for(let stage=12;stage<150;stage++)if(stretch(stage).rest){
+  const base=legStart(stage),r=at(base);
+  const bridge=features.find(f=>f.kind==='viaduct'&&f.d>base&&f.d<legStart(stage+1));
+  assert(bridge);
+  r.d=bridge.d-73.04;r.clearedHunt=stage-1;
+  run(r,2);assert.equal(r.trainPass?.bridge,bridge.d)
+ }
+}
+console.log('Railway waits for escape and actual approach, parked rider and later valleys OK')

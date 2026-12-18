@@ -588,17 +588,30 @@ function fractureRate(i){return stormDebris(i)?12.45:11.6}
 function soundMark(s,key){
  s.soundKey=key;s.soundAt=s.t
 }
+// The best distance on the flag, HUD and result is an integer. Crossing
+// the flag ties it. The next full metre wins, even during a helicopter ride.
+function personalBestStep(s){
+ if(!s.previousBest||s.pbFlash||Math.floor(s.d)<=s.previousBest)return;
+ s.pbFlash=s.t;markMoment(s,7,'刷新纪录');
+ if(!quietSlope(s.d))soundMark(s,'summitbell')
+}
 function trekStep(s,prev,u){
  const stage=journeyStage(s.d),a=stretch(stage),z=s.d-legStart(stage),dz=s.d-prev;
  const crossed=m=>z>=m&&z-dz<m;
- if(a.rest&&crossed(legSpan(stage)*.57))s.sunsets++;
+ if(a.rest){
+  if(crossed(legSpan(stage)*.57))s.sunsets++;
+  // Crossing this bridge's approach fires ONE event for sound, animation
+  // and replay. A lost heart during the preceding chase is not an escape.
+  const bridge=legStart(stage)+viaductOffset(stage);
+  if(prev<bridge-73&&s.d>=bridge-73&&s.trainPass?.bridge!==bridge&&
+     (!Number.isFinite(pursuitStart(stage-1))||s.clearedHunt===stage-1)){
+   s.trainPass={bridge,at:s.t,speed:clamp(s.speed*2.65,29,49)}
+  }
+ }
  if(a.place>=0&&crossed(90))s.visited|=1<<a.place;
  if(a.place===6&&crossed(90))s.animals|=8;
  if(a.place===11&&crossed(92))s.animals|=16;
- if(s.previousBest&&!s.pbFlash&&prev<=s.previousBest&&s.d>s.previousBest){
-  s.pbFlash=s.t;markMoment(s,7,'刷新纪录');
-  if(!quietSlope(s.d))soundMark(s,'summitbell')
- }
+ personalBestStep(s);
  if(s.air){
   s.flying=(s.flying||0)+dz;
   s.longestFlight=Math.max(s.longestFlight,s.flying)
@@ -735,6 +748,7 @@ function ropeStep(s,u,dt){
  s.yaw=approach(s.yaw,u.x*.41,6,dt);
  s.x=clamp(s.x+Math.sin(s.yaw)*20*dt,-7,7);
  s.d+=20*dt;s.snowTicks++;s.snowMeters+=20*dt;s.peak=Math.max(s.peak,20);
+ personalBestStep(s);
  s.loft=8.2*smooth(58,91,z)*(s.releaseAt?smooth(24,0,z-s.releaseAt):1);
  s.air=Math.max(.01,s.air-dt);
  if(s.releaseAt&&z>=s.releaseAt+24){
@@ -841,6 +855,29 @@ function discover(s,id){
  const bit=surveyBit(id);
  if(!(s.seen&bit)){s.seen|=bit;s.finds++;s.lastFind=id}
 }
+// Shuffle a fresh, reproducible set of twelve after each complete set.
+// Keep the first and last draws in disjoint halves so that a boundary
+// cannot serve the same event twice. Seeking and the weekly route are pure.
+function expeditionDraw(index,kind){
+ const deck=Math.floor(index/12),slot=index%12;
+ const first=kind===0?snowHash(0,7)%12:(snowHash(0,45)+14)%12;
+ const stride=kind===0?[1,5,7,11][snowHash(0,9)%4]:7;
+ if(!deck)return (first+stride*slot)%12;
+ const order=Array.from({length:12},(_,k)=>k);
+ for(let k=11;k>0;k--){
+  const j=snowHash(deck,kind*71+977+k)%(k+1);
+  [order[k],order[j]]=[order[j],order[k]]
+ }
+ if(order[0]>=6){
+  const pos=order.findIndex(i=>i<6);
+  [order[0],order[pos]]=[order[pos],order[0]]
+ }
+ if(order[11]<6){
+  const pos=order.findIndex(i=>i>=6);
+  [order[11],order[pos]]=[order[pos],order[11]]
+ }
+ return (first+stride*order[slot])%12
+}
 function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
  const h=snowHash(stage),lap=Math.floor(stage/6),slot=stage%6;
  // A ridge lets go above an open valley. On alternate loops the ice
@@ -849,7 +886,7 @@ function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
  const stops=late?roles.map((r,i)=>r===0||r===4&&lap%2?i:-1).filter(n=>n>=0):[1,3];
  const visit=lap>0&&stops.includes(slot);
  const serial=lap-1+Math.floor(lap/2)+stops.indexOf(slot);
- const place=visit?(snowHash(0,7)%12+serial*[1,5,7,11][snowHash(0,9)%4])%12:-1;
+ const place=visit?expeditionDraw(serial,0):-1;
  const rest=role===4&&lap%2===0;
  const n=visit||rest?0:slot===3?2:stage<6?3:2+(h&1);
  const end=slot===3?223:stage<6?260:248+(h>>>5)%15;
@@ -862,7 +899,7 @@ function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
   else if(role===2||role===5)turns=legSpan(stage)>397?[258+shift,310+shift]:[];
   else turns=legSpan(stage)>430?[260+shift,310+shift]:[]
  }
- const story=late&&role===1?(snowHash(0,45)+lap*7)%12:-1;
+ const story=late&&role===1?expeditionDraw(lap-2,1):-1;
  return {role,story,place,rest,turns,swing:stage<6?6.8:6+(h>>>20)%22*.1,
   width:stage<6?0:((h>>>12)%7-3)*.55,sign:journeySign(stage)*(stage===1?-1:1),
   storm:stage<5||rest?0:role===3?1:1+snowHash(stage,43)%5}
@@ -873,6 +910,7 @@ function stretch(stage){
 }
 // These are world positions, not timers. A player may slow down or
 // stop for the view. The same light and train reappear in the replay.
+const viaductOffset=i=>i<12?277:legSpan(i)-25;
 const ridgePeriod=12*sector;
 function sunsetMetre(d){
  if(d<4320)return d;
@@ -972,7 +1010,7 @@ function extendJourney(d){
    if(shape.place===9||shape.place===8)place(115,'jump',4.1,2,{len:14,height:2.12,big:true});
    if(shape.place===10)for(let i=0;i<3;i++)place(78+i*68,'paw',2.9,i===1?-2.5:3.6,{n:i})
   }else if(shape.rest){
-   place(stage<12?277:legSpan(stage)-25,'viaduct',0);
+   place(viaductOffset(stage),'viaduct',0);
   }else if(stage>=12){
    if(shape.role===5)place(130,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))});
    if(shape.role===2){
@@ -1097,6 +1135,7 @@ function rockTick(s,u,dt){
  s.blocked=true;s.landing=.65;return false
 }
 function endHunt(s){
+ s.clearedHunt=journeyStage(s.d);
  s.retreat=s.hunt;s.exitAt=s.t;s.hunt='';discover(s,s.retreat==='wolf'?4:3);s.escapes++;
  if(s.retreat==='wolf')s.wolfEscapes++;else{s.slideEscapes++;s.debris=journeyStage(s.d)}
  markMoment(s,6,s.retreat==='wolf'?'甩开狼群':'逃离雪崩');
@@ -1118,7 +1157,10 @@ function pursuitTick(s,dt){
  if(!s.hunt)return;
  s.huntTime-=dt;
  if(s.gap>=36||s.huntTime<=0||z>=(stage>=12?245:stage%6===3?223:258)){endHunt(s);return}
- if(s.freeze<=0)s.gap-=(14.5+Math.min(5,stage*.45))*dt;
+ // The pack also loses footing on deep snow. Leave enough time to
+ // reach the first turn from the slower approach across the lake.
+ const pursuitSpeed=s.hunt==='wolf'?15.25+Math.min(2,stage*.075)-(s.powder?1.5:0):14.5+Math.min(5,stage*.45);
+ if(s.freeze<=0)s.gap-=pursuitSpeed*dt;
  if(s.gap<=0&&!s.safe&&!s.glide){
   const wolf=s.hunt==='wolf';
   // Keep the pursuer visible through the hit without rewarding an escape.
@@ -1127,6 +1169,7 @@ function pursuitTick(s,dt){
  }
 }
 function chaseTick(s,u,dt){
+ if(s.trainPass&&s.d>s.trainPass.bridge+90)s.trainPass=null;
  if(rockTick(s,u,dt))return true;
  if(s.rideLift&&ropeStep(s,u,dt)){s.longestFlight=Math.max(s.longestFlight,legAt(s.d)-58);return true}
  if(s.thermal){
@@ -1838,7 +1881,12 @@ function step(s,u,dt=DT,pack=null){
   s.wallLock=Math.max(0,s.wallLock-dt);
   s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.11+.11*s.turnLoad):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
   if(bend&&hard)bendGuide(s,bend,x,dt,!!u.edge)
-  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?(s.rockD?13.5:10.4)+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
+  // The sheltered runout carries speed through a clean arc. Braking
+  // still uses the normal friction and a stationary board stays put.
+  const glideBlend=matchType==='adventure'&&!brake&&quietSlope(s.d)?eveningLight(s.d):0;
+  const arcCarry=glideBlend?clamp(abs(s.edge)*4+abs(s.yaw)*7):0;
+  const drag=(.01305-.0056*s.tuck)*(1-glideBlend*(.18+.32*arcCarry)*(1-.68*s.tuck));
+  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-drag*s.speed*s.speed-(brake?(s.rockD?13.5:10.4)+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
   if((s.boost||s.burst||s.lineBoost||s.surge||s.styleTime)&&!brake){
    const target=Math.max(s.styleTime?s.styleCap:0,s.boost?24.3:0,s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
    const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));

@@ -17,6 +17,12 @@ body.hunting #objective{display:flex;align-items:center;gap:.8em;border-radius:0
 #pursuit{width:4.8em;height:.46em;transform:skew(-23deg);background:#254660;overflow:hidden}
 #pursuit:before{content:'';display:block;height:100%;background:#78ffea;transform-origin:left;transform:scaleX(var(--gap))}
 .near #pursuit:before{background:#ff5351}
+@media(orientation:landscape){
+ body.hunting #run :is(#call,#panic){top:max(19%,123px,calc(env(safe-area-inset-top) + 100px))}
+}
+@media(orientation:landscape) and (max-height:560px){
+ body.hunting #run :is(#call,#panic){top:max(21%,78px,calc(env(safe-area-inset-top) + 68px))}
+}
 body.hunting #run #hint.hold{background:#ab2b19ed;box-shadow:inset .32em 0 #ffb338;color:white}
 body.hunting #run #hint.cleared{background:#70ffcc;color:#071c33}
 body.hunting #run #hint.routeAlert{font-weight:900;font-variant-numeric:tabular-nums}

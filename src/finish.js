@@ -52,7 +52,8 @@ function finishStats(s){
 let hitElapsed=0;
 function showLastHit(s){
  hitElapsed=0;
- ui('hitStatus','♡ ♡ ♡　冒险结束');
+ ui('hitStatus',canRescue(s)?'♡ ♡ ♡　可呼叫救援':'♡ ♡ ♡　冒险结束');
+ if(canRescue(s)&&audio&&save.audio&&save.snowVolume)loadTheme('rotor');
  ui('hitReason',s.why);
  ui('hitAdvice',s.advice);
  clearKeys();mode='lastHit';heads()
@@ -66,8 +67,8 @@ function finishSolo(s){
   ui('finishTitle',s.why||'本次冒险');ui('finishTime',distanceText(z.score));
   ui('finishDelta',(weekly?'本周最佳 ':'历史最佳 ')+distanceText(Math.max(z.old,z.score)));
   ui('finishAdvice',s.advice||'');
-  const result=resultChase(z);
-  ui('finishLine',result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
+  const result=canRescue(s)?rescueHint(s,z):resultChase(z);
+  ui('finishLine',canRescue(s)?result:result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
   $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
   $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>新增图鉴</span><b>'+z.additions.length+' 项</b></div><div><span>成功脱险</span><b>'+s.escapes+' 次</b></div></div>';
   return
@@ -98,13 +99,20 @@ function selectFinishTab(details){
 function showFinish(s,room=null,updating=false){
  const race=(room||matchType==='race')?finishRace(s,room):null;
  const complete=!race||race.complete,awarded=complete&&(!race||race.done);
- const screen=$('finishScreen');
+ const screen=$('finishScreen'),rescue=!room&&canRescue(s);
+ screen.classList.toggle('rescuable',rescue);
+ vis('finishRescue',rescue);if(rescue)drawNow=true;
+ $('finishRescue').onclick=rescue?()=>requestRescue(()=>{
+  if(mode!=='finish'||s!==state||!resumeAdventure(s))return;
+  clearKeys();clearParticles();clip=[];clipHead=0;
+  mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
+ }):null;
  screen.classList.toggle('hitResult',matchType==='adventure'&&!!s.why);
  screen.classList.toggle('officialTime',!!race&&awarded);
  if(!updating){
   selectFinishTab(false);vis('finishError',false);
   screen.dataset.course=mapID;
-  drawFinishArt();
+  if(!rescue)drawFinishArt();
  }
  ui('finishCourse',course.name);
  if(race){

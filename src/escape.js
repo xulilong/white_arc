@@ -438,11 +438,59 @@ function makeEscape(){
  }
  return {pack,wings,snow}
 }
+// One reusable airframe. Assemble it only on the first call for help.
+function makeRescueFlight(){
+ const group=new T.Group(),hull=new Batch(),blades=new Batch(),tail=new Batch();
+ const fire=col(0xff4721),lemon=col(0xffcd45),glass=col(0x163859);
+ oval(hull,0,0,0,2.34,1.18,1.13,0,fire);
+ oval(hull,1.06,.18,0,1.36,.89,1.06,-.16,glass);
+ oval(hull,-.38,.97,0,1.01,.4,.7,0,white);
+ hull.box(0,1.18,0,.2,.52,.2,steel);
+ hull.tube([-1,0,0],[-6.1,.86,0],.56,fire,true);
+ hull.tube([-5.86,.68,0],[-6.29,2.08,0],.58,lemon,true);
+ hull.box(-5.37,.78,0,.56,.1,2.76,white);
+ for(const sign of [-1,1]){
+  const side=sign*1.14;
+  hull.box(-.98,-.52,side,1.08,1.12,.05,fire);
+  hull.box(-.98,-.09,side*1.03,.9,.28,.04,white);
+  hull.box(-.98,-.4,side*1.03,.28,.9,.04,white);
+  hull.box(.19,.05,side,.7,.64,.06,glass);
+  hull.box(.19,.58,side*1.01,.66,.09,.04,steel);
+  hull.tube([-1.8,-1.57,side],[1.69,-1.57,side],.115,navy,true);
+  hull.tube([1.69,-1.57,side],[2,-1.34,side],.115,navy,true);
+  for(const x of [-.98,.98])hull.tube([x,-.8,side*.63],[x,-1.57,side],.12,steel,true);
+  for(const [dx,dz] of [[sign,0],[0,sign]]){
+   blades.tube([0,0,0],[dx*5.45,0,dz*5.45],.22,navy,true);
+   blades.tube([dx*5.45,0,dz*5.45],[dx*5.84,0,dz*5.84],.22,lemon,true)
+  }
+ }
+ tail.box(0,-.84,0,.1,1.68,.08,navy);tail.box(0,-.05,0,1.68,.1,.08,navy);
+ hull.build(geoMat,group);
+ const main=blades.build(geoMat,group),fin=tail.build(geoMat,group);
+ main.position.y=1.72;fin.position.set(-6.09,1.28,.23);scene.add(group);
+ return {group,main,fin}
+}
+function rescueFlyby(s,active){
+ const t=s.rescueAge,visible=active&&t>=0&&t<3;
+ if(visible&&!escapeRig.flight)escapeRig.flight=makeRescueFlight();
+ if(!escapeRig.flight)return;
+ const {group,main,fin}=escapeRig.flight;
+ group.visible=visible;if(!visible)return;
+ // Sweep over the trail, bank toward the valley and climb out of frame.
+ const p=t-1.35,lift=p*p,d=s.d+14+4*lift;
+ group.position.set(s.x+12*p+8*p*lift,heightAt(d)+5.6+3.2*lift,-d);
+ group.rotation.set(.08,-.39*p,-.06+.12*p);
+ main.rotation.y=t*32;fin.rotation.z=-t*46
+}
 // A short visual coda only. The simulation, distance and replay stop on impact.
 const lastHitSeconds=1.08;
 function lastHitPose(s,elapsed){
  const phase=Math.min(elapsed,.52);
- return {...s,t:s.t+elapsed,fall:1.38-phase*.72,speed:s.speed*Math.exp(-6*phase),
+ // Keep the fallen mesh on the approach side of solid scenery. This is
+ // visual recoil only. Both the result and the next push-off use the hit metre.
+ const barrier=features.some(f=>abs(f.d-s.d)<.5&&(f.kind==='bend'||f.kind==='wall'||f.kind==='tree'));
+ const d=barrier?s.d-1.65*smooth(0,.42,phase):s.d;
+ return {...s,d,t:s.t+elapsed,fall:1.38-phase*.72,speed:s.speed*Math.exp(-6*phase),
   jolt:Math.max(0,1-5*phase),boostFX:0}
 }
 function animateEscape(s,ready){
@@ -450,7 +498,9 @@ function animateEscape(s,ready){
  if(!escapeRig){if(!active)return;escapeRig=makeEscape()}
  const {pack,wings,snow}=escapeRig,fade=clamp((s.t-s.exitAt)/1.15);
  const hunt=active&&(s.hunt||(fade<1?s.retreat:'')),exit=s.hunt?0:fade;
- wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide';
+ rescueFlyby(s,active);
+ const wash=active&&s.rescueAge<1.55;
+ wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide'||wash;
  if(wings.visible){
   wings.position.set(s.x,heightAt(s.d)+s.loft,-s.d);
   wings.rotation.set(.045*Math.sin(s.t*6),-s.yaw,-s.yaw*.76);
@@ -464,6 +514,11 @@ function animateEscape(s,ready){
   u.hit.value=hit*(1-smooth(.07,.72,exit));
   u.width.value=clamp(cam.aspect/1.54,.36,1);
   u.opacity.value=(1-smooth(hit?.24:0,1,exit))*(s.hunt?smooth(0,.36,10.5-s.huntTime):1);
+  if(wash){
+   u.tm.value=s.rescueAge;u.nearby.value=.82;
+   u.hit.value=.59*smooth(.94,0,s.rescueAge);
+   u.opacity.value=.78*smooth(1.55,.2,s.rescueAge)
+  }
   snow.children[0].material.uniforms.pixels.value=pxh
  }
  const incoming=active&&!hunt&&s.howlStage===journeyStage(s.d)?pursuitStart(s.howlStage)-legAt(s.d):Infinity;

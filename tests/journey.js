@@ -458,3 +458,59 @@ console.log('PB, multi-cycle draws and continuous opening to railway OK')
  }
 }
 console.log('Railway approach with one heart, fall recovery, parked rider and later valleys OK')
+
+// A rescue continues the original run. A restart or weekly entry cannot claim it.
+{
+ matchType='adventure';journeySeed=378;
+ const dead={finished:true,hearts:0,d:300};
+ assert(canRescue(dead));
+ for(const wrong of [{d:299.99},{week:0},{hearts:1},{finished:false},{rescueLedger:{}}])assert(!canRescue({...dead,...wrong}));
+ for(matchType of ['career','race','lan','free','school'])assert(!canRescue(dead));
+ matchType='adventure';
+ for(const d of [1192,3712]){
+  const s=at(d);
+  s.hearts=1;run(s,420,{y:1});
+  assert(canRescue(s));settled=null;const first=settle(s);
+  const {d:here,t,snowTicks,snowMeters,energy}=s;
+  if(d===1192)assert(rescueHint(s,{...first,old:8000}).includes(distanceText(1644-Math.floor(here))));
+  assert(resumeAdventure(s)&&!resumeAdventure(s));
+  assert.equal(settled,null);assert.equal(s.rescueLedger.score,first.score);
+  assert.equal(s.hearts,1);assert(!s.retreat&&!s.hunt&&!s.escapes&&!s.fall&&!s.finished);
+  run(s,140);assert(rotorGain(s)>.8);
+  run(s,120*30,{x:1,y:1,jump:true});assert.equal(rotorGain(s),0);
+  assert.deepEqual([s.d,s.t,s.snowTicks,s.snowMeters,s.energy],[here,t,snowTicks,snowMeters,energy]);
+  assert(s.rescueReady&&!s.safe&&s.stop);
+  run(s,1,{y:-1});assert(!s.rescueReady&&!s.stop&&s.d>here&&s.safe>4.98);
+  run(s,595);crash(s,'保护中','');assert(!s.finished&&!s.hunt&&!s.escapes);
+  run(s,7);assert.equal(s.safe,0);crash(s,'再次摔倒','');assert(s.finished&&!canRescue(s));
+  const final=settle(s);assert(final.score>first.score);assert(!resumeAdventure(s))
+ }
+ // A crash in a gap must retry its real jump, not credit an escape or double-pay the approach.
+ const cliff=at(743,6);cliff.hearts=1;run(cliff,480);
+ assert.equal(cliff.why,'没越过断崖');const lip=rescueRamp(cliff);
+ assert(lip&&lip.chasm);settled=null;const first=settle(cliff);
+ const meters=cliff.snowMeters,energy=cliff.energy;
+ assert(resumeAdventure(cliff));assert(cliff.d<lip.d-lip.len&&cliff.x===lip.x&&!cliff.bridge);
+ run(cliff,1,{y:-1});
+ while(cliff.d<lip.d-4&&cliff.t<12)run(cliff,1,{jump:true});
+ assert(cliff.d>lip.d-5);assert.equal(cliff.snowMeters,meters);assert.equal(cliff.energy,energy);
+ run(cliff,260,{jump:true});assert.equal(cliff.clears,1);assert(cliff.d>first.score&&!cliff.finished);
+ const red=at(rock-15);red.hearts=1;run(red,90);settled=null;settle(red);assert(resumeAdventure(red));
+ assert(!red.rockD&&red.rockDone===rock);run(red,350,{y:-1});assert(red.d>rock&&!red.finished);
+ // Both exits commit immediately. The second delta and the first cache sum to one run.
+ const s=at(1192);Object.assign(s,{hearts:1,previousBest:1222,manualBends:4,bends:5,travelBonus:40,foxSaved:true,slideEscapes:2,wolfEscapes:1,caves:2,seen:1,souvenirs:1});
+ Object.assign(save,{expedition:{},bestAdventure:1222,discoveries:0,stamps:0,owned:[]});
+ const {coins,runs}=save;
+ settled=null;crash(s,'摔倒','');const a=settle(s);
+ assert.equal(save.coins,coins+a.coins);assert.equal(save.runs,runs+1);
+ assert(rescueHint(s,a).includes('31 m'));assert(resumeAdventure(s));run(s,1,{y:-1});
+ Object.assign(s,{safe:0,d:1452,bends:7,manualBends:6,travelBonus:80,slideEscapes:3,caves:4,seen:3,souvenirs:3});
+ crash(s,'结束','');const b=settle(s);assert.equal(b,settle(s));
+ assert.equal(b.coins,14*8+7*2+80);assert.equal(save.coins,coins+b.coins);
+ assert.equal(b.won,3);assert.equal(new Set(b.additions).size,b.additions.length);
+ assert.equal(save.runs,runs+1);assert.equal(save.bestAdventure,1452);assert.equal(b.old,1222);
+ const p=save.expedition;
+ assert.deepEqual([p.runs,p.tour,p.bends,p.rescues,p.slides,p.wolves,p.caves],[1,1452,6,1,3,1,4]);
+ assert(!fresh().rescueLedger&&!fresh().rescueReady)
+}
+console.log('Single rescue, pursuit clearance, manual push-off, jump retry and incremental settlement OK')

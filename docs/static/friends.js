@@ -985,6 +985,7 @@ function ropeStep(s,u,dt){
 // The approaching engine is audible even on the bypass. It follows
 // the pass, peels away on release, and is quiet on the next slope.
 function rotorGain(s){
+ if(s.rescueAge!=null&&s.rescueAge<3)return smooth(0,.48,s.rescueAge)*smooth(3,1.25,s.rescueAge);
  const i=journeyStage(s.d),id=stretch(i).place,z=legAt(s.d);
  if(id!==0&&id!==1)return 0;
  const on=s.sightStage===i&&s.sight>0;
@@ -1420,7 +1421,7 @@ function chaseTick(s,u,dt){
  slopeEvents(s,u,prev);
  if(!s.glide){
   s.yaw=Math.atan((centerAt(s.d+14)-centerAt(s.d))/14)-s.flightLane*.035;
-  s.landing=1;s.safe=.6;s.speed=16.5;s.airtime=0;s.old={...u};
+  s.landing=1;s.safe=Math.max(s.safe,.6);s.speed=16.5;s.airtime=0;s.old={...u};
   if(s.ringRun===3){discover(s,6);s.triples++;s.boost=s.boostTotal=1.8;add(s,'三环全中',500,'落地喷射')}
   else note(s,'滑翔落地','穿环 '+s.ringRun+' / 3',.85)
  }
@@ -1506,9 +1507,11 @@ function slopeEvents(s,u,prev){
    continue
   }
   if(f.d<prev-(f.chasm||8)||f.d>s.d+15)continue;
+  if(s.rescueLedger&&f.d<=s.rescueLedger.at&&f.kind!=='jump')continue;
   const dx=s.x-f.x;
   if(f.kind==='rock'&&s.rockD===f.d&&s.d>=f.d-9){
-   s.d=f.d-9;s.safe=s.speed=0;s.stop=true;
+   s.d=f.d-9;s.speed=0;s.stop=true;
+   if(!(s.rescueUntil>s.t))s.safe=0;
    crash(s,'闯入落石区','红线前刹停，绿灯后出发');return
   }
   if(f.kind==='ring'){
@@ -1743,6 +1746,47 @@ function crash(s,why,advice,sign=1){
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
  s.chain=s.combo=s.ttl=0;
 }
+function rescueRamp(s){
+ if(s.branch!=='high')return null;
+ return features.find(f=>f.chasm&&s.d>=f.d-f.len&&s.d<=f.d+f.chasm)
+}
+// Rejoin the same world. Move sideways off an obstacle, never ahead of it.
+// A failed gap is the one exception: leave enough space to charge another jump.
+function rescueRider(s){
+ const ramp=rescueRamp(s),center=centerAt(s.d);
+ if(ramp){
+  s.d=ramp.d-ramp.len-18;s.x=ramp.x
+ }else if(forking(s.d)){
+  s.x=s.branch==='high'?6:s.branch==='secret'?-8.6:-2.5
+ }else{
+  const nearby=features.filter(f=>f.d>=s.d-8&&f.d<=s.d+5);
+  const clear=x=>nearby.every(f=>{
+   if(f.kind==='tree')return abs(closestTree(f,x)-x)>1.7;
+   if(f.kind==='guest'){
+    for(let i=0;i<(f.role==='dash'?2:1);i++){
+     const g=guestPose(f,s,i);
+     if(!g.out&&abs(s.d-g.d)<3&&abs(g.x-x)<f.r+1)return false
+    }
+    return true
+   }
+   if(f.kind==='ball')return abs(rollerX(f,s.t)-x)>f.r+1;
+   if(f.kind==='wall'||f.kind==='bend')return abs(x-f.x)<f.r;
+   return f.kind!=='lake'||abs(f.x-x)>f.r+1
+  });
+  s.x=[0,-3,3,-6,6,-9,9,-12,12].map(dx=>center+dx).find(x=>abs(x-center)<halfAt(s.d)-1.5&&clear(x))??center
+ }
+ if(s.rockD&&s.d>=s.rockD-9){s.rockDone=s.rockD;s.rockD=s.wave=0}
+ // Retain the seed, pursuit stage, earned energy, discoveries and run totals.
+ // Never invoke endHunt here: a rescue does not count as escaping a chase.
+ Object.assign(s,{
+  finished:false,hearts:1,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
+  hunt:'',huntTime:0,retreat:'',exitAt:-10,gap:28,fracture:0,towing:false,eagle:false,monkey:false,
+  bridge:0,rejoin:0,fall:0,safe:0,jolt:0,err:0,stumble:0,wallLock:0,landing:0,blocked:false,
+  speed:0,yaw:0,edge:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
+  yawSpin:0,spinStart:0,spin:0,somersault:0,angle:0,airtime:0,jumpLatch:false,flipHold:false,
+  pivotV:0,half:0,ice:false,prevIce:false,boostFX:0,tipT:0,tactic:'等待起滑',advice:'',why:'',rescue:''
+ })
+}
 function contact(s){return s.x-centerAt(s.d)}
 function boostBlock(s,u){
  if(s.impact>0)return '先稳住';
@@ -1866,6 +1910,14 @@ function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
+ if(s.rescueAge!=null){
+  s.rescueAge=Math.min(3,s.rescueAge+dt);
+  if(s.rescueReady){
+   // Only the flyby advances until the player deliberately pushes off.
+   if(!(u.y<-.35))return;
+   s.rescueReady=s.stop=false;s.speed=9;s.safe=5;s.rescueUntil=s.t+5
+  }
+ }
  if(matchType==='adventure')extendJourney(s.d);
 
  s.styleTime=Math.max(0,s.styleTime-dt);
@@ -2139,14 +2191,17 @@ function step(s,u,dt=DT,pack=null){
  const cosYaw=Math.cos(s.yaw),run=s.speed*dt/Math.hypot(1,cosYaw*slopeAt(prev));
  s.x+=Math.sin(s.yaw)*run;s.d+=cosYaw*run;s.peak=Math.max(s.peak,s.speed);
  // Do not count recovery movement or correction after hitting a rail.
+ // The approach to a retried jump has already earned distance and energy.
+ const credited=Math.max(prev,s.rescueLedger?.at||0);
  if(s.speed>.2&&!s.stop){
   s.snowTicks++;
-  s.snowMeters+=s.speed*dt*Math.min(1,(TOTAL-prev)/(s.d-prev||1));
+  const fraction=credited>prev?(s.d<=credited?0:(s.d-credited)/(s.d-prev)):Math.min(1,(TOTAL-prev)/(s.d-prev||1));
+  s.snowMeters+=s.speed*dt*fraction;
  }
  if(matchType==='adventure'){
   s.gap=Math.min(60,s.gap+s.d-prev);
   // Spread the former 25 energy refill along the trail, without a checkpoint.
-  const earned=Math.floor(s.d/14.4)-Math.floor(prev/14.4);
+  const earned=Math.floor(s.d/14.4)-Math.floor(credited/14.4);
   if(earned>0)gain(s,earned)
  }
  if(features.length)slopeEvents(s,u,prev);

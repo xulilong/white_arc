@@ -140,6 +140,9 @@ function startTheme(){
  source.connect(level);level.connect(music);source.start();
  audio.track={source,level}
 }
+function awaitingRescue(){
+ return (mode==='lastHit'||mode==='finish')&&canRescue(state)
+}
 function syncAudio(){
  if(!audio)return;
  const a=audio,c=a.c,paused=audioPaused();
@@ -148,7 +151,7 @@ function syncAudio(){
   (paused?c.suspend():c.resume()).catch(()=>{})
  }
  if(paused)return;
- const choice=!save.music?'':mode==='run'||mode==='review'?'descent':'summit';
+ const choice=!save.music?'':mode==='run'||mode==='review'||awaitingRescue()?'descent':'summit';
  if(choice!==a.choice){
   if(a.track){
    a.track.level.gain.setTargetAtTime(0,c.currentTime,.065);
@@ -182,7 +185,7 @@ function updateAudio(s){
  const scoreGain=mountainMix(a,s,riding,board,focus);
  if(riding&&typeof matchType!=='undefined'&&matchType==='adventure')set(a.wind.g,.21*v*(1-.85*eveningLight(s.d)));
  const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
- const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:mode==='help'?.22:.42)*(1-.65*focus));
+ const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));
  if(a.level!==level){
   a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
   a.level=level

@@ -162,7 +162,8 @@ function chooseHighlight(enabled){
 }
 function remember(s){
  if(online())return;
- if(!clip.length)focusReel=tailReel=null;
+ if(s.rescueReady)return;
+ if(!clip.length&&!s.rescueLedger)focusReel=tailReel=null;
  if(focusReel&&clip[clipHead]?.protectedAt===focusReel.at)clip[clipHead]=null;
  const f=clip[clipHead]??(clip[clipHead]={});
  for(const k of poseKeys)f[k]=s[k];
@@ -504,7 +505,7 @@ function escapeHUD(s){
  $('run').classList.toggle('rockStop',!!s.rockD);
  if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
  ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
- ui('wildName',s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
+ ui('wildName',s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
  vis('pursuit',!!s.hunt);
  if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
  bar.classList.toggle('near',!!s.hunt&&s.gap<10);
@@ -610,7 +611,7 @@ function update(s,u){
  }
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
- const cue=trailCue(s);
+ const cue=s.rescueReady?(touchUI?'↑ 上推摇杆起滑':'↑ 或 W 起滑')+'　·　保护 5 秒':trailCue(s);
  const accent=adventure?!!cue&&!s.fall&&(!gauge||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
  if(adventure&&s.rockD)vis('guideMeter',false);
  $('hint').classList.toggle('routeAlert',accent);
@@ -671,7 +672,7 @@ function frame(now){
   if(hitElapsed>=lastHitSeconds)overlay('finish')
  }
  if(!lost&&(mode==='ready'||mode==='run'||mode==='lastHit'||drawNow)){
-  clockT+=dt;let u=input(),s=mode==='lastHit'?lastHitPose(state,hitElapsed):state;
+  clockT+=dt;let u=input(),s=mode==='lastHit'||mode==='finish'&&canRescue(state)?lastHitPose(state,hitElapsed):state;
   if(mode==='run'){
    if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
    const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave,sparks=s.sparks;

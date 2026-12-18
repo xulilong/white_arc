@@ -70,6 +70,8 @@ function invertBody(mesh,angle,yaw){
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
 function animatePlayer(s,dt,ready){
  animateCrossings(s);animateEscape(s,ready);
+ // Play the get-up portion visually, without starting a second physics fall.
+ if(s.rescueReady&&s.rescueAge<.9)s={...s,fall:.99*smooth(.9,.22,s.rescueAge)};
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
@@ -194,7 +196,7 @@ function cameraFollow(s,dt,mode,instant){
  let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft+s.lipLift,far=lens===1,low=lens===2;
  let f=instant?1:1-Math.exp(-dt*5.4);
  const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
- let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
+ let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end&&canRescue(s)?.39:end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
  if(!ready&&!end&&course.ridge)heading+=.37*Math.atan((centerAt(s.d+21)-s.x)/21);
  if(mode==='review'){heading+=course.ridge?.31*course.ridge.side:.57;low=true;far=false}
  // Track the sling and the landing target together at full extension.
@@ -202,6 +204,9 @@ function cameraFollow(s,dt,mode,instant){
  heading+=.73*liftView;
  followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
  let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
+ // Pull back just enough to keep both the board and the rescue aircraft in shot.
+ const flyby=s.rescueAge<3?smooth(0,.55,s.rescueAge)*smooth(2.8,1.65,s.rescueAge):0;
+ l+=flyby*2.45;
  let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
  // Let the rider sit lower in the frame when the valley opens. Leave
  // first-person, trick, race and dressing-room cameras alone.
@@ -232,6 +237,7 @@ function cameraFollow(s,dt,mode,instant){
  let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
  if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
  aimY+=.49*vistaView+5.21*liftView;
+ aimY+=flyby*(far?1.52:low?.86:1.08);
  if(s.rockD&&s.stop)aimY+=.86;
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
  const fitFov=kitTab?(preview?.cover?43:40):35;
@@ -241,6 +247,10 @@ function cameraFollow(s,dt,mode,instant){
   else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
  }
  cam.lookAt(aim);
+ if(end&&canRescue(s)){
+  cam.projectionMatrix.elements[8]=portrait?-.32:.34;
+  cam.projectionMatrix.elements[9]=portrait?-.62:-.4
+ }
  if(ready&&screenMode==='home'){
   // Frame the board on the actual piste. The reserved stage stays clear
   // of the gear rail and of the bottom controls on upright screens.

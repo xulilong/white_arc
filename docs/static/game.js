@@ -3,7 +3,7 @@ function runWhiteArc(initialRig){
 'use strict';
 document.head.appendChild(document.createElement('style')).textContent="\nheader{position:absolute;inset:max(23px,env(safe-area-inset-top)) var(--m) auto;display:flex;justify-content:space-between;align-items:center}#logo{display:flex;align-items:center;gap:10px;font:italic 950 19px/1 Arial,sans-serif;letter-spacing:.5px}#logo svg{width:40px;height:30px}#logo em{font:700 17px/1 'PingFang SC',sans-serif;letter-spacing:2px;padding-left:14px;margin-left:4px;border-left:1px solid #faffff5c}nav{display:flex;gap:8px;pointer-events:auto}nav button,.close{background:#071b329e;border:1px solid #ddf8ff40;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(10px);padding:0}nav button:hover,.close:hover{background:#153f5c}nav button svg,.close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}#mute{display:none}#sound.off #mute{display:block}#sound.off #waves{display:none}#sound.off{color:#cce1ec}.kicker{color:var(--sea);font:bold 13px/1.3 Arial,sans-serif;letter-spacing:3.3px;display:flex;align-items:center;gap:11px}.kicker:before{content:'';display:inline-block;width:25px;height:2px;background:currentColor}h1{font-family:'PingFang SC','Microsoft YaHei',sans-serif;font-size:clamp(58px,6.45vw,108px);line-height:1.3;font-weight:900;margin:14px 0 12px;letter-spacing:.04em;font-style:italic}.go{background:var(--sea);border:1px solid #c7fff5;color:#062138;border-radius:6px;min-width:206px;font-size:18px;display:flex;gap:32px;justify-content:space-between;align-items:center;padding:16px 23px;box-shadow:0 7px 24px #00263225;font-weight:800}.go:hover{background:#bcfff4}.go svg{width:30px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4}kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #daebfb7a;border-bottom-width:2px;display:inline-flex;justify-content:center;align-items:center;min-width:25px;height:24px;padding:1px 6px;border-radius:5px;color:white;text-shadow:none}.link{display:flex;align-items:center;gap:10px;color:#fff;border-bottom:1px solid #c7ffeea6;padding:0 0 5px;font-size:14px}.link:hover{color:var(--sea)}#race{position:absolute;left:50%;top:max(24px,env(safe-area-inset-top));transform:translateX(-50%);width:min(35%,475px);text-shadow:0 2px 8px #071a2cbd}.timebar{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;font-size:14px;gap:9px;color:#cedfeb}.timebar b{font-size:16px;color:#fff}.timebar span{font:italic 700 23px Arial,sans-serif;color:#fff;font-variant-numeric:tabular-nums}.meter{height:4px;position:relative;border-radius:4px;background:#c6e7ff4a;margin:12px 0}.meter em{width:0;position:absolute;left:0;top:0;height:100%;background:var(--sea);border-radius:3px;box-shadow:0 0 8px #5affe289}.meter i{background:#edfaff;position:absolute;top:-1.5px;width:7px;height:7px;border-radius:1.5px;transform:rotate(45deg)}#status{position:absolute;left:var(--m);bottom:5.8%;text-shadow:0 3px 18px #0a163e67}#velocity{font:italic 900 clamp(46px,5.1vw,89px)/.95 Arial;letter-spacing:-4px}#status small{font:bold italic 14px Arial;margin-left:10px}#tech{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:650;margin-top:13px}#tech b{color:#06203a;background:var(--sea);font-size:13px;padding:4px 11px;min-width:50px;border-radius:4px;text-shadow:none;text-align:center}#tech span{padding:4px 10px;background:#0a243fbf;border-radius:4px}#scorebox{position:absolute;right:var(--m);bottom:5.8%;text-align:right;text-shadow:0 3px 18px #0718328a}#scorebox .pts{font:italic 900 36px/1 Arial}#scorebox .stat{font-weight:650;font-size:14px;margin-top:13px;border-radius:4px;background:#0a243fbf;display:flex;gap:18px;padding:6px 12px}#scorebox .stat b{color:var(--sea)}#call{position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 8px #07254bbf;white-space:nowrap;max-width:100%}#call b{display:block;font-size:clamp(23px,2.15vw,34px);font-weight:800;font-style:italic;letter-spacing:1px}#call span{font-size:15px;color:#dafdfb;font-weight:600}#panic{position:absolute;left:50%;transform:translateX(-50%);top:18%;padding:10px 21px 9px;background:#361a13e8;border-radius:9px;min-width:229px;text-align:center;font-weight:720;letter-spacing:.6px;color:#ffd5a2;font-size:17px}#panic small{display:block;font-weight:500;font-size:14px;color:white}#panic .meter{margin:7px 0 2px;height:3px}#panic .meter em{background:#ff935c;box-shadow:none}#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:5.8%;white-space:nowrap;display:flex;gap:7px;align-items:center;padding:9px 16px;background:#071d35c4;border-radius:8px;color:white;font-size:14px;font-weight:560}#guideMeter{width:min(290px,32%);position:absolute;bottom:13%;left:50%;transform:translateX(-50%);font-weight:700;text-align:center;text-shadow:1px 1px 5px #0c2945;background:#091d34ad;border-radius:8px;padding:7px 13px 1px}#guideMeter .meter{margin-top:7px}#touch{position:absolute;inset:0;pointer-events:none}#pad,.action{border-radius:50%;border:1.5px solid #f9ffffbf;background:#0c223b6b;pointer-events:auto;position:absolute;touch-action:none;backdrop-filter:blur(4px)}#pad{width:var(--d);height:var(--d);bottom:6.3%;left:5%;display:flex;justify-content:space-between;align-items:center;flex-direction:column;padding:8px 0;font-size:12px;font-weight:600}#knob{position:absolute;top:50%;left:50%;width:42%;height:42%;transform:translate(-50%,-50%);background:#d7fffdc9;border-radius:50%;box-shadow:0 4px 9px #14355644;border:1px solid white}.action{width:var(--b);height:var(--b);font-size:23px;font-weight:800;bottom:7%;right:5.4%;display:grid;align-content:center;padding:0;line-height:1.25}.action small{font-size:10px;font-weight:500;letter-spacing:.5px}.action.on{background:#9afbeb;color:#042039}#edge{right:calc(5.4% + var(--b)*1.31);bottom:10%;width:calc(1.12*var(--b));height:calc(1.12*var(--b))}#load{bottom:calc(9% + 1.18*var(--b));right:calc(5.4% + var(--b)*.33)}#veil{z-index:8;display:grid;place-items:center;background:#021020a6;backdrop-filter:blur(13px);padding:15px;pointer-events:auto}.sheet{background:linear-gradient(133deg,#112e47f9,#071b30fd);padding:27px 31px;border-radius:19px;width:min(680px,94vw);border:1px solid #6f9abb70;max-height:92dvh;overflow:auto;touch-action:pan-y;box-shadow:0 20px 90px #00122566}.sheet .head,.tail{display:flex;align-items:center;justify-content:space-between;gap:13px}.sheet h2{margin:0;font-size:26px}.sheet small{letter-spacing:1px;color:var(--sea)}.sheet p{line-height:1.7;color:#c9deee;margin:10px 0 12px}#hotkeys{display:flex;flex-direction:column;margin:15px 0 18px}.line{padding:12px 0;border-bottom:1px solid #bfe2f523;display:grid;grid-template-columns:112px 165px auto;gap:10px;align-items:center;font-size:14px}.line b{color:var(--sea)}.line div{color:#cde0ef}.line kbd{margin-right:3px}.tail .go{padding:12px 22px;font-size:16px;min-width:143px}.other{color:#c4d6ec;padding:10px 0}#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:28px 0}#stats div{border-top:1px solid #7298b7;padding:10px 0;font-size:14px;color:#bbcada}#stats b{display:block;font:bold italic 30px/1.6 Arial;color:white}body.touch #status,body.touch #scorebox{bottom:auto;top:17%}body.touch #velocity{font-size:36px;letter-spacing:-1px}body.touch #scorebox .pts{font-size:22px}body.touch #tech,body.touch #scorebox .stat{font-size:11px;margin-top:6px;gap:5px}body.touch #tech b,body.touch #tech span{font-size:11px;padding:3px 7px}body.touch #scorebox .stat{padding:5px}@media(max-width:950px){#logo em{display:none}#logo{font-size:15px;gap:5px}#logo svg{width:31px}nav{gap:5px}nav button{width:34px;height:34px}nav button svg{width:17px;height:17px}.timebar{font-size:12px}.timebar b{font-size:14px}.timebar span{font-size:18px}#hint{font-size:12px;gap:4px;padding:7px 9px}#scorebox .pts{font-size:25px}#scorebox .stat{gap:9px}#race{width:32%}.go{padding:12px 18px;min-width:162px}.sheet{padding:18px 23px}}@media(max-height:560px) and (orientation:landscape){header,#race{top:max(10px,env(safe-area-inset-top))}#logo{font-size:14px}h1{font-size:48px;margin:5px 0}.kicker{font-size:10px}.go{font-size:16px;padding:11px 16px}body{--b:clamp(48px,15.9vh,79px);--d:clamp(100px,31vh,145px)}.action{font-size:19px}#pad{font-size:11px;padding:5px 0}.timebar{font-size:11px}#race{width:31%}#hint{bottom:4.7%;max-width:44%;white-space:normal;text-align:center}#call b{font-size:19px}#call span{font-size:12px}#panic{font-size:14px;padding:5px 9px;min-width:180px}#panic small{font-size:12px}#guideMeter{font-size:12px;bottom:15%;padding:4px 9px 1px}.sheet{font-size:14px}.line{padding:8px 0}#stats{margin:10px 0}#stats b{font-size:23px}}@media(max-width:640px) and (orientation:portrait){h1{font-size:55px;margin:4px 0 8px}#logo em{display:none}.kicker{font-size:11px}.go{min-width:150px;padding:13px 19px;font-size:16px}#race{top:82px;width:86%}body.touch #status,body.touch #scorebox{top:20%}#call,#panic{top:29%}#guideMeter,#hint{bottom:30%;width:78%;font-size:12px;text-align:center;justify-content:center;white-space:normal}.sheet{padding:17px}.sheet h2{font-size:22px}.line{grid-template-columns:91px auto;gap:5px}.line div{grid-column:1/3}.tail .go{min-width:112px}#stats{gap:10px}#stats b{font-size:20px}body{--d:124px;--b:57px}#film{background:linear-gradient(#06182766,transparent 43%,#02172d55)}}#feelbar{display:flex;align-items:center;gap:8px;margin:0 0 20px;padding-top:12px;border-top:1px solid #7298b74d}#feelbar strong{margin-right:auto}#feelbar button{border-radius:6px;padding:7px 14px;border:1px solid #7197b0;background:#0b2138}#feelbar .sel{color:#071c30;background:var(--sea);border-color:var(--sea)}@media(max-height:560px) and (orientation:landscape){#feelbar{padding-top:6px;margin-bottom:9px}#stats{margin:7px 0;gap:5px 12px}#stats div{padding:2px 0}}@media(max-width:640px) and (orientation:portrait){#feelbar{gap:5px}#feelbar button{padding:5px 10px}}#review{position:fixed;inset:0;z-index:6;pointer-events:none}.replaytop,.revrow{position:absolute;display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:8px;background:#06162cce;left:50%;transform:translateX(-50%);white-space:nowrap}.replaytop{top:6%}.replaytop b{color:var(--sea)}.revrow{bottom:5%;pointer-events:auto;width:min(740px,94vw)}#scrub{flex:1;min-width:34px;accent-color:var(--sea)}#live,#reviewBtn{color:var(--sea)}#reviewBtn{padding:11px 13px;border:1px solid #8effef75;border-radius:7px}#reviewBtn:hover{background:#4c8baa42}.revrow button{padding:7px 2px}#revTime{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}@media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}body{--m:max(clamp(19px,3.3vw,62px),env(safe-area-inset-left),env(safe-area-inset-right));--floor:max(5.5%,env(safe-area-inset-bottom));--col:#102c45ab}.actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.75}.actions button:hover{background:#35688091;color:var(--sea)}#panel{position:fixed;z-index:9;inset:0;display:grid;place-items:center;background:#03152a8c;backdrop-filter:blur(9px)}#panel .sheet{width:min(520px,93vw)}.sheet{max-height:min(92dvh,calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 14px));overscroll-behavior:contain}.sheet button{touch-action:pan-y}#panel.gear{justify-items:end;background:linear-gradient(90deg,transparent 42%,#0211216a);backdrop-filter:none;padding:0 var(--m)}#panel.gear .sheet{width:min(418px,42vw);padding:23px}#details .go{margin-top:15px;font-size:15px;padding:11px 17px;min-width:150px}.garments,.boardlist,.resultline,.options{display:flex;gap:7px}.garments button,.boardlist button,.options button{background:#162f47;border-radius:9px;padding:8px 4px;border:1px solid #698eac52;font-size:14px;flex:1}.garments button i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 6px;border:1px solid #e5edfa7a}.garments small{display:block;min-height:16px;font-size:10px;letter-spacing:0}.garments button:disabled{cursor:default;opacity:.7}.garments button:disabled small{color:#fed293}.boardlist{flex-direction:column}.boardlist button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 10px}.boardlist b{white-space:nowrap}.boardlist span{font-size:12px;color:#c9deee}#panel .chosen{border-color:var(--sea);background:#104255;color:var(--sea)}.options{align-items:center;margin-top:14px}.options b{flex-basis:96px}.mission p{border-bottom:1px solid #6389a24a;padding:6px 0;margin:6px 0}.reward,.won,.mission b,#details .won,#details .reward{color:var(--sea)}.resultline{flex-wrap:wrap;margin:10px 0 16px}.resultline span{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:6px;font-size:13px;padding:6px 9px}.qrcode{display:block;width:min(252px,57vw,52vh);margin:12px auto;border-radius:9px}#objective{position:absolute;top:max(81px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);border-radius:6px;background:#05203cbc;padding:6px 14px;font-size:14px;color:#b1fff4;font-weight:650;white-space:nowrap}#pad{left:max(5%,env(safe-area-inset-left));bottom:max(6.3%,env(safe-area-inset-bottom))}body.flip #touch,body.flip #pad,body.flip .action{transform:scaleX(-1)}body.large{--b:clamp(63px,min(9vw,18vh),104px);--d:clamp(125px,min(20vw,36vh),190px)}body.touch .line{grid-template-columns:110px 1fr}body.touch .line>span{display:none}body.touch .line>div{grid-column:auto}@media(max-width:1000px){#logo em{display:block;font-size:15px;padding-left:9px}}@media(max-width:850px){#logo{font-size:0;gap:0}#logo em{border:0;padding-left:2px}#panel.gear .sheet{padding:16px;width:min(355px,52vw)}}@media(max-height:560px) and (orientation:landscape){nav button{height:36px;width:36px}#race{width:33%}#race .meter{margin:6px 0}#objective{top:calc(max(10px,env(safe-area-inset-top)) + 35px);font-size:11px;padding:4px 9px}#call,#panic{top:21%}#status small{font-size:11px}.sheet{padding:14px 19px}.sheet h2{font-size:20px}.sheet p{margin:6px 0;font-size:13px}.sheet .close{width:33px;height:33px}.options{margin-top:9px}.boardlist button{padding:7px}.garments button{padding:4px 2px;font-size:12px}.garments button i{width:23px;height:23px}.resultline{margin:6px 0}.tail button{font-size:13px}.garments{gap:4px}#scorebox .stat{flex-wrap:wrap;max-width:145px}}@media(max-width:660px) and (orientation:landscape){nav{gap:3px}#logo em{display:none}#panel.gear .sheet{width:56vw}#race{left:43%;width:35%}.timebar b{font-size:12px}.timebar span{font-size:16px}.timebar{gap:3px}#call span{font-size:11px}}@media(orientation:portrait) and (max-width:730px){#logo em{display:block}header{top:max(14px,env(safe-area-inset-top))}nav button{width:36px;height:36px}.kicker{font-size:10px}#race{top:calc(max(14px,env(safe-area-inset-top)) + 48px);width:86%}#race .meter{margin:8px 0}#objective{top:calc(max(14px,env(safe-area-inset-top)) + 85px);font-size:12px;padding:4px 8px}body.touch #status,body.touch #scorebox{top:calc(max(14px,env(safe-area-inset-top)) + 115px)}#call,#panic{top:calc(max(14px,env(safe-area-inset-top)) + 185px)}#call b{font-size:19px}#call span{font-size:13px}#panel.gear{align-items:end;justify-items:center;padding:0 0 max(9px,env(safe-area-inset-bottom))}#panel.gear .sheet{width:96vw;max-height:48dvh}body.large{--b:min(17vw,69px);--d:min(36vw,155px)}#pad{bottom:var(--floor)}.action{bottom:var(--floor)}#hint,#guideMeter{width:86%;bottom:calc(var(--floor) + 2.5 * var(--b) + 12px);text-align:center;white-space:normal;justify-content:center}.sheet .line{font-size:13px}.options b{flex-basis:78px}.options button{font-size:13px}.sheet p{font-size:14px}}@media(orientation:portrait) and (max-height:710px){#call,#panic{top:calc(max(14px,env(safe-area-inset-top)) + 170px)}#call span{font-size:11px}#call b{font-size:16px}#panic{font-size:13px;padding:4px 10px}#panic small{font-size:12px}body{--b:51px;--d:106px}#tech span{max-width:88px}}#charge{position:absolute;bottom:5.7%;left:calc(50% + min(22vw,275px));pointer-events:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;width:72px;height:72px;background:radial-gradient(closest-side,#072442 86%,transparent 88%),conic-gradient(var(--sea) var(--fill,0deg),#163354a6 0);border-radius:50%;box-shadow:0 3px 16px #07203e63;border:1px solid #edfffe96;padding:0;line-height:1.18;z-index:3}#charge.ready{background:#83ffeb;color:#0e243b;box-shadow:0 0 0 5px #8effef48,0 0 28px #85ffeeab;animation:popglow 1.1s ease-in-out infinite alternate}#charge.flying{background:radial-gradient(closest-side,#774313 85%,transparent 89%),conic-gradient(#ffcf61 var(--fill),#193e64ba 0)}@keyframes popglow{to{box-shadow:0 0 0 2px #8effefc9,0 0 21px #85ffee70}}#spark{font-size:22px;font-weight:850;font-style:italic}#boostName{font-size:11px;font-weight:650}#gateCue{position:absolute;top:max(83px,calc(env(safe-area-inset-top) + 59px));right:var(--m);background:#032749ce;color:#a4f9ff;padding:6px 12px;border-radius:7px;font-size:14px;font-weight:650;white-space:nowrap}#gateCue.double{color:#ffd287}#rushFX{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 9vw #38f7ff88;background:repeating-conic-gradient(from 1deg at 50% 48%,#a3ffff77 0 .13deg,transparent .22deg 8.18deg);mask-image:radial-gradient(ellipse 76% 88%,transparent 53%,#fff 91%);-webkit-mask-image:radial-gradient(ellipse 76% 88%,transparent 53%,#fff 91%)}.racing #call,.racing #panic{top:22%}body.touch #gateCue{top:calc(17% + 77px);font-size:12px}body.touch #spark{font-size:19px}body.touch #boostName{font-size:10px}@media(orientation:landscape) and (max-height:560px){body.touch #gateCue{top:calc(17% + 69px);padding:3px 7px;font-size:11px}.racing #call,.racing #panic{top:23%}.racing #hint{max-width:39%;font-size:11px}}@media(orientation:portrait) and (max-width:730px){body.touch #gateCue{top:calc(max(14px,env(safe-area-inset-top)) + 186px);left:50%;right:auto;transform:translateX(-50%);padding:4px 10px}.racing #call,.racing #panic{top:calc(max(14px,env(safe-area-inset-top)) + 218px)}.racing #call b{font-size:16px}.racing #call span{font-size:11px}.racing #hint{font-size:12px;width:auto;max-width:82%;white-space:nowrap}.racing #guideMeter{font-size:11px}}@media(orientation:portrait) and (max-height:720px){.racing #call,.racing #panic{top:calc(max(14px,env(safe-area-inset-top)) + 178px)}body.touch #gateCue{top:auto;bottom:calc(var(--floor) + 2.5*var(--b) + 47px);font-size:11px}.racing #hint{font-size:10px}.racing #panic{min-width:140px}body.touch.large{--b:min(16vw,60px);--d:31vw}}body.touch{--unit:min(var(--b),9.6vw,18vh);--inset:max(5.2vw,calc(env(safe-area-inset-right) + 10px));--lift:max(7.4vh,calc(env(safe-area-inset-bottom) + 12px));--boostInset:calc(var(--inset) + var(--unit)*.24);--pressW:calc(var(--unit)*1.15);--pressH:max(84px,calc(var(--unit)*1.44));--pressBase:calc(var(--lift) + var(--unit)*1.26);}body.touch.flip{--inset:max(5.2vw,calc(env(safe-area-inset-left) + 10px))}body.touch #pad{bottom:var(--lift);left:max(5.2vw,calc(env(safe-area-inset-left) + 10px))}body.touch.flip #pad{left:max(5.2vw,calc(env(safe-area-inset-right) + 10px))}body.touch #edge,body.touch #jump,body.touch #load,body.touch #charge{-webkit-touch-callout:none;touch-action:none;pointer-events:auto;font-variant-numeric:tabular-nums;}body.touch .action{background:#0b2748a6;box-shadow:0 4px 14px #04162c30,inset 0 0 12px #d0f3ff0f;border:1.5px solid #e3faffb5}body.touch #edge{bottom:var(--lift);right:var(--inset);height:calc(1.34*var(--unit));width:calc(1.34*var(--unit));background:#0a425bc4;border:2px solid #a5fff2;box-shadow:inset 0 0 0 4px #1637546b,0 3px 17px #05345370;font-size:clamp(21px,calc(var(--unit)*.42),34px);line-height:1.2;gap:2px}body.touch #edge small{font-size:clamp(10px,calc(var(--unit)*.17),14px);letter-spacing:.1px;font-weight:650;color:#c1fff6}body.touch #edge.on,body.touch #jump.on{background:var(--sea);color:#06243e;box-shadow:0 0 0 5px #91fff045,0 0 23px #65ffe771}body.touch #edge.on small{color:inherit}body.touch #charge{left:auto;right:var(--boostInset);bottom:calc(var(--lift) + 1.56*var(--unit));width:calc(1.08*var(--unit));height:calc(1.08*var(--unit))}body.touch.flip #charge{left:var(--boostInset);right:auto}#charge.filling{color:var(--sea);box-shadow:0 0 14px #7affe852;border-color:#98fff3}body.touch #charge.ready #spark{font-size:clamp(20px,calc(.39*var(--unit)),32px);font-style:normal}body.touch #jump{width:var(--unit);height:var(--unit);bottom:calc(var(--lift) + .025*var(--unit));right:calc(var(--inset) + 1.57*var(--unit))}body.touch #load{display:flex;flex-direction:column;align-items:stretch;justify-content:center;overflow:hidden;width:var(--pressW);height:var(--pressH);border-radius:calc(var(--unit)*.36);right:calc(var(--inset) + 1.64*var(--unit));bottom:var(--pressBase);background:#09243ebd}#load button{font-size:clamp(11px,calc(var(--unit)*.205),16px);font-weight:750;white-space:nowrap;line-height:1;color:white;padding:0;flex:1;pointer-events:auto;touch-action:none;transform:none}#load #lt{border-top:1px solid #ddf7ffaa}#load button.held,#load button:active{background:var(--sea);color:#062138}body.touch #load.inAir{height:var(--pressW);border-radius:50%;bottom:calc(var(--pressBase) + (var(--pressH) - var(--pressW))*.5)}@media(orientation:landscape){body.touch #hint,body.touch #guideMeter{max-width:calc(100vw - 2*var(--inset) - 5.7*var(--unit));text-align:center;justify-content:center;white-space:normal}}@media(orientation:landscape) and (max-height:360px){body.touch{--lift:max(5.4vh,calc(env(safe-area-inset-bottom) + 6px));--unit:min(var(--b),9.5vw,16vh);--pressH:max(78px,calc(var(--unit)*1.44))}body.touch #gateCue{top:calc(17% + 65px)}body.touch #hint,body.touch #guideMeter{font-size:10px;padding:5px 7px}}@media(orientation:portrait){body.touch{--unit:min(var(--b),15.5vw,12vh);--lift:max(7vh,calc(env(safe-area-inset-bottom) + 15px))}body.touch #pad{width:min(var(--d),35vw);height:min(var(--d),35vw)}body.touch #hint,body.touch #guideMeter{bottom:calc(var(--pressBase) + var(--pressH) + 13px);white-space:normal;text-align:center;justify-content:center}}@media(orientation:portrait) and (max-height:720px){body.touch #gateCue{bottom:calc(var(--pressBase) + var(--pressH) + 58px)}}.raceDot{display:none}.racing .raceDot,.racing #progress::after{display:block;position:absolute;top:50%;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);border:1px solid #08213b;box-shadow:0 0 3px #0313207d;z-index:1}.racing #progress::after{content:\"\";left:100%;width:7px;height:7px;border:2px solid white;background:#13657a;z-index:2}.racing .raceDot{width:6px;height:6px}#pos0{background:#ff903e;top:calc(50% - 4px)}#pos1{background:#4bd5ff;top:calc(50% + 4px)}#pos2{background:#ff4962}.racing #objective{max-width:94vw;text-align:center}@media(orientation:landscape) and (max-width:670px){.racing #objective{max-width:60vw}}.racing #objective{font-variant-numeric:tabular-nums}.racing #scorebox .pts{font-size:clamp(16px,2.2vw,29px)}@media(orientation:landscape) and (max-width:670px){.racing #objective{font-size:10px;padding:3px 6px}}@media(orientation:portrait) and (max-width:390px){.racing #objective{font-size:10px;max-width:97vw;padding:4px 6px}}body #charge.ready.linked{background:radial-gradient(closest-side,#eaff65 82%,transparent 84%),conic-gradient(white var(--link),#3b5e313d 0);animation:none;box-shadow:0 0 6px 2px #c3ff62,0 0 32px #b8fa4990}body #charge.linked #spark{font-size:1.16em;line-height:1.4}#run #hint.wake{background:linear-gradient(to right,#72fff5 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#051e38da;box-shadow:none;min-width:9em;justify-content:center;color:#adfff5;font-style:italic;font-weight:850;letter-spacing:.1em}#run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}body.touch #butter{pointer-events:auto;touch-action:none;bottom:var(--lift);right:calc(var(--inset) + 2.89*var(--unit));width:var(--unit);height:var(--unit);color:#fff4aa;border-color:#ffe389;background:#352f55c9;font-size:calc(var(--unit)*.36);font-weight:900}body.touch #butter small{font-size:clamp(9px,calc(var(--unit)*.17),13px)}body.touch #butter:active{background:#ffee83;color:#182744}@media(orientation:portrait){body.touch #butter{left:calc(max(5.2vw,env(safe-area-inset-left)) + min(var(--d),35vw)*.5 - var(--unit)*.5);bottom:calc(var(--lift) + min(var(--d),35vw) + 8px);right:auto}}#fitting,#hub{position:fixed;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,#04182c88,transparent 44%),linear-gradient(0deg,#03142d9c,transparent 36%)}#fitting{background:linear-gradient(270deg,#03152996,transparent 66%)}#build{pointer-events:auto}#build{display:flex;flex-direction:column;position:absolute;right:var(--m);width:min(408px,43vw);max-height:calc(100% - 2 * max(22px,env(safe-area-inset-top),env(safe-area-inset-bottom)));top:50%;transform:translateY(-50%);background:linear-gradient(145deg,#122c46f5,#061931f2);border:1px solid #a9dbf443;padding:21px 23px 18px;border-radius:20px;box-shadow:0 14px 60px #00142765;backdrop-filter:blur(16px)}#settingsBody{overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#69829b88 transparent;overscroll-behavior:contain}#settingsBody button{touch-action:pan-y}.frontal{position:absolute;left:calc(var(--m) + 1.3vw);top:max(10%,env(safe-area-inset-top));text-shadow:0 3px 14px #041938a8}.frontal h2{font-size:clamp(37px,4vw,61px);line-height:1.32;font-weight:850;font-style:italic;letter-spacing:1px;margin:12px 0}.sethead,.fitFoot,.pair,.dyes,#decks{display:flex;align-items:center;gap:8px}.sethead{justify-content:space-between;margin:13px 0 7px;font-size:14px}.sethead:first-child{margin:0 0 12px}#alias{background:#05142670;border:1px solid #c3e7ff42;padding:7px 11px;border-radius:7px;font:inherit;font-size:16px;width:65%;color:white;outline-color:var(--sea);pointer-events:auto;user-select:text;-webkit-user-select:text}#alias::placeholder{color:#aec4d8}.sethead label{font-weight:700}.sethead small,#deckDesc,#storageHint{font-size:12px;color:#b3c8df}.sethead small{color:#9aeadd}.pair button,.dyes button,#decks button{flex:1;min-width:0;background:#102e49;border:1px solid #94c9f039;border-radius:8px;font-size:13px;padding:10px 1px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.pair button i{font:italic 600 12px Arial;color:#b4cbda}#build .chosen{background:#124651;border-color:#8effef;color:#9effec}.dyes button{flex-direction:column;gap:3px;font-size:11px;padding:5px 0}.dyes button i{width:29px;height:19px;border:1px solid #e7eff675;background:var(--swatch);border-radius:5px;transform:skew(-10deg)}.dyes button:disabled{opacity:.7;color:#ffcb84;cursor:default}#decks button{flex-direction:column;padding:12px 0 6px;font-size:12px}.artboard{display:block;width:min(65px,84%);height:12px;background:linear-gradient(105deg,#0d1e30 43%,#42e7c6 44% 52%,#101e2d 53% 80%,#95fff4 81% 85%,#0c1723 86%);transform:rotate(-7deg);border:1px solid #cdf9ff9e;border-radius:50px;margin-bottom:1px}.d1{background:linear-gradient(112deg,#12328b 16%,#d0edff 17% 25%,#247bfc 26% 68%,#192e87 69%)}.d2{background:linear-gradient(110deg,#e55530 25%,#ffd28b 25% 38%,#ff8b41 39% 65%,#a43315 66%)}#deckDesc{margin:9px 0 3px;color:#deeffa}#storageHint{padding:3px 0}#build .go{font-size:15px;min-width:0;justify-content:center;flex:1;padding:12px 10px}#build .go:disabled{background:#93aaba3b;border-color:#a9c8d836;color:#a6bcd1;cursor:default}.fitFoot{border-top:1px solid #b5e2ff2a;padding-top:13px;margin-top:11px}.subact{padding:10px 16px;font-weight:600;color:#eef9ff;font-size:15px}@media(max-height:645px) and (orientation:landscape){#build{max-height:calc(100% - 18px);padding:12px 14px;border-radius:13px;width:46vw}#settingsBody{padding-right:4px}.sethead{margin:8px 0 5px;font-size:13px}.fitFoot{padding-top:8px;margin-top:7px}#build .go{font-size:14px;padding:8px}#alias{padding:4px 9px}.pair button{padding:8px 0}.dyes button{padding:5px 0}#decks button{padding:8px 0 5px}#decks .artboard{height:11px}.frontal h2{font-size:31px;margin:5px 0}.frontal{top:7%;left:var(--m)}.frontal .kicker{font-size:10px;letter-spacing:1.6px}}@media(orientation:portrait) and (max-width:840px){#build{top:auto;left:3%;right:3%;width:94%;bottom:max(9px,env(safe-area-inset-bottom));transform:none;max-height:55%;padding:13px 16px 11px;border-radius:16px}#settingsBody{padding:0 3px 4px}.sethead,.sethead:first-child{margin:9px 0 5px;font-size:13px}.sethead:first-child{margin-top:0}#alias{font-size:16px;padding:4px 8px}.sethead small{font-size:11px}.dyes,.pair,#decks{gap:6px}.dyes button{padding:4px 0;gap:1px}.dyes button i{height:17px}.pair button{padding:9px 0;font-size:12px}.pair button i{font-size:11px}#decks button{padding:8px 0 5px;font-size:11px}.fitFoot{margin-top:6px;padding-top:9px}#build .go{padding:10px 0}#deckDesc,#storageHint{font-size:11px}.frontal{top:max(4%,env(safe-area-inset-top));left:7%}.frontal h2{font-size:28px;margin:5px 0}.frontal .kicker{font-size:10px;letter-spacing:2px}}@media(orientation:portrait) and (max-height:715px){.frontal h2{font-size:22px}}body.fitting header{top:max(13px,env(safe-area-inset-top));justify-content:flex-end}body.fitting #logo,body.fitting #sound,body.fitting #help{display:none}body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-bottom))}@media(orientation:portrait) and (max-width:840px){body.fitting nav{left:auto;right:6%;top:max(19px,env(safe-area-inset-top));bottom:auto}#hint,#guideMeter{bottom:calc(max(9%,env(safe-area-inset-bottom)) + 2.34*var(--b) + 14px)}}@media(min-width:671px) and (max-width:950px) and (min-height:561px){body:not(.touch) #charge{bottom:16%;left:calc(50% + 17vw)}}#fitTabs{display:flex;gap:7px;border-bottom:1px solid #b5e2ff36;margin:0 0 15px;padding:0 0 9px}#fitTabs button{flex:1;position:relative;line-height:34px;font-weight:680;color:#b9c8d8;letter-spacing:2px}#fitTabs .selected{color:#92ffef}#fitTabs .selected:after{content:'';position:absolute;height:3px;bottom:-10px;left:15%;right:15%;background:#8effef;border-radius:3px;box-shadow:0 0 8px #57fbeb7a}#fitTabs button:disabled{opacity:.48;cursor:default}#settingsBody{scrollbar-width:thin}#gender button,#braid button{font-size:14px;letter-spacing:1px}#build .fitNote{margin:14px 0 1px;color:#afcadf;font-size:12px;line-height:1.7}#build .subact{padding-left:4px;padding-right:10px;font-size:14px}.fitGroup>.sethead:first-child{margin-top:0}#helmText,#lensText{font-size:12px}#lenses i{width:34px;height:16px;border-radius:4px 4px 10px 10px}#shells i{border-radius:17px 17px 3px 3px}#build{min-height:min(410px,86%)}#build #settingsBody{flex:1}@media(max-height:540px) and (orientation:landscape){#fitTabs{margin-bottom:10px;padding-bottom:4px}#fitTabs button{font-size:13px;line-height:26px}#fitTabs .selected:after{bottom:-5px}.fitFoot{margin-top:7px}#build{min-height:0;max-height:calc(100% - max(11px,env(safe-area-inset-top)) - max(11px,env(safe-area-inset-bottom)))}#build .fitNote{margin-top:6px;font-size:11px}.dyes button{flex-direction:row;gap:5px}#build .dyes button i{width:16px;height:14px}#build .dyes button{height:35px}.pair button{height:36px}.sethead{margin:6px 0 4px}#settingsBody #alias{font-size:14px}.sethead:first-child{margin-bottom:5px}.frontal{max-width:41%}}@media(max-width:840px) and (orientation:portrait){#build{min-height:min(390px,51%);max-height:55%}#fitTabs{margin-bottom:14px;padding-bottom:5px}#fitTabs .selected:after{bottom:-6px}#fitTabs button{line-height:29px;font-size:14px}}@media(orientation:portrait) and (max-width:380px){#build .sethead small{font-size:10px}#build .pair button i{font-size:10px}}";
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
-const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=f7154b53405886";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
+const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=ab93f8fc36ab2e";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
 const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=e5b7c5f578168d";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
@@ -729,6 +729,7 @@ else{s.sight=-1;note(s,'平稳着陆','继续滑行',.85)}
 s.old={...u};return true
 }
 function rotorGain(s){
+if(s.rescueAge!=null&&s.rescueAge<3)return smooth(0,.48,s.rescueAge)*smooth(3,1.25,s.rescueAge);
 const i=journeyStage(s.d),id=stretch(i).place,z=legAt(s.d);
 if(id!==0&&id!==1)return 0;
 const on=s.sightStage===i&&s.sight>0;
@@ -1137,7 +1138,7 @@ s.loft=8*smooth(4.4,3.05,s.glide)*smooth(0,1.35,s.glide);s.tactic=s.eagle?'雪�
 slopeEvents(s,u,prev);
 if(!s.glide){
 s.yaw=Math.atan((centerAt(s.d+14)-centerAt(s.d))/14)-s.flightLane*.035;
-s.landing=1;s.safe=.6;s.speed=16.5;s.airtime=0;s.old={...u};
+s.landing=1;s.safe=Math.max(s.safe,.6);s.speed=16.5;s.airtime=0;s.old={...u};
 if(s.ringRun===3){discover(s,6);s.triples++;s.boost=s.boostTotal=1.8;add(s,'三环全中',500,'落地喷射')}
 else note(s,'滑翔落地','穿环 '+s.ringRun+' / 3',.85)
 }
@@ -1220,9 +1221,11 @@ if(s.fall)return;
 continue
 }
 if(f.d<prev-(f.chasm||8)||f.d>s.d+15)continue;
+if(s.rescueLedger&&f.d<=s.rescueLedger.at&&f.kind!=='jump')continue;
 const dx=s.x-f.x;
 if(f.kind==='rock'&&s.rockD===f.d&&s.d>=f.d-9){
-s.d=f.d-9;s.safe=s.speed=0;s.stop=true;
+s.d=f.d-9;s.speed=0;s.stop=true;
+if(!(s.rescueUntil>s.t))s.safe=0;
 crash(s,'闯入落石区','红线前刹停，绿灯后出发');return
 }
 if(f.kind==='ring'){
@@ -1452,6 +1455,43 @@ s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';
 s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
 s.chain=s.combo=s.ttl=0;
 }
+function rescueRamp(s){
+if(s.branch!=='high')return null;
+return features.find(f=>f.chasm&&s.d>=f.d-f.len&&s.d<=f.d+f.chasm)
+}
+function rescueRider(s){
+const ramp=rescueRamp(s),center=centerAt(s.d);
+if(ramp){
+s.d=ramp.d-ramp.len-18;s.x=ramp.x
+}else if(forking(s.d)){
+s.x=s.branch==='high'?6:s.branch==='secret'?-8.6:-2.5
+}else{
+const nearby=features.filter(f=>f.d>=s.d-8&&f.d<=s.d+5);
+const clear=x=>nearby.every(f=>{
+if(f.kind==='tree')return abs(closestTree(f,x)-x)>1.7;
+if(f.kind==='guest'){
+for(let i=0;i<(f.role==='dash'?2:1);i++){
+const g=guestPose(f,s,i);
+if(!g.out&&abs(s.d-g.d)<3&&abs(g.x-x)<f.r+1)return false
+}
+return true
+}
+if(f.kind==='ball')return abs(rollerX(f,s.t)-x)>f.r+1;
+if(f.kind==='wall'||f.kind==='bend')return abs(x-f.x)<f.r;
+return f.kind!=='lake'||abs(f.x-x)>f.r+1
+});
+s.x=[0,-3,3,-6,6,-9,9,-12,12].map(dx=>center+dx).find(x=>abs(x-center)<halfAt(s.d)-1.5&&clear(x))??center
+}
+if(s.rockD&&s.d>=s.rockD-9){s.rockDone=s.rockD;s.rockD=s.wave=0}
+Object.assign(s,{
+finished:false,hearts:1,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
+hunt:'',huntTime:0,retreat:'',exitAt:-10,gap:28,fracture:0,towing:false,eagle:false,monkey:false,
+bridge:0,rejoin:0,fall:0,safe:0,jolt:0,err:0,stumble:0,wallLock:0,landing:0,blocked:false,
+speed:0,yaw:0,edge:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
+yawSpin:0,spinStart:0,spin:0,somersault:0,angle:0,airtime:0,jumpLatch:false,flipHold:false,
+pivotV:0,half:0,ice:false,prevIce:false,boostFX:0,tipT:0,tactic:'等待起滑',advice:'',why:'',rescue:''
+})
+}
 function contact(s){return s.x-centerAt(s.d)}
 function boostBlock(s,u){
 if(s.impact>0)return '先稳住';
@@ -1568,6 +1608,13 @@ function step(s,u,dt=DT,pack=null){
 const racing=matchType==='race'||matchType==='lan';
 s.flowRate=0;
 if(s.finished)return;
+if(s.rescueAge!=null){
+s.rescueAge=Math.min(3,s.rescueAge+dt);
+if(s.rescueReady){
+if(!(u.y<-.35))return;
+s.rescueReady=s.stop=false;s.speed=9;s.safe=5;s.rescueUntil=s.t+5
+}
+}
 if(matchType==='adventure')extendJourney(s.d);
 
 s.styleTime=Math.max(0,s.styleTime-dt);
@@ -1823,13 +1870,15 @@ flag('flat','高速直板 · 轻转或刹车',1.35,'直板失稳','高速时轻�
 const prev=s.d,oldX=s.x;
 const cosYaw=Math.cos(s.yaw),run=s.speed*dt/Math.hypot(1,cosYaw*slopeAt(prev));
 s.x+=Math.sin(s.yaw)*run;s.d+=cosYaw*run;s.peak=Math.max(s.peak,s.speed);
+const credited=Math.max(prev,s.rescueLedger?.at||0);
 if(s.speed>.2&&!s.stop){
 s.snowTicks++;
-s.snowMeters+=s.speed*dt*Math.min(1,(TOTAL-prev)/(s.d-prev||1));
+const fraction=credited>prev?(s.d<=credited?0:(s.d-credited)/(s.d-prev)):Math.min(1,(TOTAL-prev)/(s.d-prev||1));
+s.snowMeters+=s.speed*dt*fraction;
 }
 if(matchType==='adventure'){
 s.gap=Math.min(60,s.gap+s.d-prev);
-const earned=Math.floor(s.d/14.4)-Math.floor(prev/14.4);
+const earned=Math.floor(s.d/14.4)-Math.floor(credited/14.4);
 if(earned>0)gain(s,earned)
 }
 if(features.length)slopeEvents(s,u,prev);
@@ -3413,10 +3462,54 @@ wing.build(geoMat,wings);
 }
 return {pack,wings,snow}
 }
+function makeRescueFlight(){
+const group=new T.Group(),hull=new Batch(),blades=new Batch(),tail=new Batch();
+const fire=col(0xff4721),lemon=col(0xffcd45),glass=col(0x163859);
+oval(hull,0,0,0,2.34,1.18,1.13,0,fire);
+oval(hull,1.06,.18,0,1.36,.89,1.06,-.16,glass);
+oval(hull,-.38,.97,0,1.01,.4,.7,0,white);
+hull.box(0,1.18,0,.2,.52,.2,steel);
+hull.tube([-1,0,0],[-6.1,.86,0],.56,fire,true);
+hull.tube([-5.86,.68,0],[-6.29,2.08,0],.58,lemon,true);
+hull.box(-5.37,.78,0,.56,.1,2.76,white);
+for(const sign of [-1,1]){
+const side=sign*1.14;
+hull.box(-.98,-.52,side,1.08,1.12,.05,fire);
+hull.box(-.98,-.09,side*1.03,.9,.28,.04,white);
+hull.box(-.98,-.4,side*1.03,.28,.9,.04,white);
+hull.box(.19,.05,side,.7,.64,.06,glass);
+hull.box(.19,.58,side*1.01,.66,.09,.04,steel);
+hull.tube([-1.8,-1.57,side],[1.69,-1.57,side],.115,navy,true);
+hull.tube([1.69,-1.57,side],[2,-1.34,side],.115,navy,true);
+for(const x of [-.98,.98])hull.tube([x,-.8,side*.63],[x,-1.57,side],.12,steel,true);
+for(const [dx,dz] of [[sign,0],[0,sign]]){
+blades.tube([0,0,0],[dx*5.45,0,dz*5.45],.22,navy,true);
+blades.tube([dx*5.45,0,dz*5.45],[dx*5.84,0,dz*5.84],.22,lemon,true)
+}
+}
+tail.box(0,-.84,0,.1,1.68,.08,navy);tail.box(0,-.05,0,1.68,.1,.08,navy);
+hull.build(geoMat,group);
+const main=blades.build(geoMat,group),fin=tail.build(geoMat,group);
+main.position.y=1.72;fin.position.set(-6.09,1.28,.23);scene.add(group);
+return {group,main,fin}
+}
+function rescueFlyby(s,active){
+const t=s.rescueAge,visible=active&&t>=0&&t<3;
+if(visible&&!escapeRig.flight)escapeRig.flight=makeRescueFlight();
+if(!escapeRig.flight)return;
+const {group,main,fin}=escapeRig.flight;
+group.visible=visible;if(!visible)return;
+const p=t-1.35,lift=p*p,d=s.d+14+4*lift;
+group.position.set(s.x+12*p+8*p*lift,heightAt(d)+5.6+3.2*lift,-d);
+group.rotation.set(.08,-.39*p,-.06+.12*p);
+main.rotation.y=t*32;fin.rotation.z=-t*46
+}
 const lastHitSeconds=1.08;
 function lastHitPose(s,elapsed){
 const phase=Math.min(elapsed,.52);
-return {...s,t:s.t+elapsed,fall:1.38-phase*.72,speed:s.speed*Math.exp(-6*phase),
+const barrier=features.some(f=>abs(f.d-s.d)<.5&&(f.kind==='bend'||f.kind==='wall'||f.kind==='tree'));
+const d=barrier?s.d-1.65*smooth(0,.42,phase):s.d;
+return {...s,d,t:s.t+elapsed,fall:1.38-phase*.72,speed:s.speed*Math.exp(-6*phase),
 jolt:Math.max(0,1-5*phase),boostFX:0}
 }
 function animateEscape(s,ready){
@@ -3424,7 +3517,9 @@ const active=!ready&&matchType==='adventure'&&s.gap!=null&&mode!=='help'&&mode!=
 if(!escapeRig){if(!active)return;escapeRig=makeEscape()}
 const {pack,wings,snow}=escapeRig,fade=clamp((s.t-s.exitAt)/1.15);
 const hunt=active&&(s.hunt||(fade<1?s.retreat:'')),exit=s.hunt?0:fade;
-wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide';
+rescueFlyby(s,active);
+const wash=active&&s.rescueAge<1.55;
+wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide'||wash;
 if(wings.visible){
 wings.position.set(s.x,heightAt(s.d)+s.loft,-s.d);
 wings.rotation.set(.045*Math.sin(s.t*6),-s.yaw,-s.yaw*.76);
@@ -3438,6 +3533,11 @@ u.tm.value=s.t%512;u.nearby.value=1-clamp(s.gap/36);
 u.hit.value=hit*(1-smooth(.07,.72,exit));
 u.width.value=clamp(cam.aspect/1.54,.36,1);
 u.opacity.value=(1-smooth(hit?.24:0,1,exit))*(s.hunt?smooth(0,.36,10.5-s.huntTime):1);
+if(wash){
+u.tm.value=s.rescueAge;u.nearby.value=.82;
+u.hit.value=.59*smooth(.94,0,s.rescueAge);
+u.opacity.value=.78*smooth(1.55,.2,s.rescueAge)
+}
 snow.children[0].material.uniforms.pixels.value=pxh
 }
 const incoming=active&&!hunt&&s.howlStage===journeyStage(s.d)?pursuitStart(s.howlStage)-legAt(s.d):Infinity;
@@ -4514,6 +4614,7 @@ mesh.position.sub(hip);mesh.position.y+=.69
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
 function animatePlayer(s,dt,ready){
 animateCrossings(s);animateEscape(s,ready);
+if(s.rescueReady&&s.rescueAge<.9)s={...s,fall:.99*smooth(.9,.22,s.rescueAge)};
 let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
 let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
 let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
@@ -4638,13 +4739,15 @@ function cameraFollow(s,dt,mode,instant){
 let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft+s.lipLift,far=lens===1,low=lens===2;
 let f=instant?1:1-Math.exp(-dt*5.4);
 const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
-let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
+let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end&&canRescue(s)?.39:end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
 if(!ready&&!end&&course.ridge)heading+=.37*Math.atan((centerAt(s.d+21)-s.x)/21);
 if(mode==='review'){heading+=course.ridge?.31*course.ridge.side:.57;low=true;far=false}
 const liftView=s.rideLift&&!ready&&!end?clamp(s.loft/8.2):0;
 heading+=.73*liftView;
 followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
 let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
+const flyby=s.rescueAge<3?smooth(0,.55,s.rescueAge)*smooth(2.8,1.65,s.rescueAge):0;
+l+=flyby*2.45;
 let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
 const vistaView=!ready&&!end&&!low&&!far&&matchType==='adventure'?eveningLight(s.d):0;
 l+=.94*vistaView+10.7*liftView;height+=.29*vistaView+5.7*liftView;
@@ -4673,6 +4776,7 @@ cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
 let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
 if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
 aimY+=.49*vistaView+5.21*liftView;
+aimY+=flyby*(far?1.52:low?.86:1.08);
 if(s.rockD&&s.stop)aimY+=.86;
 aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
 const fitFov=kitTab?(preview?.cover?43:40):35;
@@ -4682,6 +4786,10 @@ if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=ki
 else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
 }
 cam.lookAt(aim);
+if(end&&canRescue(s)){
+cam.projectionMatrix.elements[8]=portrait?-.32:.34;
+cam.projectionMatrix.elements[9]=portrait?-.62:-.4
+}
 if(ready&&screenMode==='home'){
 const box=$('plazaStage').getBoundingClientRect();
 const scale=Math.min(box.width/1.73,box.height/(save.cover?2.14:1.98));
@@ -5410,12 +5518,15 @@ function stampPass(s,earned){
 const p=save.expedition??={};
 p.tales=(p.tales|s.tales)&4095;
 p.visited=(p.visited|s.visited)&4095;p.animals=(p.animals|s.animals)&31;
-p.sunsets=Math.max(p.sunsets||0,s.sunsets||0);p.runs=(p.runs||0)+1;
-p.bends=(p.bends||0)+(s.manualBends||0);p.rescues=(p.rescues||0)+Number(!!s.foxSaved);
-p.tour=(p.tour||0)+Math.floor(s.d);
-p.slides=(p.slides||0)+(s.slideEscapes||0);
-p.wolves=(p.wolves||0)+(s.wolfEscapes||0);
-p.caves=(p.caves||0)+(s.caves||0);
+const paid=s.rescueLedger;
+p.sunsets=Math.max(p.sunsets||0,s.sunsets||0);
+if(!paid)p.runs=(p.runs||0)+1;
+p.bends=(p.bends||0)+(s.manualBends||0)-(paid?.manualBends||0);
+p.rescues=(p.rescues||0)+Number(!!s.foxSaved&&!paid?.foxSaved);
+p.tour=(p.tour||0)+Math.max(0,Math.floor(s.d)-(paid?.score||0));
+p.slides=(p.slides||0)+(s.slideEscapes||0)-(paid?.slideEscapes||0);
+p.wolves=(p.wolves||0)+(s.wolfEscapes||0)-(paid?.wolfEscapes||0);
+p.caves=(p.caves||0)+(s.caves||0)-(paid?.caves||0);
 p.flight=Math.max(p.flight||0,Math.floor(s.longestFlight||0));
 p.chain=Math.max(p.chain||0,s.bestChain||0);
 p.distance=Math.max(p.distance||0,save.bestAdventure||0,Math.floor(s.d));
@@ -5480,6 +5591,34 @@ const gap=result.score-result.old;
 if(!result.old)return '首次留下雪迹';
 return gap>0?'新纪录　+'+distanceText(gap):'再滑 '+distanceText(1-gap)+' 破纪录'
 }
+function canRescue(s){
+return matchType==='adventure'&&s.week==null&&s.finished&&s.hearts===0&&s.d>=300&&!s.rescueLedger
+}
+function rescueHint(s,result){
+const distance=result.old+1-result.score;
+if(result.old&&distance>0&&distance<=400)return resultChase(result);
+if(rescueRamp(s))return '回到跳台前，蓄力再跳一次';
+const stage=journeyStage(s.d);
+for(let i=stage;i<=stage+2;i++){
+const a=stretch(i),start=legStart(i);
+const ahead=Math.ceil(start+(a.rest?viaductOffset(i)-73:90)-s.d);
+if(ahead<=0||ahead>500)continue;
+if(a.rest)return '再滑 '+distanceText(ahead)+'　听山谷汽笛';
+if(a.place>=0&&!(save.expedition?.visited&(1<<a.place)))return '前方 '+distanceText(ahead)+'　'+wildPlaces[a.place]
+}
+if(result.old&&distance<=0)return resultChase(result);
+const mask=fieldMask(),count=logOrder.filter(i=>mask&surveyBit(i)).length;
+if(trailPrizes.some(([n])=>n===count+1))return '再收集 1 项图鉴，解锁新装备';
+const goal=(Math.floor(result.score/500)+1)*500;
+return '再滑 '+distanceText(goal-result.score)+'　挑战 '+distanceText(goal)
+}
+function requestRescue(grant){grant()}
+function resumeAdventure(s){
+if(!canRescue(s)||!settled)return false;
+const {manualBends,foxSaved,slideEscapes,wolfEscapes,caves}=s;
+s.rescueLedger={...settled,at:s.d,manualBends,foxSaved,slideEscapes,wolfEscapes,caves};
+settled=null;rescueRider(s);return true
+}
 function discoveryText(result){
 const {earned,additions}=result;
 const prize=earned[0]||prizeCodes.find((_,i)=>result.won&(1<<i));
@@ -5530,13 +5669,20 @@ pulse(720,.16,.05,1020);if(lesson===lessons.length){s.finished=true;bank(s)}
 function settle(s,official=null){
 if(settled)return settled;
 if(matchType==='adventure'){
-const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25+(s.travelBonus||0);
+const paid=s.rescueLedger,score=Math.max(paid?.score||0,Math.floor(s.d));
+const old=s.previousBest??paid?.old??(save.bestAdventure||0);
+const coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25+(s.travelBonus||0);
 if(s.week!=null)weeklyEntry(s.week,{name:save.nick,d:score,bends:s.bends,air:s.cleanAir||0},true);
 else save.bestAdventure=Math.max(save.bestAdventure||0,old,score);
 const discoveries=saveDiscoveries(s),won=awardJourney(s);
 stampPass(s,discoveries.earned);
-save.coins+=coins;save.runs++;
-commit();return settled={score,old,coins,won,...discoveries,xp:save.xp-runStartXP}
+save.coins+=coins-(paid?.coins||0);
+if(!paid)save.runs++;
+else{
+discoveries.additions.unshift(...paid.additions);
+discoveries.earned.unshift(...paid.earned)
+}
+commit();return settled={score,old,coins,won:won|(paid?.won||0),...discoveries,xp:save.xp-runStartXP}
 }
 const key=mapID+'-'+matchType+'-'+startID;
 let score=s.points+s.chain,old=save.records[key]||0,prev=save.stars[mapID],earned=0;
@@ -5609,7 +5755,8 @@ return '<div class="finishMetrics">'+values.map(([n,v])=>'<div>'+n+'<b>'+safeNam
 let hitElapsed=0;
 function showLastHit(s){
 hitElapsed=0;
-ui('hitStatus','♡ ♡ ♡　冒险结束');
+ui('hitStatus',canRescue(s)?'♡ ♡ ♡　可呼叫救援':'♡ ♡ ♡　冒险结束');
+if(canRescue(s)&&audio&&save.audio&&save.snowVolume)loadTheme('rotor');
 ui('hitReason',s.why);
 ui('hitAdvice',s.advice);
 clearKeys();mode='lastHit';heads()
@@ -5623,8 +5770,8 @@ ui('finishCourse',journeyZone(s.d));ui('resultLabel','冒险纪录');ui('finishM
 ui('finishTitle',s.why||'本次冒险');ui('finishTime',distanceText(z.score));
 ui('finishDelta',(weekly?'本周最佳 ':'历史最佳 ')+distanceText(Math.max(z.old,z.score)));
 ui('finishAdvice',s.advice||'');
-const result=resultChase(z);
-ui('finishLine',result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
+const result=canRescue(s)?rescueHint(s,z):resultChase(z);
+ui('finishLine',canRescue(s)?result:result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
 $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
 $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>新增图鉴</span><b>'+z.additions.length+' 项</b></div><div><span>成功脱险</span><b>'+s.escapes+' 次</b></div></div>';
 return
@@ -5655,13 +5802,20 @@ vis('resultView',!details);vis('detailView',details)
 function showFinish(s,room=null,updating=false){
 const race=(room||matchType==='race')?finishRace(s,room):null;
 const complete=!race||race.complete,awarded=complete&&(!race||race.done);
-const screen=$('finishScreen');
+const screen=$('finishScreen'),rescue=!room&&canRescue(s);
+screen.classList.toggle('rescuable',rescue);
+vis('finishRescue',rescue);if(rescue)drawNow=true;
+$('finishRescue').onclick=rescue?()=>requestRescue(()=>{
+if(mode!=='finish'||s!==state||!resumeAdventure(s))return;
+clearKeys();clearParticles();clip=[];clipHead=0;
+mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
+}):null;
 screen.classList.toggle('hitResult',matchType==='adventure'&&!!s.why);
 screen.classList.toggle('officialTime',!!race&&awarded);
 if(!updating){
 selectFinishTab(false);vis('finishError',false);
 screen.dataset.course=mapID;
-drawFinishArt();
+if(!rescue)drawFinishArt();
 }
 ui('finishCourse',course.name);
 if(race){
@@ -6349,7 +6503,8 @@ cursor=0;rolling=true;reviewRate=1;clearParticles();rebuild()
 }
 function remember(s){
 if(online())return;
-if(!clip.length)focusReel=tailReel=null;
+if(s.rescueReady)return;
+if(!clip.length&&!s.rescueLedger)focusReel=tailReel=null;
 if(focusReel&&clip[clipHead]?.protectedAt===focusReel.at)clip[clipHead]=null;
 const f=clip[clipHead]??(clip[clipHead]={});
 for(const k of poseKeys)f[k]=s[k];
@@ -6687,7 +6842,7 @@ $('run').classList.toggle('gliding',!!s.glide);
 $('run').classList.toggle('rockStop',!!s.rockD);
 if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
 ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
-ui('wildName',s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
+ui('wildName',s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
 vis('pursuit',!!s.hunt);
 if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
 bar.classList.toggle('near',!!s.hunt&&s.gap<10);
@@ -6793,7 +6948,7 @@ if(!s.glide&&s.charging&&!s.air&&escapeCue(s))ui('gText',escapeCue(s))
 }
 if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
 if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
-const cue=trailCue(s);
+const cue=s.rescueReady?(touchUI?'↑ 上推摇杆起滑':'↑ 或 W 起滑')+'　·　保护 5 秒':trailCue(s);
 const accent=adventure?!!cue&&!s.fall&&(!gauge||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
 if(adventure&&s.rockD)vis('guideMeter',false);
 $('hint').classList.toggle('routeAlert',accent);
@@ -6850,7 +7005,7 @@ hitElapsed+=dt;
 if(hitElapsed>=lastHitSeconds)overlay('finish')
 }
 if(!lost&&(mode==='ready'||mode==='run'||mode==='lastHit'||drawNow)){
-clockT+=dt;let u=input(),s=mode==='lastHit'?lastHitPose(state,hitElapsed):state;
+clockT+=dt;let u=input(),s=mode==='lastHit'||mode==='finish'&&canRescue(state)?lastHitPose(state,hitElapsed):state;
 if(mode==='run'){
 if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
 const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave,sparks=s.sparks;
@@ -7109,6 +7264,9 @@ level.gain.value=0;level.gain.setTargetAtTime(1,c.currentTime,choice==='descent'
 source.connect(level);level.connect(music);source.start();
 audio.track={source,level}
 }
+function awaitingRescue(){
+return (mode==='lastHit'||mode==='finish')&&canRescue(state)
+}
 function syncAudio(){
 if(!audio)return;
 const a=audio,c=a.c,paused=audioPaused();
@@ -7117,7 +7275,7 @@ a.sleeping=paused;
 (paused?c.suspend():c.resume()).catch(()=>{})
 }
 if(paused)return;
-const choice=!save.music?'':mode==='run'||mode==='review'?'descent':'summit';
+const choice=!save.music?'':mode==='run'||mode==='review'||awaitingRescue()?'descent':'summit';
 if(choice!==a.choice){
 if(a.track){
 a.track.level.gain.setTargetAtTime(0,c.currentTime,.065);
@@ -7150,7 +7308,7 @@ const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
 const scoreGain=mountainMix(a,s,riding,board,focus);
 if(riding&&typeof matchType!=='undefined'&&matchType==='adventure')set(a.wind.g,.21*v*(1-.85*eveningLight(s.d)));
 const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
-const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:mode==='help'?.22:.42)*(1-.65*focus));
+const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));
 if(a.level!==level){
 a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
 a.level=level
@@ -7380,7 +7538,7 @@ all('.sceneFrame',(frame,i)=>frame.classList.toggle('on',i===soloIndex));
 all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
 $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
 '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-(soloIndex===2?'<div class="supplyKey"><b>♥</b> 生存　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
+(soloIndex===2?'<div class="supplyKey"><b>♥</b> 满 300 m 可救援一次　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
 $('soloGo').firstElementChild.textContent=action;
 $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
 vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)

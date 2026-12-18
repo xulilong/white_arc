@@ -125,9 +125,9 @@
 .finishActions button{display:flex;align-items:center;justify-content:center;gap:.57em;font-size:1.11em;font-weight:790;white-space:nowrap;line-height:1.18}
 .finishActions svg{width:1.24em;height:1.24em;stroke:currentColor;stroke-width:2.2;fill:none}
 #finishBack{margin-right:auto;color:#d8edff;padding:0 .4em 0 0;font-size:1em}
-#finishReplay,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}
+#finishReplay,#finishRescue,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}
 #finishReplay small{color:var(--aqua);font:italic bold .91em Arial}
-#finishNext{color:#0a2430;background:linear-gradient(105deg,#edff77 0%,#ceff38 67%,#b7f834 100%);
+#finishRescue,#finishNext{color:#0a2430;background:linear-gradient(105deg,#edff77 0%,#ceff38 67%,#b7f834 100%);
  font-size:1.4em;font-weight:950;min-width:10.6em;letter-spacing:.03em;box-shadow:inset 0 -4px #95c335,inset 0 2px #faffb6}
 #finishNext svg{width:1.08em}
 #finishNext:disabled{background:#193951;color:#b7cdde;box-shadow:none;cursor:default;font-size:1.14em}
@@ -198,7 +198,7 @@
  #finishNext{font-size:1.2em;flex:1.16}
  #finishReplay{font-size:1em;flex:1}
  #finishBack{font-size:.94em;margin-right:.3em}
- #finishNext:only-child,#finishReplay[hidden]+#finishNext{flex:none;margin-left:auto;min-width:10em}
+ #finishNext:only-child,#finishReplay[hidden]~#finishNext{flex:none;margin-left:auto;min-width:10em}
  #finishReplay small{display:none}
  .finishActions button{gap:.29em}
  .finishMetrics{gap:.43em}
@@ -212,6 +212,29 @@
 @media (max-width:365px) and (orientation:portrait),(max-width:720px) and (orientation:landscape){
  .finishName .helmetArt{display:none}
  #finishReplay small{display:none}
+}
+/* Offer rescue over the frozen slope, with both decisions in thumb reach. */
+#finishScreen.rescuable{background:linear-gradient(90deg,#0619328c,transparent 38%,#04162edf 62%,#031225fa),linear-gradient(0deg,#021126fb 0%,#051632c7 30%,transparent 67%,#02122a94)}
+.rescuable .finishArt{display:none}
+.rescuable #finishLine{color:var(--aqua);font-weight:780}
+#finishRescue{gap:.85em;padding:0 1em;font-size:1.27em;line-height:1.1}
+#finishRescue small{display:block;font:700 .57em/1.25 sans-serif;letter-spacing:.02em;color:#30542c}
+#finishRescue b{font:italic 900 .94em Arial,sans-serif}
+#finishScreen #finishRescue:hover{color:#0a2430;filter:brightness(1.09)}
+.rescuable #finishNext{background:linear-gradient(110deg,#245578,#112f4e);color:white;box-shadow:inset 0 -3px #46879e;font-size:1.22em;min-width:8.4em;padding:0 1em}
+#finishScreen.rescuable #finishNext:hover{color:var(--aqua)}
+@media(max-width:790px) and (orientation:landscape){
+ .rescuable #finishReplay{padding:0 .95em}
+ .rescuable #finishNext svg{display:none}
+ .rescuable .finishActions{gap:.3em}
+}
+@media(max-aspect-ratio:6/5){
+ #finishScreen.rescuable{background:linear-gradient(0deg,#031328 0%,#03152afa 50%,#03142baf 73%,#03142b30 90%,#001025cb)}
+ .rescuable .finishActions{animation:none;display:grid;grid-template-columns:1.13fr 1fr}
+ .rescuable #finishReplay,.rescuable #finishBack{position:fixed;top:max(9vh,env(safe-area-inset-top));height:clamp(35px,5.7vh,58px)}
+ .rescuable #finishBack{left:var(--left)}
+ .rescuable #finishReplay{right:var(--right)}
+ .rescuable #finishRescue,.rescuable #finishNext{min-width:0;padding:0 .57em;font-size:1.15em;gap:.35em}
 }
 @media(max-width:365px),(max-width:785px) and (orientation:landscape){
  .finishEntry .timePenalty{font-size:.85em}

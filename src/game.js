@@ -177,12 +177,16 @@ function stampPass(s,earned){
  const p=save.expedition??={};
  p.tales=(p.tales|s.tales)&4095;
  p.visited=(p.visited|s.visited)&4095;p.animals=(p.animals|s.animals)&31;
- p.sunsets=Math.max(p.sunsets||0,s.sunsets||0);p.runs=(p.runs||0)+1;
- p.bends=(p.bends||0)+(s.manualBends||0);p.rescues=(p.rescues||0)+Number(!!s.foxSaved);
- p.tour=(p.tour||0)+Math.floor(s.d);
- p.slides=(p.slides||0)+(s.slideEscapes||0);
- p.wolves=(p.wolves||0)+(s.wolfEscapes||0);
- p.caves=(p.caves||0)+(s.caves||0);
+ // The first result is saved even if the player leaves the rescue screen.
+ const paid=s.rescueLedger;
+ p.sunsets=Math.max(p.sunsets||0,s.sunsets||0);
+ if(!paid)p.runs=(p.runs||0)+1;
+ p.bends=(p.bends||0)+(s.manualBends||0)-(paid?.manualBends||0);
+ p.rescues=(p.rescues||0)+Number(!!s.foxSaved&&!paid?.foxSaved);
+ p.tour=(p.tour||0)+Math.max(0,Math.floor(s.d)-(paid?.score||0));
+ p.slides=(p.slides||0)+(s.slideEscapes||0)-(paid?.slideEscapes||0);
+ p.wolves=(p.wolves||0)+(s.wolfEscapes||0)-(paid?.wolfEscapes||0);
+ p.caves=(p.caves||0)+(s.caves||0)-(paid?.caves||0);
  p.flight=Math.max(p.flight||0,Math.floor(s.longestFlight||0));
  p.chain=Math.max(p.chain||0,s.bestChain||0);
  p.distance=Math.max(p.distance||0,save.bestAdventure||0,Math.floor(s.d));
@@ -247,6 +251,36 @@ function resultChase(result){
  if(!result.old)return '首次留下雪迹';
  return gap>0?'新纪录　+'+distanceText(gap):'再滑 '+distanceText(1-gap)+' 破纪录'
 }
+function canRescue(s){
+ return matchType==='adventure'&&s.week==null&&s.finished&&s.hearts===0&&s.d>=300&&!s.rescueLedger
+}
+function rescueHint(s,result){
+ const distance=result.old+1-result.score;
+ if(result.old&&distance>0&&distance<=400)return resultChase(result);
+ if(rescueRamp(s))return '回到跳台前，蓄力再跳一次';
+ const stage=journeyStage(s.d);
+ for(let i=stage;i<=stage+2;i++){
+  const a=stretch(i),start=legStart(i);
+  const ahead=Math.ceil(start+(a.rest?viaductOffset(i)-73:90)-s.d);
+  if(ahead<=0||ahead>500)continue;
+  if(a.rest)return '再滑 '+distanceText(ahead)+'　听山谷汽笛';
+  if(a.place>=0&&!(save.expedition?.visited&(1<<a.place)))return '前方 '+distanceText(ahead)+'　'+wildPlaces[a.place]
+ }
+ if(result.old&&distance<=0)return resultChase(result);
+ const mask=fieldMask(),count=logOrder.filter(i=>mask&surveyBit(i)).length;
+ if(trailPrizes.some(([n])=>n===count+1))return '再收集 1 项图鉴，解锁新装备';
+ const goal=(Math.floor(result.score/500)+1)*500;
+ return '再滑 '+distanceText(goal-result.score)+'　挑战 '+distanceText(goal)
+}
+// Free on both clients. A future rewarded-video provider can call grant on
+// completion only. Revalidate the run and the screen after any asynchronous wait.
+function requestRescue(grant){grant()}
+function resumeAdventure(s){
+ if(!canRescue(s)||!settled)return false;
+ const {manualBends,foxSaved,slideEscapes,wolfEscapes,caves}=s;
+ s.rescueLedger={...settled,at:s.d,manualBends,foxSaved,slideEscapes,wolfEscapes,caves};
+ settled=null;rescueRider(s);return true
+}
 function discoveryText(result){
  const {earned,additions}=result;
  const prize=earned[0]||prizeCodes.find((_,i)=>result.won&(1<<i));
@@ -297,13 +331,20 @@ function trainingStep(s){
 function settle(s,official=null){
  if(settled)return settled;
  if(matchType==='adventure'){
-  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25+(s.travelBonus||0);
+  const paid=s.rescueLedger,score=Math.max(paid?.score||0,Math.floor(s.d));
+  const old=s.previousBest??paid?.old??(save.bestAdventure||0);
+  const coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25+(s.travelBonus||0);
   if(s.week!=null)weeklyEntry(s.week,{name:save.nick,d:score,bends:s.bends,air:s.cleanAir||0},true);
   else save.bestAdventure=Math.max(save.bestAdventure||0,old,score);
   const discoveries=saveDiscoveries(s),won=awardJourney(s);
   stampPass(s,discoveries.earned);
-  save.coins+=coins;save.runs++;
-  commit();return settled={score,old,coins,won,...discoveries,xp:save.xp-runStartXP}
+  save.coins+=coins-(paid?.coins||0);
+  if(!paid)save.runs++;
+  else{
+   discoveries.additions.unshift(...paid.additions);
+   discoveries.earned.unshift(...paid.earned)
+  }
+  commit();return settled={score,old,coins,won:won|(paid?.won||0),...discoveries,xp:save.xp-runStartXP}
  }
  const key=mapID+'-'+matchType+'-'+startID;
  let score=s.points+s.chain,old=save.records[key]||0,prev=save.stars[mapID],earned=0;

@@ -19,9 +19,12 @@ cat src/motion.js tests/moretests.js | node
 (mock_storage; cat src/motion.js; sed -n '/^let raceTrack=/,$p' src/race.js; cat src/game.js src/finish.js tests/rankchecks.js) | node
 (mock_storage; cat src/motion.js src/game.js tests/mountainchecks.js) | node
 node tests/navigation.cjs
+node tests/replay.cjs
 node tests/check-tags.cjs
 node tests/online-checks.cjs
 node tests/trails.cjs
+(mock_storage; cat src/motion.js src/game.js tests/resort.js) | node
+node tests/duels.cjs
 cat src/motion.js tests/racing-moves.js | node
 if [[ "${1:-}" == "--http" ]]; then
   node tests/pages-server-check.cjs

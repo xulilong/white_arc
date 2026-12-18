@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),startID=0;
-const followers=Array.from({length:3},()=>({root:{position:{set(){}},rotation:{}},body:{userData:{},rotation:{},scale:{}},dark:{rotation:{},position:{},material:{}},mat:{}}));
+const followers=Array.from({length:3},()=>({root:{position:{set(){}},rotation:{}},body:{position:{set(){}},userData:{},rotation:{},scale:{}},dark:{rotation:{},position:{},material:{}},mat:{}}));
 const botGeos=[0,1,2,3],uniformLook=()=>({});
 const localBoard={},$=id=>localBoard[id]??={
  dataset:{},classList:{toggle(){}},querySelector(){return this},
@@ -26,7 +26,7 @@ const fin={...fresh(),d:TOTAL,t:60,checked:12,pass:10,finished:true};
 rivals=[sprint(61),sprint(62,1),sprint(65)];
 const z=settle(fin);
 assert.equal(z.result.lineRank,1);assert.equal(z.result.rank,2);assert.equal(z.actual,63);
-assert.equal(z.xp,100);assert.equal(save.times['0-race-0'],63);
+assert.equal(z.xp,0);assert.equal(z.coins,100);assert.equal(save.times['0-race-0'],63);
 showFinish(fin);
 assert.equal($('finishBack').textContent,'返回竞速大厅');
 $('finishBack').onclick();
@@ -63,7 +63,7 @@ assert.equal(finishGap(finishRace(fin,group)),'并列冠军');
 console.log('Post-race standings, penalty gap, tie, waiting, rematch, safe names and DNF OK');
 settled=null;rivals=[sprint(59,2),sprint(62),sprint(70)];
 const win=settle({...fin,pass:12});
-assert.equal(win.result.lineRank,2);assert.equal(win.result.rank,1);assert.equal(win.xp,160);assert.equal(win.actual,60);
+assert.equal(win.result.lineRank,2);assert.equal(win.result.rank,1);assert.equal(win.xp,0);assert.equal(win.coins,160);assert.equal(win.actual,60);
 assert.equal(raceResults(fin,[sprint(63)]).rank,1);
 for(const id of [0,1,2]){
  setTrack(id);makeRivals();
@@ -92,7 +92,8 @@ for(const id of [0,1,2]){
    if(ranking===1&&gatePenalty)leadWithMisses++;
    if(id===0&&style==='straight'&&s.t>=21.42&&!checkedExample){
     checkedExample=true;console.log('蓝调湾 21.42 s',s.d.toFixed(1),liveRaceText(),rivals.map(o=>o.d.toFixed(1)));
-    assert.equal(ranking,1);assert(gatePenalty>0)
+    // A tucked straight run now loses its lead to the other three after an ignored warning.
+    assert(s.fails>0&&rivals.every(op=>op.d>s.d));assert.equal(ranking,4);assert(gatePenalty>0)
    }
   }
   assert(s.finished);const result=raceResults(s,rivals);
@@ -126,4 +127,4 @@ for(const id of [...stations,'first']){
  assert(runs[0].total>runs[1].total,course.name+' missing gate advantage');
  if(intro)assert.equal(runs[1].rank,1)
 }
-console.log('First race and 8 courses: gate-aware runs beat straight-line boost OK')
+console.log('First race and all courses: gate-aware runs beat straight-line boost OK')

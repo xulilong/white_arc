@@ -97,6 +97,16 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 .peerHint{font-size:12px;line-height:1.6;letter-spacing:.1px;color:#b7cfe3}
 #panel.online #copyInvite{border:none;color:var(--aqua);padding:6px 8px;background:#64ebff12}
 #panel.online #roomForm button:disabled,#panel.online #findRoom button:disabled{white-space:nowrap}
-#panel .roomActions .primary,#panel.online #details #makeRoom{color:#0c2530}
+#panel .roomActions .primary{color:#0c2530}
+#panel.online #details .netChoices #makeRoom{color:#edfcff}
+#panel.online #details .netChoices button{justify-items:center;text-align:center;padding:9px 6px;align-content:center;gap:.34em}
+#panel.online #details .netChoices .iconArt{position:static;transform:none;width:1.34em;height:1.34em}
+#panel.online #details .netChoices button:after{display:none}
+#panel.online #details .netChoices b{font-size:clamp(13px,min(3.7vw,2.9vh),20px);line-height:1.24;white-space:nowrap}
+#panel.online #details .netChoices span{font-size:clamp(10px,1.05vw,14px);white-space:normal;line-height:1.24}
+@media(max-height:530px),(max-width:355px){
+ #panel.online #details .netChoices .iconArt{display:none}
+ #panel.online #details .netChoices button{padding:6px 4px}
+}
 #inviteBox input{font-size:13px}
 @media(orientation:landscape) and (max-height:500px){.peerHint{font-size:10.5px;line-height:1.4}.raceMenu #roomList{margin-top:-3px}}

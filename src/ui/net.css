@@ -75,3 +75,18 @@
 }
 #panel.raceMenu #details .raceCaption{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-block:.25em .48em}
 #panel.raceMenu #details #raceRules{color:var(--aqua);font-size:1em;font-weight:850;padding:.45em .9em;clip-path:var(--slant);background:#26507396}
+
+#panel .netChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel .netChoices #matchRace:disabled{opacity:.48;filter:grayscale(.8)}
+#panel .netChoices #matchRace:not(:disabled){color:#0a2137;background:linear-gradient(124deg,#efff99,#c4fc36)}
+#panel .netChoices #matchRace:not(:disabled) svg{color:inherit}
+#panel .duelQueue{display:grid;justify-items:center;gap:1em;padding:4vh 0;text-align:center}
+.duelQueue i{display:block;border:3px solid #86fff333;border-top-color:#7affea;width:3em;height:3em;border-radius:50%;animation:duelSearch 1.2s infinite linear}
+.duelQueue strong{font-size:1.6em;font-weight:900;font-style:italic}
+.duelQueue span{color:#d9ff54;font-weight:850}
+@keyframes duelSearch{to{transform:rotate(1turn)}}
+@media(max-width:620px),(max-height:480px){
+ #panel #details .netChoices button{padding:8px 5px;text-align:center;justify-items:center}
+ #panel .netChoices b{font-size:clamp(12px,3.4vw,16px)}
+ #panel .netChoices span{white-space:normal;line-height:1.3}
+}

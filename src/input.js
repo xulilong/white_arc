@@ -44,12 +44,12 @@ function updateAudio(s){
  set(a.hiss.g,grip*(.023+.07*abs(s.edge)+.11*abs(s.slip)));set(a.hiss.f,900+1380*abs(s.edge));
  set(a.snow.g,grip*(.044+abs(s.slip)*.15+.32*f+.10*s.landing));set(a.snow.f,430+95*Math.sin(s.d*2.5))
 }
-let tapBalance=null;
+let tapBalance=null,trickTap=0;
 const pressKeys=new Map();
 function clearKeys(){
- rushTap=false;pressed.clear();hands.clear();pressKeys.clear();tapBalance=null;holdSpin=null
+ rushTap=false;trickTap=0;pressed.clear();hands.clear();pressKeys.clear();tapBalance=null;holdSpin=null
 }
-const spinSnap=x=>abs(x)<.22?0:sg(x)*(abs(x)<.73?.5:1);
+const spinSnap=x=>abs(x)<.22?0:sg(x)*(abs(x)<.73?.5:abs(x)<1.19?1:abs(x)<1.62?1.5:abs(x)<2.28?2:3);
 function pressUnavailable(s,u){
  if(s.fall)return '起身后再压板';
  if(s.air)return '落稳后再压板';
@@ -74,13 +74,15 @@ function endBalance(k){
  }
 }
 function input(){
- let u=blank();u.boost=rushTap;
+ let u=blank();u.boost=rushTap;u.trick=trickTap;
  u.x=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'));
  u.y=(key('KeyS')||key('ArrowDown'))-(key('KeyW')||key('ArrowUp'));
  u.load=(key('KeyV')-key('KeyB'))*(key('KeyF')?1:.72);
  u.edge=!!(key('ShiftLeft')||key('ShiftRight'));u.jump=!!key('Space');u.grab=!!key('KeyG');
  if(key('KeyX'))u.x*=.36;
  u.spin=clamp(key('KeyC')-key('KeyZ')+.5*(key('KeyE')-key('KeyQ')),-1,1);
+ if(u.edge&&u.spin)u.spin+=sg(u.spin)*(key('KeyE')&&key('KeyC')||key('KeyQ')&&key('KeyZ')?2:1);
+ u.invert=key('KeyO')-key('KeyI');
  let swipe=0;
  for(let k of hands.values()){
   if(k.id==='pad'){u.x=abs(k.x)>.12?k.x:0;u.y=k.y}
@@ -90,7 +92,7 @@ function input(){
    if(k.grab)u.grab=true;
    else {u.load=k.dir*.72;if(abs(k.x)>.51)swipe=sg(k.x)}
   }
-  if(k.id==='jump'){u.jump=true;u.spin=spinSnap(k.x)}
+  if(k.id==='jump'){u.jump=true;u.spin=spinSnap(k.x);u.invert=abs(k.y)>.68?sg(k.y):0}
  }
  if(swipe&&!u.x)u.x=swipe;
  if(tapBalance){
@@ -113,7 +115,7 @@ function finger(e){
 }
 function drag(e){
  let k=hands.get(e.pointerId);if(!k)return;
- k.x=clamp((e.clientX-k.x0)/k.r,-1,1);k.y=clamp((e.clientY-k.y0)/k.r,-1,1);
+ k.x=k.id==='jump'?(e.clientX-k.x0)/k.r:clamp((e.clientX-k.x0)/k.r,-1,1);k.y=clamp((e.clientY-k.y0)/k.r,-1,1);
  // Pointer capture keeps a thumb moving from the edge button on this handler.
  if(k.id==='edge'&&!k.boostSent&&state.energy===100&&(e.type==='pointermove'||e.type==='pointerup')){
   const b=$('charge').getBoundingClientRect();
@@ -155,36 +157,57 @@ function heads(){vis('netNames',mode==='run'&&isRace());
  document.body.classList.toggle('training',mode==='run'&&matchType==='school');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));updateAudio(state);
 }
-let clip=[],clipClock=0,replayMode='pause',cursor=0,rolling=false,repaint=false;
+// Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
+let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
+const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
+const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder warning tactic why somersault flipAt'.split(' ');
 function remember(s){
- if(s.t-clipClock>=.0166){
-  clipClock=s.t;
-  clip.push({...s});if(clip.length>480)clip.shift()
- }
+ if(online())return;
+ const f=clip[clipHead]??(clip[clipHead]={});
+ for(const k of poseKeys)f[k]=s[k];
+ for(const k of poseFlags)f[k]=s[k];
+ clipHead=(clipHead+1)%960
+}
+const atPose=i=>clip[(clipHead+i)%clip.length];
+function replayPose(pos){
+ const i=Math.floor(pos),a=atPose(i),b=atPose(Math.min(i+1,clip.length-1)),f=pos-i;
+ const s={...(f<.5?a:b)};
+ for(const k of poseKeys)s[k]=mix(a[k],b[k],f);
+ if(a.air&&b.air)s.air=mix(a.air,b.air,f);
+ if(a.fall&&b.fall)s.fall=mix(a.fall,b.fall,f);
+ return s
 }
 function watch(){
  if(!clip.length)return;
  replayMode=mode;mode='review';hideOpponents();cursor=0;rolling=true;repaint=true;clearParticles();heads();vis('review',true);
- ui('playback','暂停');
+ prior=0;reviewRate=1;ui('reviewRate','1×');ui('playback','暂停');
 }
 function leaveReview(){
  vis('review',false);mode=replayMode;heads();drawNow=true;clearParticles()
 }
 $('live').onclick=leaveReview;$('reviewBtn').onclick=watch;
-$('playback').onclick=()=>{if(cursor>=clip.length-1)cursor=0;rolling=!rolling;ui('playback',rolling?'暂停':'播放')};
+$('reviewRate').onclick=()=>{reviewRate=reviewRate===.25?1:reviewRate/2;ui('reviewRate',reviewRate+'×')};
+$('playback').onclick=()=>{if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放')};
 $('rewind').onclick=()=>{cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停')};
 $('scrub').oninput=e=>{cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles()};
+function adaptQuality(dt){
+ if(save.detail!=='auto'||resolution<=.64)return;
+ slowTime=Math.max(0,slowTime+(dt>.029?dt:-dt*.72));
+ if(slowTime>1.12){slowTime=0;resolution=Math.max(.63,resolution-.125);resize()}
+}
 function drawReview(dt){
  if(!rolling&&!repaint)return;
- const last=clip.length-1;
- if(rolling)cursor=Math.min(last,cursor+dt*30);
- let i=Math.floor(cursor),s=clip[i];if(!s)return;
+ if(rolling&&!repaint)adaptQuality(dt);
+ const last=clip.length-1,elapsed=rolling&&!repaint?dt*reviewRate:0;
+ cursor=Math.min(last,cursor+elapsed/DT);
+ const s=replayPose(cursor);
  if(cursor>=last){rolling=false;ui('playback','播放')}
  $('scrub').value=1000*cursor/(last||1);
  $('scrub').style.setProperty('--played',100*cursor/(last||1)+'%');
- ui('revTime',(s.t-clip[0].t).toFixed(1)+' s');
- ui('revStatus',s.fall?s.why:s.impact?'松刃回中 · 救回平衡':s.warning||s.tactic+(s.air?'　偏角 '+Math.round(abs(s.angle))+'°':''));
- cameraFollow(s,dt*.5,'review',repaint);animatePlayer(s,repaint?.28:dt*.5,false);snowFX(s,rolling?dt*.5:0,false);
+ ui('revTime',(s.t-atPose(0).t).toFixed(1)+' s');
+ ui('revStatus',s.fall?s.why:s.impact?'松刃回中 · 救回平衡':s.warning||s.tactic);
+ clockT+=elapsed;
+ cameraFollow(s,elapsed,'review',repaint);animatePlayer(s,repaint?.28:elapsed,false);snowFX(s,elapsed,false);
  renderer.render(scene,cam);repaint=false
 }
 function play(computer=false,introRace=false){
@@ -192,9 +215,9 @@ function play(computer=false,introRace=false){
  flushSnow();
  if(matchType==='race'&&computer!==true){menuRaces();return}
  if(online()&&!multi.room)return;
- practiceDrill=null;settled=null;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
+ practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
- clip=[];clipClock=0;initAudio();clearKeys();state=setupCourse();
+ clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
  if(matchType==='school'){
   if(lesson===1){state.speed=0;state.stop=true}
   if(lesson===6)gain(state,75);
@@ -205,7 +228,7 @@ function play(computer=false,introRace=false){
 function leaveRun(target=matchType,id=mapID){
  if(online())return;
  flushSnow();hideOpponents();clearKeys();clearParticles();
- clip=[];clipClock=0;practiceDrill=null;pausedPose=null;rivals=[];
+ clip=[];clipHead=0;practiceDrill=null;pausedPose=null;rivals=[];
  mode='ready';startID=0;
  if(matchType==='school')matchType='free';
  state=setupCourse();navTo('home');
@@ -220,6 +243,7 @@ function resume(){
   if(matchType==='race'&&state.nextTrack!=null&&canRide(state.nextTrack)){
    setMap(state.nextTrack);play(true);return
   }
+  if(matchType==='free'&&state.transfer!=null){setMap(state.transfer);play(true);return}
   const next=matchType==='career'?nextChapter():null;
   if(next!==null)leaveRun('career',next);else play(true);
   return
@@ -228,7 +252,7 @@ function resume(){
  clearKeys();mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
 }
 function clearHeldTricks(){
- state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()
+ state.autoTurn=state.half=0;state.yawSpin=state.stance*PI;state.charging=0;state.foot=0;state.pivot=0;state.plant=0;state.flipHold=false;state.old=blank()
 }
 function overlay(view){
  flushSnow();
@@ -244,7 +268,7 @@ function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角',
 function toggleAudio(){soundOn=save.audio=!soundOn;commit();$('sound').classList.toggle('off',!soundOn);if(soundOn)initAudio();updateAudio(state)}
 $('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
 $('continue').onclick=resume;$('back').onclick=()=>leaveRun();$('pauseHome').onclick=()=>leaveRun('home');
-const keysValid='Space Enter KeyJ ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
+const keysValid='Space Enter KeyJ KeyK KeyL KeyI KeyO ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(!$('boot').hidden||$('trailMap').open)return;
@@ -287,6 +311,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyH'){openGuide();return}
  if(k==='KeyR'&&mode!=='ready'){if(!online())play(true,mode!=='finish'&&!!state.introRace);return}
  if(mode==='run'){
+  if(k==='KeyK'||k==='KeyL'){if(!e.repeat)trickTap=k==='KeyK'?1:-1;return}
   if(k==='KeyJ'){requestBoost();return}
   if(k==='ShiftLeft'||k==='ShiftRight')tapBalance=null;
   if(k==='KeyV'||k==='KeyB')balanceDown(k);
@@ -310,24 +335,44 @@ function coachHUD(s,u){
   ui('skillName',lessons[phase][0]);ui('skillCount','0'+(phase+1)+' / 07');
   card.style.setProperty('--learn',((phase+1)/7)*100+'%')
  }
- const keys=s.stop||phase<2?'pad':phase<4?'pad edge':phase===4?'load':phase===5?'jump':s.energy===100?'charge':'edge';
+ const keys=s.stop||phase<2?'pad':phase<4?'pad edge':phase===4?'butter':phase===5?'jump':s.energy===100?'charge':'edge';
  if(card.dataset.controls!==keys){
   card.dataset.controls=keys;
-  for(const id of ['pad','edge','load','jump','charge'])$(id).classList.toggle('lessonKey',keys.includes(id))
+  for(const id of ['pad','edge','load','jump','charge','butter'])$(id).classList.toggle('lessonKey',keys.includes(id))
  }
  if(touchUI){
   const dir=s.stop?'↑':phase===0?'↓':phase===1?'↑':phase===2?'↔':phase===3?(s.lastArc>0?'←':'→'):'';
   if($('pad').dataset.cue!==dir)$('pad').dataset.cue=dir
  }
 }
+$('butter').onpointerdown=e=>{
+ if(mode!=='run'||e.button>0)return;
+ e.preventDefault();trickTap=sg([...hands.values()].find(k=>k.id==='pad')?.x||1)
+};
 function trailCue(s){
+ if(matchType==='free'&&!startID&&TOTAL-s.d<80){
+  const a=transferFrom(mapID),b=transferFrom(mapID,true);
+  return a===b?'换乘　'+MAPS[a].name:'← '+MAPS[a].name+'　换乘　'+MAPS[b].name+' →'
+ }
+ if(course.ridge&&s.d<TOTAL-80){
+  const width=Math.round(2*halfAt(s.d+24)),pitch=Math.round(Math.atan(-slopeAt(s.d+24))/rad);
+  const dx=centerAt(s.d+24)-s.x-24*Math.tan(s.yaw);
+  if(width<16||pitch>24)return (abs(dx)<3?'↑':dx<0?'↖':'↗')+'  '+(width<16?'窄道 '+width+' m':'陡坡 '+pitch+'°')+'　提前控速'
+ }
+ if(s.onBox)return '平衡　'+(s.railBalance>.34?'← 左修':s.railBalance<-.34?'右修 →':'◆　回中');
+ if(s.powder)return '粉雪　·　走刃蓄能';
+ if(s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32)return touchUI?'点花转体':'Q / E　空中转体';
  if(matchType==='school')return '';
  for(const f of features){
   const left=f.d-s.d;
   if((left<0&&f.kind!=='ice')||left< -18)continue;
-  if(left>Math.max(39,s.speed*3.1)+(f.kind==='ice'?18:0))break;
-  const gap=Math.ceil(left),dx=f.x-s.x;
+  if(left>Math.max(39,s.speed*3.1)+(f.kind==='ice'?18:f.kind==='powder'?36:0))continue;
+  const gap=Math.ceil(left),dx=(f.trunks?closestTree(f,s.x):f.x)-s.x;
+  if(f.park)return (f.kind==='rail'?'窄轨':'滑箱')+'　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+Math.max(0,gap-7)+' m';
+  if(f.kind==='tree')return '松树　'+gap+' m　'+(abs(dx)>2?'贴边穿过':dx>0?'← 左绕':'右绕 →');
+  if(f.kind==='powder'&&left>36)return '粉雪　'+(gap-36)+' m　'+(f.side>0?'↗':'↖');
   if(f.kind==='jump'){
+   if(f.big&&!s.air)return '大跳台　'+(abs(dx)<f.r?'↑':dx<0?'↖':'↗')+'　'+gap+' m　'+(touchUI?'跳键上下翻':'I / O 空翻');
    if(s.air)return '';
    if(abs(dx)<f.r-.1)return left<9?'顺坡上台　↑　落地收身':'跳台　'+gap+' m　·　按住蓄力';
    return '跳台　'+(dx<0?'↖':'↗')+'　'+gap+' m'
@@ -359,15 +404,15 @@ function update(s,u){
  let gauge=s.air||s.charging||s.foot;
  vis('guideMeter',gauge&&!s.fall);if(gauge){
   let width=s.air?abs(s.angle)/90:s.charging?s.charging/.6:s.flipHold?abs(s.pivot)/PI:clamp(s.pressT/.72);
-  ui('gText',s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(width>=.99?' · 松手':''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体'));
-  $('gLength').style.width=(width*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
+  ui('gText',s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
+  $('gLength').style.width=(clamp(width/(s.flipHold?s.pivotGoal:1))*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
  }
  let txt='';
  if(!danger&&!gauge){
   if(mapID===0&&startID===2&&s.t<6)txt=touchUI?'轻推方向杆，避免冰面满舵':'按住 X 再转弯，冰面别满舵';
   else if(s.stop)txt=touchUI?'上推方向杆重新起滑':'按 W 重新起滑';
   else if(s.t<6&&s.turns<1)txt=touchUI?'按住「刃」，左右推杆连弯':'按住 Shift，A / D 交替刻滑';
-  else if(s.t>7&&s.t<13&&!s.tricks)txt=touchUI?'长按板头或板尾，横推转体':'按住 V，稍等再按 D，转到 180° 松手';
+  else if(s.t>7&&s.t<13&&!s.tricks)txt=touchUI?'点「花」转半圈，连点转一圈':'K / L 压转，连按两次转一圈';
   else if(s.t>16&&s.t<21&&!s.airs)txt=touchUI?'「跳」蓄满后横拖，松手转体':'空格蓄满，按住 E 再松空格转 180°';
   else if(s.t>24&&s.t<28)txt=touchUI?'点右上角相机切换视角':'Tab 切换镜头　·　H 查看操作';
  }
@@ -384,7 +429,7 @@ function update(s,u){
  }else if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story);
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
- if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',({flip:'平花',air:'落地',time:'冲线',arc:'刻滑'})[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',({flip:'平花',air:'落地',arc:'刻滑 m'})[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
+ if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
  if(practiceDrill&&!danger&&!gauge)txt=practiceCue(s);
  const cue=trailCue(s);
  const accent=!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
@@ -439,7 +484,7 @@ function frame(now){
   if(mode==='run'){
    if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
-   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trainingStep(s);remember(s);acc-=DT}
+   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trickTap=u.trick=0;trainingStep(s);remember(s);acc-=DT}
    if(!online())logSnow(s.snowTicks-beforeTicks,s.snowMeters-beforeMeters);
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.impact&&!wasImpact)pulse(198,.19,.12,62);else if(s.savedHits>saves)pulse(386,.13,.05,710);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb)pulse(610,.12,.035,844);
    if(s.slings+s.links+s.pumps+s.chases>oldMoves){pulse(292,.27,.077,1170);pulse(112,.43,.083,432)}
@@ -458,10 +503,7 @@ function frame(now){
     if(Number.isFinite(last)){s.gapPB=split-last;s.pbUntil=s.t+1.36}
    }
    updateAudio(s);
-   if(save.detail==='auto'&&resolution>.64){
-    slowTime=Math.max(0,slowTime+(dt>.029?dt:-dt*.72));
-    if(slowTime>1.12){slowTime=0;resolution=Math.max(.63,resolution-.125);resize()}
-   }
+   adaptQuality(dt);
    // Keep sampling input and stepping the simulation at every refresh.
    // Only skip a GPU pass on high-refresh phones, never on 60/90 Hz panels.
    if(smallDevice&&dt<.0105&&!s.finished&&!drawNow&&now<nextPaint-1){
@@ -478,9 +520,9 @@ function frame(now){
   if(mode==='ready'&&screenMode==='home'){
    // The lobby always has night lighting, even when a sunset run is selected.
    updateBadge();
-   sky.material.uniforms.resort.value=snowMat.uniforms.theme.value=0;
+   sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=snowMat.uniforms.theme.value=0;
    renderer.render(scene,cam);
-   sky.material.uniforms.resort.value=snowMat.uniforms.theme.value=mapID
+   sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=skiTheme(mapID);snowMat.uniforms.theme.value=mapID
   }else renderer.render(scene,cam);
   tagOpponents();drawNow=false;endBoot();
   if(s.finished&&mode==='run'&&!online()){pulse(540,.5,.12,1080);settle(s);overlay('finish')}

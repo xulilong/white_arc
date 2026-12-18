@@ -44,7 +44,7 @@ function profile(data){
  return {nick,suit:opt(data.worn,29),legs:opt(data.legs,14),board:opt(data.board,14),helm:opt(data.helm,14),lens:opt(data.lensID,14),lead:data.lead==='left'?-1:1,avatar:data.avatar==='woman'?'woman':'man',hair:!!data.hair,pad:opt(data.pad,5),ribbon:opt(data.ribbon,5),cover:opt(data.cover,5)}
 }
 function controls(a){
- return {x:num(a.x,-1,1),y:num(a.y,-1,1),edge:a.edge===true,jump:a.jump===true,grab:a.grab===true,boost:a.boost===true,balanceOnly:a.balanceOnly===true,spin:num(a.spin,-1,1),load:num(a.load,-1,1)}
+ return {x:num(a.x,-1,1),y:num(a.y,-1,1),edge:a.edge===true,jump:a.jump===true,grab:a.grab===true,boost:a.boost===true,balanceOnly:a.balanceOnly===true,trick:Math.sign(num(a.trick,-1,1)),spin:num(a.spin,-3,3),invert:Math.sign(num(a.invert,-1,1)),load:num(a.load,-1,1)}
 }
 const frozen=(p)=>p.out||p.state.finished;
 const elapsed=(r,now)=>Math.max(0,Math.floor((now-r.start)*.12));
@@ -56,7 +56,7 @@ function createService(clock=()=>performance.now()){
  }
  function roster(r){return r.members.filter(p=>!p.left)}
  function summary(r){
-  return {id:r.id,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
+  return {id:r.id,ranked:!!r.ranked,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
  }
  function checkHostTrail(r){
   const owner=r.members.find(p=>p.id===r.host);
@@ -84,7 +84,7 @@ function createService(clock=()=>performance.now()){
    const next=commands[j];
    if(next&&next[0]<=p.tick){p.input=next[2];p.inputAt=p.tick}
    else if(p.tick-p.inputAt>24)p.input=r.game.blank();
-   else if(p.input.boost)p.input={...p.input,boost:false};
+   else if(p.input.boost||p.input.trick)p.input={...p.input,boost:false,trick:0};
    r.game.advance(p.state,p.input,p.feel,r.members);
    p.tick++;
   }
@@ -130,7 +130,7 @@ function createService(clock=()=>performance.now()){
    const a={id:p.id,seat:i+1,...p.info};
    if(r.phase==='waiting')return a;
    const s=p.state;
-   return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
+   return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,somersault:s.somersault,flipAt:s.flipAt,remaining:s.air,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
     pass:s.pass,checked:s.checked,done:s.finished,out:!!p.out,left:!!p.left,rank:p.rank,line:p.line,score:p.score}
   });
   return {...summary(r),round:r.round,now,me:me.id,players,start:r.start,until:r.until,self:me.state}
@@ -140,15 +140,28 @@ function createService(clock=()=>performance.now()){
   if(!data||typeof data!=='object')fail('请求格式有误');
   if(op==='list'){
    clean();
-   return {rooms:[...rooms.values()].filter(r=>r.phase==='waiting').map(summary).reverse()}
+   return {rooms:[...rooms.values()].filter(r=>r.phase==='waiting'&&!r.ranked).map(summary).reverse()}
   }
   const pwd=typeof data.password==='string'?data.password:'';
   if(pwd.length>32)fail('密码最多 32 个字符');
-  if(op==='create'){
+  if(op==='match'){
+   clean();
+   const waiting=[...rooms.values()].find(r=>r.ranked&&r.phase==='waiting'&&r.members.length===1&&(!data.id||data.id===r.id));
+   if(waiting){
+    const p=addPlayer(waiting,data,now);
+    const pool=trackLevels.map((_,i)=>i).filter(i=>waiting.members.every(player=>canHost(player.pass,i)));
+    waiting.map=pool[parseInt(key().slice(0,6),16)%pool.length];
+    launch(waiting,now);
+    return {...snapshot(waiting,p,now),token:p.token}
+   }
+   if(data.id)fail('该场比赛已匹配','busy')
+  }
+  if(op==='create'||op==='match'){
+   if(op==='match')data={...data,map:trackLevels.indexOf(1)};
    if(!canHost(accessOf(data),data.map))fail('请选择已解锁的雪道');
    if(rooms.size>=100)fail('房间已满，请稍后再试');
    let id;do{id=roomNumber()}while(rooms.has(id));
-   const salt=key(),r={id,salt,hash:pwd?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
+   const salt=key(),r={id,salt,ranked:op==='match',hash:pwd&&op!=='match'?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
    const p=addPlayer(r,data,now);rooms.set(id,r);
    return {...snapshot(r,p,now),token:p.token}
   }
@@ -157,6 +170,7 @@ function createService(clock=()=>performance.now()){
   advance(r,now);
   if(!rooms.has(r.id))fail('房间已关闭','gone');
   if(op==='join'){
+   if(r.ranked)fail('请从排位入口匹配');
    if(r.phase!=='waiting')fail('比赛已经开始，请等下一局');
    if(r.members.length>=6)fail('房间已满，最多 6 人');
    if(r.hash){
@@ -176,6 +190,7 @@ function createService(clock=()=>performance.now()){
   if(op==='leave'){release(r,p);advance(r,now);return {left:true}}
   if(op==='sync'){packet(r,p,data,now);advance(r,now)}
   else{
+   if(r.ranked)fail('排位赛自动选择雪道并开始');
    if(p.id!==r.host)fail('只有房主可以操作');
    if(op==='again'&&r.phase==='complete'){resetRoom(r)}
    else if(r.phase!=='waiting')fail('本局已经开始');
@@ -210,15 +225,128 @@ const MAPS=[
  {name:'极夜北壁',en:'POLAR FACE',theme:'极光陡壁',grade:'黑道',unlock:13,len:1720,drop:798,ng:29,start:[0,387,830,1260],sections:['极光站','折刃坡','鸦翼弯','北岩湾'],goals:['穿过 20 道旗门','完成 8 次换刃','125 秒内完赛'],req:[20,8,125],goal:'time',par:125,tip:'陡坡前减速，短弧过弯。',story:'北壁极光亮起，赶在最后一班缆车前下山。',width:18.4,spread:2.4,raceGates:36,radius:4,shift:6.7,waves:[6.55,3.8],bends:[[16,52],[11,43],[5,28]],tint:0xa595ff},
  {name:'逐星线',en:'STAR CHASER',theme:'星轨竞速',grade:'黑道',unlock:16,len:1960,drop:1015,ng:33,start:[0,430,940,1480],sections:['星门','银河弯','星陨坡','终夜台'],goals:['穿过 24 道旗门','完成 9 次换刃','135 秒内完赛'],req:[24,9,135],goal:'time',par:135,tip:'收住连续弯，出口冲刺。',story:'沿着星轨穿过最后的连续弯，在终夜台冲线。',width:21.8,spread:2.8,raceGates:41,radius:4.1,shift:7.1,waves:[8.4,4.8],bends:[[19,63],[10,36],[7,32]],tint:0xff81f1},
 ];
+// Permanent course IDs are also used by saves, race snapshots and the atlas.
+const ranges=['主峰','林海','野雪','公园'];
+const chapters=[
+ // name, unlock, length, drop, sky, signature, feature order, challenge, requirement, story
+ ['鹿铃径',1,840,78,1,'疏林寻踪','tTjtl','woods',2,'绕过铃铛树，循着雪兔的脚印找到第一座林间小屋。'],
+ ['白桦窗',3,1030,129,3,'双排白桦','TtTJtT','woods',3,'日落前送到木屋的胶片，藏在白桦间的绿旗后。'],
+ ['栖雀谷',5,1190,237,4,'鸟鸣急弯','tTjTtJt','arc',13,'追随山雀的飞行线，用一个长弯穿过整片雾林。'],
+ ['苔原灯',7,1360,305,5,'林间飞台','tJtTjTjt','ramp',2,'沿灯串飞过林隙，在两座小跳台上收稳雪板。'],
+ ['风穿杉',10,1460,489,6,'窄线连弯','TttJTtTjt','woods',5,'一道横风掠过杉林。连续穿过林隙，追上先行的巡山队。'],
+ ['鸦羽沟',14,1570,582,3,'暗林折返','ttJTtTjTtT','flip',2,'跟上忽左忽右的黑羽，在两处空地压转换向。'],
+ ['月蚀林',19,1720,778,6,'月影回廊','TtTjTttJTtT','woods',7,'月光只够照亮下一个树口，找出通往林线的捷径。'],
+ ['狼牙隘',25,1900,918,7,'林线陡降','tTtJTtTtJtTt','time',147,'守林人的末班缆车就要出发，沿狼牙岭冲回车站。'],
+ ['云绒坡',1,880,92,4,'浅粉初体验','pPjpP','powder',32,'跟随第一道雪痕，在柔软粉雪里画出一条新弧。'],
+ ['风积丘',4,1050,146,5,'风吹雪包','pJpPjP','ramp',1,'风把雪堆成了浪。借浪尖离地，把雪板平放回雪面。'],
+ ['银碗湾',6,1270,272,3,'宽碗浮雪','PpjPpJP','powder',58,'越过山口，沿碗壁漂过没被踩过的粉雪。'],
+ ['碎玉川',9,1410,367,0,'冰雪交界','pijPpIjP','arc',17,'蓝冰和新雪交替，找到最适合拉长弧线的雪面。'],
+ ['鲸背岭',12,1530,530,5,'天然脊跳','pjPJpJpPj','spin',360,'从鲸背高处跃出，把一整圈转体留在镜头里。'],
+ ['听雪坳',16,1690,626,4,'深雪沟槽','PpjPpJPipP','powder',86,'在日出前的最后一场大雪里，让雪板一直浮在雪上。'],
+ ['冰瀑口',22,1820,839,0,'冰壁飞降','IppJpIiPJp','ramp',2,'冰瀑已封住直线，沿粉雪侧坡跳出冰谷。'],
+ ['无迹峰',29,2080,1010,6,'深雪绝壁','pPjPpJPpIjPp','powder',118,'山顶没有别人的足迹。请给后来者留下一条漂亮的线。'],
+ ['弹簧街',1,900,98,4,'宽箱入门','bjBAb','box',1,'第一次拍公园片，沿黄色箭头滑完整个宽箱。'],
+ ['汽水台',2,1060,138,1,'小台连跳','jbJbjBJ','ramp',2,'连续跳过两座汽水色小台，把落地的雪雾连成一线。'],
+ ['霓虹桥',5,1210,248,7,'桥箱组合','BjbRjBr','box',2,'滑过灯带桥，保持平衡直到桥尾亮起。'],
+ ['反脚巷',8,1290,317,2,'平花串联','bjBrJbjB','combo',1,'在工厂后巷完成压转，再借板尾回弹起跳。'],
+ ['失重港',11,1480,506,5,'大跳台','jABaJbAa','spin',360,'越过港湾的风口，在空中认准回来的方向。'],
+ ['钢索厂',15,1570,575,2,'窄轨换线','brJRBjrARb','rail',2,'老工厂的输送线重新开动。稳稳地从两根窄轨滑出。'],
+ ['天外廊',20,1750,774,6,'飞台抓板','ABaRjAbaJA','grab',2,'在天光下两次抓住板沿，触雪前松开。'],
+ ['零重力',30,2020,954,7,'终极大台','AbRaBAjraABa','spin',720,'终场镜头只拍一次。大台蓄满，转过两周再落地。']
+];
+const challengeGoal=(key,n)=>({woods:'安全穿林 '+n+' 次',powder:'粉雪走刃 '+n+' 米',ramp:'跳台落稳 '+n+' 次',box:'滑完 '+n+' 段道具',rail:'滑完 '+n+' 根窄轨',spin:'落稳 '+n+'° 转体',combo:'压转接跳并落稳',grab:'抓板落稳 '+n+' 次',arc:'单次刻滑 '+n+' 米',flip:'完成 '+n+' 次压转',time:n+' 秒内冲线'})[key];
+const challengeLabels={woods:'穿林',powder:'浮雪',ramp:'跳台',box:'滑箱',rail:'滑轨',spin:'转体',combo:'接跳',grab:'抓板',arc:'刻滑',flip:'平花',time:'冲线',air:'落地'};
+// Permanent IDs follow the cable network, four sectors in each valley.
+// Each line is authored from top to bottom. Upper case means rider's left.
+const valleys=['月港','霜河','天际','焰城'];
+const satellites=[
+ // sector, terrain family, palette, width, centreline wavelength, transit, stations, eight descents, eight lines
+ ['鹿角岭',1,3,19.6,83,'林海慢车','木铃岗 苔桥 岩松坡 林场','风铃木 斑鹿涧 双木桥 长耳坡 追萤谷 枯木海 鹰爪沟 暗涌林','tTlTj tlTtJt tTTjtlT tTlpTtJT tPttJTtTj TtTltTTtJt ttTJTttTtJT TtjTttiTTtJt'],
+ ['雾河源',2,0,23,103,'冰河吊厢','白雾站 河床 冰桥 渡口','白汽滩 青瓷湖 云河湾 碎镜泊 霜花港 薄冰沟 断河口 玄冰渊','pPjpP piPPjp pPIpjpP pjpIPpPj lPpIPjpiP PPjIpPpiJP PPjIPaPpjIP pPpIiPPaJPjP'],
+ ['樱丘',3,4,20,72,'花见线','粉云台 石灯巷 双跳台 花见里','初樱台 花筏街 风车坂 草莓坡 绯云廊 花火町 朱雀台 满开祭','bJbjB bJbBjb bBjRjBj bJAjBaBj bBRrBjAbj AbBjRaJbjB bRBarjAbRbA rBaBRjAjaRBa'],
+ ['松鸦山',1,1,20.4,65,'巡山索道','瞭望塔 黑鸦林 伐木场 驿站','雏鸟路 果松岗 橡果弯 松鼠径 飞羽峡 火狐坡 暮鸦林 狼烟道','tljTt lTttJl TjtTlTj tTljLtTj tTjTttTjL TlTjtLtttJ tTiTlTJtTti TtlTjTtiTtJT'],
+ ['晴空碗',2,5,24,120,'云顶快线','天池 大雪碗 白浪口 风港','乳白坡 奶盖山 雪浪湾 风筝口 翻云脊 白鲸湾 涡流道 逆风壁','pPpPj pJPpPp PPjppJP pPjPjPpP pjPApPjpP PPjpaPppJP PPjAPppApjP pjPpPaPpJpPA'],
+ ['银翼台',3,5,21.5,89,'飞行吊厢','发射站 预备区 航道 机坪','纸飞机 滑翔课 翼尖台 蓝天线 音爆坡 银翼跳 破云梭 空中走廊','jbjJb jbJjBJ jBJjbJj jJAJbjAj jAbJARbaJ AjAJbAjAjb aAjAaJbJaJA jAjAjAbAaJAa'],
+ ['风暴眼',2,6,21.8,66,'极光索道','云眼台 龙卷岭 雪舌 气象站','风语道 软糖坡 风刃谷 孤帆岭 冰旋台 雪崩槽 裂空坡 白夜风暴','pJpPj pPjpPt tPpJpPt pJPtPpjT PtiPjPpTP PpTijPjPpT PpTiPjaPpJT tPipTjaPpTAP'],
+ ['北斗峰',1,7,19,55,'观星缆车','观星台 彗星尾 天河谷 星海湖','天枢径 天璇路 天玑道 天权林 玉衡沟 开阳岭 摇光谷 北极星','TtJtT tTJttJ tTJTjTt TtJTtJtJ tTjtTtJTT TjtTTjtJtT ttJTtTtTjTJ tTjtTJTjTttJ'],
+ ['铁港',3,2,20.2,64,'港务列车','起重机 集装箱 钢桥 船坞','零号码头 蓝箱街 滑轮巷 起重桥 黑铁路 弹射塔 货运线 重金属','bBbJb BbJBbb bbRjBbJ bRjBbrBj rBbJrbRjb RjBRbrJRbA bRrbJRbRaBRa rbjBRrjaRbAR'],
+ ['红岩城',1,2,18.8,77,'矿山吊厢','红岩岗 矿井口 冷杉带 炉街','铜铃巷 红叶坡 枕木线 铁杉弯 赤铜谷 焦糖岭 矿灯路 火山口','jTtJt TjtTtJ tJtbtTj TbtJtTjB tTjtTjbtT TtTbtJtTBj tTjBTttJtTj TjTTtbJttBTj'],
+ ['霞湾',2,4,23.8,96,'落日快线','日轮台 橙海湾 晚风坡 霞湾村','曙光湾 一线橙 灯塔湾 落日帆 逐浪坡 黄昏岭 熔金道 最后一束光','pJPjP pPjLPp lPjpPpJ PPjpJppJ pJpPlPpJp pPjaPjppJP pAjPPjpajPp PpjaPJPppAJp'],
+ ['极限城',3,7,21.4,61,'霓光环线','聚光台 练习场 主舞台 观众席','彩虹箱 闪灯台 节拍街 霓光塔 反拍巷 重低音 冠军台 压轴秀','BbJbj jBJbJb bJbRjjB BrJAjbrJ rJbAbjRBj RbJrAbJajB bAjRrAbAJRa ArBJraBRaAjR']
+];
+// Eight short scenes per lift. Riders can collect the three goals over separate runs.
+const dispatches=[
+ '小鹿先一步钻进白桦。|溪面倒映着第一盏山灯。|桥头的摄影师要拍一次换脚。|山屋顶上还有昨夜的新雪。|沿一串荧光脚印赶往苔桥。|老林场的木桩也能当跳台。|向鹰爪沟的救援队报个平安。|天黑前把走失的小鹿带回牧场。',
+ '水汽刚离开冰面，河谷还没人来过。|冻湖边的雪浪正适合练习腾空。|跟着蓝色倒影走一个长弯。|穿过浮冰，在粉雪里留下环线。|冰港码头需要一张空中封面。|小满想要近距离拍下抓板。|从冰川落差里跃过薄雾。|渡船就快离岸，收起最后的底片。',
+ '花见节开幕，先找节拍。|樱花吹落时越过双台。|相机沿桥滑行，别掉出镜头。|草莓色的天空在身后旋转。|整座廊桥都在等这一杆。|从巷口压转，顺势起跳。|在朱雀门的灯火前抓板。|用两周转体点亮祭典的焰火。',
+ '巡山员托你带回一片羽毛。|用一道弧线绕过橡树。|枝头的松鸦跟着你转了个身。|越过溪谷，飞进松鼠的小径。|峡谷回声里有三声哨响。|跟着狐狸的影子压转接跳。|逆着归巢的鸦群冲进暮色。|赶在瞭望塔收灯前送回羽毛。',
+ '第一班快线把你送到云顶。|越过天池的白色浪头。|在雪碗内侧画一条弧线。|顺着风筝的影子找到新雪。|驯服雪脊，转身面对云海。|让板底的颜色映在云层上。|穿过最后一片无人滑过的雪浪。|风港的最后一盏信号灯亮了。',
+ '机坪上，试飞员交给你一张纸飞机。|风向袋垂下时跃起。|沿机翼表面滑到末端。|让蓝天在身边旋转一圈。|沿引航轨道校正航向。|银翼队要看一次压转接跳。|越过云顶，抓住板沿。|落地前转满两周，为试飞收尾。',
+ '气象站报告山腰还有好雪。|从雪丘起跳，给探空仪让路。|侧风正好，绕过冰带。|沿着背风面寻找粉雪。|在冰面和雪面交界处转体。|风口上方，短暂地抓住板沿。|越过雪舌，滑向最后的补给点。|暴风雪来临之前冲进气象站。',
+ '沿两棵树的缺口寻找北极星。|把星光连成一条弧线。|向身后的观星台挥手。|从树梢之间跃进夜空。|在星河下挑选最窄的林隙。|压转起跳，追赶一颗流星。|最后一片森林映出紫光。|日出前把星轨带回星海湖。',
+ '货轮刚到，滑上第一只集装箱。|从箱顶跳进装卸区。|用两段滑箱接通流水线。|起重桥转向了，跟着它转。|沿旧铁轨滑到尽头。|蓄力，接住弹射塔的回弹。|在货运线交叉口抓板起飞。|汽笛响起前完成港口压轴动作。',
+ '铜铃响过三次，矿场开门。|红叶铺满雪边，留出长弧。|换脚滑过一排旧枕木。|跃过杉林，看见第一抹炉火。|寻找峡谷里的铜色标记。|在焦糖色的雪里连起两个动作。|追随头灯穿过最后一片树林。|在炉门关闭之前回到镇上。',
+ '村里人请你为清晨的粉雪开道。|踏着第一缕橙光起跳。|对准灯塔，画一道海湾。|随帆影滑进避风处的积雪。|浪头翻起时转满一圈。|山影落下前再拍一张抓板。|跟随最后的光带浮滑。|把日落的最后一束光送回霞湾。',
+ '预赛开始，滑过彩色灯箱。|踩着闪光灯的节奏起跳。|跟上鼓点，连续滑箱。|在霓光塔前完成规定转体。|用一道滑轨回应反拍。|压转接跳，让欢呼声再响一点。|决赛只剩最后一组抓板。|在全场的倒数声中，用两周转体谢幕。'
+].map(row=>row.split('|'));
+for(const [j,[area,zone,sky,width,wave,lift,section,names,lines]] of satellites.entries()){
+ ranges.push(area);
+ names.split(' ').forEach((name,slot)=>{
+  const tier=slot>>1,line=lines.split(' ')[slot];
+  const len=[890,1030,1190,1360,1480,1620,1800,2010][slot]+(j*67+slot*41)%213;
+  const drop=Math.round(len*([.093,.125,.205,.251,.336,.378,.448,.49][slot]+.009*Math.sin(j+slot)));
+  const byZone=[[],['woods','arc','flip','ramp','woods','combo','woods','time'],['powder','ramp','arc','powder','spin','grab','powder','time'],['box','ramp','box','spin','rail','combo','grab','spin']];
+  let goal=byZone[zone][slot],n=({woods:2+tier,powder:24+tier*19,ramp:1+tier,arc:11+tier*3,spin:slot===7?720:slot>=4?360:180,grab:2,box:1+tier,rail:1,combo:1,flip:1,time:Math.round(len/12.2)})[goal];
+  if(goal==='ramp')n=Math.min(n,line.match(/[aj]/gi).length);
+  const unlock=[2,4,6,9,13,18,25,34][slot]+j%4+(j>>2)*(1+tier);
+  const theme=[null,'林间','野雪','公园'][zone]+' · '+challengeLabels[goal];
+  chapters.push([name,unlock,len,drop,sky,theme,line,goal,n,dispatches[j][slot],{zone,width,wave,lift,section}])
+ })
+}
+for(const [i,row] of chapters.entries()){
+ const [name,unlock,len,drop,sky,theme,line,goal,n,story,peak]=row,zone=peak?.zone??1+(i>>3),slot=i%8,tier=slot>>1;
+ const ng=Math.round(len/64),pass=Math.ceil(ng*(.37+tier*.08)),turns=2+slot;
+ const sections=peak?peak.section.split(' '):[[],['守林站','杉木门','溪谷','林线小屋'],['雪檐口','浮雪碗','落日脊','冰河营地'],['试滑区','连招街','飞台区','落地区']][zone];
+ MAPS.push({name,unlock,len,drop,sky,theme,line,goal,story,zone,slot,sections,lift:peak?.lift||['','森林快线','云上吊厢','公园专线'][zone],en:['','GLADES','BACKCOUNTRY','PARK'][zone]+' / '+(slot+1),
+  grade:['初级道','中级道','高级道','黑道'][tier],start:[0,.24,.51,.765].map(v=>Math.round(v*len)),
+  goals:['穿过 '+pass+' 道旗门','干净换刃 '+turns+' 次',challengeGoal(goal,n)],req:[pass,turns,n],ng,par:Math.round(len/13),
+  width:(peak?.width||[0,18.8,23.4,21][zone])-.24*tier,spread:1.6+(i%3)*.32,raceGates:Math.round(len/(52-tier*1.9)),radius:5.7-tier*.48,shift:6.8+tier*.35,
+  bends:[[9+(i*7)%8,(peak?.wave||78)+(i*11)%37],[5+tier*1.25,42+(i*5)%17],[2.5+tier*.64,25+i%14]],
+  waves:[.68+tier*.8+zone*.21,.4+tier*.41],tint:[0,0xffb659,0xffa277,0x65ffd2,0xff88b6,0x88ccff,0x67ffdc,0xc297ff][sky]||0x7bddff,
+  tip:['','在树干间留出转弯空间','入粉雪后轻压刃走大弧','对准道具，滑上后回中'][zone]})
+}
+const skiTheme=id=>MAPS[id].sky??id;
+const districts=[[1,3,0,4,2,5,6,7],...ranges.slice(1).map((_,area)=>(area+1)*8).map(first=>Array.from({length:8},(_,i)=>first+i))];
+const sectorOf=id=>id>>3;
 const stations=MAPS.map((_,id)=>id).sort((a,b)=>MAPS[a].unlock-MAPS[b].unlock);
 const goalType=id=>MAPS[id].goal||['flip','air','time'][id];
 let mapID=0,course=MAPS[0],TOTAL=0,SECTIONS=[],starts=[],gates=[],boardID=0,matchType='free',selectedSuit=0;
 const part=d=>d<starts[1]?0:d<starts[2]?1:d<starts[3]?2:3;
-const elevation=(course,d)=>course.waves? -course.drop/course.len*d+course.waves[0]*Math.sin(PI*10*d/course.len)+course.waves[1]*Math.sin(PI*6*d/course.len)+.10*Math.sin(PI*40*d/course.len):-course.drop/course.len*d+(course===MAPS[1]?.82:1.58)*Math.sin(PI*12*d/course.len)+1.34*Math.sin(PI*6*d/course.len)+.112*Math.sin(PI*(course===MAPS[1]?38:70)*d/course.len);
+// Mountain traverses. The same profile drives geometry, gravity, surveys and race hosts.
+// ID, exposed side, minimum width, main bend amplitude and wavelength, phase.
+for(const [id,side,width,a,period,phase] of [
+ [16,1,21,18,353,.45],[17,-1,19,21,321,1.6],[5,1,13,35,376,1.8],[6,-1,11,36,310,2.6],
+ [19,-1,16,26,330,2.5],[20,1,14,33,392,1.2],[22,1,12,32,308,2],[23,-1,10,36,349,.1],
+ [40,-1,20,18,302,1.1],[42,1,16,24,272,2.4],[45,-1,13,32,329,3.6],
+ [65,1,19,20,280,2.7],[67,-1,15,27,323,1.2],[80,1,20,18,264,2.1],
+ [113,-1,18,22,324,3.1],[114,1,16,26,343,1.6],[115,1,15,26,284,.4],[116,-1,13,32,327,1.1]
+]){
+ const m=MAPS[id],grade=m.drop/m.len;
+ m.ridge={side,width,a,w:TWO/period,phase,q:TWO*Math.round(m.len/(period*.72))/m.len,amp:Math.min(grade*.79,.68-grade)};
+}
+function ridgeHeight(m,d){
+ const {q,phase,amp}=m.ridge;
+ return -m.drop*d/m.len+amp/q*(.74*(Math.sin(q*d+phase)-Math.sin(phase))+.13*Math.sin(2*q*d))
+}
+const elevation=(course,d)=>course.ridge?ridgeHeight(course,d):course.waves? -course.drop/course.len*d+course.waves[0]*Math.sin(PI*10*d/course.len)+course.waves[1]*Math.sin(PI*6*d/course.len)+.10*Math.sin(PI*40*d/course.len):-course.drop/course.len*d+(course===MAPS[1]?.82:1.58)*Math.sin(PI*12*d/course.len)+1.34*Math.sin(PI*6*d/course.len)+.112*Math.sin(PI*(course===MAPS[1]?38:70)*d/course.len);
 const heightAt=d=>elevation(course,d);
 const slopeAt=d=>(heightAt(d+.15)-heightAt(d-.15))/.3;
 function centerAt(d,id=mapID){
  const course=MAPS[id];
+ if(course.ridge){
+  const {a,w,phase}=course.ridge;
+  return a*smooth(40,156,d)*(Math.sin(d*w+phase)+.21*Math.sin(d*w*1.94-phase)+.37*Math.sin(d*w*.45))
+ }
  if(course.bends){
   let x=0;for(const [a,b] of course.bends)x+=a*Math.sin(d/b);
   return x*smooth(-10,180,d)
@@ -227,7 +355,12 @@ function centerAt(d,id=mapID){
  if(id===2)return 12*Math.sin(d/67)+5.3*Math.sin(d/37)+14*Math.sin(d/56)*smooth(100,292,d)*smooth(1130,920,d)+10*Math.sin(d/32)*smooth(920,1190,d);
  return 8*Math.sin(d/95)+2.8*Math.sin(d/53)+29*Math.sin((d-290)/77)*smooth(267,399,d)*smooth(843,714,d)-14*Math.sin((d-1090)/97)*smooth(1070,1310,d)
 }
-const halfAt=(d,id=mapID)=>MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
+function ridgeHalf(m,d){
+ const t=d/m.len,{width,phase}=m.ridge;
+ const choke=Math.max(smooth(.076,.013,abs(t-.143)),smooth(.083,.017,abs(t-.49)),smooth(.071,.01,abs(t-.886)));
+ return mix(21,mix(16.4+2.25*Math.sin(d/61+phase)+1.5*Math.cos(d/31),width*.5,choke),smooth(67,110,d))
+}
+const halfAt=(d,id=mapID)=>MAPS[id].ridge?ridgeHalf(MAPS[id],d):MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
 // Sample the same world-space centreline used to render the snow. d is the
 // longitudinal coordinate, not the length travelled along a winding descent.
 const trailSurvey=[];
@@ -263,23 +396,52 @@ const terrainPlans=[
  [['pad',.14,-1],['ice',.27,1],['jump',.44,-1],['ice',.63,-1],['pad',.82,1]],
  [['jump',.12,1],['ice',.27,-1],['pad',.4,1],['jump',.52,-1],['pad',.67,-1],['jump',.83,1]]
 ];
+for(const c of MAPS.slice(8)){
+ const keys={t:'tree',l:'hare',p:'powder',b:'box',r:'rail',i:'ice',j:'jump',a:'big'};
+ terrainPlans.push([...c.line].map((letter,i)=>[keys[letter.toLowerCase()],(.12+.76*i/(c.line.length-1)),letter.toLowerCase()===letter?1:-1]))
+}
 let features=[],courseStyle='';
-const styleKey=()=>matchType==='school'?'school':matchType==='race'||matchType==='lan'?'race':'ride';
+const styleKey=()=>matchType==='school'?'school':matchType==='race'||matchType==='lan'?'race':matchType==='career'?'career':'ride';
 function placeFeatures(){
  courseStyle=styleKey();features=[];
  if(courseStyle==='school')return;
- for(const [kind,fraction,side] of terrainPlans[mapID]){
-  if(kind!=='jump'&&courseStyle!=='race')continue;
-  const jump=kind==='jump',ice=kind==='ice',animal=kind==='hare'||kind==='fox';
-  let d=0,best=Infinity;
+ const plan=terrainPlans[mapID];
+ const priority=k=>k==='jump'?2:k==='powder'?0:1;
+ for(const [kind,fraction,side] of course.ridge?[...plan].sort((a,b)=>priority(b[0])-priority(a[0])):plan){
+  if(!course.zone&&kind!=='jump'&&courseStyle!=='race')continue;
+  const big=kind==='big',jump=kind==='jump'||big,park=kind==='rail'||kind==='box',ice=kind==='ice',animal=kind==='hare'||kind==='fox';
+  let d=0,best=Infinity,launch;
   for(let i=1;i<gates.length;i++){
    const a=gates[i-1],b=gates[i],mid=Math.round(mix(a.d,b.d,jump?.43:.5));
-   if(starts.some(v=>abs(mid-v)<22)||features.some(e=>abs(e.d-mid)<85))continue;
+   if(starts.some(v=>abs(mid-v)<22)||features.some(e=>abs(e.d-mid)<(course.zone?56:85)))continue;
+   let landing;
+   if(course.ridge){
+    if((ice||kind==='pad'||animal)&&halfAt(mid)<9)continue;
+    if(jump){
+     let lo=-Infinity,hi=Infinity;
+     for(let n=-10;n<=40;n+=5){
+      const center=centerAt(mid+n),gap=halfAt(mid+n)-(n<=0?4.6:2.1);
+      lo=Math.max(lo,center-gap);hi=Math.min(hi,center+gap)
+     }
+     if(lo>hi)continue;
+     landing=clamp(centerAt(mid)+side*2.5,lo,hi)-centerAt(mid)
+    }
+   }
    const cost=abs(mid-TOTAL*fraction)+(b.carve!=null||a.carve!=null?22:0);
-   if(cost<best){best=cost;d=mid}
+   if(cost<best){best=cost;d=mid;launch=landing}
   }
-  const off=side*(jump?4.4:ice?3:2.8),x=centerAt(d)+off;
-  features.push({kind,d,x,side,off,animal,r:jump?3:ice?4.2:animal?1.3:1.95,
+  if(!d)throw Error('地形间距不足 '+course.name);
+  const off=launch??side*(kind==='powder'&&course.ridge?Math.min(2.8,halfAt(d)*.27):big?1.7:jump?course.ridge?2.5:4.4:park?2.65:kind==='tree'?2+2.4*Math.sin(.13*d):ice?3:2.8),x=centerAt(d)+off;
+  if(course.zone){
+   const r=({box:1.68,rail:.64,tree:.87,powder:Math.min(7.5,halfAt(d)-abs(off)-1.1),big:4.8})[kind];
+   if(r){
+    const trunks=kind==='tree'?[x,...[-1,1].map(v=>centerAt(d)+v*(halfAt(d)-5.7+1.2*Math.sin(d*.14+v)))]:null;
+    features.push({kind:big?'jump':kind,d,x,side,off,r,park,big,trunks,animal:false,len:big?14:park?14:kind==='powder'?72:0,
+      height:big?2.45:kind==='rail'?.64:.42});
+    continue
+   }
+  }
+  features.push({kind,d,x,side:sg(off)||side,off,animal,r:jump?3:ice?4.2:animal?1.3:1.95,
     height:jump?(mapID===1||mapID===3?.78:1.12):.97,len:ice?36:jump?9:0})
  }
  features.sort((a,b)=>a.d-b.d)
@@ -293,6 +455,14 @@ const icy=(x,d)=>(mapID===0&&d>=870&&d<=1170&&abs(x-centerAt(d))<4.85)||features
 function rampRise(f,d,x){
  return f.height*clamp(1+(d-f.d)/f.len)**1.75*smooth(f.r+.7,f.r-.2,abs(x-f.x))
 }
+// One end-over-end rotation around the centre of mass, with a brief extension on each end.
+const flipName=dir=>dir<0?'前空翻':'后空翻';
+function flipAngle(s){
+ if(!s.somersault||!s.air)return 0;
+ const p=1-s.air/s.flipAt;
+ return s.somersault*(TWO*p-.64*Math.sin(TWO*p))
+}
+const spinLimit=(lip,t)=>lip<=1.4?1.5:t>=1.48?3:2;
 function startAir(s,power,lip=0){
  const flat=.36+.60*power;
  let air=flat;
@@ -304,16 +474,21 @@ function startAir(s,power,lip=0){
   // Lip tangent and pop determine takeoff velocity. Solve the intersection
   // with the downslope and refine it for the actual landing pitch.
   const forward=s.speed*Math.cos(s.yaw)/Math.hypot(1,slopeAt(s.d));
-  const v=clamp(forward*.17*lip+power*3.25,1.4,5.55);
+  const v=clamp(forward*.17*lip+power*3.25,1.4,lip>1.4?7.55:5.55);
   const rate=slopeAt(s.d)*forward;
   air=(v+Math.sqrt(v*v+19.62*lip))/9.81;
   for(let i=0;i<3;i++){
    const diff=rate*air+heightAt(s.d)-heightAt(s.d+forward*air);
-   air=clamp((v+Math.sqrt(Math.max(0,v*v+19.62*(lip+diff))))/9.81,.46,1.48)
+   air=clamp((v+Math.sqrt(Math.max(0,v*v+19.62*(lip+diff))))/9.81,.46,lip>1.4?1.92:1.48)
   }
  }
- s.air=s.airtime=air;s.takeoff=lip;s.loft=lip;s.lipLift=s.rampPitch=0;
- s.rate=s.spin*500*rad*flat/air;s.spinStart=s.stance*PI;s.yawSpin=s.spinStart;s.grabTime=0;s.half=0;
+ s.onBox=0;s.air=s.airtime=air;s.takeoff=lip;s.loft=lip;s.lipLift=s.rampPitch=0;
+ s.autoTurn=0;s.fromButter=s.t-s.lastButter<1.55;s.lastButter=-10;
+ s.somersault=0;s.flipAt=0;s.spinLock=!!s.spin;
+ const cap=spinLimit(lip,air);
+ if(lip)s.spin=clamp(s.spin,-cap,cap);
+ else s.spin=clamp(s.spin,-1,1);
+ s.rate=s.spin*(lip?TWO:500*rad*flat)/air;s.spinStart=s.stance*PI;s.yawSpin=s.spinStart;s.grabTime=0;s.half=0;
  s.airName=lip?'跳台':s.chargeType>0?'Nollie':s.chargeType<0?'Ollie':'Pop';
  s.charging=0;s.jumpLatch=true;s.pivot=s.plant=s.foot=0;s.flipHold=false
 }
@@ -347,11 +522,45 @@ function raceContact(s,pack){
   impact(s,hard,hard?'碰撞失衡':'擦肩',side);break
  }
 }
+const closestTree=(f,x)=>f.trunks.reduce((a,b)=>abs(x-a)<abs(x-b)?a:b);
+const parkRise=(f,d)=>f.height*smooth(7,4,abs(d-f.d));
+function terrainContact(s,f,prev,dx,u){
+ if(f.kind==='tree'&&prev<f.d&&s.d>=f.d){
+  dx=s.x-closestTree(f,s.x);
+  if(abs(dx)<f.r+.28&&!s.safe){
+   if(s.speed>8){crash(s,'撞到松树','提前选线，从树干两侧穿过',sg(dx||1));return}
+   impact(s,false,'擦过树枝',sg(dx||1))
+  }else if(abs(dx)<7.5&&!s.fall&&!s.safe){
+   s.woods++;gain(s,9);add(s,'穿林 ×'+s.woods,110,'贴树通过 · 能量 +9',.82)
+  }
+ }
+ if(!f.park||s.air||s.fall)return;
+ if(prev<f.d-7&&s.d>=f.d-7&&abs(dx)<f.r+.27&&abs(s.yaw)<.46&&!s.impact&&!s.foot){
+  s.onBox=f.d;s.railBalance=dx/(f.r+.27)*.46;s.yaw*=.32
+ }
+ if(abs(s.d-f.d)<7&&abs(dx)<f.r+.25)s.lipLift=parkRise(f,s.d);
+ if(s.onBox!==f.d)return;
+ const rail=f.kind==='rail';
+ s.railBalance+=DT*(u.x*(rail?2.75:1.84)+.36*Math.sin(s.d*1.32)+.38*s.railBalance);
+ if(abs(s.railBalance)>1||u.y>.6||s.foot){
+  s.onBox=0;s.speed*=.84;s.stumble=.48;note(s,'提前下杆','方向回中，轻推修正',.84);return
+ }
+ s.x=mix(s.x,f.x+s.railBalance*f.r*.56,.12);s.yaw*=.86;s.lipLift=parkRise(f,s.d);
+ s.tactic=rail?'窄轨平衡':'宽箱滑行';
+ if(s.d>=f.d+7){
+  s.onBox=0;s.boxes++;if(rail)s.rails++;
+  gain(s,rail?32:20);s.burst=.86;
+  add(s,rail?'滑轨出杆':'滑箱完成',rail?470:260,'出杆提速',.96)
+ }
+}
 function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;
  for(const f of features){
-  if(f.d<prev-1||f.d>s.d+11)continue;
+  if(f.d<prev-8||f.d>s.d+15)continue;
   const dx=s.x-f.x;
+  if(f.park||f.kind==='tree'){
+   terrainContact(s,f,prev,dx,u);if(s.fall)return;continue
+  }
   if(f.kind==='jump'&&!s.air&&!s.fall&&abs(dx)<f.r+.7&&s.d>=f.d-f.len&&prev<f.d){
    s.lipLift=rampRise(f,s.d,s.x);
    s.rampPitch=s.lipLift*1.75/Math.max(.25,s.d-f.d+f.len);
@@ -385,12 +594,13 @@ function setPassingLines(){
   let best=null;
   for(let i=1;i<gates.length-1;i++){
    const g=gates[i],a=gates[i-1],b=gates[i+1],mid=centerAt(g.d);
-   if(g.gold!=null||g.d<lo*TOTAL||g.d>hi*TOTAL)continue;
+   if(g.gold!=null||g.d<lo*TOTAL||g.d>hi*TOTAL||halfAt(g.d)<13.2)continue;
    const t=(g.d-a.d)/(b.d-a.d),bend=mix(centerAt(a.d),centerAt(b.d),t)-mid;
    const chord=mix(a.x,b.x,t)-mid;
    if(bend*chord<=0)continue;
    const inward=sg(bend),inside=mid+inward*clamp(abs(chord),3.2,5.4);
    const outside=mid-inward*Math.min(9.2,halfAt(g.d)-carveRadius-1.5);
+   if(course.ridge&&[-10,-5,5,10].some(n=>Math.max(abs(outside-centerAt(g.d+n)),abs(inside-centerAt(g.d+n)))>halfAt(g.d+n)-2.2))continue;
    const via=x=>Math.hypot(x-a.x,g.d-a.d)+Math.hypot(b.x-x,b.d-g.d);
    const cost=via(outside)-via(inside);
    if(cost<.55)continue;
@@ -407,15 +617,16 @@ function setTrack(id){
   gates=Array.from({length:count},(_,i)=>{
    let d=32+Math.round((TOTAL-90)*i/(count-1)+5.4*Math.sin(i*1.6));
    let side=i%2?1:-1,mid=centerAt(d),space=halfAt(d),r=course.radius||[4.9,5.8,4.2][id];
+   if(course.ridge)r=Math.min(r,space*.55);
    let off=Math.min(space-r-1.5,course.shift||[7.4,6.8,7.3][id]+Math.sin(i*.92)*1.1);
    let g={d,x:mid+(i?side*off:0),r,racing:true};
-   if(i%5===3)g.gold=mid-side*Math.min(space-4.6,off+1.6);
+   if(i%5===3&&space>11)g.gold=mid-side*Math.min(space-4.6,off+1.6);
    return g
   });setPassingLines();
   // Alternate sides without leaving a straight corridor through the whole race.
-  if(id===3)for(let i=2;i<gates.length;i++){
+  if(id===3||course.zone)for(let i=2;i<gates.length;i++){
    const g=gates[i];
-   if(g.gold!=null||g.carve!=null||abs(g.x)>g.r+.8)continue;
+   if(g.gold!=null||g.carve!=null||abs(g.x)>g.r+.8||gates[i-1]?.carve!=null||gates[i+1]?.carve!=null)continue;
    const mid=centerAt(g.d),side=sg(g.x||mid||1);
    g.x=mid+clamp(side*(g.r+1)-mid,-halfAt(g.d)+g.r+1.6,halfAt(g.d)-g.r-1.6)
   }
@@ -423,14 +634,19 @@ function setTrack(id){
  }
  gates=Array.from({length:course.ng},(_,i)=>{
   let d=34+Math.round((TOTAL-95)*i/(course.ng-1)+4.6*Math.sin(i*1.4));
+  if(course.ridge){
+   const half=halfAt(d),r=Math.min(course.radius+.6,half*.61);
+   return {d,x:centerAt(d)+(i?(i%2?1:-1)*Math.min(course.shift*.78,half-r-1):0),r}
+  }
   if(course.width)return {d,x:centerAt(d)+(i?(i%2?1:-1)*course.shift*.78:0),r:course.radius+.6};
   return {d,x:centerAt(d)+(i===0?0:(i%2===1?1:-1)*(mapID===1?4.4:mapID===2?5.65:i<4?5.1:7.1)),r:mapID===1?6.8:mapID===2?4.7:i<4?5.8:5.3}
  })
  placeFeatures()
 }
 setTrack(0);
-const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,load:0,grab:false});
+const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
+ flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
  windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
@@ -493,8 +709,8 @@ function gateResult(s,g,gx,prev){
 function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall)return;
  resetSurges(s);s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
- s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
- s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
+ s.lastButter=-10;s.autoTurn=s.onBox=s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
+ s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
  s.chain=s.combo=s.ttl=0;
 }
@@ -631,10 +847,22 @@ function step(s,u,dt=DT,pack=null){
  if(s.blocked&&!(u.jump||u.load))s.blocked=false;
  if(!u.jump)s.jumpLatch=false;
  let x=clamp(u.x,-1,1),y=u.y,brake=y>=.6&&!s.air,ax=abs(x),edge=u.edge&&!s.blocked&&!brake,jump=u.jump&&!s.blocked&&!brake&&!s.jumpLatch,load=s.blocked||brake||jump?0:u.load;
+ // A tap queues a full press and release. A second tap commits to the next half turn.
+ if(brake||jump||s.impact||s.blocked||s.onBox)s.autoTurn=0;
+ else if(!s.air&&s.speed>1.8){
+  if(u.trick&&!s.autoTurn&&!s.foot){s.autoTurn=sg(u.trick);s.pivotGoal=1}
+  else if(u.trick&&s.autoTurn&&!s.half)s.pivotGoal=2;
+  if(s.autoTurn){
+   if(s.half){load=0;s.autoTurn=0}
+   else load=.72*s.autoTurn;
+   edge=false;x=0;ax=0
+  }
+ }
  // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
  // straight through the whole jump cannot repeatedly trigger a pump.
  s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
  s.ice=icy(s.x,s.d);
+ s.powder=course.zone>0&&!s.air&&features.some(f=>f.kind==='powder'&&abs(s.d-f.d)<=36&&abs(contact(s)-f.off)<f.r);
  if(s.impact>0){
   s.impact=Math.max(0,s.impact-dt);
   if(s.impact<HIT_WINDOW-.06&&(!edge&&ax<.3||brake)){
@@ -665,16 +893,17 @@ function step(s,u,dt=DT,pack=null){
  let go=s.drive;
  if(!s.air&&s.delay<=0){
   if(!s.impact&&!s.foot&&abs(load)>.32&&s.speed>1.8){
+   if(!s.autoTurn)s.pivotGoal=1;
    s.foot=sg(load);s.pressT=s.pivot=0;s.pivotV=0;s.plant=s.foot*(s.stance%2?-1:1);s.flipHold=false;s.spinStart=s.stance*PI;
   }
   if(s.foot&&s.foot*load>.17){
    s.pressT+=dt;s.press=approach(s.press,s.plant*abs(load)/.72,10,dt);
    if(abs(load)>.9)flag('tip','减小压板幅度',.4,'压板过头','把板端压力收回到七成',s.plant);
-   if(!u.balanceOnly&&s.pressT>.29&&ax>.32&&!s.flipHold){s.pivotV=sg(x)*PI;s.pivotT=0;s.flipHold=true}
+   if((s.autoTurn||!u.balanceOnly&&(ax>.32||u.spin))&&s.pressT>.29&&!s.flipHold){if(!s.autoTurn&&abs(u.spin)>=1)s.pivotGoal=2;s.pivotV=sg(s.autoTurn||u.spin||x)*PI;s.pivotT=0;s.flipHold=true}
    if(s.flipHold){
-    s.pivotT=Math.min(1,s.pivotT+dt);
+    s.pivotT=Math.min(s.pivotGoal,s.pivotT+dt*(s.pivotGoal===2?1.34:1));
     const next=s.pivotV*(s.pivotT-.085*Math.sin(2*PI*s.pivotT));
-    if(abs(next)>=PI-.00001&&abs(s.pivot)<PI-.00001){s.half=1;note(s,'压转 180°','松压滑出，或接回弹',.75)}
+    if(!s.half&&s.pivotT>=s.pivotGoal){s.half=1;note(s,'压转 '+s.pivotGoal*180+'°',s.autoTurn?'接起跳 · 连招':'松压滑出，或接回弹',.75)}
     s.pivot=next;s.yawSpin=s.spinStart+s.pivot
    }
    s.tactic=s.foot>0?'板头平衡':'板尾平衡';
@@ -685,7 +914,7 @@ function step(s,u,dt=DT,pack=null){
    s.stance=Math.round(s.yawSpin/PI);s.stash=s.foot;s.foot=0;s.half=0;s.flipHold=false;s.pivotV=0;
    if(err>55){crash(s,'压转失衡','旋转接近半圈时再松开压板',side);if(s.fall)return}
    if(err>15){s.speed*=.75;s.stumble=1;note(s,'横滑卸力','太早松压，接近半圈再松手')}
-   else if(abs(s.pivot)>PI*.7){add(s,wasNose?'板头压转 180°':'板尾压转 180°',180,abs(s.stance%2)?'反脚滑出':'正脚滑出');s.tricks++;s.flips++;s.cleanAt=s.d}
+   else if(abs(s.pivot)>PI*.7){const deg=Math.round(abs(s.pivot)/PI)*180;s.lastButter=s.t;add(s,(wasNose?'板头':'板尾')+'压转 '+deg+'°',deg,abs(s.stance%2)?'反脚滑出':'正脚滑出');s.tricks++;s.flips++;s.cleanAt=s.d}
    else if(s.pressT>=.72){add(s,s.stash>0?'板头平衡':'板尾平衡',90,s.pressT.toFixed(1)+' 秒');s.tricks++}
    if(s.pressT>=.35&&!brake)s.rebound=.22;
    s.pivot=0;s.plant=0;s.pressT=0
@@ -702,12 +931,21 @@ function step(s,u,dt=DT,pack=null){
  }
  if(!s.foot)s.press=approach(s.press,0,15,dt);
  if(s.air>0){
+  // Match the remaining airtime, including a late input after an automatic takeoff.
+  if(s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<Math.min(.34,s.airtime*.42)&&(u.spin||u.trick)){
+   const cap=spinLimit(s.takeoff,s.air);
+   s.spin=clamp(u.spin||sg(u.trick)*.5,-cap,cap);
+   s.rate=(s.spinStart+s.spin*TWO-s.yawSpin)/s.air;s.spinLock=true
+  }
+  if(u.invert&&!s.somersault&&s.takeoff>1.4&&s.air>=1.08&&s.airtime-s.air<.34){
+   s.somersault=sg(u.invert);s.flipAt=s.air;s.airName=flipName(s.somersault)
+  }
   let del=Math.min(s.air,dt);s.air=Math.max(0,s.air-dt);
   s.yawSpin+=(s.rate+x*90*rad)*del;
   let a=1-s.air/s.airtime;s.loft=s.takeoff*(1-a)+4*a*(1-a)*(1.226*s.airtime*s.airtime);
   s.grab=approach(s.grab,u.grab?1:0,18,dt);if(u.grab)s.grabTime+=del;
   let pred=s.yawSpin+s.rate*s.air;s.angle=(pred-Math.round(pred/PI)*PI)/rad;
-  s.tactic=s.airName+'  '+Math.round(abs(s.yawSpin-s.spinStart)/rad)+'°';
+  s.tactic=s.airName+(s.somersault&&!s.spin?'':'  '+Math.round(abs(s.yawSpin-s.spinStart)/rad)+'°');
   if(!s.air){
    let angle=abs(s.angle),n=Math.round((s.yawSpin-s.spinStart)/PI);
    s.stance=Math.round(s.yawSpin/PI);s.jolt=.41;s.landing=1;s.grab=0;s.airs++;
@@ -716,9 +954,11 @@ function step(s,u,dt=DT,pack=null){
    else{
     let imperfect=angle>15||u.grab,grab=s.grabTime>.23;
     if(imperfect){s.speed*=.78;s.stumble=.7;s.chain=Math.round(s.chain*.7)}
-    add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}if(!imperfect){
-     s.cleanAir=(s.cleanAir||0)+1;
-     if(s.takeoff>.05){s.rampLands++;gain(s,15);if(racing&&!s.boost)s.pumpTime=.55;note(s,'跳台落稳','能量 +15',.72)}
+    add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+(s.somersault?420:0)+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}if(!imperfect){
+     s.cleanAir=(s.cleanAir||0)+1;if(s.somersault)s.inversions++;
+     s.maxSpin=Math.max(s.maxSpin,abs(n)*180);if(grab)s.grabs++;
+     if(s.fromButter){s.butterAir++;add(s,'压转接跳',240,'组合落稳',1.12)}
+     if(s.takeoff>.05){s.rampLands++;gain(s,15);if(racing&&!s.boost)s.pumpTime=.55;note(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' 抓板':'')+'落稳','能量 +15',.92)}
     }
    }
   }
@@ -753,7 +993,8 @@ function step(s,u,dt=DT,pack=null){
  let carving=hard&&abs(s.slip)<.14&&abs(s.edge)>.27&&strain<1.07,sign=sg(s.edge);
  // Time on edge is independent of gate positions and the render frame rate.
  const flowing=edge&&engaged&&!jump&&!s.boost&&!s.stop&&s.speed>1.8&&!s.bank&&strain<1.07&&abs(s.slip)<.18;
- if(flowing)edgeCharge(s,carving?CHARGE.carve:CHARGE.glide,dt);
+ if(flowing)edgeCharge(s,carving?CHARGE.carve+(s.powder?10:0):CHARGE.glide,dt);
+ if(carving&&s.powder)s.powderLine+=s.speed*dt;
  if(carving&&abs(s.edge)>.4){
   if(sign!==s.arcSide){s.arcSide=sign;s.arcLen=0;s.arcHelp=0}
   s.arcLen+=s.speed*dt;s.bestArc=Math.max(s.bestArc,s.arcLen);
@@ -770,12 +1011,16 @@ function step(s,u,dt=DT,pack=null){
  if(racing&&!brake)raceMoves(s,u,dt,pack,engaged);
  if(engaged){
   let turn=(hard?s.edge:go*.72)*speedRatio;
+  if(s.powder){
+   turn*=.81;
+   if(!carving)s.speed*=Math.exp(-dt*.19)
+  }
   let damp=brake?2.25:abs(turn)<.1?1.39:hard?.87:1.6;
   if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
   let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
   s.wallLock=Math.max(0,s.wallLock-dt);
   s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.11+.11*s.turnLoad):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
-  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
+  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
   if((s.boost||s.burst||s.lineBoost||s.surge)&&!brake){
    const target=s.boost?24.3:Math.max(s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
    const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));
@@ -784,10 +1029,18 @@ function step(s,u,dt=DT,pack=null){
   }
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&!(y<-.3||ax>.12))s.speed=0;else s.stop=false;
-  s.tactic=s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';
+  s.tactic=s.onBox?'道具平衡':s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';
  }else{
   if(!s.air)s.yaw=approach(s.yaw,0,.8,dt);
   s.edge=approach(s.edge,0,10,dt);if(s.charging)s.tactic='蓄力起跳';
+ }
+ // A fast flat base chatters on steeps. Give time to release the tuck or set a shallow edge.
+ const pitch=-slopeAt(s.d);
+ const flat=matchType!=='school'&&engaged&&!s.safe&&!brake&&!s.onBox&&!s.lipLift&&ax<.105&&abs(s.edge)<.1&&s.speed>17.6&&(pitch>.22||s.ice||s.tuck>.6);
+ s.flatRun=flat?Math.min(5,s.flatRun+dt*(.72+clamp(pitch)*1.4+(s.ice?.72:0)+clamp((s.speed-18)/10))):Math.max(0,s.flatRun-dt*(brake||ax>.14?6:2));
+ if(flat&&s.flatRun>2.8){
+  s.stumble=Math.max(s.stumble,.22+.18*Math.sin(31*s.t));
+  flag('flat','高速直板 · 轻转或刹车',1.35,'直板失稳','高速时轻推方向带刃，入陡坡前先减速',sg(Math.sin(s.d)))
  }
  const prev=s.d,oldX=s.x;
  const cosYaw=Math.cos(s.yaw),run=s.speed*dt/Math.hypot(1,cosYaw*slopeAt(prev));
@@ -936,7 +1189,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
    try{
     if(body?.id!==s.id||(!token?body.op!=='join':!['sync','leave'].includes(body.op)||body.token!==token))throw Error('无效请求');
     // No remote operation may supply an owner token or create another room.
-    const reply=s.service.dispatch({...body,token},conn.peer);
+    const reply=s.service.dispatch({...body,op:s.ranked&&!token?'match':body.op,token},conn.peer);
     if(body.op==='join'){token=reply.token;clearTimeout(idle)}
     if(body.op==='leave'){token='';release()}
     conn.send({seq,reply})
@@ -962,7 +1215,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  function check(r,s){
   const index=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
-  if(!r||r.id!==s.id||!index(r.map,7)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
+  if(!r||r.id!==s.id||!!r.ranked!==!!s.ranked||!index(r.map,127)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
     [p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
@@ -973,14 +1226,16 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  async function open(data){
   if(!PeerClass||!window.RTCPeerConnection||!window.crypto?.subtle)throw Error('请从 HTTPS 游戏网址打开，并使用支持 WebRTC 的浏览器。');
-  const owner=data.op==='create';
-  if(!owner&&!/^[1-9]\d{5}$/.test(data.id))throw Error('请输入有效的 6 位房间号。');
+  const ranked=data.op==='match';
+  if(!ranked&&data.op!=='create'&&!/^[1-9]\d{5}$/.test(data.id))throw Error('请输入有效的 6 位房间号。');
   end(current);
-  for(let attempt=0;attempt<3;attempt++){
-   const id=owner?roomNumber():data.id;
-   const s=current={owner,id,pending:new Map(),count:0,seq:0};
+  for(let attempt=0;attempt<(ranked?24:3);attempt++){
+   // One rendezvous ID per pair. On collision, connect as the challenger.
+   const owner=ranked?attempt%2===0:data.op==='create';
+   const id=ranked?String(999800+(attempt>>1)):owner?roomNumber():data.id;
+   const s=current={owner,id,ranked,pending:new Map(),count:0,seq:0};
    try{
-    const peerID='whitearc-v1-'+(await digest(namespace)).slice(0,14)+'-'+id;
+    const peerID=(ranked?'whitearc-duel-v1-':'whitearc-v1-')+(await digest(namespace)).slice(0,14)+'-'+id;
     const password=await proof(data.password,peerID);
     if(s.closed)throw disconnected();
     if(owner){
@@ -990,19 +1245,20 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
     }
     await connect(s,peerID);
     if(s.closed)throw disconnected();
-    const result=owner?s.result:await request(s,{...data,password});
+    const result=owner?s.result:await request(s,{...data,op:'join',id,password});
     if(s.closed)throw disconnected();
     if(typeof result?.token!=='string'||!/^[a-f0-9]{36}$/.test(result.token))throw Error('加入失败，请确认游戏版本。');
     s.accepted=true;return check(result,s)
    }catch(e){
-    const collision=owner&&e.type==='unavailable-id'&&attempt<2&&!s.closed;
+    const collision=!s.closed&&(ranked?(owner?e.type==='unavailable-id':e.code==='busy'||e.type==='peer-unavailable'):owner&&e.type==='unavailable-id'&&attempt<2);
     end(s);if(!collision)throw e
    }
   }
+  throw Error('排位场暂满，请稍后重试。')
  }
  return {
   async send(data){
-   if(data.op==='create'||data.op==='join')return open(data);
+   if(data.op==='create'||data.op==='join'||data.op==='match')return open(data);
    const s=current;
    if(!s||s.id!==data.id)throw disconnected();
    if(data.op==='leave'){

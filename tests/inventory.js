@@ -38,7 +38,7 @@ save.joined=true;save.avatar='man';
 assert.equal(buyGear(sale),false);
 matchType='free';setTrack(1);
 for(let n=1;n<=3;n++){
- settled=null;const s=fresh();s.d=TOTAL;s.finished=true;s.t=100;
+ settled=null;runStartXP=save.xp;logSnow(3600,177);const s=fresh();s.d=TOTAL;s.finished=true;s.t=100;
  const reward=settle(s);assert.equal(reward.coins,100);assert.equal(settle(s),reward);
  assert.equal(save.coins,n*100);assert.equal(save.xp,n*100)
 }
@@ -52,7 +52,7 @@ const write=localStorage.setItem;
 localStorage.setItem=()=>{throw Error('storage full')};
 assert(!buyGear(getPiece('ribbon',4)));assert.equal(save.coins,200);assert(!hasGear(getPiece('ribbon',4)));
 localStorage.setItem=write;
-save.xp=49*300;
+save.xp=xpAt(50);
 assert.equal(ownedCount(),gearCatalog.length-shopContents(-1,false).length);
 assert(!hasGear(getPiece('cover',5)));
 separateCollections();assert.equal(shopContents(-1,true).length,0);

@@ -121,3 +121,10 @@ body #charge.ready.linked{background:radial-gradient(closest-side,#eaff65 82%,tr
 body #charge.linked #spark{font-size:1.16em;line-height:1.4}
 #run #hint.wake{background:linear-gradient(to right,#72fff5 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#051e38da;box-shadow:none;min-width:9em;justify-content:center;color:#adfff5;font-style:italic;font-weight:850;letter-spacing:.1em}
 #run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}
+
+body.touch #butter{pointer-events:auto;touch-action:none;bottom:var(--lift);right:calc(var(--inset) + 2.89*var(--unit));width:var(--unit);height:var(--unit);color:#fff4aa;border-color:#ffe389;background:#352f55c9;font-size:calc(var(--unit)*.36);font-weight:900}
+body.touch #butter small{font-size:clamp(9px,calc(var(--unit)*.17),13px)}
+body.touch #butter:active{background:#ffee83;color:#182744}
+@media(orientation:portrait){
+ body.touch #butter{left:calc(max(5.2vw,env(safe-area-inset-left)) + min(var(--d),35vw)*.5 - var(--unit)*.5);bottom:calc(var(--lift) + min(var(--d),35vw) + 8px);right:auto}
+}

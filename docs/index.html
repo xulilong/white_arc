@@ -168,6 +168,13 @@ body #charge.ready.linked{background:radial-gradient(closest-side,#eaff65 82%,tr
 body #charge.linked #spark{font-size:1.16em;line-height:1.4}
 #run #hint.wake{background:linear-gradient(to right,#72fff5 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#051e38da;box-shadow:none;min-width:9em;justify-content:center;color:#adfff5;font-style:italic;font-weight:850;letter-spacing:.1em}
 #run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}
+
+body.touch #butter{pointer-events:auto;touch-action:none;bottom:var(--lift);right:calc(var(--inset) + 2.89*var(--unit));width:var(--unit);height:var(--unit);color:#fff4aa;border-color:#ffe389;background:#352f55c9;font-size:calc(var(--unit)*.36);font-weight:900}
+body.touch #butter small{font-size:clamp(9px,calc(var(--unit)*.17),13px)}
+body.touch #butter:active{background:#ffee83;color:#182744}
+@media(orientation:portrait){
+ body.touch #butter{left:calc(max(5.2vw,env(safe-area-inset-left)) + min(var(--d),35vw)*.5 - var(--unit)*.5);bottom:calc(var(--lift) + min(var(--d),35vw) + 8px);right:auto}
+}
 #fitting,#hub{position:fixed;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,#04182c88,transparent 44%),linear-gradient(0deg,#03142d9c,transparent 36%)}#fitting{background:linear-gradient(270deg,#03152996,transparent 66%)}#build{pointer-events:auto}
 #build{display:flex;flex-direction:column;position:absolute;right:var(--m);width:min(408px,43vw);max-height:calc(100% - 2 * max(22px,env(safe-area-inset-top),env(safe-area-inset-bottom)));top:50%;transform:translateY(-50%);background:linear-gradient(145deg,#122c46f5,#061931f2);border:1px solid #a9dbf443;padding:21px 23px 18px;border-radius:20px;box-shadow:0 14px 60px #00142765;backdrop-filter:blur(16px)}
 #settingsBody{overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#69829b88 transparent;overscroll-behavior:contain}#settingsBody button{touch-action:pan-y}
@@ -277,6 +284,21 @@ body.fitting nav{position:fixed;left:var(--m);bottom:max(6%,env(safe-area-inset-
 }
 #panel.raceMenu #details .raceCaption{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-block:.25em .48em}
 #panel.raceMenu #details #raceRules{color:var(--aqua);font-size:1em;font-weight:850;padding:.45em .9em;clip-path:var(--slant);background:#26507396}
+
+#panel .netChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel .netChoices #matchRace:disabled{opacity:.48;filter:grayscale(.8)}
+#panel .netChoices #matchRace:not(:disabled){color:#0a2137;background:linear-gradient(124deg,#efff99,#c4fc36)}
+#panel .netChoices #matchRace:not(:disabled) svg{color:inherit}
+#panel .duelQueue{display:grid;justify-items:center;gap:1em;padding:4vh 0;text-align:center}
+.duelQueue i{display:block;border:3px solid #86fff333;border-top-color:#7affea;width:3em;height:3em;border-radius:50%;animation:duelSearch 1.2s infinite linear}
+.duelQueue strong{font-size:1.6em;font-weight:900;font-style:italic}
+.duelQueue span{color:#d9ff54;font-weight:850}
+@keyframes duelSearch{to{transform:rotate(1turn)}}
+@media(max-width:620px),(max-height:480px){
+ #panel #details .netChoices button{padding:8px 5px;text-align:center;justify-items:center}
+ #panel .netChoices b{font-size:clamp(12px,3.4vw,16px)}
+ #panel .netChoices span{white-space:normal;line-height:1.3}
+}
 /* White Arc / competition livery */
 body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .iconArt{width:32px;height:32px;display:block}
@@ -376,7 +398,17 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 .peerHint{font-size:12px;line-height:1.6;letter-spacing:.1px;color:#b7cfe3}
 #panel.online #copyInvite{border:none;color:var(--aqua);padding:6px 8px;background:#64ebff12}
 #panel.online #roomForm button:disabled,#panel.online #findRoom button:disabled{white-space:nowrap}
-#panel .roomActions .primary,#panel.online #details #makeRoom{color:#0c2530}
+#panel .roomActions .primary{color:#0c2530}
+#panel.online #details .netChoices #makeRoom{color:#edfcff}
+#panel.online #details .netChoices button{justify-items:center;text-align:center;padding:9px 6px;align-content:center;gap:.34em}
+#panel.online #details .netChoices .iconArt{position:static;transform:none;width:1.34em;height:1.34em}
+#panel.online #details .netChoices button:after{display:none}
+#panel.online #details .netChoices b{font-size:clamp(13px,min(3.7vw,2.9vh),20px);line-height:1.24;white-space:nowrap}
+#panel.online #details .netChoices span{font-size:clamp(10px,1.05vw,14px);white-space:normal;line-height:1.24}
+@media(max-height:530px),(max-width:355px){
+ #panel.online #details .netChoices .iconArt{display:none}
+ #panel.online #details .netChoices button{padding:6px 4px}
+}
 #inviteBox input{font-size:13px}
 @media(orientation:landscape) and (max-height:500px){.peerHint{font-size:10.5px;line-height:1.4}.raceMenu #roomList{margin-top:-3px}}
 /* A small matching first frame is embedded. Neither poster is a launch dependency. */
@@ -707,6 +739,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
    <h2 id="trailHeading">白弧雪场</h2>
   </div>
   <div class="atlasPassport"><b id="atlasCount"></b><div id="atlasSeals" aria-hidden="true"></div></div>
+  <div role="group" id="mountainNav" aria-label="切换山谷与山峰"><div id="basinTabs"></div><div id="peakTabs"></div></div>
   <div class="atlasLegend"><span>● 初级</span><span>■ 中级</span><span>▲ 高级</span><span>◆ 黑道</span></div>
   <div class="atlasData" aria-live="polite">
    <div id="atlasGrade"></div>
@@ -763,9 +796,9 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 <div id="rushFX" hidden></div><button id="charge" hidden aria-label="冲刺"><span id="spark">冲</span><strong id="fuel"></strong><span id="boostName"></span></button><div id="gateCue" hidden></div><div id="touch" hidden><div id="pad"><span>收身</span><i id="knob"></i><span>制动</span></div>
 <button id="edge" class="action">刃<small id="edgeTip">按住蓄能</small></button>
 <div id="load" class="action"><button id="lh" type="button">↑ 板头</button><button id="lt" type="button">↓ 板尾</button></div>
-<button id="jump" class="action">跳<small>松手跳</small></button></div></div>
+<button id="butter" class="action" type="button" aria-label="平花压转">花<small>压转</small></button><button id="jump" class="action">跳<small>松手跳</small></button></div></div>
 </div>
-<div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
+<div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><button id="reviewRate" aria-label="回放速度">1×</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
 <section id="finishScreen" aria-labelledby="finishTitle" hidden>
  <div class="finishArt" aria-hidden="true">
   <div class="finishSky"></div>
@@ -814,7 +847,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
  </div>
  <div class="finishActions">
   <button id="finishBack"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M4 12h17"/></svg><span></span></button>
-  <button id="finishReplay"><svg viewBox="0 0 24 24"><path d="M4 10a9 9 0 1 1 .6 6M4 4v6h6"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg>动作回看<small>½×</small></button>
+  <button id="finishReplay"><svg viewBox="0 0 24 24"><path d="M4 10a9 9 0 1 1 .6 6M4 4v6h6"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg>动作回看<small>1×</small></button>
   <button id="finishNext"><span></span><svg viewBox="0 0 28 24"><path fill="currentColor" stroke="none" d="M2 3h7l6 9-9 9h-7l9-9zm12 0h7l6 9-9 9h-7l9-9z"/></svg></button>
  </div>
 </section>
@@ -856,7 +889,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
   <h2 id="title">已暂停</h2>
   <div class="pauseMenu" id="pauseMain">
    <button id="continue"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z" fill="currentColor" stroke="none"/></svg>继续滑行<span>»</span></button>
-   <button id="reviewBtn"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6m2-2v8l6-4z"/></svg>动作回看<small>0.5×</small></button>
+   <button id="reviewBtn"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6m2-2v8l6-4z"/></svg>动作回看<small>1×</small></button>
    <button id="pauseGuide"><svg viewBox="0 0 24 24"><path d="m1 9 11-6 11 6-11 6zM6 12v6q6 5 12 0v-6m4-2v7"/></svg>动作教学</button>
    <button id="pauseDetails"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>本局数据与设置</button>
    <button id="pauseRestart"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 3v7h7"/></svg>重新出发</button>
@@ -958,8 +991,8 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
     <article id="privacy" hidden>
      <section><h3>访问与本机存档</h3><p>打开网页时，托管方会收到加载资源所需的网络请求。GitHub Pages 会出于安全目的记录访问 IP。游戏不要求提供姓名、证件号、生日或手机号。</p></section>
      <section><h3>存档中有什么</h3><p>浏览器会保存昵称、角色穿搭、成绩、进度、操作偏好、协议版本、守护开关和当天前台时长。游戏没有云存档。本机记录保留至你清除或覆盖，计时按本地自然日更新。</p></section>
-     <section><h3>可选的真人联机</h3><p>创建或加入房间时，房间会处理昵称、穿搭、等级、操作和比赛数据，以同步滑手与名次。房内玩家能看到昵称、穿搭和比赛表现。请勿使用真实姓名或常用密码。</p></section>
-     <section><h3>连接与重连</h3><p>好友直连使用 PeerJS 公共信令与 WebRTC，连接服务可能处理连接标识及网络地址，对方可能看到你的 IP。使用专用房间服务器时，服务器处理房间请求，本标签页临时保存重连凭据。退出房间后清除重连凭据。</p></section>
+     <section><h3>可选的真人联机</h3><p>排位匹配会连接陌生滑手。匹配、创建或加入房间时，房间会处理昵称、穿搭、等级、操作和比赛数据，以同步滑手与名次。房内玩家能看到昵称、穿搭和比赛表现。请勿使用真实姓名或常用密码。</p></section>
+     <section><h3>连接与重连</h3><p>好友与排位直连使用 PeerJS 公共信令与 WebRTC，连接服务可能处理连接标识及网络地址，对方可能看到你的 IP。使用专用房间服务器时，服务器处理房间请求，本标签页临时保存重连凭据。退出房间后清除重连凭据。</p></section>
      <section><h3>管理数据</h3><p>在滑手档案查看记录，角色创建后，昵称、性别和滑雪项目锁定。可在装备箱调整站姿与穿搭。在「健康与安全」撤回同意可停止游玩并保留存档。如需删除，请关闭游戏并在浏览器中清除此站点的数据，进度将无法恢复。<a href="https://github.com/xulilong/white_arc" target="_blank" rel="noopener noreferrer">前往项目主页</a>，反馈时请勿公开个人信息。</p></section>
     </article>
     <article id="youth" hidden>
@@ -1055,7 +1088,7 @@ watchDownload();
 
 // The Pages edition downloads a complete playable rig first. The HD rig and
 // textures are independent of the start screen and can fail without blocking it.
-const arcFiles={"engine": "static/game.js?v=2da12172553650", "friends": "static/friends.js?v=a41e7cea55a57d", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=9a1651c057fe93", "friends": "static/friends.js?v=5539f9c9ddb9ba", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress){
  return new Promise((resolve,reject)=>{

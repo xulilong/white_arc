@@ -149,11 +149,22 @@ function makeRivals(heat=0,intro=false){
     let predicted=centerAt(s.d+13)+lateral;
     let blend=clamp((dp-13)/30)*[.22,.49,.61][index];
     let targetYaw=mix(a0,Math.atan2(predicted-s.x,13),blend);
+    if(course.ridge){
+     // Look through a narrow bend instead of cutting the chord across its outside fence.
+     const lead=clamp(s.speed*1.04,9,19),q=s.d+lead;
+     const half=halfAt(q),space=half-2.55;
+     const desired=clamp(s.x+Math.tan(targetYaw)*lead-centerAt(q),-space,space);
+     const tangent=(centerAt(q+4)-centerAt(q-4))/8;
+     targetYaw=Math.atan2(centerAt(q)+desired-s.x+4*tangent,lead+1.6);
+     if(half<10&&abs(s.yaw-targetYaw)>.22&&s.speed>14)u.y=1
+    }
     for(const f of features){
      const dist=f.d-s.d;
-     if(dist<1||dist>27||f.kind!=='pad')continue;
-     const side=sg(target-f.x||1);
-     if(abs(s.x+Math.tan(targetYaw)*dist-f.x)<2.9)targetYaw=Math.atan2(f.x+side*3.6-s.x,dist)
+     if(dist<1||dist>27||f.kind!=='pad'&&f.kind!=='tree')continue;
+     const projected=s.x+Math.tan(targetYaw)*dist;
+     const obstacle=f.trunks?closestTree(f,projected):f.x;
+     const side=sg(target-obstacle||1);
+     if(abs(projected-obstacle)<(f.trunks?1.85:2.9))targetYaw=Math.atan2(obstacle+side*(f.trunks?2.35:3.6)-s.x,dist)
     }
     u.x=clamp((targetYaw-s.yaw)*4.1,-.86,.86);u.edge=abs(u.x)>.1&&(!s.ice||abs(u.x)<.4);
     if(s.impact){u.x=0;u.edge=false}
@@ -161,7 +172,7 @@ function makeRivals(heat=0,intro=false){
     u.boost=s.energy>=100&&Math.abs(s.yaw)<.22&&dp>17+2*Math.sin(phase)&&index!==2;
     if(index===2)u.boost=s.energy>=100&&dp>24&&s.checked%(beginner?3:2)===0;
     if(intro&&index!==0&&s.checked%3!==index)u.boost=false;
-    u.y=s.speed<pace-.3&&abs(u.x)<.25?-1:0;
+    if(!u.y)u.y=s.speed<pace-.3&&abs(u.x)<.25?-1:0;
     step(s,u);
     if((tick+1)%6===0||s.finished)sample();
   }
@@ -228,11 +239,13 @@ function moveRivals(s){
   const lookKey=op.id||op.suit;
   if(body.userData.suit!==lookKey){body.userData.suit=lookKey;body.scale.x=op.lead||1;let un=uniformLook(op.suit,op.legs,op.board,op.helm,op.lens);for(let k in un)mat.uniforms[k].value=un[k]}
   root.position.set(op.x,heightAt(op.d)+.014+(op.air||0),-op.d);
+  body.position.set(0,0,0);body.rotation.x=0;
   root.rotation.x=Math.atan(slopeAt(op.d));body.rotation.order='YXZ';body.rotation.y=-op.y-(op.angle||0)-(op.slip||0);
   let leanEdge=op.e*(op.lead||1),a=leanEdge>.37?0:leanEdge<-.37?2:1;
   body.geometry=op.id?remotePose(op,a):botGeos[op.air>.045?3:a];
   if(op.id||body.children?.length)dressExtras(body,op,body.geometry.attributes.position.array,1/14000,op.speed);
   body.rotation.z=op.fall?(op.down||1)*Math.min(1,op.fall*2.5)*.9:-(op.e+(a-1)*.5*(op.lead||1))*.32;
+  if(op.somersault)invertBody(body,flipAngle({air:op.remaining,somersault:op.somersault,flipAt:op.flipAt}),op.y);
   const lift=op.air||0;
   dark.position.y=.021-lift*Math.cos(root.rotation.x);
   dark.position.z=lift*Math.sin(root.rotation.x);

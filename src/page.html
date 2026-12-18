@@ -69,9 +69,9 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 <div id="rushFX" hidden></div><button id="charge" hidden aria-label="冲刺"><span id="spark">冲</span><strong id="fuel"></strong><span id="boostName"></span></button><div id="gateCue" hidden></div><div id="touch" hidden><div id="pad"><span>收身</span><i id="knob"></i><span>制动</span></div>
 <button id="edge" class="action">刃<small id="edgeTip">按住蓄能</small></button>
 <div id="load" class="action"><button id="lh" type="button">↑ 板头</button><button id="lt" type="button">↓ 板尾</button></div>
-<button id="jump" class="action">跳<small>松手跳</small></button></div></div>
+<button id="butter" class="action" type="button" aria-label="平花压转">花<small>压转</small></button><button id="jump" class="action">跳<small>松手跳</small></button></div></div>
 </div>
-<div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
+<div id="review" hidden><div class="replaytop"><b>动作回看</b><span id="revStatus"></span></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><button id="reviewRate" aria-label="回放速度">1×</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
 @@FINISH_HTML@@@@GUIDE_HTML@@
 @@PAUSE_HTML@@@@CARE_HTML@@
 <script>

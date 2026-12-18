@@ -8,23 +8,27 @@ function rider(data){
  vm.runInContext(source('motion')+'\n'+source('game')+'\n'+source('race').split('let raceTrack=')[1].split('function moveRivals')[0].replace(/^\[\],/,'let raceTrack=[],'),sandbox);
  return query=>vm.runInContext(query,sandbox)
 }
+const ridgeSave=rider({joined:true,avatar:'man',surfaceVersion:1,stars:[1,0,0,0,0,3,7,0],times:{'5-free-0':99,'1-free-0':58},splits:{5:[9,22]}});
+assert(ridgeSave("save.priorTimes['5-free-0']===99&&!save.times['5-free-0']&&save.times['1-free-0']===58&&save.stars[6]===7&&!save.splits[5]"));
 const evaluate=rider();
-assert.equal(evaluate('openStations().join()'),'1');
-assert.equal(evaluate('nextStation(1)'),1);
-assert.equal(evaluate('mapID=1;nextChapter()'),null);
-for(const [lv,count] of [[1,1],[2,2],[3,3],[4,3],[5,4],[7,5],[10,6],[13,7],[16,8],[50,8]]){
- assert.equal(evaluate('save.xp='+((lv-1)*300)+';openStations().length'),count);
+assert.equal(evaluate('openStations().join()'),'1,8,16,24');
+assert.equal(evaluate('nextStation(1)'),8);
+assert.equal(evaluate('mapID=1;nextChapter()'),8);
+for(const [lv,count] of [[1,4],[2,7],[3,11],[5,24],[7,38],[10,53],[13,67],[16,79],[20,89],[30,110],[40,123],[50,128]]){
+ assert.equal(evaluate('save.xp=xpAt('+lv+');openStations().length'),count);
  assert(evaluate('openStations().every(i=>canRide(nextStation(i))&&canRide(nextStation(i,-1)))'));
  assert(evaluate('openStations().every((id,i,ids)=>{mapID=id;return nextChapter()===(ids[i+1]??null)})'))
 }
-assert.equal(evaluate('stations.map(i=>MAPS[i].grade).join()'),'初级道,初级道,中级道,中级道,高级道,高级道,黑道,黑道');
+assert(evaluate('districts.length===16&&new Set(districts.flat()).size===128&&new Set(MAPS.map(m=>m.name)).size===128'));
+assert(evaluate("districts.every(ids=>ids.map(i=>MAPS[i].grade).join()==='初级道,初级道,中级道,中级道,高级道,高级道,黑道,黑道')"));
+assert(evaluate('stations.every(id=>sectorOf(transferFrom(id))!==sectorOf(id)&&canRide(transferFrom(id)))'));
 const legacy=rider({joined:true,avatar:'woman',total:2732,times:{'2-race-0':91},stars:[4,3,0],xp:10});
-assert.equal(legacy('openStations().join()'),'1,0,2');
-assert.equal(legacy('save.stars.join()'),'4,3,0,0,0,0,0,0');
+assert.equal(legacy('openStations().join()'),'1,8,16,24,0,2');
+assert.equal(legacy('save.stars.slice(0,8).join()'),'4,3,0,0,0,0,0,0');
 assert.equal(legacy('odometer()'),'2.73 km');assert.equal(legacy('snowTime()'),'00:00:00');
 assert.equal(legacy('save.priorTimes["2-race-0"]'),91);
 const migrated=rider(JSON.parse(legacy('commit();localStorage.value')));
-assert.equal(migrated('openStations().join()'),'1,0,2');
+assert.equal(migrated('openStations().join()'),'1,8,16,24,0,2');
 assert.equal(migrated('save.total'),2732);
 assert.equal(evaluate('save.snowTicks=120*3661;snowTime()'),'01:01:01');
 evaluate('save.snowTicks=0;matchType="free";setTrack(1);let s=fresh();s.d=starts[2];s.x=centerAt(s.d);for(let i=0;i<120;i++)step(s,{...blank(),x:.2,edge:true});logSnow(s.snowTicks,s.snowMeters);flushSnow()');
@@ -45,20 +49,20 @@ for(let i=0;i<8;i++){
 let now=0;
 const service=createService(()=>now),send=data=>service.dispatch(data),host=(map,riderLevel)=>send({op:'create',map,riderLevel});
 const act=(p,op,props)=>send({id:p.id,token:p.token,op,...props});
-for(const map of [0,2,3,4,5,6,7,8,-1])assert.throws(()=>host(map,1),/解锁/);
-const h=host(1,16),g=send({op:'join',id:h.id,riderLevel:1});
-for(let i=0;i<8;i++){act(h,'map',{map:i});assert.equal(act(g,'sync').map,i)}
+for(const map of [0,2,3,4,5,6,7,9,127,128,-1])assert.throws(()=>host(map,1),/解锁/);
+const h=host(1,50),g=send({op:'join',id:h.id,riderLevel:1});
+for(let i=0;i<128;i++){act(h,'map',{map:i});assert.equal(act(g,'sync').map,i)}
 assert.throws(()=>act(g,'map',{map:6}),/房主/);
 act(h,'leave');assert.equal(act(g,'sync').map,1);
 assert.throws(()=>act(g,'map',{map:7}),/解锁/);
-console.log('8 resort tracks, 24 CPU finishes, levels, career goals, saves, telemetry and room access OK')
+console.log('128 host maps, 24 classic CPU finishes, levels, career goals, saves, telemetry and room access OK')
 
 // Drive through every passing bend with identical initial speeds: inside,
 // outside without carving, and a clean inward carve on the outside.
-for(let id=0;id<8;id++){
+for(let id=0;id<128;id++){
  evaluate('matchType="race";setTrack('+id+')');
  const t=evaluate('survey()');
- assert(t.length>evaluate('TOTAL')&&t.maximum>t.avg&&t.maximum<36&&t.narrow>=30&&t.wide<=55);
+ assert(t.length>evaluate('TOTAL')&&t.maximum>t.avg&&t.maximum<36&&t.narrow>=evaluate('course.ridge?.width??30')&&t.wide<=55);
  assert(evaluate('remainingMetres(TOTAL)===0&&remainingMetres(0)===Math.round(survey().length)'));
  assert(evaluate('gates.filter(g=>g.carve!=null).length===2'));
  assert(evaluate(`gates.every((g,i)=>{
@@ -78,4 +82,4 @@ for(let id=0;id<8;id++){
   return result[2]>result[1]&&result[2]>result[0]
  })`));
 }
-console.log('3D trail surveys and 48 passes through 16 two-line bends OK');
+console.log('3D trail surveys and 768 passes through 256 two-line bends OK');

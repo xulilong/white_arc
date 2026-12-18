@@ -1,21 +1,57 @@
 // Static safety furniture is batched with the surrounding 80 m of trail.
 // The only moving meshes are the animals and their contact shadows.
 const wildlife=[];
-function buildCourseArt(b,group,from,to,emit){
+function buildCourseArt(b,group,from,to,emit,trees){
  const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
  for(const f of features){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
-  if(kind==='jump'){
+  if(kind==='tree'){
+   for(const x of f.trunks){
+   const h=8.7+3*Math.sin(x*.74)+d%5,k=d%4;
+   for(let i=0;i<3;i++){
+    const a=i*PI/3+.3,u=.195*h*Math.cos(a),v=.195*h*Math.sin(a);
+    trees.q([x-u,y+.62,z-v],[x+u,y+.62,z+v],[x+u,y+.62+h,z+v],[x-u,y+.62+h,z-v],dim(white,.92),k*.25+.002,k*.25+.248)
+   }
+   b.box(x,y-.1,z,.49,2.8,.49,steel);
+   b.box(x,y-.07,z,.95,1.07,.95,orange);
+   b.box(x,y+.65,z,.99,.16,.99,gold);
+   b.box(x,y+.97,z,1,.14,1,snowWhite)
+   }
+  }else if(f.park){
+   const rail=kind==='rail',deck=rail?col(0x274673):col(0x195371);
+   const pt=(u,l,h=0)=>[x+u,heightAt(l)+.018+parkRise(f,l)+h,-l];
+   for(let n=d-7;n<d+7;n+=.5){
+    const m=n+.5;
+    b.q(pt(-r,n),pt(r,n),pt(r,m),pt(-r,m),deck);
+    for(const side of [-1,1]){
+     const a=r*side,c=(r-.115)*side;
+     b.q(pt(a,n,.01),pt(c,n,.01),pt(c,m,.01),pt(a,m,.01),rail?gold:cyan);
+     b.q(pt(a,n),pt(a,m),pt(a,m,-.22),pt(a,n,-.22),n%2===0?gold:ink)
+    }
+   }
+   for(const n of [d-5,d-1,d+3,d+6]){
+    for(const side of [-1,1])b.q(pt(0,n,.025),pt(side*r*.58,n-.68,.025),pt(side*r*.58,n-.99,.025),pt(0,n-.31,.025),gold);
+    b.box(x,heightAt(n)-.06,-n,r*1.4,parkRise(f,n),.3,ink)
+   }
+   for(const side of [-1,1])emit(x+r*side,heightAt(d-7)+.15,z+7,1.88,[1,.83,.16])
+  }else if(kind==='powder'){
+   for(let n=d-36;n<=d+36;n+=12)for(const side of [-1,1]){
+    const a=centerAt(n)+f.off+r*side,h=heightAt(n);
+    b.box(a,h,-n,.06,.82,.06,ink);
+    b.box(a,h+.54,-n,.09,.3,.09,mint);
+    if(n===d-36)b.q([a,h+.82,-n],[a+side*.67,h+.78,-n],[a+side*.58,h+.38,-n],[a,h+.47,-n],mint)
+   }
+  }else if(kind==='jump'){
    // Use the exact same curved profile and bevel as the board contact solver.
    const pt=(u,l,h=0)=>[x+u,heightAt(l)+.009+rampRise(f,l,x+u)+h,-l];
    const cols=[-r-.7,-r-.35,-r,-r+.21,-r+.35,0,r-.35,r-.21,r,r+.35,r+.7];
    for(let i=1;i<cols.length;i++){
     let a=cols[i-1],c=cols[i],k=Math.abs((a+c)/2);
-    for(let j=0;j<18;j++){
+    for(let j=0;j<f.len*2;j++){
      const n=d-f.len+j*.5,m=n+.5;
-     const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===17?gold:dim(snowWhite,.87+j*.009);
+     const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===f.len*2-1?gold:dim(snowWhite,.87+j*.009);
      b.q(pt(a,n),pt(c,n),pt(c,m),pt(a,m),hue)
     }
     b.q(pt(a,d),pt(c,d),[x+c,y,z],[x+a,y,z],steel)

@@ -28,7 +28,7 @@ boardID=0;
 let jumpCount=0;
 for(const id of stations){
  matchType='school';setTrack(id);assert.equal(features.length,0);
- matchType='free';setTrack(id);assert(features.length&&features.every(f=>f.kind==='jump'));
+ matchType='free';setTrack(id);assert(features.length&&features.every(f=>f.kind==='jump'||course.zone>0));
  matchType='race';setTrack(id);
  const plan=JSON.stringify(features);
  matchType='lan';setTrack(id);assert.equal(JSON.stringify(features),plan);
@@ -41,7 +41,7 @@ for(const id of stations){
    assert(icy(f.x,f.d));assert(!icy(f.x-2*f.off,f.d));assert(!icePatch(f,f.d+19,f.x))
   }else if(f.kind==='jump'){
    jumpCount++;
-   const ramp=approachFeature(f),bypass=approachFeature(f,10,-f.side*5);
+   const ramp=approachFeature(f),bypass=approachFeature(f,10,-f.side*(f.r+2));
    ride(ramp,2.5);ride(bypass,2.5);
    assert.equal(ramp.jumps,1);assert.equal(ramp.rampLands,1);assert.equal(bypass.jumps,0);
    assert.equal(ramp.loft,0);assert(!ramp.fall);
@@ -103,6 +103,6 @@ matchType='school';setTrack(1);
   if(lesson===4&&s.half)Object.assign(u,{x:0,load:0});
   step(s,{...blank(),...u});trainingStep(s);assert.equal(save.checkpoint,lesson%7)
  }
- assert.equal(lesson,7);assert(save.schoolDone);assert.equal(settle(s).xp,200);assert.equal(save.xp,200);assert.equal(save.runs,1);
+ assert.equal(lesson,7);assert(save.schoolDone);assert.equal(settle(s).coins,200);assert.equal(save.xp,0);assert.equal(save.runs,1);
 }
 console.log('S-turns, 18 deck/spin combinations, '+jumpCount+' jumps, alternate lines, crossings, contacts, chase and 7 lessons OK')

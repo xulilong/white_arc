@@ -58,7 +58,7 @@ function endpoint(prefix='',allowQR=false,expected=''){
    if(bad)return json(413,{error:'请求过大'});
    let data;try{data=JSON.parse(raw)}catch{return json(400,{error:'数据格式有误'})}
    const address=req.socket.remoteAddress;
-   if(data?.op==='create'||data?.op==='join'){
+   if(data?.op==='create'||data?.op==='join'||data?.op==='match'){
     let item=limits.get(address);
     if(!item||Date.now()>=item.until){item={count:0,until:Date.now()+10000};limits.set(address,item)}
     if(++item.count>32)return json(429,{error:'操作过快，请稍后重试'})

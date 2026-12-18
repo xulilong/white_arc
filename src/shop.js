@@ -103,7 +103,7 @@ function showGoods(){
  if(!g){ui('shopMessage','');ui('shopBuy','打开装备箱');return}
  if(s.receipt){ui('shopMessage','已放入装备箱');ui('shopBuy','去装备　→');return}
  if(rewards){
-  const xp=(g.level-1)*300;
+  const xp=xpAt(g.level);
   cost.innerHTML='<b>LV.'+g.level+'</b> 自动解锁';
   $('shopXP').firstElementChild.style.width=Math.min(100,save.xp/xp*100)+'%';
   ui('shopMessage','当前 LV.'+level()+'　还差 '+(xp-save.xp)+' XP');return

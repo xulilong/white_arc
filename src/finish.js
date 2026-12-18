@@ -59,12 +59,13 @@ function finishSolo(s){
   headline=lesson===lessons.length?'课程通过':'继续练习';delta=lesson+' / '+lessons.length+' 项';
   items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]?.[0]||'首场竞速'],['技巧得分',z.score]]
  }else{
+  if(!startID)s.transfer=transferFrom(mapID,contact(s)>0);
   headline='顺利抵达';delta=z.old&&z.score>z.old?'个人新高':SECTIONS[3];
-  items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],['本项最高',Math.max(z.score,z.old).toLocaleString('en-US')+' 分'],['最快用时',strtime(Math.min(z.actual,z.bestT))]]
+  items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],s.transfer!=null?['换乘 · '+ranges[sectorOf(s.transfer)],MAPS[s.transfer].name]:['本项最高',Math.max(z.score,z.old).toLocaleString('en-US')+' 分'],['最快用时',strtime(Math.min(z.actual,z.bestT))]]
  }
  ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
  ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',strtime(s.t));ui('finishDelta',delta);
- ui('finishLine',school?(s.firstLessonClear?'首次通关奖励　+80 XP 已计入':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ ui('finishLine',school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
  $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
  $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
 }
@@ -85,7 +86,7 @@ function showFinish(s,room=null,updating=false){
  ui('finishCourse',course.name);
  if(race){
   const r=race,place=r.rank,ordinal=['','ST','ND','RD'][place]||'TH';
-  ui('finishMode',room?'真人联机':'电脑竞速');
+  ui('finishMode',room?room.ranked?'真人排位 · '+save.rankedWins+' 胜':'真人联机':'电脑竞速');
   ui('resultLabel',complete?'竞速排名':'冲线进度');
   ui('finishTitle',!r.done?'未完赛':!complete?'已冲线 · 暂计用时':'最终第 '+place+' 名');
   $('finishPlace').innerHTML=place?'<div class="placeNumber p'+place+'"><b>'+place+'</b><i>'+ordinal+'</i></div>':
@@ -98,23 +99,23 @@ function showFinish(s,room=null,updating=false){
   screen.classList.toggle('fullGrid',r.rows.length>4)
  }else{screen.classList.remove('fullGrid');finishSolo(s)}
  $('detailView').innerHTML=finishStats(s);
- const xp=awarded?settled.xp:0,progress=level()===50?100:save.xp%300/3;
- const previousLevel=Math.min(50,1+Math.floor((save.xp-xp)/300));
+ const xp=awarded?settled.xp:0,progress=level()===50?100:xpPercent();
+ const previousLevel=level(save.xp-xp);
  const opened=stations.filter(i=>canRide(i)&&MAPS[i].unlock>previousLevel&&!(i<3&&save.legacyTracks));
  if(!room&&matchType==='race'&&s.introRace&&opened.length)s.nextTrack=opened[0];
- const earned=opened.length?'解锁 '+MAPS[opened.at(-1)].name+' · ':level()>previousLevel?'升级 · ':'';
+ const earned=opened.length?'解锁 '+MAPS[opened[0]].name+(opened.length>1?' 等 '+opened.length+' 条':'')+' · ':level()>previousLevel?'升级 · ':'';
  $('finishProgress').innerHTML=awarded?
   '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP　+'+(settled.coins||0)+' 雪币</b></div>'+
-  '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':save.xp%300+' / 300 XP'):'未能保存进度')+'</span>':
+  '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':xpText()):'未能保存进度')+'</span>':
   '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线')+'</div>';
  const next=$('finishNext'),back=$('finishBack');
  back.querySelector('span').textContent=room?'退出房间':returnLabels[matchType];
  back.onclick=room?()=>exitRoom():()=>leaveRun();
  vis('finishReplay',!room&&clip.length>6);
  $('finishReplay').onclick=watch;
- next.disabled=!!room&&(!complete||!isHost(room));
- next.querySelector('span').textContent=room?(!complete?'等待结算':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':'再滑一趟';
- next.onclick=room?()=>roomAction('again'):resume;
+ next.disabled=!!room&&(!complete||!room.ranked&&!isHost(room));
+ next.querySelector('span').textContent=room?(!complete?'等待结算':room.ranked?'返回竞速大厅':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':s.transfer!=null?'跨区接滑':'再滑一趟';
+ next.onclick=room?room.ranked?()=>exitRoom():()=>roomAction('again'):resume;
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }
 

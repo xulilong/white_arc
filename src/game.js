@@ -6,10 +6,19 @@ try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(
  // The first three IDs always refer to the same resorts in old saves.
  save.legacyTracks=!!(j.legacyTracks||(j.joined&&j.stars.length===3));
  save.stars=MAPS.map((_,i)=>(j.stars[i]||0)&7);
+ if(j.surfaceVersion===1){
+  // Keep prior PBs available but do not compare times after regrading the two legacy ridges.
+  for(const [key,archive] of [['times','priorTimes'],['records','priorRecords'],['splits','priorSplits']]){
+   for(const id of Object.keys(save[key]||{}))if(MAPS[parseInt(id,10)]?.ridge){
+    (save[archive]??={})[id]=save[key][id];delete save[key][id]
+   }
+  }
+ }
  if(!j.surfaceVersion&&j.joined){
   save.priorTimes={...save.times};save.priorRecords={...save.records};save.times={};save.records={}
  }
 }}catch(e){stored=false}
+save.surfaceVersion=2;
 if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>6)save.checkpoint=0;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
 // Existing characters predate the discipline selector. Equipment IDs stay independent.
@@ -24,14 +33,46 @@ function createIdentity(identity){
 }
 if(!Number.isSafeInteger(save.coins)||save.coins<0)save.coins=Math.max(0,Math.floor(save.xp));
 const starCount=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4)),allStars=()=>save.stars.reduce((n,s)=>n+starCount(s),0);
-const levels=[[0,'初雪'],[1,'林线'],[3,'雪脊'],[5,'云海'],[7,'极光'],[9,'雪冠']];
-const grade=()=>levels.filter(([n])=>allStars()>=n).pop()[1];
-const level=()=>1+Math.min(49,Math.floor(save.xp/300));
+const levels=[[0,'未定级'],[1,'逐风'],[5,'破雪'],[15,'凌峰'],[40,'极光'],[100,'雪冠']];
+for(const k of ['rankedWins','rankedRaces','xp','snowTicks'])if(!Number.isSafeInteger(save[k])||save[k]<0)save[k]=0;
+if(!Array.isArray(save.rankedLog))save.rankedLog=[];
+const grade=()=>levels.filter(([n])=>save.rankedWins>=n).pop()[1];
+// A result is eligible only when both matched riders actually crossed the finish.
+function recordDuel(r){
+ if(!r?.ranked||r.phase!=='complete'||r.players.length!==2||!r.players.every(p=>p.done&&!p.out&&Number.isFinite(p.score)))return;
+ const rider=r.players.find(p=>p.id===r.me),ticket=r.id+'-'+r.me+'-'+r.round;
+ if(!rider||save.rankedLog.includes(ticket))return;
+ save.rankedLog=[ticket,...save.rankedLog.slice(0,63)];save.rankedRaces++;
+ if(rider.rank===1&&r.players.filter(p=>p.rank===1).length===1)save.rankedWins++;
+ commit()
+}
+const xpAt=l=>(l-1)*(300+30*(l-2));
+const level=(xp=save.xp)=>{let l=1;while(l<50&&xp>=xpAt(l+1))l++;return l};
+if(!save.mileageXP){
+ // Preserve old equipment and access; convert the progress within the old level once.
+ const l=Math.min(50,1+Math.floor(save.xp/300));
+ save.xp=xpAt(l)+Math.floor((xpAt(l+1)-xpAt(l))*(save.xp%300)/300);
+ save.mileageXP=true
+}
+let runStartXP=save.xp;
+const xpText=()=>level()===50?'MAX':(save.xp-xpAt(level()))+' / '+(xpAt(level()+1)-xpAt(level()))+' XP';
+const xpPercent=()=>level()===50?100:(save.xp-xpAt(level()))*100/(xpAt(level()+1)-xpAt(level()));
 const canRide=i=>!!MAPS[i]&&(level()>=MAPS[i].unlock||i<3&&save.legacyTracks);
 const openStations=()=>stations.filter(canRide);
 const firstStory=()=>openStations().find(i=>save.stars[i]!==7)??1;
 const nextStation=(i,dir=1)=>{const ids=openStations();return ids[(ids.indexOf(i)+dir+ids.length)%ids.length]};
 // A mode owns its selection screen. The hub is always one level behind it.
+// A transfer connects a finish to the next open sector, at or below the current grade.
+function transferFrom(id,express=false){
+ const source=sectorOf(id),difficulty=districts[source].indexOf(id)>>1;
+ for(let offset=1;offset<(express?valleys.length:districts.length);offset++){
+  const step=express?offset*4:offset;
+  const routes=districts[(source+step)%districts.length];
+  const open=routes.filter((n,i)=>canRide(n)&&(i>>1)<=difficulty);
+  if(open.length)return open.sort((a,b)=>Number(!!save.times[a+'-free-0'])-Number(!!save.times[b+'-free-0'])||routes.indexOf(b)-routes.indexOf(a))[0]
+ }
+ return express?transferFrom(id):id
+}
 const returnLabels={free:'返回雪道图',career:'返回生涯',race:'返回竞速大厅',school:'返回主大厅'};
 function nextChapter(){
  const next=nextStation(mapID);
@@ -46,6 +87,8 @@ let unflushedTicks=0;
 function logSnow(ticks,meters){
  if(!Number.isSafeInteger(ticks)||ticks<=0||!Number.isFinite(meters)||meters<0||meters>ticks*26/120+.01)return;
  save.snowTicks+=ticks;save.total+=meters;
+ const credit=(save.remainder||0)+ticks*2.1/120+meters*.21;
+ save.xp+=Math.floor(credit);save.remainder=credit%1;
  unflushedTicks+=ticks;if(unflushedTicks>=1200)commit()
 }
 // The server can resend or rewind a snapshot. Count only acknowledged motion once.
@@ -59,11 +102,11 @@ function recordRoomSnow(r){
 function flushSnow(){if(unflushedTicks)commit()}
 function commit(){try{localStorage.setItem(STORE,JSON.stringify(save));unflushedTicks=0;stored=true}catch(e){stored=false}}
 function objectives(s){
- let o=[s.pass,s.turns,({air:s.cleanAir||0,time:s.t,arc:Math.floor(s.bestArc),flip:s.flips})[goalType(mapID)]];
+ let o=[s.pass,s.turns,({air:s.cleanAir||0,time:s.t,arc:Math.floor(s.bestArc),flip:s.flips,woods:s.woods,powder:Math.floor(s.powderLine),ramp:s.rampLands,box:s.boxes,rail:s.rails,spin:s.maxSpin,combo:s.butterAir,grab:s.grabs})[goalType(mapID)]];
  return o.map((a,i)=>({name:course.goals[i],done:i===2&&goalType(mapID)==='time'?s.finished&&a<=course.req[i]:a>=course.req[i],value:a,req:course.req[i]}))
 }
 let settled=null,lesson=0,lessonEnd=0,lessonPhase=0;
-const lessons=[['减速','下拉方向杆直到停稳','按住 S 停稳'],['出发','向上推杆重新起滑','按住 W 重新起滑'],['走刃','按住刃，向一侧推过半程','按住 Shift + A 或 D 约 1 秒'],['换刃','按住刃，换到另一侧','保持 Shift，换到另一方向'],['平花','按住板头，横拖到 180° 松手','按住 V 和 D 到 180° 后同时松手'],['起跳','长按跳约半秒，松手后平稳落地','按住空格约半秒，松开直跳并落稳'],['冲刺','能量满 100 后点「冲」','能量满 100 后按 J 冲刺']];
+const lessons=[['减速','下拉方向杆直到停稳','按住 S 停稳'],['出发','向上推杆重新起滑','按住 W 重新起滑'],['走刃','按住刃，向一侧推过半程','按住 Shift + A 或 D 约 1 秒'],['换刃','按住刃，换到另一侧','保持 Shift，换到另一方向'],['平花','轻点「花」，转满半圈','按 K 完成板头压转'],['起跳','长按跳约半秒，松手后平稳落地','按住空格约半秒，松开直跳并落稳'],['冲刺','能量满 100 后点「冲」','能量满 100 后按 J 冲刺']];
 function trainingStep(s){
  if(matchType!=='school')return;
  let counters=[Number(s.stop),Number(s.speed>3),s.arc,s.turns,s.flips,s.cleanAir||0,s.boosts];
@@ -95,9 +138,9 @@ function settle(s,official=null){
   let mask=goals.reduce((v,g,i)=>v|(g.done?(1<<i):0),0);save.stars[mapID]|=mask;earned=starCount(save.stars[mapID])-starCount(prev)
  }
  if(matchType==='race'&&s.splits?.length===gates.length&&actual<bestT)save.splits[mapID]=s.splits;
- let xp=(matchType==='school'?lesson===lessons.length?(s.firstLessonClear?200:120):Math.min(40,(s.lessonsWon||0)*10):startID?40:100)+earned*100+(result?.rank===1?60:0);
- const coins=xp;save.coins+=coins;
- save.xp+=xp;if(matchType!=='school'||lesson===lessons.length)save.runs++;
+ let coins=(matchType==='school'?lesson===lessons.length?(s.firstLessonClear?200:120):Math.min(40,(s.lessonsWon||0)*10):startID?40:100)+earned*100+(result?.rank===1?60:0);
+ const xp=save.xp-runStartXP;save.coins+=coins;
+ if(matchType!=='school'||lesson===lessons.length)save.runs++;
  [s.arc,s.turns,s.flips,s.cleanAir||0,s.pass].forEach((n,i)=>save.skill[i]+=n);
  commit();return settled={xp,coins,earned,goals,old,bestT,score,actual,result}
 }

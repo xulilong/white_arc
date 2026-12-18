@@ -13,9 +13,9 @@ function navTo(dest){
   gameLook();
   $('classroom').classList.toggle('recommended',!save.schoolDone&&(!save.runs||save.checkpoint>0));
   ui('classroomName',save.checkpoint?'继续首滑':'新手课');
-  ui('hubCoins',save.coins.toLocaleString('zh-CN'));ui('nickname',save.nick);ui('plazaGrade',grade());ui('medal','Lv.'+level());ui('experience',level()===50?'MAX':(save.xp%300)+' / 300 XP');
+  ui('hubCoins',save.coins.toLocaleString('zh-CN'));ui('nickname',save.nick);ui('plazaGrade',grade());ui('medal','Lv.'+level());ui('experience',level()===50?'MAX':xpText());
   ui('hubRecord','雪时 '+snowTime()+'　·　'+odometer());
-  $('levelProgress').style.width=(level()===50?100:save.xp%300/3)+'%';
+  $('levelProgress').style.width=(level()===50?100:xpPercent())+'%';
   $('locker').title=(save.avatar==='woman'?'女滑手':'男滑手')+' · '+(leadSign===1?'右脚':'左脚')+'在前 · '+deckNames[baseBoard(save.board)];
  }
  heads()

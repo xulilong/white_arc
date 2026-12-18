@@ -30,7 +30,7 @@ function makeSnowCare(){
  const clock=makePlayClock(usage,today());
  let screen='',returnButton,choice,launch,inspect;
  let sheets=[],leaf=0,swipe=null;
- let lastWrite=0,hideTimer,roomOK=false,leaving=false;
+ let lastWrite=0,hideTimer,roomOK=false,duelOK=false,leaving=false;
  const minutes=()=>guard?15:30;
  function persist(preferences=false){
   try{
@@ -133,7 +133,7 @@ function makeSnowCare(){
  });
  el('careNo').onclick=()=>choice(false);el('careYes').onclick=()=>choice(true);
  el('careGuard').onclick=()=>{
-  guard=!guard;roomOK=false;
+  guard=!guard;duelOK=roomOK=false;
   if(agreed){clock.advance(performance.now(),today(),false,minutes());persist(true)}
   showPrefs()
  };
@@ -147,7 +147,7 @@ function makeSnowCare(){
  el('careDone').onclick=close;
  el('careWithdraw').onclick=()=>prompt('撤回同意','将退出游戏并返回雪票。本机滑手存档会保留。','取消','撤回并退出',yes=>{
   if(!yes)return home();
-  agreed=false;roomOK=false;persist(true);location.reload()
+  agreed=false;duelOK=roomOK=false;persist(true);location.reload()
  });
  return {
   enter(start){
@@ -176,14 +176,14 @@ function makeSnowCare(){
   },
   settings(){home();tick(true);showPrefs()},
   get guarded(){return guard},
-  async allowRoom(direct){
+  async allowRoom(direct,duel=false){
    if(!agreed||guard)return false;
-   if(roomOK)return true;
+   if(duel?duelOK:roomOK)return true;
    return new Promise(resolve=>{
-    prompt('联机须知','房内玩家可见你的昵称、穿搭和成绩。'+(direct?
-     '好友直连可能暴露双方 IP，请只邀请熟人。':
-     '房间服务器将处理你的滑手资料和操作数据，用于同步比赛。')+'请使用化名和临时口令。','返回','同意并联机',yes=>{
-      roomOK=yes;close();resolve(yes)
+    prompt(duel?'真人排位':'联机须知',(duel?'将匹配陌生滑手，对方可见昵称、穿搭和成绩。':'房内玩家可见你的昵称、穿搭和成绩。')+(direct?
+     duel?'直连时对手可能看到你的 IP。':'好友直连可能暴露双方 IP，请只邀请熟人。':
+     '房间服务器将处理你的滑手资料和操作数据，用于同步比赛。')+(duel?'请使用化名。':'请使用化名和临时口令。'),'返回',duel?'同意并匹配':'同意并联机',yes=>{
+      if(duel)duelOK=yes;else roomOK=yes;close();resolve(yes)
     })
    })
   }

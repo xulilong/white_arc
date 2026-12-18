@@ -19,7 +19,7 @@ function profile(data){
  return {nick,suit:opt(data.worn,29),legs:opt(data.legs,14),board:opt(data.board,14),helm:opt(data.helm,14),lens:opt(data.lensID,14),lead:data.lead==='left'?-1:1,avatar:data.avatar==='woman'?'woman':'man',hair:!!data.hair,pad:opt(data.pad,5),ribbon:opt(data.ribbon,5),cover:opt(data.cover,5)}
 }
 function controls(a){
- return {x:num(a.x,-1,1),y:num(a.y,-1,1),edge:a.edge===true,jump:a.jump===true,grab:a.grab===true,boost:a.boost===true,balanceOnly:a.balanceOnly===true,spin:num(a.spin,-1,1),load:num(a.load,-1,1)}
+ return {x:num(a.x,-1,1),y:num(a.y,-1,1),edge:a.edge===true,jump:a.jump===true,grab:a.grab===true,boost:a.boost===true,balanceOnly:a.balanceOnly===true,trick:Math.sign(num(a.trick,-1,1)),spin:num(a.spin,-3,3),invert:Math.sign(num(a.invert,-1,1)),load:num(a.load,-1,1)}
 }
 const frozen=(p)=>p.out||p.state.finished;
 const elapsed=(r,now)=>Math.max(0,Math.floor((now-r.start)*.12));
@@ -31,7 +31,7 @@ function createService(clock=()=>performance.now()){
  }
  function roster(r){return r.members.filter(p=>!p.left)}
  function summary(r){
-  return {id:r.id,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
+  return {id:r.id,ranked:!!r.ranked,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
  }
  function checkHostTrail(r){
   const owner=r.members.find(p=>p.id===r.host);
@@ -59,7 +59,7 @@ function createService(clock=()=>performance.now()){
    const next=commands[j];
    if(next&&next[0]<=p.tick){p.input=next[2];p.inputAt=p.tick}
    else if(p.tick-p.inputAt>24)p.input=r.game.blank();
-   else if(p.input.boost)p.input={...p.input,boost:false};
+   else if(p.input.boost||p.input.trick)p.input={...p.input,boost:false,trick:0};
    r.game.advance(p.state,p.input,p.feel,r.members);
    p.tick++;
   }
@@ -105,7 +105,7 @@ function createService(clock=()=>performance.now()){
    const a={id:p.id,seat:i+1,...p.info};
    if(r.phase==='waiting')return a;
    const s=p.state;
-   return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
+   return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,somersault:s.somersault,flipAt:s.flipAt,remaining:s.air,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
     pass:s.pass,checked:s.checked,done:s.finished,out:!!p.out,left:!!p.left,rank:p.rank,line:p.line,score:p.score}
   });
   return {...summary(r),round:r.round,now,me:me.id,players,start:r.start,until:r.until,self:me.state}
@@ -115,15 +115,28 @@ function createService(clock=()=>performance.now()){
   if(!data||typeof data!=='object')fail('请求格式有误');
   if(op==='list'){
    clean();
-   return {rooms:[...rooms.values()].filter(r=>r.phase==='waiting').map(summary).reverse()}
+   return {rooms:[...rooms.values()].filter(r=>r.phase==='waiting'&&!r.ranked).map(summary).reverse()}
   }
   const pwd=typeof data.password==='string'?data.password:'';
   if(pwd.length>32)fail('密码最多 32 个字符');
-  if(op==='create'){
+  if(op==='match'){
+   clean();
+   const waiting=[...rooms.values()].find(r=>r.ranked&&r.phase==='waiting'&&r.members.length===1&&(!data.id||data.id===r.id));
+   if(waiting){
+    const p=addPlayer(waiting,data,now);
+    const pool=trackLevels.map((_,i)=>i).filter(i=>waiting.members.every(player=>canHost(player.pass,i)));
+    waiting.map=pool[parseInt(key().slice(0,6),16)%pool.length];
+    launch(waiting,now);
+    return {...snapshot(waiting,p,now),token:p.token}
+   }
+   if(data.id)fail('该场比赛已匹配','busy')
+  }
+  if(op==='create'||op==='match'){
+   if(op==='match')data={...data,map:trackLevels.indexOf(1)};
    if(!canHost(accessOf(data),data.map))fail('请选择已解锁的雪道');
    if(rooms.size>=100)fail('房间已满，请稍后再试');
    let id;do{id=roomNumber()}while(rooms.has(id));
-   const salt=key(),r={id,salt,hash:pwd?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
+   const salt=key(),r={id,salt,ranked:op==='match',hash:pwd&&op!=='match'?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
    const p=addPlayer(r,data,now);rooms.set(id,r);
    return {...snapshot(r,p,now),token:p.token}
   }
@@ -132,6 +145,7 @@ function createService(clock=()=>performance.now()){
   advance(r,now);
   if(!rooms.has(r.id))fail('房间已关闭','gone');
   if(op==='join'){
+   if(r.ranked)fail('请从排位入口匹配');
    if(r.phase!=='waiting')fail('比赛已经开始，请等下一局');
    if(r.members.length>=6)fail('房间已满，最多 6 人');
    if(r.hash){
@@ -151,6 +165,7 @@ function createService(clock=()=>performance.now()){
   if(op==='leave'){release(r,p);advance(r,now);return {left:true}}
   if(op==='sync'){packet(r,p,data,now);advance(r,now)}
   else{
+   if(r.ranked)fail('排位赛自动选择雪道并开始');
    if(p.id!==r.host)fail('只有房主可以操作');
    if(op==='again'&&r.phase==='complete'){resetRoom(r)}
    else if(r.phase!=='waiting')fail('本局已经开始');

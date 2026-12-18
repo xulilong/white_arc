@@ -50,6 +50,9 @@ function session(storage=store){
  two.care.settings();two.ui.careGuard.onclick();two.ui.careDone.onclick();
  const refused=two.care.allowRoom(true);two.ui.careNo.onclick();assert(!await refused);
  const joined=two.care.allowRoom(true);two.ui.careYes.onclick();assert(await joined);
+ const solo=two.care.allowRoom(true,true);two.ui.careNo.onclick();assert(!await solo);
+ assert(await two.care.allowRoom(true));
+ const pair=two.care.allowRoom(true,true);two.ui.careYes.onclick();assert(await pair);
  two.care.settings();two.ui.careWithdraw.onclick();two.ui.careYes.onclick();
  assert(!session().running);
  one.tick(minute);assert(!session().running,'clock must not re-consent');

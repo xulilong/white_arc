@@ -99,7 +99,7 @@ function menuRaces(){
  if(matchType!=='race'){matchType='race';setMap(mapID)}
  sheetNet('raceMenu','竞速大厅',
   '<div class="roomCaption raceCaption">选择雪道<button id="raceRules" type="button">竞速规则　›</button></div>'+mapList(mapID)+
-  '<div class="netChoices"><button class="primary" id="makeRoom">'+symbolArt('team')+'<b>真人联机</b><span>创建房间 · 2–6 人</span></button><button id="soloRace">'+symbolArt('cpu')+'<b>电脑竞速</b><span>单人 · 3 名电脑对手</span></button></div>'+
+  '<div class="netChoices"><button class="primary" id="matchRace">'+symbolArt('crown')+'<b>排位匹配</b><span>1 对 1 · '+save.rankedWins+' 胜</span></button><button id="makeRoom">'+symbolArt('team')+'<b>真人联机</b><span>建房 · 2–6 人</span></button><button id="soloRace">'+symbolArt('cpu')+'<b>电脑竞速</b><span>单人 · 3 名对手</span></button></div>'+
   '<div class="roomHead"><b>加入房间</b>'+(directMode?'<span class="peerBadge">好友直连</span>':'<button id="reloadList">刷新列表</button>')+'</div>'+
   '<form id="findRoom" class="roomRow"><input id="roomNumber" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="房间号" placeholder="输入 6 位房号"><button>加入</button></form>'+
   '<div id="roomList" aria-live="polite"></div>');
@@ -107,12 +107,13 @@ function menuRaces(){
  $('raceRules').onclick=raceRules;
  $('soloRace').onclick=()=>{closePanel();play(true)};
  if(care.guarded){
-  $('makeRoom').disabled=true;
+  $('matchRace').disabled=$('makeRoom').disabled=true;
   $('makeRoom').querySelector('span').textContent='青少年守护 · 仅限单人';
   $('findRoom').hidden=true;$('findRoom').previousElementSibling.hidden=true;
   $('roomList').innerHTML='<div class="peerHint">青少年守护已开启，可选择电脑竞速。</div>';
   return
  }
+ $('matchRace').onclick=()=>enterRoom({op:'match'});
  $('makeRoom').onclick=()=>joinForm(null);
  if($('reloadList'))$('reloadList').onclick=roomList;
  if(pagesHost&&inviteNumber()){
@@ -180,9 +181,9 @@ async function enterRoom(action){
  const trigger=document.querySelector('#roomForm button[type=submit],#findRoom button');
  const label=trigger?.textContent;
  if(trigger){trigger.disabled=true;trigger.textContent='连接中…'}
- if(directMode)onlineError(action.op==='create'?'正在建立好友房间…':'正在连接房主…');
+ if(directMode)onlineError(action.op==='match'?'正在寻找排位对手…':action.op==='create'?'正在建立好友房间…':'正在连接房主…');
  try{
-  if(!await care.allowRoom(directMode)){onlineError('');return}
+  if(!await care.allowRoom(directMode,action.op==='match')){onlineError('');return}
   if(directMode)await prepareFriends();
   if(!panelOpen||$('details').firstElementChild!==current||care.guarded)return;
   const data=await roomRequest({...netProfile(),...action});
@@ -201,6 +202,10 @@ function roomSeats(r){
  }).join('')
 }
 function showWaiting(r){
+ if(r.ranked){
+  sheetNet('waiting','真人排位','<div class="duelQueue"><i></i><strong>正在寻找对手</strong><span>'+grade()+'　·　'+save.rankedWins+' 胜</span><small>双方已解锁雪道随机抽选 · 双方完赛计胜</small><button id="leaveRoom">取消匹配</button></div>',true);
+  $('leaveRoom').onclick=()=>exitRoom();return
+ }
  const own=isHost(r);
  sheetNet('waiting','房间 #'+r.id,
   '<div class="roomHead"><b>'+badge(r.locked)+'　·　'+r.count+' / 6 人</b>'+(canScan()?'<button id="inviteQR">手机扫码</button>':pagesHost&&location.protocol!=='file:'?'<button id="copyInvite">复制邀请链接</button>':'<span>告诉朋友房间号即可加入</span>')+'</div>'+
@@ -285,7 +290,7 @@ function netFinish(r){
  mode='netwait';multi.view='netResult';panelOpen=false;vis('panel',false);heads();clearKeys();hideOpponents();
  for(const id of ['netCount','netExit','netNames'])vis(id,false);
  if(complete&&me.done&&multi.settled!==r.round){
-  multi.settled=r.round;
+  multi.settled=r.round;recordDuel(r);
   const receipt=r.id+'-'+r.me+'-'+r.round;
   if(save.latestRace?.receipt===receipt)settled={xp:save.latestRace.xp,coins:save.latestRace.coins};
   else{
@@ -299,7 +304,7 @@ function netFinish(r){
 // over authoritative snapshots, including momentary jump, press and boost actions.
 function queueInput(s,u){
  const tick=Math.round(s.t*120),q=multi.queue,last=q[q.length-1];
- const k={x:u.x,y:u.y,load:u.load,spin:u.spin,edge:!!u.edge,jump:!!u.jump,grab:!!u.grab,boost:!!u.boost,balanceOnly:!!u.balanceOnly};
+ const k={x:u.x,y:u.y,load:u.load,spin:u.spin,invert:u.invert||0,trick:u.trick||0,edge:!!u.edge,jump:!!u.jump,grab:!!u.grab,boost:!!u.boost,balanceOnly:!!u.balanceOnly};
  if(last&&last[1]===tick&&Object.keys(k).every(key=>k[key]===last[2][key]))last[1]++;
  else q.push([tick,tick+1,k]);
  if(q.length>110)q.shift()

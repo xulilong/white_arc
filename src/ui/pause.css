@@ -104,3 +104,7 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
 #veil .pauseExits button:hover,#veil .pauseExits button:focus-visible{translate:0}
 #veil .pauseExits svg{color:inherit;flex:none}
 @media(max-width:630px) and (orientation:landscape){#veil .pauseExits button{font-size:.96em;gap:.3em}#veil .pauseExits svg{display:none}}
+
+#reviewRate{color:var(--sea);min-width:4.1em;font-variant-numeric:tabular-nums}
+#revTime{min-width:3.4em;font-variant-numeric:tabular-nums}
+@media(max-width:500px){#review .revrow button{font-size:12px;padding:.65em .48em}#reviewRate{min-width:3.65em}#review #revTime{display:none}}

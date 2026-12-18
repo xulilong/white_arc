@@ -47,6 +47,16 @@ snowMat.fragmentShader=snowMat.fragmentShader.replace('uniform sampler2D grain;'
  c*=vec3(1.)-vec3(.038,.031,.022)*m*(.56+.44*rider.y);
  }
  c=mix(c,vec3(.29`);
+const axisFlip=new V(),hip=new V(),flipRotation=new T.Quaternion();
+function invertBody(mesh,angle,yaw){
+ if(!angle)return;
+ // Keep the centre of rotation inside the tucked rider, with the axis across the fall line.
+ axisFlip.set(Math.cos(yaw),0,Math.sin(yaw));
+ flipRotation.setFromAxisAngle(axisFlip,angle);
+ mesh.quaternion.premultiply(flipRotation);
+ hip.set(0,.69,0).applyQuaternion(flipRotation);
+ mesh.position.sub(hip);mesh.position.y+=.69
+}
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
 function animatePlayer(s,dt,ready){
  animateCrossings(s);
@@ -60,8 +70,11 @@ function animatePlayer(s,dt,ready){
  if(s.fall){c=s.fallDir*direction<0?16:17;amt=clamp(falling*1.38+.24*(1-fl/1.38))}
  else if(s.air){
   const p=1-s.air/s.airtime;
-  a=11;b=12;k=clamp(s.grab);c=10;
+  a=11;b=12;k=clamp(s.grab+(s.somersault?.78*Math.sin(PI*p):0));c=10;
   amt=.42*(1-smooth(0,.16,p))+.48*smooth(.76,1,p)
+ }
+ else if(s.onBox){
+  c=10;amt=.51+.07*Math.sin(s.d*1.4)
  }
  else if(abs(s.press)>.033){c=s.press>0?13:14;amt=clamp(abs(s.press))*(1-.12*Math.sin(abs(s.pivot)))}
  else if(s.charging||s.landing>.16||s.low>.15||s.lipLift){
@@ -88,11 +101,13 @@ function animatePlayer(s,dt,ready){
  let yaw=home?-2.41*leadSign-spinPreview:ready?(-.48*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
  let tilt=(s.air?(.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4):Math.atan(s.rampPitch))+.012*Math.sin(clockT*1.92)*(ready?1:0);
  let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
+ if(s.onBox)roll+=s.railBalance*.18;
  actor.rotation.set(tilt,-yaw,roll,'YXZ');
  let pivot=s.foot?s.foot*.51*clamp(abs(s.press)):0;
  let px=pivot*(Math.sin(s.yaw)-Math.sin(s.yaw+s.pivot+sweep)),pz=pivot*(Math.cos(s.yaw+s.pivot+sweep)-Math.cos(s.yaw));
  pivotX=approach(pivotX,px,s.foot?30:8,dt);pivotZ=approach(pivotZ,pz,s.foot?30:8,dt);
  actor.position.set(pivotX,Math.max(.002,s.loft+s.lipLift)+prone*.114,pivotZ);
+ invertBody(actor,flipAngle(s),s.yaw);
  if(prone>0){let min=0;
   let m=new T.Matrix4().makeRotationFromEuler(actor.rotation).elements;
   for(let i=0;i<xyz.length;i+=3)min=Math.min(min,xyz[i]*m[1]+xyz[i+1]*m[5]+xyz[i+2]*m[9]);
@@ -121,7 +136,7 @@ let markMat=shader(`varying vec3 world;void main(){world=position;gl_Position=pr
 let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
 function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
 function snowFX(s,dt,ready){
- let factor=s.fall?1.65:clamp(abs(s.slip)*1.67+.16*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
+ let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+.16*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
  const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*sg(s.edge),d=s.d-.46*Math.cos(dir);
  if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
   let width=.015+.12*abs(s.slip)+s.boostFX*.05;
@@ -152,18 +167,24 @@ function cameraFollow(s,dt,mode,instant){
  let f=instant?1:1-Math.exp(-dt*5.4);
  const upper=ready&&screenMode==='fit'&&kitTab&&rack?.zoom;
  let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
- if(mode==='review'){heading+=.64;low=true;far=false}
+ if(!ready&&!end&&course.ridge)heading+=.37*Math.atan((centerAt(s.d+21)-s.x)/21);
+ if(mode==='review'){heading+=course.ridge?.31*course.ridge.side:.57;low=true;far=false}
  followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
  let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
- let height=ready?1.19:low?.88:far?2.68:1.61;
+ let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
  let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
- let cy=y-p*l*.94+height-.25*abs(s.edge)+.23*air+.016*Math.sin(clockT*13)*(ready?0:.33);
+ let cy=y-p*l*.94+height-.25*abs(s.edge)+.54*air+.016*Math.sin(clockT*13)*(ready?0:.33);
+ if(course.ridge&&!ready){
+  const gap=halfAt(-cz)-.6;
+  cx=centerAt(-cz)+clamp(cx-centerAt(-cz),-gap,gap);
+  cy=Math.max(cy,heightAt(-cz)+.78)
+ }
  let d=clamp(s.jolt)*.058;
  spot.set(cx,cy,cz);
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
- let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+.37*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+.74*air-.17*abs(s.edge)-.11*(s.fall?1:0);
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
  cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
  if(ready&&screenMode==='fit'){

@@ -32,6 +32,7 @@ assert.equal(old.createIdentity(id),false);
 old.saveOutfit({...old.save,...id,lead:'right'});
 const saved=old.read();
 assert.deepEqual([saved.nick,saved.avatar,saved.sport,saved.lead],['林风','man','snowboard','right']);
-assert.deepEqual([saved.xp,saved.total,saved.stars[1],saved.looks.woman.worn],[700,1980,2,12]);
+assert.deepEqual([saved.xp,saved.total,saved.stars[1],saved.looks.woman.worn],[800,1980,2,12]);
+assert.equal(saved.mileageXP,true);assert.equal(load(saved).save.xp,800);
 assert.deepEqual(saved.owned,['worn-12']);
 console.log('Rider creation, identity lock, gear changes and legacy saves OK');

@@ -23,7 +23,7 @@ const uniforms=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k
 function shader(vertexShader,fragmentShader,vals={},options={}){return new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:uniforms(vals),side:T.DoubleSide,...options})}
 const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,`
- varying vec3 ray;uniform sampler2D pano;uniform float resort;
+ varying vec3 ray;uniform sampler2D pano;uniform float resort;uniform float canyon;
  void main(){vec3 dir=normalize(ray);float az=atan(dir.x,-dir.z)-.48;float alt=asin(dir.y)+.116;
  vec3 co=texture2D(pano,vec2(.5+az/6.283185,.39+alt*.82905)).rgb;
  co=mix(co,vec3(.012,.033,.091),smoothstep(.64,1.20,alt));
@@ -45,16 +45,22 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
    co+=vec3(.24,.12,.27)*exp(-abs(fract((alt-.35*az)*6.)-.4)*160.)*pow(.5+.5*sin(az*24.),12.)*smoothstep(.12,.21,alt);
   }
  }
- gl_FragColor=vec4(co,1.);}`,{pano:skyImg,resort:0},{depthWrite:false,side:T.BackSide}));
+ if(canyon>.5){
+  float valley=alt+.126+.032*sin(az*9.)+.008*sin(az*62.);
+  float bank=smoothstep(-.23,.01,valley);
+  vec3 haze=mix(vec3(.074,.164,.302),vec3(.273,.46,.7),bank);
+  co=mix(haze,co,smoothstep(-.02,.11,valley));
+ }
+ gl_FragColor=vec4(co,1.);}`,{pano:skyImg,resort:0,canyon:0},{depthWrite:false,side:T.BackSide}));
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
 const dust=new T.DataTexture(noiseBytes,1024,1024,T.RedFormat);dust.wrapS=dust.wrapT=T.RepeatWrapping;dust.magFilter=T.LinearFilter;dust.minFilter=T.LinearMipMapLinearFilter;dust.generateMipmaps=true;dust.needsUpdate=true;dust.anisotropy=4;
 const groundVS=`
- attribute vec2 specs;varying vec3 wp;varying vec2 road;varying float dist;
+ attribute vec4 specs;varying vec3 wp;varying vec4 road;varying float dist;
  void main(){wp=position;road=specs;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
- varying vec3 wp;varying vec2 road;varying float dist;
- uniform vec3 frostA,frostB;uniform float theme;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
+ varying vec3 wp;varying vec4 road;varying float dist;
+ uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
  float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
  void main(){
  float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
@@ -73,6 +79,12 @@ const groundFS=`
   float t=abs(fract(v*.16)-.5)*6.25;
   marks+=(1.-smoothstep(.005,.027,abs(t-.03)))*-.09+(1.-smoothstep(.003,.026,abs(t-.074)))*.069;}
  c+=(h+(n1*.089+n2*.078+comb+marks)*near)*(1.-smoothstep(40.,105.,dist));
+ if(road.w>.0){
+  float softEdge=abs(dx-road.z)+.33*sin(d*1.2)+h*12.;
+  float drift=1.-smoothstep(road.w-1.1,road.w+.4,softEdge);
+  float ridge=sin(d*1.36+x*.62+sin(x*.53)*2.+h*6.);
+  c=mix(c,vec3(.65,.72,.97)+.13*pool+ridge*.04+h*2.+.03*n1,drift);
+ }
  float ice=(1.-step(.5,theme))*smoothstep(869.,871.,d)*(1.-smoothstep(1169.,1171.,d))*(1.-smoothstep(4.72,4.92,abs(dx)+h*4.));
  vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
  vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.29*sin(d*.91)+h*6.;
@@ -87,16 +99,16 @@ const groundFS=`
  vec2 rel=wp.xz-rider.xz;float proj=dot(rel,shadowAxis.xy);vec2 vv2=vec2(proj,dot(rel,vec2(-shadowAxis.y,shadowAxis.x)));
  c*=1.-.36*exp(-dot(vv2*vec2(3.5,1.55),vv2*vec2(3.5,1.55)))*rider.y;
  c=mix(c,vec3(.29,.52,.736),smoothstep(14.,211.,dist)*.9);
- if(theme>.5&&theme<1.5)c=c*vec3(1.08,.969,.927)+vec3(.128,.02,0.)*pool;
- if(theme>2.5&&theme<3.5)c=mix(c*vec3(.95,1.14,1.02),vec3(.71,.85,.89),.27*smoothstep(26.,144.,dist));
- if(theme>3.5&&theme<4.5)c=c*vec3(1.13,.99,1.02)+vec3(.19,.045,.09)*pool;
- if(theme>4.5&&theme<5.5)c=c*vec3(1.09,1.1,1.08)+vec3(.15,.10,.025)*pool;
- if(theme>5.5&&theme<6.5)c=c*vec3(.75,.92,.95)+vec3(.06,.21,.16)*pool;
- if(theme>6.5)c=c*vec3(.95,.77,1.)+vec3(.23,.028,.21)*pool;
- if(theme>1.5&&theme<2.5){c=c*vec3(.93,.814,.82)+vec3(.295,.062,0.)*pool;c*=.86+.14*smoothstep(.0,1.45,abs(mod(d+24.,48.)-24.));}
+ if(palette>.5&&palette<1.5)c=c*vec3(1.08,.969,.927)+vec3(.128,.02,0.)*pool;
+ if(palette>2.5&&palette<3.5)c=mix(c*vec3(.95,1.14,1.02),vec3(.71,.85,.89),.27*smoothstep(26.,144.,dist));
+ if(palette>3.5&&palette<4.5)c=c*vec3(1.13,.99,1.02)+vec3(.19,.045,.09)*pool;
+ if(palette>4.5&&palette<5.5)c=c*vec3(1.09,1.1,1.08)+vec3(.15,.10,.025)*pool;
+ if(palette>5.5&&palette<6.5)c=c*vec3(.75,.92,.95)+vec3(.06,.21,.16)*pool;
+ if(palette>6.5)c=c*vec3(.95,.77,1.)+vec3(.23,.028,.21)*pool;
+ if(palette>1.5&&palette<2.5){c=c*vec3(.93,.814,.82)+vec3(.295,.062,0.)*pool;c*=.86+.14*smoothstep(.0,1.45,abs(mod(d+24.,48.)-24.));}
  gl_FragColor=vec4(c,1.);
  }`;
-const snowMat=shader(groundVS,groundFS,{theme:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V()});
+const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
  void main(){c=tint;tc=uv;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const fog=`vec3 mist(vec3 c,float d){return mix(c,vec3(.218,.401,.607),.68*smoothstep(10.,196.,d));}`;
@@ -157,25 +169,65 @@ class Batch{
  }
 }
 const chunks=[],snowWhite=col(0xd5e9ff),white=[1,1,1],navy=col(0x0b2437),steel=col(0x33516c),amber=col(0xffaf60);let mint=col(0x68faff);
+// Continuous striated rock on the uphill side. On the exposed side the snow
+// drops into a second valley, with a distant broken ridgeline and village lights.
+function rockFace(b,trees,from,to,edge,side,open,emit){
+ const rock=col(0x314968),ice=col(0xa4c9e9),dusk=col(0x233b5b);
+ const profile=d=>{
+  const x=edge(d),y=heightAt(d),v=1.7*Math.sin(.21*d)+.9*Math.cos(.39*d),h=18+6*Math.sin(d/18)+v;
+  const pt=(off,lift)=>[x+side*off,y+lift,-d];
+  if(!open)return [pt(-.05,-.04),pt(2.6+v*.4,5+v),pt(4+v*.32,6+v),pt(6+v*.5,h),pt(10,h+1.8),pt(24,28)];
+  const az=side*(109+11*Math.sin(.032*d)),top=y-8+28*Math.sin(.017*d)+11*Math.sin(.052*d)+v;
+  return [pt(-.03,-.02),pt(6+v,-32),pt(21,-78),pt(52,-106),[az-side*12,top-17+v,-d],[az,top,-d],[az+side*58,top-36,-d]]
+ };
+ let a=profile(from);
+ for(let d=from+4;d<=to;d+=4){
+  const c=profile(d);
+  for(let i=1;i<c.length;i++){
+   const snow=open?i===5||i===6:i===2||i>3;
+   const tone=snow?ice:open?dusk:rock,w=.72+.28*rand();
+   b.q(a[i-1],a[i],c[i],c[i],dim(tone,w));
+   b.q(a[i-1],c[i],c[i-1],c[i-1],dim(tone,w*.83))
+  }
+  if(open){
+   const x=edge(d)+side*(37+8*Math.sin(d/38));
+   if(rand()<.78)emit(x,heightAt(d)-77,-d,3,[1,.58,.26])
+  }else if(d%8===0){
+   const [x,y,z]=c[4],k=Math.floor(rand()*4),h=5+rand()*9,r=h*.24;
+   trees.q([x-r,y-1,z],[x+r,y-1,z],[x+r,y+h,z],[x-r,y+h,z],dim(white,.77),k*.25+.002,k*.25+.248)
+  }
+  a=c
+ }
+}
 function makeSection(from,to){
  let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
  let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
  let grid=new T.BufferGeometry(),pos=[],spec=[],idx=[];
- const edges=[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
+ const edges=course.ridge?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
  for(let j=from;j<=to;j++){
   let ctr=centerAt(j),hw=halfAt(j),base=heightAt(j);
+  const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
   for(let k=0;k<edges.length;k++){
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
     let a=pos.length/3,b=a-edges.length;
-    pos.push(x,y,-j);spec.push(ctr,hw);
+    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
     if(k&&j>from)idx.push(b-1,a-1,a,b-1,a,b)
   }
  }
- attr(grid,'position',pos,3);attr(grid,'specs',spec,2);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
+ attr(grid,'position',pos,3);attr(grid,'specs',spec,4);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
  for(let side of [-1,1]){
   const edgeX=d=>centerAt(d)+side*halfAt(d);
+  const cliff=course.ridge?.side===side;
+  if(course.ridge)rockFace(main,trees,from,to,edgeX,side,cliff,emit);
   for(let d=from;d<to;d+=4){
    let x=edgeX(d),y=heightAt(d),x2=edgeX(d+4),y2=heightAt(d+4);
+   if(cliff){
+    main.box(x,y-.08,-d,.11,1.12,.11,navy);
+    main.box(x,y+.68,-d,.15,.31,.15,amber);
+    for(const h of [.44,.92])main.tube([x,y+h,-d],[x2,y2+h,-d-4],.034,h>.5?amber:steel,true);
+    if(d%12===0)emit(x,y+1,-d,1.22,[1,.43,.11]);
+    continue
+   }
    main.box(x,y-.06,-d,.098,1.49,.098,navy);
    main.box(x,y+1.28,-d,.11,.115,.116,mint);
    net.q([x,y,-d],[x2,y2,-d-4],[x2,y2+1.23,-d-4],[x,y+1.23,-d],white);
@@ -186,6 +238,7 @@ function makeSection(from,to){
    }
    if((d+800)%40===0)brand.q([x-side*.03,y+.14,-d],[x2-side*.03,y2+.14,-d-4],[x2-side*.03,y2+1.23,-d-4],[x-side*.03,y+1.23,-d],white,side>0?1:0,side>0?0:1);
   }
+  if(cliff)continue;
   for(let d=Math.ceil((from-(side>0?14:0))/28)*28+(side>0?14:0);d<to;d+=28){
    let x=edgeX(d)+side*.61,y=heightAt(d),z=-d,h=8.2,lx=x-side*1.46;
    main.box(x,y,-d,.19,h,.2,steel);main.box(x,y,-d,.41,1.87,.4,navy);
@@ -193,17 +246,18 @@ function makeSection(from,to){
    main.box(lx,y+h-.23,z,1.36,.38,.54,navy);
    for(let r of [-1,1]){main.box(lx+r*.34,y+h-.18,z+.18,.61,.28,.23,white);emit(lx+r*.34,y+h-.1,z+.38,5.4,(mapID===1?[1,.69,.28]:mapID===2?[1,.37,.11]:course.tint?mint:[.61,.82,1]))}
   }
-  for(let n=0;n<(mapID===2||mapID>=5?1:smallDevice?2:3);n++)for(let d=from+rand()*3;d<to;d+=1.45+rand()*2.7){
-   if((mapID===5&&side<0)||(mapID>=6&&Math.sin(d/43+side)>.06))continue;
+  for(let n=0;n<(course.zone===1?2:mapID===2||mapID>=5?1:smallDevice?2:3);n++)for(let d=from+rand()*3;d<to;d+=1.45+rand()*2.7){
+   if(course.ridge)continue;
+   if((mapID===5&&side<0)||(mapID>=6&&course.zone!==1&&Math.sin(d/43+side)>.06))continue;
    if(!mapID&&side<0&&d>835&&d<1190&&n!==2)continue;
-   let x=edgeX(d)+side*(4.5+n*11+rand()*11),y=heightAt(d)+.05,z=-d,h=(6.1+rand()*13)*(1+n*.13),r=h*.206;
+   let x=edgeX(d)+side*(course.zone===1?1.2+n*6+rand()*5:4.5+n*11+rand()*11),y=heightAt(d)+.05,z=-d,h=(6.1+rand()*13)*(1+n*.13),r=h*.206;
    let k=Math.floor(rand()*4),c=dim([.74,.91,1.06],.64+rand()*.5);
    for(let t of (smallDevice&&n?[0]:[0,1])){
     let a=rand()*.58-.29+t*PI/2,u=r*Math.cos(a),v=r*Math.sin(a);
     trees.q([x-u,y,z-v],[x+u,y,z+v],[x+u,y+h,z+v],[x-u,y+h,z-v],c,k*.25+.002,k*.25+.248)
    }
   }
-  if(mapID!==2&&mapID<5)for(let d=from+16;d<to;d+=mapID===1?40:50){
+  if(course.zone===1||mapID!==2&&mapID<5)for(let d=from+16;d<to;d+=mapID===1?40:50){
    if(side>0&&d<90||side<0&&d>820&&d<1250||d>1520)continue;
    lodge(edgeX(d)+side*(8+rand()*8),heightAt(d)+.33,-d,6+rand()*5,side);
   }
@@ -224,7 +278,7 @@ function makeSection(from,to){
    if(tint[0]>.9)emit(tx,ty+.58,z+3.62,2.5,[.52,.22,.08])
   }
  }
- if(mapID>=3){
+ if(mapID>=3&&course.zone!==1&&!course.ridge){
   for(let d=Math.ceil(from/32)*32;d<to;d+=32){
    const y=heightAt(d),z=-d;
    for(const side of [-1,1]){
@@ -243,7 +297,7 @@ function makeSection(from,to){
      const h=mapID===4?3.9:5.4;
      main.box(x,y,z,.105,h,.105,steel);
      for(let k=0;k<4;k++)main.box(x+side*(k+.5)*.57,y+h-.59-.11*k,z,.58,.78-.125*k,.09,k%2?white:mint);
-    }else if(mapID===6){
+    }else if(mapID===6||course.zone===2){
      const rock=col(0x394e73),h=9+Math.sin(d/29+side)*4;
      for(let j=0;j<3;j++){
       const px=x+side*(9+3*j),pz=z-9*j,H=h+Math.sin(d/11+j)*4;
@@ -294,7 +348,7 @@ function makeSection(from,to){
    }
   }
  }
- if(mapID===2){
+ if(mapID===2||course.sky===2){
   for(let d=Math.ceil((from-18)/48)*48+18;d<to;d+=48){
    const ox=centerAt(d),y=heightAt(d),z=-d,ext=halfAt(d)+.64,a=col(0x364254),b=col(0x985437),dark=col(0x162938);
    for(let sign of [-1,1]){
@@ -374,7 +428,15 @@ function makeSection(from,to){
   if(d===TOTAL)for(let i=-21;i<=21;i++)for(let j=0;j<2;j++)main.box(x+.74*i,y+.017+j*.08,z+.73*j,.74,.025,.74,(i+j)%2?navy:white)
  }
  if(from<=TOTAL&&to>TOTAL)for(let side of [-1,1])lodge(centerAt(TOTAL)+side*13,heightAt(TOTAL+17),-TOTAL-17,12,side);
- buildCourseArt(main,group,from,to,emit);
+ if(courseStyle==='ride'&&matchType==='free')for(let d=TOTAL-55;d<TOTAL-5;d+=8){
+  if(d<from||d>=to)continue;
+  for(const side of [-1,1]){
+   const pt=(u,v)=>[centerAt(d+v)+side*u,heightAt(d+v)+.033,-d-v];
+   const hue=side===1?mint:col(0xffdf64);
+   for(const sign of [-1,1])main.q(pt(4,0),pt(2.5,sign*1.6),pt(1.85,sign*1.6),pt(3.35,0),hue)
+  }
+ }
+ buildCourseArt(main,group,from,to,emit,trees);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
  group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to,group})
@@ -384,7 +446,8 @@ function rebuild(){
  for(const ch of chunks){ch.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(ch.group)}
  wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
  for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
+ sky.material.uniforms.canyon.value=course.ridge?1:0;
  chunks.length=0;seed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
- sky.material.uniforms.resort.value=mapID;snowMat.uniforms.theme.value=mapID;
+ sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
  for(let d=-80;d<TOTAL+140;d+=80)makeSection(d,d+80)
 }

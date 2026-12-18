@@ -47,4 +47,4 @@ matchType='career';
 for(let id of [0,1,2]){
  setTrack(id);let s=fresh();settled=null;Object.assign(s,{pass:course.req[0],turns:course.req[1],cleanAir:1,flips:1,finished:true,d:TOTAL,t:112});let z=settle(s);assert.equal(z.earned,3);assert.equal(save.stars[id],7);settled=null;assert.equal(settle(s).earned,0)
 }
-assert.equal(allStars(),9);assert.equal(grade(),'雪冠');console.log('9 stars, repeat rewards, and rank passed')
+assert.equal(allStars(),9);assert.equal(grade(),'未定级');console.log('9 stars, repeat rewards, and rank passed')

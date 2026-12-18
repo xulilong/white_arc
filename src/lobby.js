@@ -53,16 +53,16 @@ function raceRules(){
 }
 function showProfile(){
  const stars=allStars(),max=level()===50;
- const track=levels.map(([points,title])=>'<span class="'+(points<=stars?'passed ':'')+(grade()===title?'now':'')+'"><i></i>'+title+'<small>'+points+' ★</small></span>').join('');
- const records=openStations().map(i=>{
+ const track=levels.map(([points,title])=>'<span class="'+(points<=save.rankedWins?'passed ':'')+(grade()===title?'now':'')+'"><i></i>'+title+'<small>'+points+' 胜</small></span>').join('');
+ const records=openStations().filter(i=>save.stars[i]||save.times[i+'-race-0']||save.priorTimes?.[i+'-race-0']||i===mapID).map(i=>{
   const best=save.times[i+'-race-0'],prior=save.priorTimes?.[i+'-race-0'];
   return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):prior?'旧版 '+strtime(prior):'未完赛')+'</b></div>'
  }).join('');
- panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · 单板　LV. '+level()+'　'+(max?'MAX':save.xp%300+' / 300 XP')+'</small>'+
-  '<div class="meter"><em style="width:'+(max?100:save.xp%300/3)+'%"></em></div></div><strong>'+grade()+'<small>★ '+stars+' / '+MAPS.length*3+'</small></strong></div>'+
+ panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · 单板　LV. '+level()+'　'+(max?'MAX':xpText())+'</small>'+
+  '<div class="meter"><em style="width:'+(max?100:xpPercent())+'%"></em></div></div><strong>'+grade()+'<small>排位 '+save.rankedWins+' 胜</small></strong></div>'+
   '<div class="rankTrail">'+track+'</div><div class="passStats">'+
   [['累计雪时',snowTime()],['累计里程',odometer()],['完赛',save.runs],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
-  '<div class="recordTitle">生涯星数　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+
+  '<div class="recordTitle">生涯 '+stars+' ★　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+
   '<small class="localHint">'+(stored?'进度保存在当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
 }
 function applySettings(){

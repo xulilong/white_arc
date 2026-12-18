@@ -27,19 +27,33 @@ for(const name of ['carve.webp','carve-tall.webp']){
 }
 assert(art.includes('fetchpriority="low"'));
 const decode=vm.runInNewContext('('+page.slice(page.indexOf('function readMotion('),page.indexOf('async function startArc('))+')');
-const unpack=file=>{
+function rawFile(file){
  const packed=resource(file.url);
  assert.equal(packed.length,file.size);
  const raw=file.gzip?zlib.gunzipSync(packed):packed;
  assert.equal(raw.length,file.raw);
- const data=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length);
+ return raw
+}
+const asBuffer=raw=>raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length);
+const unpack=file=>{
+ const data=asBuffer(rawFile(file));
  assert.throws(()=>decode(data.slice(0,-2)));
  return decode(data)
 };
 const hd=unpack(manifest.hd),quick=unpack(manifest.quick),legacy=unpack(manifest.legacy);
+const start=rawFile(manifest.lobby),tail=rawFile(manifest.moves);
+assert.deepEqual(manifest.first,[4,5,10]);
+assert(rawFile(manifest.plainLobby).equals(start));
+assert(manifest.plainLobby.size<200000);
+const preview=decode(asBuffer(start),manifest.first,true);
+const combined=decode(asBuffer(Buffer.concat([start,tail])),manifest.first);
+assert.throws(()=>decode(asBuffer(start),manifest.first));
+assert.throws(()=>decode(asBuffer(start.subarray(0,-1)),manifest.first,true));
+assert.throws(()=>decode(asBuffer(Buffer.concat([start,tail.subarray(0,-1)])),manifest.first));
 for(const [part,name] of [['rig','rider'],['gear','gear'],['shape','shape']]){
  assert(Buffer.from(hd[part]).equals(fs.readFileSync('assets/'+name+'.bin')),name+' high detail asset must be lossless');
- assert(Buffer.from(quick[part]).equals(Buffer.from(legacy[part])))
+ assert(Buffer.from(quick[part]).equals(Buffer.from(legacy[part])));
+ assert(Buffer.from(combined[part]).equals(Buffer.from(quick[part])),name+' must round-trip across the split')
 }
 const [count,index,poses]=new Uint32Array(quick.rig,0,3);
 assert.equal(poses,18);assert.equal(quick.gear.length,count);assert.equal(quick.shape.length,poses*6*count);
@@ -48,10 +62,20 @@ const original=fs.readFileSync('assets/quick/rider.bin');
 for(let i=0;i<poses*2;i++){
  const off=12+index*2+i*(9*count+count%2);
  const points=new Int16Array(quick.rig,off,3*count);
+ if(manifest.first.includes(i)){
+  assert(Buffer.from(preview.rig,off,9*count).equals(Buffer.from(quick.rig,off,9*count)));
+  assert(Buffer.from(preview.shape.buffer,i*3*count,3*count).equals(Buffer.from(quick.shape.buffer,i*3*count,3*count)))
+ }
  assert(points.every((p,j)=>Math.abs(p-original.readInt16LE(off+2*j))<=8))
 }
 assert(resource(manifest.friends).includes('function makeDirectRooms('));
 assert(!resource(manifest.engine).includes('function makeDirectRooms('));
-const startup=zlib.gzipSync(page).length+zlib.gzipSync(resource(manifest.engine)).length+manifest.quick.size;
-assert(startup<1100000);resource(manifest.sky);resource(manifest.pine);
-console.log('Streaming model, legacy fallback, version hashes and HD round-trip OK, startup gzip estimate:',startup);
+const programs=[manifest.three,manifest.engine];
+for(const file of programs)assert(page.includes('rel="preload" as="script" href="'+file+'"'));
+assert(page.includes('care.enter(()=>startArc()'));
+assert(!page.includes('whitearc-save-1:'),'game save should stay behind the ticket');
+const startup=zlib.gzipSync(page).length+programs.reduce((sum,file)=>sum+zlib.gzipSync(resource(file)).length,0)+manifest.lobby.size;
+assert(startup<600000);
+assert(manifest.lobby.size+manifest.moves.size<manifest.quick.size*1.03,'no full rig duplication');
+resource(manifest.sky);resource(manifest.pine);
+console.log('Exact lobby poses, 36-pose continuation, compatibility and HD OK, startup gzip estimate:',startup);

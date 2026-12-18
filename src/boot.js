@@ -1,8 +1,11 @@
 // This script also runs before the 3D engine or player data arrive.
-const startLoad=performance.now(),bootScreen=document.getElementById('boot');
+const bootScreen=document.getElementById('boot');
 const bootLabel=document.getElementById('boottext'),bootRetry=document.getElementById('bootAgain');
-const bootPoster=document.getElementById('bootHD');
-if(bootPoster){
+function revealPoster(){
+ const template=document.getElementById('posterArt');
+ if(!template||bootScreen.hidden||bootValue===100)return;
+ template.replaceWith(template.content);
+ const bootPoster=document.getElementById('bootHD');
  const reveal=()=>bootPoster.classList.toggle('sharp',bootPoster.naturalWidth>0);
  bootPoster.addEventListener('load',reveal);
  bootPoster.addEventListener('error',()=>bootPoster.classList.remove('sharp'));

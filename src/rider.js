@@ -1,5 +1,5 @@
 let count,idxN,gearBytes,hairLimit,keyframes,riderGeo,xyz,clrs,vertBuf,colorBuf,regionID;
-function installRider({rig,gear,shape}){
+function installRider({rig,gear,shape,prefix}){
  const [vertices,indices,nposes]=new Uint32Array(rig,0,3);
  if(gear.length!==vertices||shape.length!==nposes*6*vertices)throw Error('装备网格不匹配');
  count=vertices;idxN=indices;gearBytes=gear;keyframes=[];
@@ -7,10 +7,14 @@ function installRider({rig,gear,shape}){
  for(let i=0;i<nposes*2;i++){
   const p=new Int16Array(rig,addr,count*3);addr+=count*6;
   const c=new Uint8Array(rig,addr,count*3);addr+=count*3+count%2;
+  if(prefix&&!arcFiles.first.includes(i)){keyframes.push(null);continue}
   const alternate=new Int16Array(p.length),start=i*p.length;
   for(let j=0;j<p.length;j++)alternate[j]=Math.round(p[j]+shape[start+j]*(14000/900));
   keyframes.push({p,c,original:p,alternate})
  }
+ // Unused poses (including the zero-weight switch blend) share the
+ // neutral frame until the complete action set replaces this preview.
+ if(prefix)keyframes=keyframes.map(frame=>frame||keyframes[4]);
  riderGeo=new T.BufferGeometry();xyz=new Float32Array(count*3);clrs=new Uint8Array(count*3);
  riderGeo.setIndex(new T.BufferAttribute(new Uint16Array(rig,12,idxN),1));
  vertBuf=new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage);
@@ -204,5 +208,5 @@ function cameraFollow(s,dt,mode,instant){
   cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
  }
  viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
- for(let ch of chunks)ch.group.visible=ch.from<s.d+(lowQuality?155:225)&&ch.to>s.d-44;
+ showTerrain(s.d);
 }

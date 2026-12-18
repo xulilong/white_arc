@@ -4,7 +4,7 @@ from struct import pack, unpack_from
 import sys
 
 
-def motion_pack(folder, step=1):
+def motion_pack(folder, step=1, order=None):
     rig, gear, shape = [(folder / name).read_bytes() for name in
                         ('rider.bin', 'gear.bin', 'shape.bin')]
     count, indices, poses = unpack_from('<3I', rig)
@@ -14,7 +14,11 @@ def motion_pack(folder, step=1):
     assert len(rig) == end + frames * (9 * count + count % 2)
     out = bytearray(pack('<4I', count, indices, frames, step) + rig[12:end] + gear)
     prev = [0] * (3 * count)
-    for f in range(frames):
+    if order is None:
+        order = range(frames)
+    assert sorted(order) == list(range(frames))
+    for f in order:
+        end = 12 + indices * 2 + f * (9 * count + count % 2)
         points = unpack_from('<%dh' % (3 * count), rig, end)
         end += count * 6
         for axis in range(3):
@@ -31,7 +35,6 @@ def motion_pack(folder, step=1):
             out.extend(planes[::2])
             out.extend(planes[1::2])
         color = rig[end:end+count*3]
-        end += count * 3 + count % 2
         offsets = shape[f*count*3:(f+1)*count*3]
         if step > 1:
             color = bytes(c & 252 for c in color)

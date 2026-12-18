@@ -186,7 +186,9 @@ trailBrief.onclick=e=>{if(e.target===trailBrief)trailBrief.close()};
 function beginFlight(){
  if(atlasFlight||!trailMap.open||mode!=='ready'||lost)return;
  const id=atlasIds()[atlasIndex],active=mapID;
- if(id!==active){setTrack(id);try{rebuild()}finally{setTrack(active)}}
+ // Scouting a different course temporarily borrows the active sampler.
+ // Finish its geometry before restoring the actual rider's track.
+ if(id!==active){setTrack(id);try{rebuild(true)}finally{setTrack(active)}}
  atlasFlight={id,progress:0,held:false,last:0};
  mount.visible=false;clearParticles();document.body.classList.add('scouting');
  vis('flightHUD',true);ui('trailHeading',MAPS[id].name);ui('flightName',MAPS[id].sections[0]);
@@ -201,7 +203,7 @@ function drawFlight(now){
  cam.position.set(c(p),h(p)+9.5,-p);
  cam.fov=portrait?68:55;cam.updateProjectionMatrix();
  cam.lookAt(c(far),h(far)+1.1,-far);sky.position.copy(cam.position);
- for(const ch of chunks)ch.group.visible=ch.from<d+(lowQuality?160:225)&&ch.to>d-50;
+ showTerrain(d,true);
  renderer.render(scene,cam);
  if(!f.held)bar.value=Math.round(f.progress*1000);
  bar.style.setProperty('--at',100*f.progress+'%');

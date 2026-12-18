@@ -45,3 +45,9 @@
   <div class="bootRecovery"><span id="bootHint"></span><button id="bootAgain" hidden>重新加载</button></div>
  </div>
 </section>
+<dialog id="moveWait" aria-labelledby="moveStatus">
+ <div><b id="moveStatus" role="status">正在装配动作</b>
+ <button type="button" aria-label="取消出发">×</button></div>
+ <div class="moveTrack"><i id="moveMeter"></i></div>
+ <button type="button" id="retryMoves" hidden>重新载入　»</button>
+</dialog>

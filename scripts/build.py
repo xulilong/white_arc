@@ -1,5 +1,6 @@
 """Build fast-start Pages, standalone and Node editions without npm."""
 from hashlib import sha256
+from struct import unpack_from
 from motion_pack import motion_pack
 import gzip
 import json
@@ -111,8 +112,8 @@ def opening_art(page, online=False):
     if online:
         wide, tall = (publish_asset(n, (ASSETS / n).read_bytes())
                       for n in ("carve.webp", "carve-tall.webp"))
-        hd = (f'<picture><source media="(max-aspect-ratio:4/5)" srcset="{tall}">'
-              f'<img id="bootHD" fetchpriority="low" decoding="async" src="{wide}" alt=""></picture>')
+        hd = (f'<template id="posterArt"><picture><source media="(max-aspect-ratio:4/5)" srcset="{tall}">'
+              f'<img id="bootHD" fetchpriority="low" decoding="async" src="{wide}" alt=""></picture></template>')
     return page.replace("@@CARVE_HD@@", hd)
 
 
@@ -121,7 +122,7 @@ def standalone(page):
     page = page.replace("@@THREE@@", three_js())
     page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
     page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
-    page = page.replace("@@UPGRADE_JS@@", "function requestHD(){} function useHD(){}")
+    page = page.replace("@@UPGRADE_JS@@", "function requestHD(){} function useHD(){} function waitForMoves(){return false}")
     parts = []
     for key, name in (("rig", "rider"), ("gear", "gear"), ("shape", "shape")):
         payload = data(ASSETS / (name + ".bin"))
@@ -168,6 +169,10 @@ def fast_pages(page, rooms):
     shell, program = page.split("bootProgress(21,'正在准备雪场');")
     _, body = program.split("<script>", 1)
     body = body.split("</script>", 1)[0]
+    # The ticket and its controls must be usable before any game code runs.
+    ticket, body = body.split("care.enter(()=>{", 1)
+    body, tail = body.rsplit("});", 1)
+    assert not tail.strip()
     body = body.replace("@@INITIAL_RIG@@", "initialRig")
     body = body.replace("@@UPGRADE_JS@@", read(SRC / "upgrade.js"))
     body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
@@ -181,10 +186,22 @@ def fast_pages(page, rooms):
               + json.dumps(style_text, ensure_ascii=False) + ";\n")
     # Only load the WebRTC client when a rider opts into a friend room.
     check_js(rooms)
-    engine = three_js() + "\nfunction runWhiteArc(initialRig){\n" + styles + body + "\n}\n"
+    engine = "function runWhiteArc(initialRig){\n'use strict';\n" + styles + body + "\n}\n"
     check_js(engine)
     quick = motion_pack(QUICK, 16)
+    # Start with the exact three poses blended by animatePlayer in the lobby.
+    # Split at a pose boundary. The second part continues the same delta chain.
+    first = [4, 5, 10]
+    order = first + [i for i in range(36) if i not in first]
+    packed = motion_pack(QUICK, 16, order)
+    vertices, indices = unpack_from("<2I", packed)
+    split = 16 + 2 * indices + vertices * (1 + 12 * len(first))
+    library = three_js().encode()
     manifest = dict(engine=publish_asset("game.js", engine.encode()),
+                    three=publish_asset("three.js", library), first=first,
+                    lobby=player_file("lobby.bin", packed[:split]),
+                    plainLobby=player_file("lobby-raw.bin", packed[:split], False),
+                    moves=player_file("moves.bin", packed[split:]),
                     friends=publish_asset("friends.js", rooms.encode()),
                     quick=player_file("player.bin", quick),
                     legacy=player_file("compat.bin", quick, False),
@@ -192,10 +209,16 @@ def fast_pages(page, rooms):
                     sky=publish_asset("sky.jpg", (ASSETS / "sky.jpg").read_bytes()),
                     pine=publish_asset("pine.webp", (ASSETS / "tree.webp").read_bytes()))
     loader = read(SRC / "stream.js").replace("@@MANIFEST@@", json.dumps(manifest))
-    result = shell + loader + "</script></body></html>"
+    # Static, same-origin downloads only. Script execution, game saves and
+    # multiplayer stay behind the ticket. Three remains cached across updates.
+    preload = "".join(f'<link rel="preload" as="script" href="{manifest[key]}" fetchpriority="high">'
+                      for key in ("three", "engine"))
+    shell = shell.replace("</title>", "</title>" + preload, 1)
+    result = shell + ticket + loader + "</script></body></html>"
     check(result, 1)
     print("Quick start (gzip estimate):", len(gzip.compress(result.encode())) +
-          len(gzip.compress(engine.encode())) + manifest["quick"]["size"], "bytes")
+          len(gzip.compress(library)) + len(gzip.compress(engine.encode())) +
+          manifest["lobby"]["size"], "bytes")
     return result
 
 

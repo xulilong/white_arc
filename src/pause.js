@@ -40,7 +40,7 @@ function drawPause(s){
  cam.position.set(s.x-Math.sin(heading)*r,y-slopeAt(s.d)*r*Math.cos(heading)+1.1+s.loft*.73,-s.d+Math.cos(heading)*r);
  cam.lookAt(s.x,y+.75+s.loft*.86,-s.d);
  cam.fov=42;cam.updateProjectionMatrix();sky.position.copy(cam.position);
- for(const ch of chunks)ch.group.visible=ch.from<s.d+(lowQuality?155:225)&&ch.to>s.d-44;
+ showTerrain(s.d);
  animatePlayer(s,.24,false);frameDemo(tall,true);renderer.render(scene,cam);drawNow=false
 }
 $('pauseDetails').onclick=()=>pausePage(true);

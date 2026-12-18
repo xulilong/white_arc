@@ -1,8 +1,53 @@
+// The menu is interactive while the rest of the poses arrive. Never
+// advance a race clock, practice drill or network join on a partial rig.
+const plainMotion=!canUnzip||initialRig.plain;
+let movesReady=!initialRig.prefix,loadingMoves=false,afterMoves=null;
+const waitPanel=$('moveWait');
+function waitForMoves(action){
+ if(movesReady)return false;
+ if(waitPanel.open)return true;
+ afterMoves=action;
+ waitPanel.showModal();
+ if(!loadingMoves)fetchMoves();
+ return true
+}
+waitPanel.oncancel=waitPanel.querySelector('button').onclick=()=>{
+ afterMoves=null;waitPanel.close()
+};
+waitPanel.addEventListener('keydown',e=>e.stopPropagation());
+$('retryMoves').onclick=()=>fetchMoves();
+async function fetchMoves(){
+ if(loadingMoves||movesReady)return;
+ loadingMoves=true;
+ const meter=$('moveMeter'),label=$('moveStatus');
+ const progress=(n,total)=>meter.style.width=Math.round(100*n/total)+'%';
+ label.textContent='正在装配动作';progress(0,1);$('retryMoves').hidden=true;
+ let data;
+ try{
+  if(plainMotion)data=await loadMotion(arcFiles.legacy,progress);
+  else data=await loadMotion(arcFiles.moves,progress,initialRig.prefix).catch(()=>{
+   // Recover a missing or corrupt continuation using the complete pack.
+   label.textContent='正在恢复动作';progress(0,1);
+   return loadMotion(arcFiles.quick,progress)
+  })
+ }catch{
+  label.textContent='动作载入中断';$('retryMoves').hidden=false;
+  loadingMoves=false;return
+ }
+ swapRig(data);
+ initialRig=null;movesReady=true;loadingMoves=false;
+ const next=afterMoves;afterMoves=null;
+ if(waitPanel.open)waitPanel.close();
+ if(launchDone)setTimeout(requestHD,650);
+ if(next)next()
+}
+if(!movesReady)fetchMoves();
+
 // Keep downloading optional art off the critical path. Swap only between runs.
 let hdStarted=false,hdPending=null;
 const pendingTextures=[];
 function requestHD(){
- if(!launchDone||save.detail==='low'||!canUnzip)return;
+ if(!movesReady||!launchDone||save.detail==='low'||plainMotion)return;
  if(hdStarted){useHD();return}
  if(save.detail!=='high'&&(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType)))return;
  hdStarted=true;
@@ -27,6 +72,9 @@ function useHD(){
  }
  if(!hdPending)return;
  const data=hdPending;hdPending=null;
+ swapRig(data)
+}
+function swapRig(data){
  const old=riderGeo;
  installRider(data);
  actor.geometry=shActor.geometry=riderGeo;

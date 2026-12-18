@@ -131,6 +131,7 @@ function setDemoPlaying(on){
 function seekDemo(t){coach.time=t;coach.dirty=true;clearParticles()}
 function openGuide(){
  if(online()||panelOpen||!['ready','run','pause'].includes(mode))return;
+ if(waitForMoves(openGuide))return;
  coach.origin=mode;coach.touch=touchUI;coach.opponents=followers.map(op=>op.root.visible);
  coach.focus=document.activeElement;
  if(mode==='run')clearHeldTricks();
@@ -229,7 +230,7 @@ function renderGuide(dt){
  animatePlayer(s,coach.dirty?.3:dt*rate,false);
  cam.lookAt(s.x+pivotX*.65,floor+.71+s.loft*.65-abs(s.edge)*.19,-s.d);
  cam.rotateZ(-.034*s.edge);frameDemo(tall);sky.position.copy(cam.position);
- for(const ch of chunks)ch.group.visible=ch.from<s.d+(lowQuality?155:225)&&ch.to>s.d-44;
+ showTerrain(s.d);
  snowFX(s,coach.playing?dt*rate:0,false);
  renderer.render(scene,cam);coach.dirty=false;drawNow=false
 }

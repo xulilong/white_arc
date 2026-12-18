@@ -215,6 +215,7 @@ function play(computer=false,introRace=false){
  flushSnow();
  if(matchType==='race'&&computer!==true){menuRaces();return}
  if(online()&&!multi.room)return;
+ if(waitForMoves(()=>play(computer,introRace)))return;
  practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
@@ -458,7 +459,9 @@ let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){
  if(launchDone||bootFailed||lost||!skyImg.image||!pineImg.image)return;
  launchDone=true;bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
- setTimeout(()=>{if(!lost){$('boot').classList.add('fade');setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},300)}},Math.max(80,550-(performance.now()-startLoad)))
+ // Fade as soon as the first textured frame is submitted, even on cache hits.
+ $('boot').classList.add('fade');
+ setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},150)
 }
 // Sample the same CPU trajectories used by the on-screen riders. The
 // authoritative server recomputes wake eligibility; no client reward is sent.
@@ -471,6 +474,8 @@ function stepRace(s,u){
  step(s,u,DT,pack)
 }
 function frame(now){
+ // Avoid compiling and drawing a textureless scene that the boot screen hides.
+ if(!launchDone&&(!skyImg.image||!pineImg.image)){requestAnimationFrame(frame);return}
  if(atlasFlight&&!lost&&mode==='ready'){if(!document.hidden)drawFlight(now);requestAnimationFrame(frame);return}
  if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOpen||trailMap.open||now-prevReady<1000/(spinPointer?60:15))))){requestAnimationFrame(frame);return}
  if(mode==='ready')prevReady=now;

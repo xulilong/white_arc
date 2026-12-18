@@ -1,7 +1,7 @@
 /* A small matching first frame is embedded. Neither poster is a launch dependency. */
 #boot{
  --safe-l:max(5.4vw,env(safe-area-inset-left));--safe-r:max(5.4vw,env(safe-area-inset-right));
- background:#01172d;isolation:isolate;z-index:40;overflow:hidden;transition:opacity .27s ease
+ background:#01172d;isolation:isolate;z-index:40;overflow:hidden;transition:opacity .14s ease
 }
 #boot.fade{opacity:0;pointer-events:none}
 .bootArt{position:absolute;inset:0 0 0 auto;width:min(100%,186vh)}
@@ -84,3 +84,10 @@
   animation:skateLight 1.2s linear infinite}
  @keyframes skateLight{from{background-position:-60% 0}to{background-position:160% 0}}
 }
+#moveWait{background:linear-gradient(110deg,#0d3455,#06152a);color:#fff;border:0;border-left:4px solid var(--sea);padding:14px 20px 24px;width:min(84vw,360px);box-shadow:0 12px 50px #00112080}
+#moveWait::backdrop{background:#0218305e}
+#moveWait>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-style:italic}
+#moveWait button{min-height:44px;min-width:44px;font-size:25px}
+#moveWait #retryMoves{font:italic 800 16px system-ui;background:#e4ff51;color:#021830;padding:0 20px;margin-top:16px}
+.moveTrack{background:#b0e7ff38;height:5px;transform:skew(-20deg);margin-top:9px}
+#moveMeter{display:block;height:100%;background:var(--sea);box-shadow:0 0 10px #6afffba8;transition:width .1s}

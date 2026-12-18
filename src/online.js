@@ -176,6 +176,7 @@ function rememberSession(key){
 }
 async function enterRoom(action){
  if(care.guarded||multi.sending||multi.key)return;
+ if(waitForMoves(()=>enterRoom(action)))return;
  const current=$('details').firstElementChild;
  multi.sending=true;onlineError('');multi.latency=Infinity;
  const trigger=document.querySelector('#roomForm button[type=submit],#findRoom button');
@@ -403,7 +404,11 @@ function initOnline(){
  if(care.guarded){rememberSession(null);return}
  let saved;if(!directMode)try{saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null')}catch{}
  if(saved?.token&&save.joined){
-  multi.key=saved;multi.rev++;sheetNet('waiting','正在重连','<p>正在恢复房间 #'+safeName(saved.id)+'</p><button id="leaveRoom">退出房间</button>',true);
-  $('leaveRoom').onclick=()=>exitRoom();syncRoom()
+  const restore=()=>{
+   multi.key=saved;multi.rev++;
+   sheetNet('waiting','正在重连','<p>正在恢复房间 #'+safeName(saved.id)+'</p><button id="leaveRoom">退出房间</button>',true);
+   $('leaveRoom').onclick=()=>exitRoom();syncRoom()
+  };
+  if(!waitForMoves(restore))restore()
  }else checkInvitation()
 }

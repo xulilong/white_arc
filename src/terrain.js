@@ -442,12 +442,33 @@ function makeSection(from,to){
  group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to,group})
 }
 
-function rebuild(){
+// Keep the terrain random sequence independent of the rider's snow spray.
+// A long run is built in order, at most a few bends ahead of the camera.
+let sectionSeed=0,sectionStart=0,sectionMap=-1;
+function buildThrough(distance){
+ if(sectionMap!==mapID||sectionStart>=distance||sectionStart>=TOTAL+140)return;
+ const fxSeed=seed;
+ seed=sectionSeed;
+ try{
+  while(sectionStart<distance&&sectionStart<TOTAL+140){
+   makeSection(sectionStart,sectionStart+80);
+   sectionStart+=80
+  }
+ }finally{sectionSeed=seed;seed=fxSeed}
+}
+function showTerrain(d,scouting=false){
+ const far=d+(lowQuality?(scouting?160:155):225);
+ // Include a spare segment while moving, and handle jumps to distant
+ // checkpoints or seeks before submitting the new camera view.
+ buildThrough(far+(scouting||d>0?80:0));
+ for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
+}
+function rebuild(whole=false){
  for(const ch of chunks){ch.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(ch.group)}
  wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
  for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
  sky.material.uniforms.canyon.value=course.ridge?1:0;
- chunks.length=0;seed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
+ chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
- for(let d=-80;d<TOTAL+140;d+=80)makeSection(d,d+80)
+ buildThrough(whole?TOTAL+140:225)
 }

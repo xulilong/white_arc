@@ -6,12 +6,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const terrain=fs.readFileSync('src/terrain.js','utf8');
 const stages=vm.createContext({
  courseStyle:"ride",mapID:1,TOTAL:930,seed:15,chunks:[],lowQuality:true,
+ mode:'run',cam:{aspect:2},sky:{material:{uniforms:{sunYaw:{value:0}}}},sectorOf:id=>id>>3,
  makeSection(from,to){
   stages.seed=(1664525*stages.seed+1013904223)>>>0;
   stages.chunks.push({from,to,group:{},layout:stages.seed})
  }
 });
 const run=code=>vm.runInContext(code,stages);
+run(terrain.slice(terrain.indexOf('const mountainAir='),terrain.indexOf('function shader(')));
 run(terrain.slice(terrain.indexOf('let sectionSeed='),terrain.indexOf('function rebuild(')));
 run('sectionMap=mapID;sectionStart=-80;sectionSeed=123;buildThrough(225);showTerrain(0)');
 assert.equal(stages.chunks.length,4);
@@ -27,6 +29,16 @@ run('sectionStart=-80;sectionSeed=123;chunks.length=0;buildThrough(TOTAL+140)');
 assert.deepEqual(stages.chunks.map(ch=>ch.layout),layout);
 run('sectionStart=-80;chunks.length=0;mapID=2;showTerrain(740,true)');
 assert.equal(stages.chunks.length,0);
+// Every district has a complete lighting profile. Framing a tall screen
+// moves the sun toward the centre and the lobby clears the last slope.
+assert.equal(run('districtAir.length'),16);
+for(let id=0;id<128;id++){
+ stages.mapID=id;
+ assert(run('showTerrain(95,true);mountainAir.every(t=>Number.isFinite(t)&&t>=0&&t<=1)'));
+}
+run("cam.aspect=.47;mapID=70;showTerrain(84)");
+assert(run("mountainAir[3]===1&&sky.material.uniforms.sunYaw.value<.2"));
+assert(run("mode='ready';showTerrain(0);mountainAir.every(t=>t===0)"));
 
 const source=fs.readFileSync('src/upgrade.js','utf8');
 function launch(plain=false){

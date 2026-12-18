@@ -104,8 +104,9 @@ def resort_art(page, online=False):
         name = "solo-" + slug + ".webp"
         main = ASSETS / name
         if online:
+            # Keep both art layers off the critical path and cache them across engine updates.
             scenes.append([publish_asset(name, main.read_bytes()),
-                           "data:image/webp;base64," + data(QUICK / name)])
+                           publish_asset("thumb-" + name, (QUICK / name).read_bytes())])
         else:
             scenes.append(["data:image/webp;base64," + data(main)])
     return page.replace("@@SOLO_ART@@", json.dumps(scenes))
@@ -128,7 +129,7 @@ def opening_art(page, online=False):
 
 def soundtrack(page, online=False):
     tracks = {}
-    for name in ("summit", "descent"):
+    for name in ("summit", "descent", "valley", "whistle", "spindrift", "rotor", "bronze"):
         file = ASSETS / "music" / (name + ".mp3")
         tracks[name] = (publish_asset(file.name, file.read_bytes()) if online
                         else "data:audio/mpeg;base64," + data(file))
@@ -196,18 +197,32 @@ def fast_pages(page, rooms, hd):
     body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
     body = body.replace("@@TREE@@", data(QUICK / "pine.webp"))
     body = body.replace("bootProgress(47,", "bootProgress(92,").replace("bootProgress(79,", "bootProgress(96,")
-    # Omit standalone source comments from the network bundle.
-    body = re.sub(r'(?m)^[ \t]*//[^\n]*\n', '', body)
+    # Strip source-only comments and indentation, retaining newlines for ASI and GLSL.
+    body = re.sub(r'(?m)^[ \t]*//[^\n]*\n|^[ \t]+', '', body)
     # Deliver post-boot menus with the engine, keeping the first paint self-contained.
     head, rest = shell.split('<style id="playStyles">', 1)
     style_text, tail = rest.split("</style>", 1)
     # These styles are transferred as a JS string. Avoid shipping comments
     # and escaping thousands of otherwise redundant line breaks.
-    style_text = compact_css(style_text)
+    # Put low priority sheets in their original cascade positions. Neither
+    # friend rooms nor the 3D shop are needed to create the first rider.
+    # The standalone editions still have no external dependencies.
+    first_css, rest_css = style_text.split(read(SRC / "ui" / "net.css"))
+    middle_css, last_css = rest_css.split(read(SRC / "ui" / "shop.css"))
+    def late_css(name):
+        url = publish_asset(name + ".css", compact_css(read(SRC / "ui" / (name + ".css"))).encode())
+        key = name + "Skin"
+        return (f"const {key}=document.createElement('link');{key}.rel='stylesheet';"
+                f"{key}.fetchPriority='low';{key}.href=" + json.dumps(url) + ";"
+                f"{key}.onerror=()=>{{{key}.onerror=null;{key}.href+='&retry=1'}};"
+                f"document.head.appendChild({key});\n")
+    def inline_css(css):
+        return ("document.head.appendChild(document.createElement('style')).textContent="
+                + json.dumps(compact_css(css), ensure_ascii=False) + ";\n")
     head = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + compact_css(m[1]) + "</style>", head, flags=re.S)
     shell = head + tail
-    styles = ("document.head.appendChild(document.createElement('style')).textContent="
-              + json.dumps(style_text, ensure_ascii=False) + ";\n")
+    styles = (inline_css(first_css) + late_css("net") + inline_css(middle_css)
+              + late_css("shop") + inline_css(last_css))
     # Only load the WebRTC client when a rider opts into a friend room.
     check_js(rooms)
     engine = body.replace("'use strict';", "'use strict';\n" + styles, 1)
@@ -244,8 +259,10 @@ def fast_pages(page, rooms, hd):
     loader = loader.replace("@@UNPACK@@", read(SRC / "unpack.js"))
     result = markup + "<script>" + loader + "</script></body></html>"
     check(result, 1)
-    print("Quick start (gzip estimate):", len(gzip.compress(result.encode())) +
-          len(gzip.compress(library)) + len(gzip.compress(engine.encode())) +
+    def compressed_size(raw):
+        return len(gzip.compress(raw, compresslevel=6, mtime=0))
+    print("Quick start (gzip estimate):", compressed_size(result.encode()) +
+          compressed_size(library) + compressed_size(engine.encode()) +
           manifest["lobby"]["size"], "bytes")
     return result
 

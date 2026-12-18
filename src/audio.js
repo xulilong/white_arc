@@ -29,6 +29,57 @@ function pulse(f,d,v,end=f*1.5){
  const c=audio.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
  o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start();o.stop(t+d+.03)
 }
+// A separate gain stage fades the interlude over the ongoing descent. The
+// transport stays in sync when the rider stops, pauses or seeks a replay.
+function mountainMix(a,s,riding,board,focus){
+ const wild=riding&&typeof matchType!=='undefined'&&matchType==='adventure';
+ const c=a.c,t=c.currentTime,d=wild?s.d%ridgePeriod:0;
+ const hush=wild?eveningLight(s.d):0;
+ if(wild&&d>=870&&d<1720&&!a.warmed){
+  a.warmed=true;
+  for(const name of ['spindrift','valley','whistle'])loadTheme(name)
+ }
+ if(!riding)a.warmed=false;
+ function layer(name,target){
+  const buffer=a.buffers.get(name);
+  let v=a[name];
+  if(!v&&target>.001&&buffer){
+   const src=c.createBufferSource(),g=c.createGain();g.gain.value=0;
+   src.buffer=buffer;src.loop=true;src.connect(g);g.connect(c.destination);src.start();
+   v=a[name]={src,g}
+  }
+  if(!v)return;
+  if(target!==v.volume){v.g.gain.setTargetAtTime(target,t,.16);v.volume=target}
+  if(!target){v.src.stop(t+.77);a[name]=null}
+ }
+ const rotor=wild&&board?rotorGain(s):0;
+ if(rotor&&!a.rotorNear)loadTheme('rotor');
+ a.rotorNear=!!rotor;
+ layer('rotor',rotor*board*.35);
+ const bell=wild&&board&&stretch(journeyStage(s.d)).place===5;
+ if(bell&&!a.atBelfry)loadTheme('bronze');
+ a.atBelfry=!!bell;
+ if(!bell&&a.bronze){a.bronze.stop();a.bronze=null}
+ const quiet=save.music&&a.buffers.has('valley')?hush:0;
+ layer('valley',quiet*save.music/10*.62*(1-.46*focus));
+ layer('spindrift',wild&&s.hunt==='slide'?.46*board*(.45+.55*clamp(1-s.gap/32)):0);
+ if(!wild||d<1620||d>1820||!board){
+  if(a.horn){a.horn.stop();a.horn=null}
+ }else if(d>=1644&&d<1668&&!a.horn&&a.buffers.has('whistle')){
+  const src=c.createBufferSource(),g=c.createGain();
+  src.buffer=a.buffers.get('whistle');src.connect(g);g.connect(c.destination);
+  g.gain.value=.49*board;src.start();a.horn=src
+ }
+ if(wild&&s.chime&&s.chime!==a.chime&&board){
+  if(bell&&a.buffers.has('bronze')){
+   const src=c.createBufferSource(),g=c.createGain();
+   src.buffer=a.buffers.get('bronze');src.connect(g);g.connect(c.destination);
+   g.gain.value=.62*board;src.start();a.bronze=src
+  }else pulse([587,740,880][(s.chime-1)%3],.36,.043*board,1046)
+ }
+ a.chime=s.chime;
+ return quiet
+}
 async function loadTheme(name){
  const a=audio;
  if(a.pending.has(name)||a.buffers.has(name))return;
@@ -89,7 +140,9 @@ function updateAudio(s){
  set(a.snow.g,grip*(.044+slip*.15+.32*fall+.10*s.landing));set(a.snow.f,430+95*Math.sin(s.d*2.5));
  // Quick attack on edge changes and impacts, gentler recovery out of a turn.
  const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
- const level=countdown?0:save.music/10*(riding?.5:mode==='help'?.22:.42)*(1-.65*focus);
+ const quiet=mountainMix(a,s,riding,board,focus);
+ if(quiet)set(a.wind.g,.21*v*(1-.85*quiet));
+ const level=(1-quiet)* (countdown?0:save.music/10*(riding?.5:mode==='help'?.22:.42)*(1-.65*focus));
  if(a.level!==level){
   a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
   a.level=level

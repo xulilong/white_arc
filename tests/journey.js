@@ -41,7 +41,7 @@ for(const seed of [0,1,2,3]){
   run(r,1,{boost:true});assert(r.boost>2&&r.energy===0&&r.hearts===3)
  }
  const opening=at(0,0,9);
- assert.deepEqual(features.filter(f=>f.d<sector).map(f=>f.type||f.kind),['spark','spark','spark','bend','bend','bend']);
+ assert.deepEqual(features.filter(f=>f.d<sector).map(f=>f.type||f.kind),['spark','spark','spark','fox','bend','bend','bend','jump']);
  for(let i=0;i<4800&&opening.d<sector;i++){
   run(opening,1,{y:-1});
   assert(!opening.hunt&&!opening.glide&&!opening.rockD&&!opening.fall)
@@ -71,7 +71,7 @@ for(const seed of [0,1,2,3]){
  run(b,2,{x:journeySign(1)});
  assert.equal(b.hearts,2);assert.equal(b.why,'换刃未完成');
 }
-for(const [d,role] of [[434,'selfie'],[1040,'spill'],[1400,'dash'],[2480,'duck']]){
+for(const [d,role] of [[375,'board'],[434,'selfie'],[1040,'spill'],[3200,'dash'],[2480,'duck']]){
  const hit=at(d-54,0,16),f=features.find(f=>f.d===d);
  assert.equal(f.role,role);
  run(hit,1);assert(guestCue(hit).length);
@@ -86,20 +86,20 @@ for(const [d,role] of [[434,'selfie'],[1040,'spill'],[1400,'dash'],[2480,'duck']
   }
   while(safe.d<d+36&&safe.t<20&&!safe.fall)run(safe,1,{x:clamp((-f.side*4.6-safe.x)*.3-safe.yaw*2,-1,1)});
   assert(safe.hearts===3&&safe.d>=d+36,role+' avoid at '+speed);
-  assert.equal(safe.passedGuest,d);assert.equal(guestCue(safe),'')
+  assert.equal(safe.passedGuest,d);if(role==='board')assert(guestCue(safe).includes('自拍'));else assert.equal(guestCue(safe),'')
  }
 }
 for(const d of [0,120,415,482,833,1160,1550,2196]){
  const s=at(d);run(s,2);assert.equal(s.hunt,'','unexpected hunt at '+d)
 }
-const wolf=at(1552,0,16);run(wolf,1);assert.equal(wolf.hunt,'wolf');
+const wolf=at(3712,0,16);run(wolf,1);assert.equal(wolf.hunt,'wolf');
 wolf.gap=36;run(wolf,4);assert(!wolf.hunt&&wolf.escapes===1&&wolf.hearts===3);
 const slide=at(1192,0,16);run(slide,1);assert.equal(slide.hunt,'slide');
 collectSupply(slide,'freeze');const gap=slide.gap;run(slide,52);assert(slide.gap>gap);
 run(slide,220);assert(!slide.hunt&&slide.escapes===1);
 const melt=at(1192);run(melt,1);melt.huntTime=.05;run(melt,10);
 assert(!melt.hunt&&melt.escapes===1);run(melt,40);assert(!melt.hunt);
-for(const [d,reason] of [[1192,'被雪崩卷入'],[1552,'被狼群追上']]){
+for(const [d,reason] of [[1192,'被雪崩卷入'],[3712,'被狼群追上']]){
  const caught=at(d);run(caught,380,{y:1});
  assert.equal(caught.hearts,2);assert(!caught.hunt&&!caught.finished&&caught.fall);
  assert.equal(caught.why,reason);assert.equal(caught.escapes,0);
@@ -129,8 +129,8 @@ const fox=at(1080);for(const f of features.filter(f=>f.kind==='paw'&&f.d<1200)){
  fox.d=f.d-.01;fox.x=f.x;run(fox,1)
 }
 assert(fox.foxWins===1&&fox.boost>0);
-const lake=at(1489);run(lake,30);assert.equal(lake.hearts,2);
-const safeLake=at(1489,-features.find(f=>f.kind==='lake'&&f.d===1491).side*8);
+const lake=at(3649);run(lake,30);assert.equal(lake.hearts,2);
+const safeLake=at(3649,-features.find(f=>f.kind==='lake'&&f.d===3651).side*8);
 run(safeLake,100);assert.equal(safeLake.hearts,3);
 const gold=at(679.94);const opt=features.find(f=>f.kind==='split');
 gold.x=opt.x;run(gold,2);assert(gold.goldPass===1&&gold.boost>0);
@@ -149,11 +149,11 @@ for(let lap=0;lap<24;lap++){
 }
 for(const i of [1,2,3,4,5,7,8,11,12,68]){
  const d=i*sector;
- const s=at(d+118);s.huntStage=i;
+ const s=at(d+(i===1?83:118));s.huntStage=i;
  while(s.d<d+261&&!s.finished&&s.t<21){
   const bend=nextBend(s.d);run(s,1,{x:bend?.side||0,edge:true})
  }
- assert(s.bends===3&&s.hearts===3,'three controllable bends at stage '+i)
+ assert(s.bends===stretch(i).turns.length&&s.hearts===3,'controllable bends at '+i+' / '+s.bends+' / '+s.why)
 }
 const kinds=new Set();setTrack(1);
 for(let d=0;d<=100000;d+=80){
@@ -237,3 +237,85 @@ setTrack(1);journeyFlag=17345;
 for(let d=0;d<=17320;d+=125)extendJourney(d);
 assert.equal(features.filter(f=>f.kind==='personal').length,1);
 console.log('Both mountain passes, train and ice jumps, timed rescue, record isolation, flags, weekly ties and prizes OK')
+
+// Exercise real touch values through the physics step. A novice can steer
+// without the edge button. Trying to coast through every bend still costs hearts.
+for(const seed of [0,1,478,0xffffffff]){
+ journeySeed=seed;
+ const coast=run(at(0),120*60);
+ assert(coast.t>=30&&coast.t<60&&coast.finished&&coast.fails===3);
+ for(const manual of [true,false]){
+  const s=at(110);
+  while(s.d<265&&s.t<20)run(s,1,{x:(nextBend(s.d)?.side||0)*.72,edge:manual});
+  assert.deepEqual([s.hearts,s.bends,s.manualBends],[3,3,manual?3:0])
+ }
+ const s=at(1304,0,15);
+ let whistleAt=0;
+ while(s.d<1710&&s.t<45){
+  step(s,blank());
+  assert(!s.hunt&&!s.rockD&&!nextBend(s.d)&&!s.fall);
+  if(!whistleAt&&s.d>=1644)whistleAt=s.t
+ }
+ assert(s.hearts===3&&whistleAt>20&&whistleAt<30&&s.t<31);
+ assert(features.some(f=>f.kind==='viaduct'&&f.d===1717));
+ assert.equal(skyWeather(1499).sunset,1);assert.equal(skyWeather(1850).sunset,0);
+ assert.equal(quietSlope(1200),false);
+ const places=[];
+ for(let n=0;n<110;n++){
+  const a=stretch(n);
+  if(a.place<0)continue;
+  assert(n>=7&&!a.turns.length&&pursuitStart(n)===Infinity);
+  // An optional detour cannot put the outside line in the snow bank.
+  for(let z=58;z<=232;z+=5){
+   const d=n*sector+z;
+   assert(halfAt(d)-abs(centerAt(d)+6)>3.5);
+  }
+  places.push(a.place)
+ }
+ for(let n=0;n+12<=places.length;n+=12)assert.equal(new Set(places.slice(n,n+12)).size,12);
+}
+journeySeed=378;setTrack(1);
+// Each optional line must be completable, and there must be an undamaged
+// bypass. Include the release, the three jumps and the moving targets.
+const visits=[];
+for(let i=7;i<60&&visits.length<12;i++)if(stretch(i).place>=0)visits.push([stretch(i).place,i]);
+assert.equal(visits.length,12);
+for(const [id,i] of visits)for(const skip of [false,true]){
+ const base=i*sector,s=at(base+57.94,skip?-6:3.6,15);
+ assert.equal(skyWeather(base+120).day,[6,8,11].includes(id)?1:0);
+ assert.equal(rotorGain({d:base+25})>0,id===0||id===1);
+ assert.equal(rotorGain({d:base+305}),0);
+ if(id===0||id===1){
+  const flight={d:base+134,sightStage:i,sight:1};
+  assert(rotorGain(flight)>.5&&rotorGain({...flight,sight:-1})===0)
+ }
+ s.energy=100;
+ const paws=features.filter(f=>f.kind==='paw'&&f.d>=base&&f.d<base+sector);
+ while(s.d<base+232&&s.t<25&&!s.finished){
+  const z=s.d-base,j=sightMarks.findIndex(m=>m>z);
+  const target=id===0?-2:id===2||id===11?-2.35:id===8||id===9?2:
+   id===10?paws.find(f=>f.d>s.d)?.x||0:sightLane(id,Math.max(j,0),s.t+.4);
+  const x=skip?0:id===1?.16*Math.sign(Math.sin(s.t*4)):s.air&&!s.rideLift?0:clamp((target-s.x)*.38-s.yaw*2.35,-.95,.95);
+  const jump=!skip&&(id===0?z>172:id===8||id===9?z>99&&z<118:id===7&&j>=0&&sightMarks[j]-z<15&&sightMarks[j]-z>6);
+  run(s,1,{x,jump,boost:!skip&&id===1&&z>64,y:!skip&&id===1?-1:0})
+ }
+ assert(s.d>=base+232&&s.hearts===3&&!s.rideLift,wildPlaces[id]+' '+s.why);
+ assert.equal(s.sightWins,skip?0:1,wildPlaces[id]);
+ assert.equal(!!(s.seen&surveyBit(id+11)),!skip);
+ assert.equal(s.travelBonus,skip?0:30)
+}
+save.stamps=1;save.discoveries=0;save.owned=[];settled=null;
+const journey=at(1500);
+journey.souvenirs=2;
+for(const id of [8,9,1,23])discover(journey,id);
+const collected=settle(journey);
+assert.deepEqual(collected.additions,[23,1,9]);
+assert.deepEqual(collected.earned,['board-6']);
+const duplicate=saveDiscoveries(journey);
+assert.deepEqual(duplicate,{additions:[],earned:[]});
+assert.equal(logLabels.length,24);assert.equal(new Set(logOrder).size,24);
+const full=saveDiscoveries({seen:0xffffff});
+assert.deepEqual(full.earned,['helm-8','board-12','board-14']);
+assert.equal(fieldMask(),0xffffff);
+console.log('Three hearts, assisted and manual edges, sunset timing, 12 scenic challenges, bypasses and 24 discoveries OK')
+assert(readChallenge('#snow='+encodeURIComponent(JSON.stringify([w,'小雪',629,7,0])),w));

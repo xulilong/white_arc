@@ -42,7 +42,7 @@ function finishStats(s){
   ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],s.carveGates?['紫门提速',s.carveGates]:['出弯回弹',s.bonus],
   ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
   ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.round(s.snowMeters)+' m']];
- if(matchType==='adventure')values.splice(1,2,['飞行穿环',s.rings],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins],['穿过林场',s.forestRuns]);
+ if(matchType==='adventure')values.splice(1,2,['飞行穿环',s.rings],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['手动压刃',s.manualBends],['穿过林场',s.forestRuns]);
  if(s.chases)values.push(['连门追击',s.chases]);
  if(s.jumps)values.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
  if(s.contacts||s.savedHits)values.push(['滑手接触',s.contacts],['碰撞救回',s.savedHits]);
@@ -65,10 +65,10 @@ function finishSolo(s){
   ui('finishCourse',journeyZone(s.d));ui('resultLabel','冒险纪录');ui('finishMode',weekly?'每周挑战':'雪道冒险');
   ui('finishTitle',s.why||'本次冒险');ui('finishTime',distanceText(z.score));
   ui('finishDelta',(weekly?'本周最佳 ':'历史最佳 ')+distanceText(Math.max(z.old,z.score)));
-  const result=z.score>z.old?'刷新纪录':'冒险结束';
-  ui('finishLine',result+'　·　'+(won?'获得 '+won:strtime(s.t)));
+  const result=resultChase(z);
+  ui('finishLine',result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
   $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
-  $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>山谷奇遇</span><b>'+s.eventWins+' 次</b></div><div><span>成功脱险</span><b>'+s.escapes+' 次</b></div></div>';
+  $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>新增图鉴</span><b>'+z.additions.length+' 项</b></div><div><span>成功脱险</span><b>'+s.escapes+' 次</b></div></div>';
   return
  }
  const title=story?'生涯挑战':school?'新手课程':'自由滑行';
@@ -143,7 +143,7 @@ function showFinish(s,room=null,updating=false){
  vis('finishReplay',!room&&clip.length>6);
  $('finishReplay').onclick=watch;
  next.disabled=!!room&&(!complete||!room.ranked&&!isHost(room));
- next.querySelector('span').textContent=room?(!complete?'等待结算':room.ranked?'返回联机竞技':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':s.transfer!=null?'跨区接滑':'再滑一趟';
+ next.querySelector('span').textContent=matchType==='adventure'?'再来一局':room?(!complete?'等待结算':room.ranked?'返回联机竞技':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':s.transfer!=null?'跨区接滑':'再滑一趟';
  next.onclick=room?room.ranked?()=>exitRoom():()=>roomAction('again'):resume;
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }

@@ -146,11 +146,50 @@ function readChallenge(hash,w){
  try{
   const [week,name,d,bends,air]=JSON.parse(decodeURIComponent(hash.slice(6)));
   if(w===week&&typeof name==='string'&&name.trim()&&name.length<=12&&
-     [d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8)&&bends<=3*(1+Math.floor(d/sector))&&air<=d+1)
+     [d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8)&&
+     bends<=3*(1+Math.floor(d/sector))+Number(d>=sector+260)&&air<=d+1)
    return {name,d,bends,air}
  }catch{}
 }
 const prizeCodes=['board-4','ribbon-5','cover-3','board-7'];
+// Shared local field book. Convert existing valley stamps once without
+// changing any saved race times, weekly rankings or purchased equipment.
+const logOrder=[23,1,0,2,3,4,5,6, 7,8,9,10,11,12,13,14, 15,16,17,18,19,20,21,22];
+const trailPrizes=[[4,'board-6'],[10,'helm-8'],[18,'board-12'],[24,'board-14']];
+function fieldMask(){
+ const stamps=save.stamps||0;
+ return ((save.discoveries||0)|((stamps&7)<<8)|((stamps&8)>>3))&0xffffff
+}
+function fieldBook(index=0){
+ const bits=fieldMask(),entries=logOrder.map(id=>({id,name:logLabels[id],own:!!(bits&surveyBit(id))}));
+ const total=entries.filter(a=>a.own).length,next=trailPrizes.find(([n])=>total<n);
+ const grant=next?getPiece(...next[1].split('-')):null;
+ return {total,cards:entries.slice(index*8,index*8+8),prize:next?'再发现 '+(next[0]-total)+' 处　·　'+grant.name+grant.type:'全图鉴收集完成'}
+}
+function saveDiscoveries(s){
+ save.owned??=[];
+ const old=fieldMask(),bits=old|s.seen;
+ save.discoveries=bits;
+ const additions=logOrder.filter(i=>((bits^old)&surveyBit(i)));
+ const number=logOrder.filter(i=>bits&surveyBit(i)).length;
+ const earned=[];
+ for(const [n,code] of trailPrizes){
+  if(number>=n&&!save.owned.includes(code)){save.owned.push(code);earned.push(code)}
+ }
+ return {additions,earned}
+}
+function resultChase(result){
+ const gap=result.score-result.old;
+ if(!result.old)return '首次留下雪迹';
+ return gap>0?'新纪录　+'+distanceText(gap):'再滑 '+distanceText(1-gap)+' 破纪录'
+}
+function discoveryText(result){
+ const {earned,additions}=result;
+ const prize=earned[0]||prizeCodes.find((_,i)=>result.won&(1<<i));
+ if(prize)return '获得　'+getPiece(...prize.split('-')).name;
+ if(!additions.length)return '';
+ return '新发现　'+logLabels[additions[0]]+(additions.length>1?' 等 '+additions.length+' 项':'')
+}
 function awardJourney(s){
  const won=s.souvenirs&~(save.stamps||0);
  save.stamps=(save.stamps||0)|s.souvenirs;
@@ -193,12 +232,12 @@ function trainingStep(s){
 function settle(s,official=null){
  if(settled)return settled;
  if(matchType==='adventure'){
-  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25;
+  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25+(s.travelBonus||0);
   if(s.week!=null)weeklyEntry(s.week,{name:save.nick,d:score,bends:s.bends,air:s.cleanAir||0},true);
   else save.bestAdventure=Math.max(save.bestAdventure||0,old,score);
-  const won=awardJourney(s);
+  const discoveries=saveDiscoveries(s),won=awardJourney(s);
   save.coins+=coins;save.runs++;
-  commit();return settled={score,old,coins,won,xp:save.xp-runStartXP}
+  commit();return settled={score,old,coins,won,...discoveries,xp:save.xp-runStartXP}
  }
  const key=mapID+'-'+matchType+'-'+startID;
  let score=s.points+s.chain,old=save.records[key]||0,prev=save.stars[mapID],earned=0;

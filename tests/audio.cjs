@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 // Validate the actual assets too. The routing test below uses lightweight buffers.
 const master=name=>fs.readFileSync('assets/music/'+name+'.mp3');
 assert(!master('summit').equals(master('descent')), 'Lobby and ride must have separate scores');
-for(const name of ['summit','descent']){
+for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze']){
  assert(master(name).equals(fs.readFileSync('docs/static/'+name+'.mp3')), 'Published track is stale: '+name);
 }
 const events={},downloads=[],started=[];
@@ -26,7 +26,7 @@ const env={
  abs:Math.abs,clamp:v=>Math.max(0,Math.min(v,1)),
  fetch:name=>new Promise(resolve=>downloads.push({name,finish:(ok=true)=>resolve({ok,arrayBuffer:async()=>name})}))
 };
-const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@','{"summit":"summit","descent":"descent"}');
+const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@','{"summit":"summit","descent":"descent","valley":"valley","whistle":"whistle","spindrift":"spindrift","rotor":"rotor","bronze":"bronze"}');
 vm.runInNewContext(code+'\nthis.mix=()=>audio;',env);
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -63,5 +63,28 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  downloads[2].finish(false);await settle();
  for(let i=0;i<60;i++)env.updateAudio(state);
  assert.equal(downloads.length,3);assert(!mix.track);assert(mix.snow.g.value>0);
+ // Enter and leave the snow cloud, valley and railway on the real mixer.
+ Object.assign(env,{matchType:'adventure',ridgePeriod:4320,journeyStage:()=>0,rotorGain:()=>0,stretch:()=>({place:-1}),eveningLight:d=>d>=1430&&d<=1655?1:0});
+ state.d=900;env.updateAudio(state);
+ assert.deepEqual(downloads.slice(3).map(t=>t.name),['spindrift','valley','whistle']);
+ for(const t of downloads.slice(3))t.finish();
+ await settle();
+ Object.assign(state,{d:1200,hunt:'slide',gap:14,landing:0});
+ env.updateAudio(state);assert(mix.spindrift.volume>0);
+ const rush=mix.wind.g.value;
+ Object.assign(state,{d:1499,hunt:'',edge:.63});env.updateAudio(state);
+ assert(!mix.spindrift&&mix.valley.volume>0&&mix.level===0);
+ assert(mix.wind.g.value<rush*.2&&mix.hiss.g.value>0);
+ state.d=1645;env.updateAudio(state);env.updateAudio(state);
+ assert.equal(started.filter(s=>s.buffer.name==='whistle').length,1);
+ state.d=1855;env.updateAudio(state);assert(!mix.valley&&!mix.horn&&mix.level>0);
+ env.rotorGain=()=>1;
+ env.updateAudio(state);downloads.at(-1).finish();await settle();env.updateAudio(state);
+ assert(mix.rotor.volume>0);
+ env.rotorGain=()=>0;env.stretch=()=>({place:5});
+ env.updateAudio(state);assert(!mix.rotor);
+ downloads.at(-1).finish();await settle();state.chime=1;env.updateAudio(state);env.updateAudio(state);
+ assert.equal(started.filter(s=>s.buffer.name==='bronze').length,1);
+ env.mode='ready';env.updateAudio(state);assert(!mix.bronze);
  console.log('Music transitions, countdown, snow mix, replay, mute and download failure OK')
 })().catch(e=>{console.error(e);process.exitCode=1});

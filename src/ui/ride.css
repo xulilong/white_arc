@@ -25,3 +25,7 @@ body.hunting #run.gliding #pad span{visibility:hidden}
 body.hunting #run.gliding #pad:after{content:"‹　　　›";position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font-size:calc(var(--d) * .21);letter-spacing:.03em;white-space:nowrap;color:#a9fff2}
 body.hunting #run.gliding #guideMeter{bottom:9%;width:min(62vw,350px);font-size:clamp(12px,1.4vw,18px);background:#062339de;clip-path:var(--slant);padding:.7em 1.6em}
 @media(orientation:portrait){body.hunting #run.gliding #guideMeter{bottom:28%;width:min(78vw,350px)}}
+
+/* Leave distance, lives and controls in place during the valley glide. */
+#run #tech,#run #scorebox,#run #arcLine{transition:opacity .58s ease}
+#run.quietGlide #tech,#run.quietGlide #scorebox,#run.quietGlide #arcLine{opacity:0}

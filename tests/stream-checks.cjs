@@ -36,12 +36,18 @@ for(const html of [page,standalone,fs.readFileSync('build/白弧.html','utf8')])
  assert(html.includes('<div data-nosnippet><section id="boot"'));
  assert(html.includes('健康游戏忠告')&&html.includes('抵制不良游戏，拒绝盗版游戏。'));
 }
-for(const name of ['summit','descent']){
+for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze']){
  const song=fs.readFileSync('assets/music/'+name+'.mp3');
  assert(resource(tracks[name]).equals(song));
  assert(!page.includes(tracks[name]),'soundtrack must not block first paint');
  assert(standalone.includes('data:audio/mpeg;base64,'+song.toString('base64')))
 }
+const roomCss=engineCode.match(/netSkin.href="([^"]+)"/)[1];
+assert(resource(roomCss).includes('#panel.online'));
+assert(!page.includes(roomCss)&&standalone.includes('.roomMaps'));
+const storeCss=engineCode.match(/shopSkin.href="([^"]+)"/)[1];
+assert(resource(storeCss).includes('#boutique{'));
+assert(!page.includes(storeCss)&&standalone.includes('#boutique{'));
 const plates=JSON.parse(engineCode.match(/const atlasPhotos=(.*);/)[1]);
 assert.equal(plates.length,16);
 assert.equal(new Set(plates.map((url,i)=>{

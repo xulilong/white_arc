@@ -31,6 +31,49 @@ function weeklyLink(week,{name,d,bends,air}){
  const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://xulilong.github.io/white_arc/';
  return base+'#snow='+encodeURIComponent(JSON.stringify([week,name,d,bends,air]))
 }
+// Polylines on a 24-unit grid, in the same order as logLabels.
+const trailSeals=[
+ '1 13 7 12 6 22M17 22 15 13 22 9M4 9 9 5 14 4 20 5 17 2M20 5 17 8',
+ '3 18 8 11 5 11 10 3 13 8M10 21 17 9 14 9 18 3 23 11 20 11 23 18 12 18M17 18 17 22',
+ '3 3 9 8 15 8 21 3 19 13 12 21 5 13 3 3M6 12 10 14M18 12 14 14M10 18 14 18',
+ '2 12 9 3 13 9 16 6 22 14M2 16 7 16 12 12 16 13 17 16 15 18 13 17M6 21 18 21 21 19 21 16',
+ '3 5 9 9 15 9 20 3 21 14 13 21 4 15 3 5M4 15 9 13 12 16 16 13 20 15M10 18 14 18',
+ '12 10 18 6 23 6 19 12 15 13 12 21 9 13 5 12 1 6 6 6 12 10M12 10 12 6 15 5',
+ '2 15 20 5M14 4 21 5 18 11M5 13 5 18 9 21 14 21 18 17 18 13 15 9 10 8 6 10',
+ '4 21 4 8 12 3 20 8 20 21M8 21 8 11 12 8 16 11 16 21M2 21 10 21M14 21 22 21',
+ '5 17 5 5 8 3 16 3 19 5 19 17 5 17M5 11 19 11M12 4 12 10M8 14 9 14M15 14 16 14M8 17 4 22M16 17 20 22M7 20 17 20',
+ '2 7 9 4 15 6 22 4 21 17 15 20 9 18 2 20 2 7M15 6 11 11 15 12 9 18',
+ '12 2 20 5 20 13 18 17 12 22 6 17 4 13 4 5 12 2M12 7 12 16M8 11 16 11',
+ '6 3 21 3M14 3 14 7M2 5 4 11 11 14 20 14 22 11 18 7 12 7 9 10 4 9M14 15 14 21 18 21',
+ '2 14 8 10 7 5 9 4 13 8 20 4 22 5 21 7 16 12 18 20 16 21 12 15 5 18 2 14',
+ '3 16 8 5 14 2 21 7 22 16 17 21 6 21 3 16M6 21 9 12 14 8 18 12 17 21M8 5 9 12M14 2 14 8',
+ '2 15 6 13 10 7 15 5 19 6 22 9 16 9 14 12 15 16 20 18M2 20 8 18 13 20 22 20',
+ '2 13 5 13 8 5 11 20 15 2 18 15 20 11 23 11',
+ '3 17 6 13 6 8 9 5 15 5 18 8 18 13 21 17 3 17M12 5 12 2M10 20 12 22 14 20',
+ '2 13 5 19 12 21 19 19 22 13 2 13M7 10 5 6 8 2M13 10 11 6 14 2M18 10 16 6 19 2',
+ '1 21 7 8 11 11 16 8 23 21 1 21M12 10 9 15 13 14 11 20M6 3 9 5M13 6 14 2M18 5 21 3',
+ '2 14 5 11 8 11 10 8 14 8 17 12 20 12 22 14 21 17 3 17 2 14M6 17 12 22 17 17M12 8 12 2M9 5 12 2 15 5',
+ '7 19 6 16 10 10 14 10 18 16 16 20 8 20 7 19M4 8 5 11M9 4 10 7M15 4 14 7M20 8 19 11',
+ '2 19 8 11 12 17 15 14 21 20 2 20M18 3 14 4 12 7 13 11 16 12 20 10 17 8 17 4',
+ '2 4 5 9 10 11M6 2 7 7 10 11 14 11 17 7 18 2M14 11 19 9 22 4M10 11 4 11 9 15 11 21 13 21 15 15 20 11 14 11',
+ '4 12 8 7 13 9 18 6M9 14 13 9 15 14 12 17M2 16 5 19 19 19 22 16M13 4 14 2 16 4 15 6 13 4'
+];
+function openBook(index=0){
+ const dlg=$('journeyDesk'),book=fieldBook(index);
+ const marks=book.cards.map(({id,name,own},j)=>{
+  const badge=artSVG('0 0 24 24','<path d="M'+trailSeals[id]+'"/>');
+  return '<div class="imprint'+(own?' found':'')+'"><small>'+(own?'✓':'◇')+'　'+('0'+(8*index+j+1)).slice(-2)+'</small>'+badge+'<b>'+name+'</b></div>'
+ });
+ dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　雪道冒险</button>'+
+  '<div class="trailBook"><div class="bookTitle"><h2>冒险图鉴</h2><em>'+book.total+' / '+logLabels.length+'</em></div>'+
+  '<div class="stampField">'+marks.join('')+'</div>'+
+  '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / 3</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
+ dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11][index]]+'")';
+ if(!dlg.open)dlg.showModal();
+ $('trekBack').onclick=()=>dlg.close();
+ $('leafLeft').onclick=()=>openBook((index+2)%3);
+ $('leafRight').onclick=()=>openBook((index+1)%3)
+}
 function openWeekly(){
  const dlg=$('journeyDesk'),w=snowWeek(),board=weeklyResults(w);
  const visitor=readChallenge(location.hash,w),canAdd=visitor&&!board.guests.some(g=>g.name===visitor.name&&byAdventure(g,visitor)<=0);
@@ -75,7 +118,7 @@ function menuSolo(){
   '<div class="sceneShade"></div><div class="snowDust"></div>'+
   '<button id="soloBack" aria-label="返回主大厅">'+arrow+'单机模式</button>'+
   raceEntry('soloRules')+
-  '<div id="journeyLinks"><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
+  '<div id="journeyLinks"><button id="trekBook">冒险图鉴</button><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
   '<div id="soloFocus" aria-live="polite" aria-atomic="true"></div>'+
   '<div id="soloStrip" role="group" aria-label="选择单机玩法">'+options.map(([id,name,en,icon],i)=>
    '<button id="'+id+'" aria-pressed="false"><span style="background-image:'+images[i]+'"></span><b>'+name+'</b></button>'
@@ -94,6 +137,7 @@ function menuSolo(){
   $('soloGo').firstElementChild.textContent=action;
   $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('journeyLinks',soloIndex===2)
  }
+ $('trekBook').onclick=()=>openBook();
  $('trekWeek').onclick=()=>openWeekly();
  focusMode(soloIndex);
  all('#soloStrip button',(b,i)=>b.onclick=()=>{

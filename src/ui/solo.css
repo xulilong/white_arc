@@ -145,3 +145,23 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
  #weekTrack h2{font-size:2.72em}
  .weekRanks{max-height:22vh}
 }
+.snowBook{min-height:100%;background:center/cover #071b34}
+.trailBook{width:min(82vw,1100px);margin:0 auto;padding:max(15vh,calc(env(safe-area-inset-top) + 60px)) 0 3vh;font:italic 900 clamp(14px,min(1.7vw,3.4vh),24px) 'PingFang SC',sans-serif}
+.trailBook .bookTitle,.trailBook .bookFoot{display:flex;align-items:center;gap:1em}
+.trailBook .bookTitle h2{font-size:1.95em;margin:0 auto 0 0;transform:skewX(-8deg)}
+.trailBook .bookTitle em{color:var(--lime);font-size:1.3em}
+.trailBook .bookFoot span{color:var(--aqua);margin-right:auto}
+.stampField{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em;margin:1em 0}
+.imprint{height:min(21vh,192px);position:relative;display:flex;align-items:center;justify-content:center;gap:.4em;flex-direction:column;background:linear-gradient(140deg,#305472cf,#082440db);color:#a3bed2;clip-path:var(--slant)}
+.imprint small{position:absolute;top:9%;left:12%;font-size:.68em}
+.imprint svg{width:1.7em;height:1.7em;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.6}
+.imprint.found{color:var(--lime);background:linear-gradient(145deg,#208b98,#08415e);border-bottom:3px solid var(--aqua)}
+.imprint.found b{color:white}
+.imprint.found svg{opacity:1}
+@media(max-aspect-ratio:1/1){
+ #panel.soloMenu #details #journeyLinks button{padding:.45em .73em}
+ .trailBook{width:88vw;padding-top:max(12vh,calc(env(safe-area-inset-top) + 60px));font-size:clamp(12px,3.45vw,20px)}
+ .stampField{grid-template-columns:repeat(2,1fr)}
+ .imprint{height:14vh}
+ .trailBook .bookFoot{gap:.44em}
+}

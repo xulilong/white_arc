@@ -31,10 +31,16 @@ let rideMat=shader(`attribute vec3 shade;varying vec3 c;varying vec3 vpos;unifor
 void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
  c=(shade*vec3(.96,.998,1.05))*lumi;
  gl_Position=projectionMatrix*viewMatrix*p;}`,`
- varying vec3 c;varying vec3 vpos;
+ uniform vec4 arcAir;varying vec3 c;varying vec3 vpos;
  void main(){vec3 n=normalize(cross(dFdx(vpos),dFdy(vpos)));vec3 e=normalize(cameraPosition-vpos);
- float rim=pow(1.-abs(dot(n,e)),3.);
+ float rim=pow(max(0.,1.-abs(dot(n,e))),2.4);
  vec3 z=c+vec3(.049,.091,.12)*rim*max(0.,dot(n,vec3(.31,.78,-.49)));
+ float key=clamp(dot(n,vec3(.50,.65,-.57)),0.,1.);
+ z*=vec3(.98,.993,1.)+.085*key;
+ z+=rim*(.34+.66*key)*mix(vec3(.078,.145,.19),vec3(.66,.31,.106),arcAir.x);
+ z+=c*vec3(.21,.054,-.069)*arcAir.x*key;
+ z*=1.-arcAir.y*.076;
+ z+=arcAir.w*(c*.083+rim*key*.22);
  gl_FragColor=vec4(z,1.);}`,{lumi:1});
 const mount=new T.Group(),actor=new T.Mesh(riderGeo,rideMat);
 actor.rotation.order='YXZ';actor.frustumCulled=false;mount.add(actor);scene.add(mount);
@@ -128,7 +134,7 @@ const snowN=990,particleGeo=new T.BufferGeometry(),snowPts=new Float32Array(snow
 let pIndex=0,emitAcc=0;
 const snowSh=shader(`attribute float age;attribute float diam;uniform float pixel;varying float opacity;
  void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
- gl_PointSize=clamp(pixel*diam/max(.28,-p.z),1.,60.);opacity=smoothstep(.0,.28,age)*(.26+.65*smoothstep(.04,.004,diam));}`,`
+ gl_PointSize=clamp(pixel*diam/max(.28,-p.z),1.,60.);opacity=smoothstep(.0,.28,age)*(.29+.62*(1.-smoothstep(.004,.04,diam)));}`,`
  varying float opacity;void main(){vec2 xy=gl_PointCoord-.5;float q=dot(xy,xy);gl_FragColor=vec4(.909,.966,1.,opacity*(1.-smoothstep(.001,.245,q)));}`,{pixel:pxh},{transparent:true,depthWrite:false});
 particleGeo.setAttribute('position',new T.BufferAttribute(snowPts,3));particleGeo.setAttribute('age',new T.BufferAttribute(life,1));particleGeo.setAttribute('diam',new T.BufferAttribute(sSize,1));
 const powder=new T.Points(particleGeo,snowSh);powder.frustumCulled=false;scene.add(powder);
@@ -140,10 +146,10 @@ let markMat=shader(`varying vec3 world;void main(){world=position;gl_Position=pr
 let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
 function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
 function snowFX(s,dt,ready){
- let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+.16*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
- const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*sg(s.edge),d=s.d-.46*Math.cos(dir);
+ let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+.26*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
+ const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*Math.tanh(4*s.edge),d=s.d-.46*Math.cos(dir);
  if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
-  let width=.015+.12*abs(s.slip)+s.boostFX*.05;
+  let width=.009+.012*abs(s.edge)+.12*abs(s.slip)+s.boostFX*.05;
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
    if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
@@ -159,6 +165,16 @@ function snowFX(s,dt,ready){
    life[i]=.26+rand()*.41;sSize[i]=rand()<.13?(.037+rand()*.13):(.003+rand()*.021)
   }
  }else oldTrack=null;
+ if(!ready&&dt>0&&(matchType==='adventure'||mountainAir[2]>.24)){
+  const {flakes,wind}=matchType==='adventure'?skyWeather(s.d):{flakes:mountainAir[2]*.68,wind:.22*Math.sin(s.d/58)};
+  const n=flakes*dt*(lowQuality?82:174);
+  for(let k=0;k<n&&k+rand()<n;k++){
+   const i=pIndex++%snowN,j=i*3,p=s.d+rand()*23;
+   snowPts[j]=s.x+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
+   snowVers[j]=wind*7+rand()-.5;snowVers[j+1]=-rand()*.9;snowVers[j+2]=rand();
+   sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
+  }
+ }
  if(s.hunt==='slide'&&!ready&&dt>0){
   for(let k=0;k<dt*(lowQuality?380:710);k++){
    const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
@@ -181,9 +197,16 @@ function cameraFollow(s,dt,mode,instant){
  let heading=ready&&screenMode==='home'?(portrait?.114:0)+.021*Math.sin(clockT*.29):ready?.008+.055*Math.sin(clockT*.29):end?.83+clockT*.085:clamp(s.yaw*.48+s.edge*.085,-.67,.67);
  if(!ready&&!end&&course.ridge)heading+=.37*Math.atan((centerAt(s.d+21)-s.x)/21);
  if(mode==='review'){heading+=course.ridge?.31*course.ridge.side:.57;low=true;far=false}
+ // Track the sling and the landing target together at full extension.
+ const liftView=s.rideLift&&!ready&&!end?clamp(s.loft/8.2):0;
+ heading+=.73*liftView;
  followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
  let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
  let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
+ // Let the rider sit lower in the frame when the valley opens. Leave
+ // first-person, trick, race and dressing-room cameras alone.
+ const vistaView=!ready&&!end&&!low&&!far&&matchType==='adventure'?eveningLight(s.d):0;
+ l+=.94*vistaView+10.7*liftView;height+=.29*vistaView+5.7*liftView;
  let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
  let cy=y-p*l*.94+height-.25*abs(s.edge)+ (s.glide?1.02:.54)*air+.016*Math.sin(clockT*13)*(ready?0:.33);
@@ -207,6 +230,8 @@ function cameraFollow(s,dt,mode,instant){
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
  let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
+ aimY+=.49*vistaView+5.21*liftView;
  if(s.rockD&&s.stop)aimY+=.86;
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
  const fitFov=kitTab?(preview?.cover?43:40):35;

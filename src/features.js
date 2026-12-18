@@ -17,6 +17,8 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
+  if(kind==='viaduct'){railBridge(b,group,f,emit);continue}
+  if(kind==='vista'){alpineVista(b,group,f,emit);continue}
   if(kind==='guest'){buildGuest(group,f);continue}
   if(kind==='expedition'){expeditionArt(b,group,f,emit);continue}
   if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
@@ -167,6 +169,8 @@ function buildCourseArt(b,group,from,to,emit,trees){
  }
 }
 function animateCrossings(s){
+ snowMat.uniforms.contactShade.value[2]=0;
+ snowMat.uniforms.gallery.value=0;
  for(const entry of wildlife){
   const {f,root,feet,shade}=entry;
   if(entry.pickup){
@@ -175,6 +179,8 @@ function animateCrossings(s){
    if(root.visible)root.scale.setScalar(.24+.76*smooth(0,5,ahead));
    continue
   }
+  if(entry.bridge){moveBridge(entry,s);continue}
+  if(entry.scenic){moveVista(entry,s);continue}
   if(abs(s.d-f.d)>134)continue;
   if(f.kind==='guest'){moveGuest(entry,s);continue}
   if(entry.parts){moveExpedition(entry,s);continue}

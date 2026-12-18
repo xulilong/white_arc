@@ -9,7 +9,7 @@ function trailButton(){
 const starsFor=id=>[0,1,2].map(i=>save.stars[id]&(1<<i)?'★':'☆').join(' ');
 const all=(query,fn)=>document.querySelectorAll(query).forEach(fn);
 function refreshCourseHUD(){
- all('#race i',(e,i)=>e.style.left=mileage(starts[i+1])/survey().length*100+'%')
+ all('#race i',(e,i)=>e.style.left=(Number.isFinite(starts[i+1])?mileage(starts[i+1])/survey().length*100:(i+1)*25)+'%')
 }
 function setMap(id){
  if(!canRide(id)&&multi.room?.map!==id)id=1;
@@ -23,8 +23,85 @@ function panel(title,html,type=''){
  menuIdentity();
  panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0;drawNow=true
 }
+function startAdventure(){
+ if(waitForMoves(startAdventure))return;
+ closePanel();matchType='adventure';startID=0;play()
+}
+const soloArt=@@SOLO_ART@@;
+let soloIndex=0;
+const menuArrow='<svg aria-hidden="true" viewBox="0 0 30 40"><path d="M6 3h7l13 17-16 17H3l16-17Z" fill="currentColor"/></svg>';
+const raceEntry=id=>'<button class="raceEntry" type="button" id="'+id+'">'+symbolArt('flag')+'竞速规则</button>';
+function menuSolo(){
+ if(mode!=='ready'||multi.key)return;
+ multi.view='solo';
+ const stage=firstStory(),best=save.bestAdventure||0;
+ const options=[
+  ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
+  ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
+  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'最远纪录　'+best.toLocaleString('en-US')+' m':'3 颗心　/　每 500 米一关','开始冒险',startAdventure]
+ ];
+ const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
+ const arrow=menuArrow;
+ panel('单机模式',
+  '<div id="soloScene">'+options.map((o,i)=>'<div class="sceneFrame" style="background-image:'+images[i]+'"></div>').join('')+
+  '<div class="sceneShade"></div><div class="snowDust"></div>'+
+  '<button id="soloBack" aria-label="返回主大厅">'+arrow+'单机模式</button>'+
+  raceEntry('soloRules')+
+  '<div id="soloFocus" aria-live="polite" aria-atomic="true"></div>'+
+  '<div id="soloStrip" role="group" aria-label="选择单机玩法">'+options.map(([id,name,en,icon],i)=>
+   '<button id="'+id+'" aria-pressed="false"><span style="background-image:'+images[i]+'"></span><b>'+name+'</b></button>'
+  ).join('')+'</div>'+
+  '<button id="soloGo"><b></b>'+arrow+arrow+'</button></div>','soloMenu');
+ const screen=$('soloScene');
+ function focusMode(index){
+  soloIndex=(index+options.length)%options.length;
+  const [,title,en,icon,sub,action,launch]=options[soloIndex];
+  screen.dataset.scene=soloIndex;
+  all('.sceneFrame',(frame,i)=>frame.classList.toggle('on',i===soloIndex));
+  all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
+  $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
+   '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
+   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 补心　<b>◆</b> 护盾　<b>ϟ</b> 加速</div>':'');
+  $('soloGo').firstElementChild.textContent=action;
+  $('soloGo').onclick=launch;vis('soloRules',!soloIndex)
+ }
+ focusMode(soloIndex);
+ all('#soloStrip button',(b,i)=>b.onclick=()=>{
+  if(i===soloIndex)options[i][6]();
+  else{focusMode(i);pulse(455+i*86,.08,.03,750)}
+ });
+ swipeScene(screen,dir=>focusMode(soloIndex+dir));
+ $('soloBack').onclick=backPanel;$('soloRules').onclick=raceRules;
+ $('soloGo').focus({preventScroll:true})
+}
+function swipeScene(screen,turn){
+ let pointer=null;
+ screen.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||e.target.closest('button'))return;
+  pointer={x:e.clientX,y:e.clientY,id:e.pointerId};screen.setPointerCapture(e.pointerId)
+ };
+ screen.onpointerup=e=>{
+  if(e.pointerId!==pointer?.id)return;
+  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
+  if(abs(dx)>Math.max(36,abs(dy)*1.4))turn(dx<0?1:-1)
+ };
+ screen.onpointercancel=()=>{pointer=null};
+}
+function soloKey(e){
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+  e.preventDefault();
+  if(!e.repeat){
+   $('soloStrip').children[(soloIndex+(e.code==='ArrowLeft'?2:1))%3].click();
+   $('soloGo').focus({preventScroll:true})
+  }
+ }else if((e.code==='Space'||e.code==='Enter')&&!$('soloScene').contains(e.target)){
+  e.preventDefault();if(!e.repeat)$('soloGo').click()
+ }
+}
 function backPanel(){
  if(multi.key)return;
+ if(multi.view==='soloRules'){menuSolo();return}
  if(multi.view==='roomForm'||multi.view==='rules'){menuRaces();return}
  closePanel()
 }
@@ -33,33 +110,15 @@ function closePanel(){
  if(multi.sending)friends?.close();
  multi.view='';vis('dismiss',true);panelOpen=false;vis('panel',false);drawNow=true
 }
-function raceRules(){
- multi.view='rules';
- const rules=[
-  ['flag','抢线过门','过门 +100 分　漏门 +1.5 秒　按含罚用时排名'],
-  ['flag','连门追击','落后 16 米以上　连过两门 → '+(touchUI?'上推收身':'点按 W')],
-  ['peaks','回弹连冲','换刃 → 松刃回中 → 满能'+(touchUI?'点冲':'按 J')+'　+0.45 秒'],
-  ['plus','借风超越','跟滑 0.8 秒 → 左右变线'],
-  ['peaks','双线出弯','蓝门抄近道　紫门向弯内刻滑 3.5 米提速'],
-  ['peaks','跳台与避让','踏上跳台可腾空　碰撞松刃回中　冰面轻转'],
-  ['crown','花式金门','180° 落稳 → 收身提速 → 28 米内穿金门满能']
- ];
- panel('竞速规则',
-  '<div class="briefIntro">真人 2–6 人　 /　电脑 3 名对手　 /　标准板</div>'+
-  rules.map(([icon,name,text])=>'<div class="raceRule">'+symbolArt(icon)+'<div><b>'+name+'</b><p>'+text+'</p></div></div>').join(''),
-  'brief');
- $('details').insertAdjacentHTML('beforeend','<button id="confirmPlay" class="go">返回竞速大厅　›</button>');
- $('confirmPlay').onclick=menuRaces
-}
 function showProfile(){
  const stars=allStars(),max=level()===50;
- const track=levels.map(([points,title])=>'<span class="'+(points<=save.rankedWins?'passed ':'')+(grade()===title?'now':'')+'"><i></i>'+title+'<small>'+points+' 胜</small></span>').join('');
+ const track=levels.map(([points,title])=>'<span class="'+(points<=Math.max(0,save.summit)?'passed ':'')+(grade()===title?'now':'')+'"><i></i>'+title+'<small>'+points+' 分</small></span>').join('');
  const records=openStations().filter(i=>save.stars[i]||save.times[i+'-race-0']||save.priorTimes?.[i+'-race-0']||i===mapID).map(i=>{
   const best=save.times[i+'-race-0'],prior=save.priorTimes?.[i+'-race-0'];
   return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):prior?'旧版 '+strtime(prior):'未完赛')+'</b></div>'
  }).join('');
  panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · 单板　LV. '+level()+'　'+(max?'MAX':xpText())+'</small>'+
-  '<div class="meter"><em style="width:'+(max?100:xpPercent())+'%"></em></div></div><strong>'+grade()+'<small>排位 '+save.rankedWins+' 胜</small></strong></div>'+
+  '<div class="meter"><em style="width:'+(max?100:xpPercent())+'%"></em></div></div><strong>'+grade()+'<small>雪峰分 '+save.summit+' · '+save.rankedWins+' 胜</small></strong></div>'+
   '<div class="rankTrail">'+track+'</div><div class="passStats">'+
   [['累计雪时',snowTime()],['累计里程',odometer()],['完赛',save.runs],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
   '<div class="recordTitle">生涯 '+stars+' ★　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+

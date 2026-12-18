@@ -26,6 +26,7 @@ node tests/online-checks.cjs
 node tests/trails.cjs
 (mock_storage; cat src/motion.js src/game.js tests/resort.js) | node
 node tests/duels.cjs
+(mock_storage; cat src/motion.js src/game.js tests/journey.js) | node
 cat src/motion.js tests/racing-moves.js | node
 if [[ "${1:-}" == "--http" ]]; then
   node tests/pages-server-check.cjs

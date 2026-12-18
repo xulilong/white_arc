@@ -102,3 +102,4 @@ body #panel .close:hover{background:#366486;color:white}
 #netExit .roomActions button{clip-path:var(--slant);background:#234362;border:0;border-radius:0;
  min-width:42%;padding:.85em 1.5em;font-weight:800;font-style:italic}
 #netExit .roomActions .primary{background:var(--lime);color:#081f27}
+.summitRules{font-size:clamp(11px,1.5vw,14px);color:#99fff4;font-weight:700;margin-bottom:1em}

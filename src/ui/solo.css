@@ -1,0 +1,123 @@
+/* The artwork and the strip share one selection. The board stays full bleed
+   even in a short landscape viewport with safe-area insets. */
+body #panel.soloMenu,body #panel.soloMenu .sheet{
+ position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;
+ padding:0;margin:0;border:0;overflow:hidden;touch-action:none;animation:none
+}
+body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop{display:none}
+:is(#soloScene,#briefScene){
+ --key:#dcff3c;--gutter:max(5.7vw,env(safe-area-inset-left));--right:max(5vw,env(safe-area-inset-right));
+ --base:max(7vh,calc(env(safe-area-inset-bottom) + 10px));
+ --height:min(15.4vh,8.6vw);--artX:56%;
+ position:absolute;inset:0;isolation:isolate;overflow:hidden;user-select:none;touch-action:none;
+ background:#041429;color:white;font-weight:900
+}
+#soloScene[data-scene="1"]{--key:#ffcf68;--artX:61%}
+#soloScene[data-scene="2"]{--key:#61ffe9;--artX:59%}
+.sceneFrame,.sceneShade,.snowDust{position:absolute;inset:0;pointer-events:none}
+.sceneFrame{
+ background-position:var(--artX) 0%;background-size:cover;background-repeat:no-repeat;
+ opacity:0;transition:opacity .32s ease;transform-origin:66% 33%
+}
+.sceneFrame.on{opacity:1}
+.sceneShade{
+ background:linear-gradient(90deg,#020e25ad,transparent 59%),
+ linear-gradient(0deg,#031127fc 0%,#0213289c 19%,transparent 46%),
+ linear-gradient(152deg,#020b20a8,transparent 31%)
+}
+.snowDust{
+ inset:-70px;background:radial-gradient(ellipse 2px 1.3px at 12% 29%,#fff9 40%,transparent),
+ radial-gradient(ellipse 1.3px 1px at 61% 81%,#fffb,transparent),radial-gradient(ellipse 3px 1.6px at 14% 69%,#fff7,transparent);
+ background-size:197px 161px,109px 123px,309px 249px;mask-image:linear-gradient(95deg,#000,transparent 87%)
+}
+#panel.soloMenu #details button{
+ color:inherit;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-weight:900;
+ font-style:italic;cursor:pointer;outline-offset:4px;touch-action:manipulation
+}
+#panel.soloMenu #details button:focus-visible{outline:2px solid white}
+#panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{
+ position:absolute;top:max(5.3vh,calc(env(safe-area-inset-top) + 6px));height:max(40px,6vh);
+ display:flex;align-items:center;gap:.6em;line-height:1;text-shadow:0 2px 8px #011020;
+ font-size:clamp(17px,min(2vw,4.1vh),34px);letter-spacing:.04em
+}
+:is(#soloBack,#confirmPlay){left:var(--gutter)}
+:is(#soloBack,#confirmPlay) svg{width:.92em;transform:rotate(180deg);filter:drop-shadow(0 1px 3px #052337)}
+#panel.soloMenu #details #soloRules{
+ right:var(--right);font-size:clamp(13px,min(1.17vw,2.8vh),21px);
+ clip-path:var(--slant);background:#0118329c;height:max(38px,5.5vh);padding:0 1.45em
+}
+#soloFocus{
+ position:absolute;left:calc(var(--gutter) + .3vw);bottom:calc(var(--base) + var(--height) + 12vh);
+ text-shadow:0 3px 14px #04152ec9;pointer-events:none;transform:rotate(-3deg);transform-origin:left bottom
+}
+.sceneType,.soloMeta,.supplyKey{display:flex;align-items:center;font-size:clamp(13px,min(1.53vw,3.42vh),26px)}
+.sceneType{color:var(--key);font:italic 1000 clamp(14px,min(1.7vw,3.8vh),32px)/1 Arial,sans-serif;letter-spacing:.18em;gap:.72em}
+.sceneType em{font-size:1.47em;letter-spacing:-.035em}
+.sceneType i{width:2.4em;height:.15em;background:currentColor;transform:skewX(-22deg)}
+#soloFocus strong{
+ display:block;position:relative;font-size:min(8.05vw,16.4vh);line-height:1.24;font-weight:1000;
+ font-style:normal;letter-spacing:-.04em;transform:skewX(-12deg);margin:.04em 0 .24em -.055em;
+ -webkit-text-stroke:.018em white;text-shadow:.03em .045em 0 #16385b,.045em .085em 0 #02132c70,0 .08em .21em #0317377a
+}
+#soloFocus strong:after{
+ content:'';position:absolute;bottom:-.078em;left:0;width:102%;height:.09em;background:var(--key);
+ clip-path:polygon(0 47%,17% 34%,8% 31%,92% 0,90% 26%,100% 20%,72% 65%,79% 74%,4% 100%,11% 67%)
+}
+.soloMeta{gap:.52em;font-weight:850;margin-top:.3em;line-height:1.15}
+.soloMeta .iconArt{width:1.36em;height:1.36em;color:var(--key)}
+.supplyKey{margin-top:.65em;font-size:clamp(12px,min(1.24vw,2.9vh),22px);color:#ecf9ff}
+.supplyKey b{color:#ff747b;margin-right:.28em}.supplyKey b:nth-of-type(2){color:#51fffa}.supplyKey b:last-child{color:#ffda52;font-size:1.2em}
+#soloStrip{
+ position:absolute;display:flex;height:var(--height);bottom:var(--base);left:var(--gutter);
+ width:min(54vw,101vh);transform:skewX(-10deg);gap:max(5px,.58vw)
+}
+#panel.soloMenu #details #soloStrip button{
+ position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;
+ background:#0a1d35;box-shadow:inset 0 0 0 1px #b2d7f580;transition:transform .2s ease
+}
+#soloStrip span{position:absolute;inset:0 -12%;transform:skewX(10deg);background-size:cover;background-position:62% 32%;z-index:-2;opacity:.75}
+#soloStrip button:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#011027e0 0%,#05193355 52%,transparent)}
+#soloStrip b{position:absolute;left:9%;bottom:10%;font-size:clamp(13px,min(1.66vw,3.7vh),30px);text-shadow:0 2px 6px #010715;white-space:nowrap;font-weight:950;line-height:1.3;font-style:normal}
+#panel.soloMenu #details #soloStrip button[aria-pressed=true]{
+ transform:translateY(-8%);box-shadow:0 0 16px #07182abc;color:var(--key)
+}
+#soloStrip button[aria-pressed=true] span{opacity:1}
+#soloStrip button:after{content:'';position:absolute;inset:0;border:1px solid #b5dbff70}
+#soloStrip button[aria-pressed=true]:after{border:clamp(2px,.26vw,5px) solid currentColor;border-bottom-width:clamp(4px,.48vw,9px)}
+#panel.soloMenu #details :is(#soloGo,#briefNext){
+ position:absolute;right:var(--right);bottom:calc(var(--base) + var(--height)*.06);
+ height:calc(var(--height)*.8);min-height:47px;width:min(26vw,47vh);display:flex;align-items:center;justify-content:center;
+ color:#06152a;font-size:clamp(18px,min(2.73vw,6.3vh),56px);letter-spacing:.03em;
+ transform:rotate(-2deg);filter:drop-shadow(0 4px 0 #00102ebb)
+}
+#panel.soloMenu #details :is(#soloGo,#briefNext):focus-visible{outline:none;filter:drop-shadow(0 0 7px #dbff6488)}
+:is(#soloGo,#briefNext):before{
+ content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#ffffff4d,transparent 61%),var(--key);
+ clip-path:polygon(3% 13%,23% 9%,14% 7%,85% 1%,80% 5%,100% 4%,96% 42%,98% 36%,92% 93%,99% 93%,75% 99%,81% 94%,2% 96%,6% 76%,0 85%,7% 24%,0 26%)
+}
+:is(#soloGo,#briefNext) b{font-weight:1000;-webkit-text-stroke:.02em;margin-right:.55em}
+:is(#soloGo,#briefNext) svg{width:.82em;margin-left:-.25em}
+@media(hover:hover){#soloStrip button:hover span{opacity:1}#panel.soloMenu #details :is(#soloGo,#briefNext):hover{scale:1.045}}
+@media(max-aspect-ratio:1/1){
+ #soloScene{--height:min(17.2vw,10.5vh);--base:max(4.4vh,calc(env(safe-area-inset-bottom) + 9px));--artX:68%}
+ #soloScene[data-scene="1"]{--artX:73%}
+ #soloScene[data-scene="2"]{--artX:65%}
+ .sceneFrame{height:65%;background-position:var(--artX) 18%}
+ .sceneShade{background:linear-gradient(0deg,#041429 33%,#03132b9e 48%,transparent 66%,#03132d58 100%)}
+ #panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{top:max(2.6vh,env(safe-area-inset-top))}
+ #soloFocus{bottom:calc(var(--base) + var(--height)*2 + 8.4vh);left:7vw}
+ #soloFocus strong{font-size:min(14.4vw,8.9vh)}
+ .sceneType,.soloMeta{font-size:clamp(13px,3.4vw,23px)}
+ #soloStrip{bottom:calc(var(--base) + var(--height) + 3vh);width:87vw;left:6.5vw}
+ #soloStrip b{font-size:clamp(13px,3.7vw,24px)}
+ #panel.soloMenu #details :is(#soloGo,#briefNext){bottom:var(--base);right:6.5vw;width:87vw;height:var(--height);font-size:min(6.6vw,4.2vh);transform:rotate(-1deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sceneFrame.on{animation:sceneArrival .54s cubic-bezier(.17,.79,.29,1) both}
+ #soloFocus>*{animation:sceneTitle .32s ease-out both}
+ .snowDust{animation:soloPowder 8s ease-in-out infinite alternate}
+ @keyframes sceneTitle{from{opacity:0;translate:-4vw 0}to{opacity:1;translate:0 0}}
+ @keyframes sceneArrival{from{transform:scale(1.045)}to{transform:scale(1)}}
+ @keyframes soloPowder{to{transform:translate(-42px,46px)}}
+}
+@media(prefers-reduced-motion:reduce){.sceneFrame,#panel.soloMenu #details #soloStrip button{transition:none}}

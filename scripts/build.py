@@ -78,7 +78,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("care", "motion", "terrain", "features", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("care", "motion", "terrain", "features", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -99,7 +99,17 @@ def resort_art(page, online=False):
         else:
             layers = ["data:image/webp;base64," + data(main)]
         page = page.replace("@@ATLAS_" + tag + "@@", json.dumps(layers))
-    return page
+    # Artwork is requested by the mode selector, never by the splash screen.
+    scenes = []
+    for slug in ("sprint", "story", "wild"):
+        name = "solo-" + slug + ".webp"
+        main = ASSETS / name
+        if online:
+            scenes.append([publish_asset(name, main.read_bytes()),
+                           "data:image/webp;base64," + data(QUICK / name)])
+        else:
+            scenes.append(["data:image/webp;base64," + data(main)])
+    return page.replace("@@SOLO_ART@@", json.dumps(scenes))
 
 
 def opening_art(page, online=False):

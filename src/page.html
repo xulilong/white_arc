@@ -44,7 +44,7 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 #review{position:fixed;inset:0;z-index:6;pointer-events:none}.replaytop,.revrow{position:absolute;display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:8px;background:#06162cce;left:50%;transform:translateX(-50%);white-space:nowrap}.replaytop{top:6%}.replaytop b{color:var(--sea)}.revrow{bottom:5%;pointer-events:auto;width:min(740px,94vw)}#scrub{flex:1;min-width:34px;accent-color:var(--sea)}#live,#reviewBtn{color:var(--sea)}#reviewBtn{padding:11px 13px;border:1px solid #8effef75;border-radius:7px}#reviewBtn:hover{background:#4c8baa42}.revrow button{padding:7px 2px}#revTime{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}
 @@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@BOOT_CSS@@@@CARE_CSS@@</style>
-<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@@@SHOP_CSS@@@@TRAILS_CSS@@@@PLAZA_CSS@@@@RIDE_CSS@@</style></head>
+<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@@@SHOP_CSS@@@@TRAILS_CSS@@@@PLAZA_CSS@@@@RIDE_CSS@@@@SOLO_CSS@@@@BRIEFING_CSS@@</style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
@@ -62,7 +62,7 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 <div id="race" hidden><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
 <div id="status"><strong id="velocity">0</strong><small>km/h</small><div id="tech"><b id="edgeRead"></b><span id="move"></span></div><div id="arcLine"><i></i></div></div>
-<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span>旗门 <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
+<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span><span id="gateLabel">旗门</span> <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
 <div id="call" hidden><b id="award"></b><span id="reason"></span></div>
 <div id="panic" hidden><div id="risk"></div><small id="avoid"></small><div class="meter"><em id="riskbar"></em></div></div>
 <div id="objective" hidden></div><div id="hint" hidden></div><div id="guideMeter" hidden><span id="gText"></span><div class="meter"><em id="gLength"></em></div></div>
@@ -101,6 +101,7 @@ bootProgress(79,'正在装配滑手');
 @@INPUT@@
 @@PAUSE@@
 @@LOBBY@@
+@@BRIEFING@@
 @@TRAILS@@
 @@PLAYER@@
 @@WARDROBE@@

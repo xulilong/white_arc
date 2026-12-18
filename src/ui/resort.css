@@ -85,7 +85,7 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
  #run #guideMeter{max-width:80%}
 }
 /* Career pass, chapter goals and settings use the same course colors as the lobby. */
-#panel:is(.profilePage,.brief,.setupPage) #details{font-size:clamp(13px,min(1.25vw,2.34vh),21px)}
+#panel:is(.profilePage,.setupPage) #details{font-size:clamp(13px,min(1.25vw,2.34vh),21px)}
 #panel .riderCard{display:flex;align-items:center;padding:.65em 1.4em;gap:1em;
  background:linear-gradient(105deg,#276179a8,#163d63ab);clip-path:var(--corner)}
 .riderCard .helmetArt{width:4em}
@@ -106,7 +106,7 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
 .passStats{padding:1em 0;border-block:1px solid #6b9fcc33;gap:.45em}
 .passStats>div{font-size:.82em;color:#b2c9dd}
 .passStats b{display:block;color:#fff;font:italic 900 1.34em/1.65 Arial;white-space:nowrap}
-.recordTitle,.briefIntro{font-weight:750;color:#c5e3f9;font-size:.9em;margin-bottom:.7em}
+.recordTitle{font-weight:750;color:#c5e3f9;font-size:.9em;margin-bottom:.7em}
 .records{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em}
 .records>div{position:relative;isolation:isolate;overflow:hidden;clip-path:var(--corner);background:#17395b;
  text-shadow:0 1px 4px #00162c;padding:1em;min-height:7.3em;display:flex;flex-direction:column;justify-content:flex-end}
@@ -115,10 +115,7 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
 .records span{font-weight:900;color:var(--lime);line-height:1.6}
 .records b{font-size:.87em}
 #panel .localHint{display:block;color:#93b9d3;margin-top:1em;font-size:.8em}
-.raceRule{display:flex;gap:.95em;margin:1em 0;line-height:1.4}
-.raceRule svg{color:var(--aqua);flex:none;width:1.8em;height:1.8em}
-#details .raceRule p{font-size:.9em;line-height:1.56;margin:.25em 0;color:#b4d2e8}
-#panel #details :is(#confirmPlay,#settingsDone){display:flex;margin:.9em 0 0 auto;font-weight:900;justify-content:center;width:38%;font-size:1.14em;padding:.72em .92em}
+#panel #details #settingsDone{display:flex;margin:.9em 0 0 auto;font-weight:900;justify-content:center;width:38%;font-size:1.14em;padding:.72em .92em}
 #panel.setupPage #details .options{gap:.46em;margin:0 0 .84em;align-items:center}
 #panel.setupPage #details .options b{display:flex;align-items:center;gap:.7em;flex:0 0 27%;font-size:.97em;font-weight:780}
 .setupPage .options b svg{width:1.55em;stroke:var(--aqua);fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
@@ -139,16 +136,15 @@ body:not(.inHub) #hud nav button{border-radius:0;clip-path:polygon(20% 0,100% 0,
 #panel .seats .empty{box-shadow:none;background:repeating-linear-gradient(110deg,#26496945 0 2px,#30527724 2px 8px)}
 @media(orientation:landscape) and (max-height:565px){
 
- #panel:is(.profilePage,.brief,.setupPage) #details{font-size:clamp(11px,3.15vh,15px)}
+ #panel:is(.profilePage,.setupPage) #details{font-size:clamp(11px,3.15vh,15px)}
  #panel .riderCard{padding:.42em 1em}
  .riderCard .helmetArt{width:3.04em}
  .rankTrail,.passStats{margin:.81em 0}
  .passStats{padding:.45em 0}
  .records>div{min-height:5.5em;padding:.56em .98em}
  #panel.setupPage #details .options{margin-bottom:.48em}
- .raceRule{margin:.66em 0}
  #panel #details #settingHint{margin:.66em 0;min-height:1.8em}
- #panel #details :is(#confirmPlay,#settingsDone){margin-top:.66em}
+ #panel #details #settingsDone{margin-top:.66em}
 }
 
 @media(orientation:portrait) and (max-width:840px){

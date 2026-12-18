@@ -456,7 +456,20 @@ function buildThrough(distance){
   }
  }finally{sectionSeed=seed;seed=fxSeed}
 }
+function releaseSection(ch){
+ ch.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(ch.group)
+}
 function showTerrain(d,scouting=false){
+ if(courseStyle==='adventure'){
+  while(chunks[0]?.to<d-430)releaseSection(chunks.shift());
+  while(wildlife[0]?.f.d<d-540)wildlife.shift();
+  let i=0;
+  for(const f of features)if(f.kind==='ice'&&f.d>d-23){
+   snowMat.uniforms[i?'frostB':'frostA'].value.set(f.d,f.off,0);if(++i===2)break
+  }
+  if(i<2)snowMat.uniforms.frostB.value.set(-500,0,0);
+  if(!i)snowMat.uniforms.frostA.value.set(-500,0,0)
+ }
  const far=d+(lowQuality?(scouting?160:155):225);
  // Include a spare segment while moving, and handle jumps to distant
  // checkpoints or seeks before submitting the new camera view.
@@ -464,11 +477,12 @@ function showTerrain(d,scouting=false){
  for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
 }
 function rebuild(whole=false){
- for(const ch of chunks){ch.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(ch.group)}
+ for(const ch of chunks)releaseSection(ch)
  wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
  for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
  sky.material.uniforms.canyon.value=course.ridge?1:0;
  chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
- buildThrough(whole?TOTAL+140:225)
+ if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
+ buildThrough(whole&&Number.isFinite(TOTAL)?TOTAL+140:sectionStart+305)
 }

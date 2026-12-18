@@ -36,14 +36,32 @@ const starCount=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4)),allStars=()=>
 const levels=[[0,'未定级'],[1,'逐风'],[5,'破雪'],[15,'凌峰'],[40,'极光'],[100,'雪冠']];
 for(const k of ['rankedWins','rankedRaces','xp','snowTicks'])if(!Number.isSafeInteger(save[k])||save[k]<0)save[k]=0;
 if(!Array.isArray(save.rankedLog))save.rankedLog=[];
-const grade=()=>levels.filter(([n])=>save.rankedWins>=n).pop()[1];
-// A result is eligible only when both matched riders actually crossed the finish.
-function recordDuel(r){
- if(!r?.ranked||r.phase!=='complete'||r.players.length!==2||!r.players.every(p=>p.done&&!p.out&&Number.isFinite(p.score)))return;
+// Preserve previously earned wins on the first upgrade. Only rated results
+// move the score from here on. A defeat at zero still costs one point.
+if(!Number.isSafeInteger(save.summit))save.summit=save.rankedWins;
+const grade=()=>levels.filter(([n])=>Math.max(0,save.summit)>=n).pop()[1];
+const teamName=id=>id===0?'冰川队':'焰峰队';
+function summitChange(r){
+ const me=r.players.find(p=>p.id===r.me);
+ if(me&&r.team)return Math.sign(r.totals[me.team]-r.totals[1-me.team]);
+ if(!me||me.out||!me.done)return -1;
+ return me.rank!==1?-1:r.players.filter(p=>p.rank===1).length===1?1:0
+}
+function recordDuel(r,quit=false){
+ if(!r?.ranked||r.players.length!==(r.team?6:2))return;
  const rider=r.players.find(p=>p.id===r.me),ticket=r.id+'-'+r.me+'-'+r.round;
  if(!rider||save.rankedLog.includes(ticket))return;
+ if(quit){
+  if(r.phase!=='race'||r.now<r.start||rider.done)return
+ }else{
+  if(r.phase!=='complete'||!r.players.some(p=>p.done&&!p.out)||
+     !r.players.every(p=>p.out||p.done&&Number.isFinite(p.score)))return;
+  if(r.team&&(![0,1].includes(rider.team)||r.totals?.length!==2||!r.totals.every(Number.isFinite)))return
+ }
+ const delta=quit?-1:summitChange(r);
  save.rankedLog=[ticket,...save.rankedLog.slice(0,63)];save.rankedRaces++;
- if(rider.rank===1&&r.players.filter(p=>p.rank===1).length===1)save.rankedWins++;
+ save.summit+=delta;
+ if(delta>0)save.rankedWins++;
  commit()
 }
 const xpAt=l=>(l-1)*(300+30*(l-2));
@@ -73,7 +91,8 @@ function transferFrom(id,express=false){
  }
  return express?transferFrom(id):id
 }
-const returnLabels={free:'返回雪道图',career:'返回生涯',race:'返回竞速大厅',school:'返回主大厅'};
+function runDestination(s=state){return matchType==='free'&&s?.practiceIndex!=null?'clinic':matchType}
+const returnLabels={free:'返回雪道图',career:'返回生涯',race:'返回单机模式',adventure:'返回单机模式',clinic:'返回教学',school:'返回主大厅'};
 function nextChapter(){
  const next=nextStation(mapID);
  return stations.indexOf(next)>stations.indexOf(mapID)?next:null
@@ -99,7 +118,11 @@ function recordRoomSnow(r){
  save.meterRound={id,ticks:s.snowTicks,meters:s.snowMeters};
  logSnow(s.snowTicks-prev.ticks,s.snowMeters-prev.meters)
 }
-function flushSnow(){if(unflushedTicks)commit()}
+function flushSnow(){
+ if(matchType==='adventure'&&typeof state!=='undefined'&&state.d>(save.bestAdventure||0)){
+  save.bestAdventure=Math.floor(state.d);commit()
+ }else if(unflushedTicks)commit()
+}
 function commit(){try{localStorage.setItem(STORE,JSON.stringify(save));unflushedTicks=0;stored=true}catch(e){stored=false}}
 function objectives(s){
  let o=[s.pass,s.turns,({air:s.cleanAir||0,time:s.t,arc:Math.floor(s.bestArc),flip:s.flips,woods:s.woods,powder:Math.floor(s.powderLine),ramp:s.rampLands,box:s.boxes,rail:s.rails,spin:s.maxSpin,combo:s.butterAir,grab:s.grabs})[goalType(mapID)]];
@@ -127,6 +150,11 @@ function trainingStep(s){
 }
 function settle(s,official=null){
  if(settled)return settled;
+ if(matchType==='adventure'){
+  const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8;
+  save.bestAdventure=Math.max(old,score);save.coins+=coins;save.runs++;
+  commit();return settled={score,old,coins,xp:save.xp-runStartXP}
+ }
  const key=mapID+'-'+matchType+'-'+startID;
  let score=s.points+s.chain,old=save.records[key]||0,prev=save.stars[mapID],earned=0;
  save.records[key]=Math.max(score,old);

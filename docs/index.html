@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-12%20152%20152%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-12%22%20width%3D%22152%22%20height%3D%22152%22%20rx%3D%2230%22%20fill%3D%22%23061b32%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M143%204C79%206%2027%2020%2024%2043%2021%2064%2056%2067%2079%2073L56%2054C43%2043%2071%2030%20143%204Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M1%20124C65%20122%20117%20108%20120%2085%20123%2064%2088%2061%2065%2055L88%2074C101%2085%2073%2098%201%20124Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M10%2058C6%2039%2023%2023%2066%2012%2040%2022%2018%2038%2019%2051Z%22/%3E%0A%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M134%2070C138%2089%20121%20105%2078%20116%20104%20106%20126%2090%20125%2077Z%22/%3E%3C/svg%3E">
-<title>白弧 · WHITE ARC | 单板滑雪</title><link rel="preload" as="script" href="static/three.js?v=fec8161cbd395f" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=bf268f46d278f1" fetchpriority="high">
+<title>白弧 · WHITE ARC | 单板滑雪</title><link rel="preload" as="script" href="static/three.js?v=fec8161cbd395f" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=f03987f03280f2" fetchpriority="high">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{height:100%;width:100%;margin:0;overflow:hidden;background:#08182a;color:#fff;font:15px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}body{--m:clamp(19px,3.3vw,62px);--sea:#8effef;--shade:#071729d9;--d:clamp(108px,16vw,164px);--b:clamp(61px,7.7vw,90px)}
 [hidden]{display:none!important}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;touch-action:none;background:none;border:0;outline-offset:3px}button:focus-visible{outline:2px solid var(--sea)}button:active{transform:scale(.96)}button svg{vertical-align:middle}#viewport,#film,#hud,#veil,#boot{position:fixed;inset:0;width:100%;height:100%}#viewport{display:block}#film{pointer-events:none;background:radial-gradient(ellipse at 50% 47%,transparent 50%,#01152d30 100%),linear-gradient(#00112872,transparent 19%,transparent 71%,#00152a5c)}#hud{pointer-events:none}#hud{z-index:3}
@@ -749,7 +749,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
   </button>
  </div>
  <div id="plazaModes" role="group" aria-label="选择玩法">
-  <button id="hubQuickRace" aria-label="竞速大厅">
+  <button id="hubQuickRace" aria-label="联机竞技">
    <svg class="raceStroke" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true">
     <path fill="#171e47" d="M54 33 513 11l-40 111L24 149Z"/>
     <path fill="#98c513" d="m56 29 464-19-49 117-452 18Z"/>
@@ -757,16 +757,16 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
     <path fill="#f4ff91" d="M75 25 515 4 121 14l35-4-98 6 58 3zM43 35l112-7-100 10zM29 98l49-4-38 6Z"/>
     <path fill="#dfff32" d="M40 45 9 92l11-4 27-45Zm8 0L25 88l8-5 19-39Zm431 76 37-75-12 36zm-32 9-186 8 145-1zm-332 11-92 9 18-5Z"/>
    </svg>
-   <span id="hubRace"></span><span class="raceWords"><strong>竞速大厅</strong><small>真人联机　/　电脑竞速</small></span>
+   <span id="hubRace"></span><span class="raceWords"><strong>联机竞技</strong><small>排位赛　/　好友房</small></span>
    <svg class="fastArrows" viewBox="0 0 47 40" fill="currentColor"><path d="M2 1h12l11 19L8 39H-4l17-19Zm21 0h12l11 19-17 19H17l17-19Z"/></svg>
   </button>
   <button id="fields" class="plazaMode" aria-label="雪道图 · 自由滑行">
    <svg viewBox="0 0 54 48"><path d="m3 38 18-30 12 18 6-9 13 21z"/><path class="mint" d="m12 25 9-16 10 16-9-4-4 4-2-3z"/><path d="m25 36 8-10"/></svg>
    <span><strong>雪道图</strong><small>自由滑行 <b id="hubOpen"></b></small></span><i></i>
   </button>
-  <button id="hubStory" class="plazaMode" aria-label="生涯赛 · 雪刃之上">
+  <button id="hubSolo" class="plazaMode" aria-label="单机模式 · 电脑竞速、生涯、冒险">
    <svg viewBox="0 0 54 48"><path d="M15 5h24v9c0 13-7 18-12 18S15 27 15 14zM15 10H6q0 14 13 14m20-14h9q0 14-13 14M27 33v8m-10 1h20"/><path class="mint" d="m27 10 2 5 6 .5-4.5 4 1 5L27 22l-4.5 2.5 1-5-4.5-4 6-.5z"/></svg>
-   <span><strong>生涯赛</strong><small><span id="currentChapter"></span> <b>★ <span id="storyStars"></span></b></small></span><i></i>
+   <span><strong>单机模式</strong><small>竞速　生涯　冒险</small></span><i></i>
   </button>
  </div>
  <div id="plazaSign">
@@ -951,7 +951,7 @@ body.racing #objective:before{display:inline-block;content:'';width:5px;height:.
 <div id="race" hidden><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
 <div id="status"><strong id="velocity">0</strong><small>km/h</small><div id="tech"><b id="edgeRead"></b><span id="move"></span></div><div id="arcLine"><i></i></div></div>
-<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span>旗门 <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
+<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span><span id="gateLabel">旗门</span> <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
 <div id="call" hidden><b id="award"></b><span id="reason"></span></div>
 <div id="panic" hidden><div id="risk"></div><small id="avoid"></small><div class="meter"><em id="riskbar"></em></div></div>
 <div id="objective" hidden></div><div id="hint" hidden></div><div id="guideMeter" hidden><span id="gText"></span><div class="meter"><em id="gLength"></em></div></div>
@@ -1448,7 +1448,7 @@ function makeSnowCare(){
 const care=makeSnowCare();
 // The lobby uses three baked poses. The rest stream while the rider
 // explores the menus. The compatibility pack still works without gzip.
-const arcFiles={"engine": "static/game.js?v=bf268f46d278f1", "three": "static/three.js?v=fec8161cbd395f", "first": [4, 5, 10], "lobby": {"url": "static/lobby.bin?v=43eaa82b2550dc", "size": 70309, "raw": 184193, "gzip": true}, "plainLobby": {"url": "static/lobby-raw.bin?v=08a49e0c2a9b9f", "size": 184193, "raw": 184193, "gzip": false}, "moves": {"url": "static/moves.bin?v=8c53c9019231fb", "size": 532102, "raw": 1554300, "gzip": true}, "friends": "static/friends.js?v=5539f9c9ddb9ba", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine": "static/game.js?v=f03987f03280f2", "three": "static/three.js?v=fec8161cbd395f", "first": [4, 5, 10], "lobby": {"url": "static/lobby.bin?v=43eaa82b2550dc", "size": 70309, "raw": 184193, "gzip": true}, "plainLobby": {"url": "static/lobby-raw.bin?v=08a49e0c2a9b9f", "size": 184193, "raw": 184193, "gzip": false}, "moves": {"url": "static/moves.bin?v=8c53c9019231fb", "size": 532102, "raw": 1554300, "gzip": true}, "friends": "static/friends.js?v=34e72bb66dd2ee", "quick": {"url": "static/player.bin?v=5cf22901dfcf12", "size": 597730, "raw": 1738493, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be80c7e48f9b33", "size": 1738493, "raw": 1738493, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=dae98a739d51b0", "size": 3691893, "raw": 8949205, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function loadMotion(file,progress,prefix){
  return new Promise((resolve,reject)=>{

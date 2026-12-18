@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 // from a flyover. Snow spray cannot change the random sequence for the trees.
 const terrain=fs.readFileSync('src/terrain.js','utf8');
 const stages=vm.createContext({
- mapID:1,TOTAL:930,seed:15,chunks:[],lowQuality:true,
+ courseStyle:"ride",mapID:1,TOTAL:930,seed:15,chunks:[],lowQuality:true,
  makeSection(from,to){
   stages.seed=(1664525*stages.seed+1013904223)>>>0;
   stages.chunks.push({from,to,group:{},layout:stages.seed})

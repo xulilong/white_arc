@@ -17,7 +17,7 @@ async function prepareFriends(){
    document.head.appendChild(script)
   })
  }
- friends=makeDirectRooms({namespace:location.origin+roomPath,onEnd:reason=>{if(multi.key)exitRoom(reason,false)}})
+ friends=makeDirectRooms({namespace:location.origin+roomPath,onEnd:reason=>{if(multi.key&&multi.room?.phase!=='complete')exitRoom(reason,false)}})
 }
 function inviteNumber(){return /^#room=([1-9]\d{5})$/.exec(location.hash)?.[1]||''}
 function checkInvitation(){
@@ -97,23 +97,23 @@ function menuRaces(){
  if(multi.key||mode!=='ready')return;
  if(multi.sending)friends?.close();
  if(matchType!=='race'){matchType='race';setMap(mapID)}
- sheetNet('raceMenu','竞速大厅',
-  '<div class="roomCaption raceCaption">选择雪道<button id="raceRules" type="button">竞速规则　›</button></div>'+mapList(mapID)+
-  '<div class="netChoices"><button class="primary" id="matchRace">'+symbolArt('crown')+'<b>排位匹配</b><span>1 对 1 · '+save.rankedWins+' 胜</span></button><button id="makeRoom">'+symbolArt('team')+'<b>真人联机</b><span>建房 · 2–6 人</span></button><button id="soloRace">'+symbolArt('cpu')+'<b>电脑竞速</b><span>单人 · 3 名对手</span></button></div>'+
+ sheetNet('raceMenu','联机竞技',
+  '<div class="roomCaption raceCaption">雪峰分　'+save.summit+'　·　'+grade()+raceEntry('raceRules')+'</div>'+
+  '<div class="netChoices"><button class="primary" id="matchRace">'+symbolArt('crown')+'<b>个人排位</b><span>1v1　单挑</span></button><button id="teamRace">'+symbolArt('team')+'<b>团队排位</b><span>3v3　比总分</span></button><button id="makeRoom">'+symbolArt('plus')+'<b>好友建房</b><span>2–6 人　娱乐</span></button></div>'+
+  '<div class="summitRules">排位胜 +1　负 −1　平 0　·　好友房不计分</div>'+
   '<div class="roomHead"><b>加入房间</b>'+(directMode?'<span class="peerBadge">好友直连</span>':'<button id="reloadList">刷新列表</button>')+'</div>'+
   '<form id="findRoom" class="roomRow"><input id="roomNumber" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="房间号" placeholder="输入 6 位房号"><button>加入</button></form>'+
   '<div id="roomList" aria-live="polite"></div>');
- bindRoomMaps();
  $('raceRules').onclick=raceRules;
- $('soloRace').onclick=()=>{closePanel();play(true)};
  if(care.guarded){
-  $('matchRace').disabled=$('makeRoom').disabled=true;
+  $('teamRace').disabled=$('matchRace').disabled=$('makeRoom').disabled=true;
   $('makeRoom').querySelector('span').textContent='青少年守护 · 仅限单人';
   $('findRoom').hidden=true;$('findRoom').previousElementSibling.hidden=true;
-  $('roomList').innerHTML='<div class="peerHint">青少年守护已开启，可选择电脑竞速。</div>';
+  $('roomList').innerHTML='<div class="peerHint">青少年守护已开启。请返回大厅选择单机模式。</div>';
   return
  }
  $('matchRace').onclick=()=>enterRoom({op:'match'});
+ $('teamRace').onclick=()=>enterRoom({op:'match',team:true});
  $('makeRoom').onclick=()=>joinForm(null);
  if($('reloadList'))$('reloadList').onclick=roomList;
  if(pagesHost&&inviteNumber()){
@@ -179,7 +179,7 @@ async function enterRoom(action){
  if(waitForMoves(()=>enterRoom(action)))return;
  const current=$('details').firstElementChild;
  multi.sending=true;onlineError('');multi.latency=Infinity;
- const trigger=document.querySelector('#roomForm button[type=submit],#findRoom button');
+ const trigger=action.op==='match'?$(action.team?'teamRace':'matchRace').querySelector('b'):document.querySelector('#roomForm button[type=submit],#findRoom button');
  const label=trigger?.textContent;
  if(trigger){trigger.disabled=true;trigger.textContent='连接中…'}
  if(directMode)onlineError(action.op==='match'?'正在寻找排位对手…':action.op==='create'?'正在建立好友房间…':'正在连接房主…');
@@ -204,7 +204,7 @@ function roomSeats(r){
 }
 function showWaiting(r){
  if(r.ranked){
-  sheetNet('waiting','真人排位','<div class="duelQueue"><i></i><strong>正在寻找对手</strong><span>'+grade()+'　·　'+save.rankedWins+' 胜</span><small>双方已解锁雪道随机抽选 · 双方完赛计胜</small><button id="leaveRoom">取消匹配</button></div>',true);
+  sheetNet('waiting',r.team?'团队排位　3v3':'个人排位　1v1','<div class="duelQueue"><i></i><strong>匹配中　'+r.count+' / '+(r.team?6:2)+'</strong><span>'+grade()+'　·　雪峰分 '+save.summit+'</span><small>'+(r.team?'名次得分 6 → 1　未完赛 0　队伍总分决胜':'随机抽取双方已解锁的雪道')+'</small><button id="leaveRoom">取消匹配</button></div>',true);
   $('leaveRoom').onclick=()=>exitRoom();return
  }
  const own=isHost(r);
@@ -215,14 +215,14 @@ function showWaiting(r){
  if($('copyInvite'))$('copyInvite').onclick=()=>copyInvite(r.id);
  if($('inviteQR'))$('inviteQR').onclick=()=>{
   const box=$('inviteBox');box.hidden=!box.hidden;
-  if(!box.hidden)box.innerHTML='<img class="qrcode" alt="手机加入游戏" src="/phone.png"><p>扫码进入游戏，在竞速大厅加入 #'+r.id+'。</p>'
+  if(!box.hidden)box.innerHTML='<img class="qrcode" alt="手机加入游戏" src="/phone.png"><p>扫码进入游戏，在联机竞技加入 #'+r.id+'。</p>'
  };
  $('launchRoom').onclick=()=>roomAction('start');$('leaveRoom').onclick=()=>exitRoom();
  if(own)bindRoomMaps()
 }
 function scheduleSync(){
  clearTimeout(multi.timer);
- if(!multi.key)return;
+ if(!multi.key||multi.room?.ranked&&multi.room.phase==='complete')return;
  const delay=multi.failSince?950:multi.room?.phase==='race'?(multi.room.self?.finished?280:48):multi.room?.phase==='complete'?700:420;
  multi.timer=setTimeout(syncRoom,delay)
 }
@@ -253,6 +253,7 @@ async function roomAction(op,extra={}){
 }
 function exitRoom(message='',notify=true){
  closeTrails();flushSnow();
+ if(notify&&!message)recordDuel(multi.room,true);
  const key=multi.key;if(key&&notify)roomRequest({...key,op:'leave'}).catch(()=>{});
  if(!key||!notify)friends?.close();clearTimeout(multi.timer);rememberSession(null);multi.rev++;
  Object.assign(multi,{room:null,key:null,stamp:'',round:0,failSince:0,queue:[],settled:0,sending:false,view:''});
@@ -290,8 +291,9 @@ function netFinish(r){
  const updating=mode==='netwait';
  mode='netwait';multi.view='netResult';panelOpen=false;vis('panel',false);heads();clearKeys();hideOpponents();
  for(const id of ['netCount','netExit','netNames'])vis(id,false);
+ if(complete)recordDuel(r);
  if(complete&&me.done&&multi.settled!==r.round){
-  multi.settled=r.round;recordDuel(r);
+  multi.settled=r.round;
   const receipt=r.id+'-'+r.me+'-'+r.round;
   if(save.latestRace?.receipt===receipt)settled={xp:save.latestRace.xp,coins:save.latestRace.coins};
   else{
@@ -326,7 +328,7 @@ function netDelta(now,s){
  vis('netCount',secs<.56);
  if(secs<.56){
   if($('netDigit').textContent!==caption)pulse(secs<0?495:960,.12,.065,secs<0?420:1240);
-  ui('netDigit',caption);ui('netTrack',course.name+'　·　'+r.players.length+' 人竞速')
+  ui('netDigit',caption);ui('netTrack',course.name+'　·　'+(r.team?teamName(r.players.find(p=>p.id===r.me).team):r.players.length+' 人竞速'))
  }
  if(secs<0)rushTap=false;
  const max=Math.max(0,Math.floor(secs*120)-Math.round(s.t*120));
@@ -342,6 +344,7 @@ function netOpponents(s,dt){
   return {...p,x:mix(a?.x??tx,tx,k),d:mix(a?.d??td,td,k),t:p.tick/120,final:p.score/120,name:p.nick}
  })
 }
+const teamTint=id=>id===0?'#60e8ff':'#ff9852';
 const tagPos=new V();
 function tagOpponents(){
  const live=isRace()&&mode==='run';vis('netNames',live);
@@ -358,7 +361,7 @@ function tagOpponents(){
   const sx=(tagPos.x+1)*innerWidth/2,sy=(1-tagPos.y)*innerHeight/2;
   if(tagPos.z>1||tagPos.z< -1||!Number.isFinite(sx+sy))continue;
   const right=sx>innerWidth/2,side=right?1:0,outside=sx<tagHalf||sx>innerWidth-tagHalf||!followers[i].root.visible;
-  const tint=online()?seatColors[op.seat-1]:['#ff903e','#4bd5ff','#ff7489'][i];
+  const tint=online()?multi.room.team?teamTint(op.team):seatColors[op.seat-1]:['#ff903e','#4bd5ff','#ff7489'][i];
   let x=sx,y=sy,name=online()?op.nick:op.name;
   if(outside){
    if(gap<0||edges[side]>=2)continue;
@@ -368,7 +371,7 @@ function tagOpponents(){
    name=right?label+' ▸':'◂ '+label;
   }else{
    if(gap>43&&!online())continue;
-   if(online())name=op.seat+' · '+name;
+   if(online())name=(multi.room.team?teamName(op.team)[0]:op.seat)+' · '+name;
    const top=innerHeight<500?72:innerWidth<650?143:109;
    if(y<top||y>innerHeight*.8)continue;
    for(let k=0;k<5&&occupied.some(a=>abs(a.x-x)<tagHalf*1.75&&abs(a.y-y)<spacing-1);k++)y-=spacing;
@@ -386,13 +389,12 @@ function drawPlaces(){
  for(let i=0;i<5;i++){
   const op=rivals[i],dot=$('pos'+i);
   dot.hidden=!op||!!op.out;
-  if(op&&!op.out){dot.style.left=100*op.d/TOTAL+'%';dot.style.backgroundColor=online()?seatColors[op.seat-1]:''}
+  if(op&&!op.out){dot.style.left=100*op.d/TOTAL+'%';dot.style.backgroundColor=online()?multi.room.team?teamTint(op.team):seatColors[op.seat-1]:''}
  }
 }
 function netQuit(show){
  clearKeys();vis('netExit',show);
- if(show)ui('exitMessage',directMode&&multi.room&&isHost(multi.room)?
-  '房主退出，所有人结束比赛。':'退出将记为未完赛。')
+ if(show)ui('exitMessage',(directMode&&multi.room&&isHost(multi.room)?'房主退出，全房散场。':'退出将记为未完赛。')+(multi.room?.ranked&&multi.room.now>=multi.room.start?'中途退出扣 1 雪峰分。':''))
 }
 function initOnline(){
  $('stayNet').onclick=()=>netQuit(false);$('exitNet').onclick=()=>exitRoom();

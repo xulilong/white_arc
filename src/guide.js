@@ -18,7 +18,7 @@ const drills=[
   tip:'X + 方向键微调　冰面提前减速',
   mobileTip:'冰面提前减速，轻推方向杆',
   input:t=>({x:t<.93?-1:0,y:t<.93?0:t<2.94?1:-1})},
- {tab:'平花',title:'板头压转',en:'NOSE BUTTER',end:2.52,
+ {tab:'平花',title:'平花压转',en:'NOSE BUTTER',end:2.52,
   icon:'M6 23 23 7q5-4 6 1L12 25q-6 5-6-2ZM4 16a12 12 0 0 1 12-12m-4-3 4 3-4 4m16 9a12 12 0 0 1-12 11m4-4-4 4 4 3',
   steps:[[0,'压住板头约 0.35 秒','按住 V','按住板头'],[.4,'保持压力，向右旋转','V + D','向右拖动'],[1.56,'转满 180°，松手滑出','松开双键','松手']],
   tip:'K / L 一键正反压转　连按两次 360°',
@@ -46,11 +46,24 @@ const drills=[
   steps:[[0,'跟随视角，观察板刃','默认','默认'],[1.8,'远景视角，预判旗门','Tab','点相机'],[3.6,'低机位，观察雪面','Tab','再点一次']],
   tip:'P 暂停　R 重滑　H 教学',
   mobileTip:'右上角切镜头或暂停　过门 +100 分',
-  input:t=>({x:Math.sin(t*2.5)*.78,edge:true})}
+  input:t=>({x:Math.sin(t*2.5)*.78,edge:true})},
+ {tab:'跳台',title:'跳台转体',en:'KICKER 360',end:4.65,
+  icon:'M2 24h6q9 0 13-13v13z M11 13Q17 1 28 9m-1-5 1 5-5 1',
+  steps:[[0,'对准台面，直线接近','方向回中','松开方向杆'],[1.15,'按住到离台，自动起跳','空格 + C','按住跳向右拖'],[2.7,'松手，顺坡落地','松开双键','松开跳']],
+  tip:'小跳台也能转体　Q / E 半圈　Z / C 一圈',
+  mobileTip:'按住跳横拖，离台后松开　方向杆修角',
+  input:t=>({jump:t>=1.15&&t<2.7,spin:t>=1.15&&t<2.7?1:0})},
+ {tab:'空翻',title:'大跳台空翻',en:'BACKFLIP',end:5.05,
+  icon:'M26 12a11 11 0 1 0 0 8m0-15v8h-8 M9 19l8-9m-4 10 6-3-2-5m4-5 2 1',
+  steps:[[0,'对准大跳台正中','方向回中','松开方向杆'],[1.1,'蓄力，保持到离台','空格 + O','按跳向下拖'],[2.78,'松手，等雪板转正','松开双键','松开跳']],
+  tip:'I 前翻　O 后翻　大跳台才有足够腾空时间',
+  mobileTip:'向上拖跳键前翻，向下拖后翻　离台再松手',
+  input:t=>({jump:t>=1.1&&t<2.78,invert:t>=1.1&&t<2.78?1:0})}
 ];
 function demoClip(index){
  const drill=drills[index],s=fresh(),samples=[];
  s.d=5;s.x=centerAt(5)+(index===0?4:index===1?-4:0);
+ if(index>=8){s.d=s.x=0;s.speed=14}
  if(index===1)s.energy=82; // Show the last stretch of charging and a complete boost trigger.
  for(let frame=0;frame<Math.round(drill.end/DT);frame++){
   step(s,{...blank(),...drill.input(frame*DT)});
@@ -75,14 +88,16 @@ function checkPractice(s,u){
   case 0:passed=s.bonus>0;break;
   case 1:passed=s.boosts>0;break;
   case 2:passed=s.stop;break;
-  case 3:passed=s.flips>(p.flips||0)&&s.stash>0;p.flips=s.flips;break;
+  case 3:passed=s.flips>(p.flips||0);p.flips=s.flips;break;
   case 4:passed=landed&&s.chargeType<0;break;
   case 5:passed=landed&&s.d-s.cleanAt<.3&&abs(s.yawSpin-s.spinStart)>1.5*PI;break;
   case 6:passed=p.neutral*s.edge<-.57&&abs(s.slip)<.14;break;
-  case 7:passed=lens!==p.lens;break
+  case 7:passed=lens!==p.lens;break;
+  case 8:passed=landed&&s.rampLands&&s.maxSpin>=180;break;
+  case 9:passed=landed&&s.inversions>0;break
  }
  if(passed){
-  practiceDrill=null;note(s,drills[p.index].title+'完成','继续自由滑行',1.9);pulse(720,.16,.05,1020)
+  practiceDrill=null;note(s,drills[p.index].title+'完成',p.index>=8?'准备下一次试跳':'继续自由滑行',1.9);pulse(720,.16,.05,1020)
  }
 }
 function practiceCue(s){
@@ -91,16 +106,29 @@ function practiceCue(s){
   s.releaseTime>0?'松刃并回中，触发出弯回弹':s.arc?'保持立刃，换到另一侧':'向一侧立刃，稳住约一秒',
   s.energy===100?(touchUI?'点「冲」提速':'按 J 提速'):(touchUI?'按住「刃」蓄能　':'按住 Shift 蓄能　')+s.energy+' / 100',
   touchUI?'下拉方向杆直到停稳':'按住 S 直到停稳',
-  touchUI?'按住板头，向右拖到 180° 再松手':'按住 V，稍等再按 D，转满 180° 松手',
+  touchUI?'点花半圈 · 连点一圈':'K / L 半圈 · 连按两次一圈',
   touchUI?'先压板尾，再长按跳，松手起跳':'先压 B，松开后立刻按住空格蓄力，松开起跳',
   touchUI?'按跳蓄满，向右拖到底再松手':'空格蓄满，按住 C 再松空格',
   touchUI?'搓雪后回中，再按刃换方向':'按 A 搓雪，松开回中，再按 Shift + D',
-  touchUI?'点右上角相机切换镜头':'按 Tab 切换镜头'
+  touchUI?'点右上角相机切换镜头':'按 Tab 切换镜头',
+  touchUI?'按住跳横拖，离台再松开':'按住空格 + C，离台再松开',
+  touchUI?'按住跳下拖，离台再松开':'按住空格 + O，离台再松开'
  ];
  return drill.tab+'　·　'+hints[index]
 }
 const coach={index:0,time:0,rate:.5,playing:true,dirty:true,step:-1,clip:[],origin:'ready',touch:false};
+// Temporarily borrow a separate piste for coaching. Preserve generated adventure
+// segments and the paused run's exact course, even if the player changes lessons.
+function restoreLessonTrack(){
+ const keep=coach.saved;if(!keep)return;
+ ({mapID,course,TOTAL,starts,SECTIONS,gates,features,matchType,courseStyle,bigLesson}=keep);
+ coach.saved=null;rebuild()
+}
 function showChapter(index){
+ if(index>=8||coach.saved?.matchType==='adventure'||matchType==='adventure'){
+  coach.saved??={mapID,course,TOTAL,starts,SECTIONS,gates,features,matchType,courseStyle,bigLesson};
+  matchType=index>=8?'clinic':'free';bigLesson=index===9;setTrack(1);rebuild()
+ }else restoreLessonTrack();
  const d=drills[index];
  coach.index=index;coach.time=0;coach.step=-1;coach.clip=demoClip(index);
  clearParticles();coach.dirty=true;
@@ -140,14 +168,13 @@ function openGuide(){
  showChapter(coach.index);$('coachBack').focus({preventScroll:true})
 }
 function leaveGuide(practice=false){
+ restoreLessonTrack();
  const origin=coach.origin;
  mode=origin;coach.clip=[];clearParticles();clearKeys();drawNow=true;prior=performance.now();
  followers.forEach((op,i)=>op.root.visible=coach.opponents[i]);
  if(practice&&origin==='ready'){
-  matchType='free';setMap(mapID);play();
-  practiceDrill={index:coach.index,lens};
-  const [,,key,mobile]=drills[coach.index].steps[0];
-  note(state,drills[coach.index].title+'练习',touchUI?mobile:key,2.4);return
+  if(coach.index>=8){bigLesson=coach.index===9;matchType='clinic';setMap(1);play();return}
+  matchType='free';setMap(mapID);play(false,false,coach.index);return
  }
  if(practice&&origin==='pause'){resume();return}
  heads();
@@ -182,6 +209,8 @@ function guideReadout(s,index){
   case 4:return s.t<1.4?[Math.round(s.charging/.6*100)+'%','起跳蓄力']:[s.loft.toFixed(2)+' m','腾空高度'];
   case 5:return [deg(s.yawSpin/rad),'空中转体'];
   case 6:return [deg(s.slip/rad),'横滑角度'];
+  case 8:return [deg(s.yawSpin/rad),'跳台转体'];
+  case 9:return [s.inversions?'360°':deg(flipAngle(s)/rad),'后空翻'];
   default:return [['跟随','远景','低机位'][coach.step],'CAMERA']
  }
 }
@@ -222,13 +251,13 @@ function renderGuide(dt){
  const [value,unit]=guideReadout(s,index);ui('coachValue',value);ui('coachUnit',unit);
  // Offset the projection instead of cropping the canvas so both the board and the landing stay in frame.
  const tall=innerWidth<=innerHeight*1.04,wideShot=index===7&&part===1,lowShot=index===7&&part===2;
- const distance=(wideShot?5.9:index===7?3.9:index===4||index===5?4.05:3.84)*(tall?2:Math.max(1,1.65/cam.aspect));
+ const distance=(index>=8?5.75:wideShot?5.9:index===7?3.9:index===4||index===5?4.05:3.84)*(tall?2:Math.max(1,1.65/cam.aspect));
  const heading=index===7?s.yaw*.48:((index===0?-.5:index===3?.88:.62)*leadSign+s.yaw*.65);
  const floor=heightAt(s.d),dy=floor-slopeAt(s.d)*distance*Math.cos(heading);
- cam.position.set(s.x-Math.sin(heading)*distance,dy+(lowShot?.72:wideShot?2.55:1.11)+s.loft*.46,-s.d+Math.cos(heading)*distance);
+ cam.position.set(s.x-Math.sin(heading)*distance,dy+(index>=8?1.7:lowShot?.72:wideShot?2.55:1.11)+s.loft*.46,-s.d+Math.cos(heading)*distance);
  cam.fov=(index===7?46:42)+s.boostFX*6;cam.updateProjectionMatrix();
  animatePlayer(s,coach.dirty?.3:dt*rate,false);
- cam.lookAt(s.x+pivotX*.65,floor+.71+s.loft*.65-abs(s.edge)*.19,-s.d);
+ cam.lookAt(s.x+pivotX*.65,floor+.71+s.loft*.65+s.lipLift*.65-abs(s.edge)*.19,-s.d);
  cam.rotateZ(-.034*s.edge);frameDemo(tall);sky.position.copy(cam.position);
  showTerrain(s.d);
  snowFX(s,coach.playing?dt*rate:0,false);

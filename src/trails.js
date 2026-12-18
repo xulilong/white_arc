@@ -97,7 +97,7 @@ function drawAtlas(){
 function selectTrail(index,initial=false){
  if(atlasFlight)return;
  atlasIndex=index;
- const id=atlasIds()[index],m=MAPS[id],tier=index>>1,open=canRide(id),race=atlasMode==='race'||atlasMode==='host';
+ const id=atlasIds()[index],m=MAPS[id],tier=index>>1,open=canRide(id),race=atlasMode==='cpu'||atlasMode==='race'||atlasMode==='host';
  const time=save.times[id+'-'+(atlasMode==='host'?'lan':race?'race':atlasMode)+'-0'];
  all('#atlasPins button',(el,i)=>el.setAttribute('aria-pressed',String(i===index)));
  const variant=+atlasTall.matches,{lines,width,height}=atlasScenes[variant],point=lines[index];
@@ -124,7 +124,7 @@ function selectTrail(index,initial=false){
  const dots=Array.from({length:81},(_,i)=>i*3+','+(5-48*elevation(m,m.len*i/80)/m.drop).toFixed(1)).join(' ');
  $('atlasProfile').innerHTML=artSVG('0 0 240 60','<path d="M0 59H240" stroke="currentColor" opacity=".6" stroke-dasharray="4 4"/><polygon points="0,59 '+dots+' 240,59" fill="currentColor" opacity=".13"/><polyline points="'+dots+'" fill="none" stroke="currentColor" stroke-width="3"/>'+flags+'<circle cx="'+marker+'" cy="'+markerY+'" r="5" stroke="#10253c" fill="white"/>');
  const go=$('atlasGo');go.disabled=!open;
- go.innerHTML=!open?symbolArt('lock')+' Lv.'+m.unlock+' 解锁':(race?'选为赛道':atlasMode==='career'?'开始挑战':'开始滑行')+'<svg viewBox="0 0 29 24"><path fill="currentColor" d="M2 3h7l6 9-10 9h-6l10-9zM14 3h7l6 9-10 9h-7l10-9z"/></svg>';
+ go.innerHTML=!open?symbolArt('lock')+' Lv.'+m.unlock+' 解锁':(atlasMode==='cpu'?'开始竞速':race?'选为赛道':atlasMode==='career'?'开始挑战':'开始滑行')+'<svg viewBox="0 0 29 24"><path fill="currentColor" d="M2 3h7l6 9-10 9h-6l10-9zM14 3h7l6 9-10 9h-7l10-9z"/></svg>';
  vis('atlasSection',!race&&open);
  ui('atlasSection',atlasMode==='career'?'章节任务':'分段练习');
  if(atlasMode==='career'&&open)ui('atlasRecord','第 '+(stations.indexOf(id)+1)+' 站　'+starsFor(id)+'　'+(m.goals.find((_,i)=>!(save.stars[id]&(1<<i)))||'三星达成'));
@@ -134,7 +134,7 @@ function selectTrail(index,initial=false){
  }
 }
 const trailBrief=$('trailBrief');
-const atlasHeading=()=>atlasMode==='career'?'生涯 · 雪刃之上':atlasMode==='free'?'自由滑 · 雪道图':'选择赛道';
+const atlasHeading=()=>atlasMode==='cpu'?'电脑竞速 · 选择赛道':atlasMode==='career'?'生涯 · 雪刃之上':atlasMode==='free'?'自由滑 · 雪道图':'选择赛道';
 function openTrails(context,selected=mapID){
  if(mode!=='ready'||trailMap.open)return;
  atlasMode=context;areaIndex=sectorOf(selected);atlasIndex=atlasIds().indexOf(selected);
@@ -155,7 +155,8 @@ function launchTrail(section=0){
  closeTrails();
  if(atlasMode==='host'){if(multi.room?.phase==='waiting'&&isHost(multi.room))changeRoomTrail(id);return}
  if(atlasMode==='race'){selectRoomMap(id);return}
- matchType=atlasMode;setMap(id);startID=section;play()
+ if(panelOpen)closePanel();
+ matchType=atlasMode==='cpu'?'race':atlasMode;setMap(id);startID=section;play(atlasMode==='cpu')
 }
 function showTrailBrief(){
  const id=atlasIds()[atlasIndex],m=MAPS[id],career=atlasMode==='career';

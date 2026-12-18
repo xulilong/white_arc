@@ -52,13 +52,11 @@ function courseArt(n){
 function gameLook(){
  const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
  if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
- $('storyStars').textContent=allStars()+' / '+MAPS.length*3;
- $('hubRace').innerHTML=symbolArt('flag');const stage=firstStory();
+ $('hubRace').innerHTML=symbolArt('flag');
  ui('hubOpen',openStations().length+' / '+MAPS.length);
- ui('currentChapter',MAPS[stage].name);
  $('hubGuide').onclick=openGuide;
  $('hubQuickRace').onclick=menuRaces;
- $('hubStory').onclick=()=>openTrails('career',firstStory());
+ $('hubSolo').onclick=menuSolo;
 }
 
 // Render a small portrait after the outfit is posed, once per appearance or

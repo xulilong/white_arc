@@ -222,7 +222,8 @@ function raceResults(s,others){
  return {lineRank,rank:me.rank,rows,penalty,total:me.final}
 }
 function liveRaceText(){
- return '第 '+ranking+' / '+(rivals.length+1)+' 名　'+raceGap+'　罚时 +'+gatePenalty.toFixed(1)+' s'
+ const squad=matchType==='lan'&&multi.room?.team?teamName(multi.room.players.find(p=>p.id===multi.room.me).team)+'　':'';
+ return squad+'第 '+ranking+' / '+(rivals.length+1)+' 名　'+raceGap+'　罚时 +'+gatePenalty.toFixed(1)+' s'
 }
 function moveRivals(s){
  if(matchType!=='race'&&matchType!=='lan'){hideOpponents();return}

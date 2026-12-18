@@ -31,7 +31,7 @@ function createService(clock=()=>performance.now()){
  }
  function roster(r){return r.members.filter(p=>!p.left)}
  function summary(r){
-  return {id:r.id,ranked:!!r.ranked,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
+  return {id:r.id,ranked:!!r.ranked,team:r.team,totals:r.totals,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
  }
  function checkHostTrail(r){
   const owner=r.members.find(p=>p.id===r.host);
@@ -41,12 +41,13 @@ function createService(clock=()=>performance.now()){
   checkHostTrail(r);
   r.members=roster(r);
   for(const p of r.members){delete p.state;delete p.out;delete p.input;delete p.rank;delete p.line;delete p.score;p.tick=0}
-  r.phase='waiting';r.start=0;r.until=0;r.game=null;
+  r.totals=null;r.phase='waiting';r.start=0;r.until=0;r.game=null;
  }
  function launch(r,now){
   if(r.members.length<2)fail('至少需要 2 名滑手才能开始');
   r.phase='race';r.round++;r.start=now+3600;r.until=r.start+300000;r.game=createCourse(r.map);
   r.members.forEach((p,i)=>{
+   if(r.team)p.team=i%2;
    p.state=r.game.fresh();p.state.heat=r.round;p.state.x=(i-(r.members.length-1)/2)*1.85;
    p.tick=0;p.out=false;p.input=r.game.blank();p.inputAt=0
   })
@@ -79,6 +80,13 @@ function createService(clock=()=>performance.now()){
   r.phase='complete';
   const ordered=r.members.filter(p=>!p.out).sort((a,b)=>a.score-b.score||a.tick-b.tick);
   ordered.forEach((p,i)=>{p.rank=i&&p.score===ordered[i-1].score?ordered[i-1].rank:i+1;p.line=1+ordered.filter(a=>a.tick<p.tick).length});
+  if(r.team){
+   r.totals=[0,0];
+   for(const p of r.members){
+    p.racePoints=p.out?0:7-p.rank;
+    r.totals[p.team]+=p.racePoints
+   }
+  }
  }
  function release(r,p){
   p.left=true;
@@ -90,7 +98,7 @@ function createService(clock=()=>performance.now()){
  function advance(r,now){
   for(const p of [...r.members])if(!p.left&&now-p.seen>(r.phase==='race'?25000:45000))release(r,p);
   if(!r.host||r.phase!=='race')return;
-  if(now<r.start&&roster(r).length<2){resetRoom(r);return}
+  if(now<r.start&&roster(r).length<(r.team?6:2)){resetRoom(r);return}
   // Input jitter buffer. A hidden or slow browser cannot stop the race clock.
   const target=elapsed(r,Math.min(now-250,r.until));
   for(const p of r.members){
@@ -102,7 +110,7 @@ function createService(clock=()=>performance.now()){
  }
  function snapshot(r,me,now){
   const players=r.members.map((p,i)=>{
-   const a={id:p.id,seat:i+1,...p.info};
+   const a={id:p.id,seat:i+1,...p.info,team:r.team?i%2:undefined,racePoints:p.racePoints};
    if(r.phase==='waiting')return a;
    const s=p.state;
    return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,somersault:s.somersault,flipAt:s.flipAt,remaining:s.air,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
@@ -121,9 +129,11 @@ function createService(clock=()=>performance.now()){
   if(pwd.length>32)fail('密码最多 32 个字符');
   if(op==='match'){
    clean();
-   const waiting=[...rooms.values()].find(r=>r.ranked&&r.phase==='waiting'&&r.members.length===1&&(!data.id||data.id===r.id));
+   const team=data.team===true,size=team?6:2;
+   const waiting=[...rooms.values()].find(r=>r.ranked&&r.team===team&&r.phase==='waiting'&&r.members.length<size&&(!data.id||data.id===r.id));
    if(waiting){
     const p=addPlayer(waiting,data,now);
+    if(waiting.members.length<size)return {...snapshot(waiting,p,now),token:p.token};
     const pool=trackLevels.map((_,i)=>i).filter(i=>waiting.members.every(player=>canHost(player.pass,i)));
     waiting.map=pool[parseInt(key().slice(0,6),16)%pool.length];
     launch(waiting,now);
@@ -136,7 +146,7 @@ function createService(clock=()=>performance.now()){
    if(!canHost(accessOf(data),data.map))fail('请选择已解锁的雪道');
    if(rooms.size>=100)fail('房间已满，请稍后再试');
    let id;do{id=roomNumber()}while(rooms.has(id));
-   const salt=key(),r={id,salt,ranked:op==='match',hash:pwd&&op!=='match'?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
+   const salt=key(),r={id,salt,ranked:op==='match',team:op==='match'&&data.team===true,hash:pwd&&op!=='match'?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
    const p=addPlayer(r,data,now);rooms.set(id,r);
    return {...snapshot(r,p,now),token:p.token}
   }

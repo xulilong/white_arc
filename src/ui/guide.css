@@ -103,9 +103,9 @@
  #academy #coachSteps button{min-height:3.45em;gap:.7em;padding-inline:1em 1.3em}
  .coachTip{margin:.9em .28em 0;line-height:1.5;min-height:3em;font-size:.96em}
  .coachBottom{gap:2.4vw}
- #coachTabs{display:grid;grid-template-columns:repeat(4,1fr);transform:skew(-6deg)}
+ #coachTabs{display:grid;grid-template-columns:repeat(5,1fr);transform:skew(-6deg)}
  #academy #coachTabs button{flex-direction:row;border-bottom-width:2px;gap:.24em;letter-spacing:0;font-size:.92em}
- #coachTabs svg{width:1.42em;height:1.42em;transform:skew(6deg)}
+ #coachTabs svg{width:1.1em;height:1.1em;transform:skew(6deg)}
  #academy #coachPractice{font-size:1.12em;flex-direction:column;gap:.4em;width:22%;clip-path:polygon(.34em 0,100% 0,calc(100% - .34em) 100%,0 100%)}
 }
 @media(max-aspect-ratio:104/100) and (max-height:700px){

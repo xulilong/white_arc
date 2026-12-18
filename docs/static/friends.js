@@ -56,7 +56,7 @@ function createService(clock=()=>performance.now()){
  }
  function roster(r){return r.members.filter(p=>!p.left)}
  function summary(r){
-  return {id:r.id,ranked:!!r.ranked,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
+  return {id:r.id,ranked:!!r.ranked,team:r.team,totals:r.totals,host:r.host,name:r.members.find(p=>p.id===r.host)?.info.nick||'滑手',locked:!!r.hash,map:r.map,phase:r.phase,count:roster(r).length}
  }
  function checkHostTrail(r){
   const owner=r.members.find(p=>p.id===r.host);
@@ -66,12 +66,13 @@ function createService(clock=()=>performance.now()){
   checkHostTrail(r);
   r.members=roster(r);
   for(const p of r.members){delete p.state;delete p.out;delete p.input;delete p.rank;delete p.line;delete p.score;p.tick=0}
-  r.phase='waiting';r.start=0;r.until=0;r.game=null;
+  r.totals=null;r.phase='waiting';r.start=0;r.until=0;r.game=null;
  }
  function launch(r,now){
   if(r.members.length<2)fail('至少需要 2 名滑手才能开始');
   r.phase='race';r.round++;r.start=now+3600;r.until=r.start+300000;r.game=createCourse(r.map);
   r.members.forEach((p,i)=>{
+   if(r.team)p.team=i%2;
    p.state=r.game.fresh();p.state.heat=r.round;p.state.x=(i-(r.members.length-1)/2)*1.85;
    p.tick=0;p.out=false;p.input=r.game.blank();p.inputAt=0
   })
@@ -104,6 +105,13 @@ function createService(clock=()=>performance.now()){
   r.phase='complete';
   const ordered=r.members.filter(p=>!p.out).sort((a,b)=>a.score-b.score||a.tick-b.tick);
   ordered.forEach((p,i)=>{p.rank=i&&p.score===ordered[i-1].score?ordered[i-1].rank:i+1;p.line=1+ordered.filter(a=>a.tick<p.tick).length});
+  if(r.team){
+   r.totals=[0,0];
+   for(const p of r.members){
+    p.racePoints=p.out?0:7-p.rank;
+    r.totals[p.team]+=p.racePoints
+   }
+  }
  }
  function release(r,p){
   p.left=true;
@@ -115,7 +123,7 @@ function createService(clock=()=>performance.now()){
  function advance(r,now){
   for(const p of [...r.members])if(!p.left&&now-p.seen>(r.phase==='race'?25000:45000))release(r,p);
   if(!r.host||r.phase!=='race')return;
-  if(now<r.start&&roster(r).length<2){resetRoom(r);return}
+  if(now<r.start&&roster(r).length<(r.team?6:2)){resetRoom(r);return}
   // Input jitter buffer. A hidden or slow browser cannot stop the race clock.
   const target=elapsed(r,Math.min(now-250,r.until));
   for(const p of r.members){
@@ -127,7 +135,7 @@ function createService(clock=()=>performance.now()){
  }
  function snapshot(r,me,now){
   const players=r.members.map((p,i)=>{
-   const a={id:p.id,seat:i+1,...p.info};
+   const a={id:p.id,seat:i+1,...p.info,team:r.team?i%2:undefined,racePoints:p.racePoints};
    if(r.phase==='waiting')return a;
    const s=p.state;
    return {...a,tick:p.tick,x:s.x,d:s.d,y:s.yaw,e:s.edge,slip:s.slip,angle:s.yawSpin,somersault:s.somersault,flipAt:s.flipAt,remaining:s.air,speed:s.speed,air:s.loft+s.lipLift,safe:s.safe,fall:s.fall,down:s.fallDir,press:s.press,tuck:s.tuck,
@@ -146,9 +154,11 @@ function createService(clock=()=>performance.now()){
   if(pwd.length>32)fail('密码最多 32 个字符');
   if(op==='match'){
    clean();
-   const waiting=[...rooms.values()].find(r=>r.ranked&&r.phase==='waiting'&&r.members.length===1&&(!data.id||data.id===r.id));
+   const team=data.team===true,size=team?6:2;
+   const waiting=[...rooms.values()].find(r=>r.ranked&&r.team===team&&r.phase==='waiting'&&r.members.length<size&&(!data.id||data.id===r.id));
    if(waiting){
     const p=addPlayer(waiting,data,now);
+    if(waiting.members.length<size)return {...snapshot(waiting,p,now),token:p.token};
     const pool=trackLevels.map((_,i)=>i).filter(i=>waiting.members.every(player=>canHost(player.pass,i)));
     waiting.map=pool[parseInt(key().slice(0,6),16)%pool.length];
     launch(waiting,now);
@@ -161,7 +171,7 @@ function createService(clock=()=>performance.now()){
    if(!canHost(accessOf(data),data.map))fail('请选择已解锁的雪道');
    if(rooms.size>=100)fail('房间已满，请稍后再试');
    let id;do{id=roomNumber()}while(rooms.has(id));
-   const salt=key(),r={id,salt,ranked:op==='match',hash:pwd&&op!=='match'?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
+   const salt=key(),r={id,salt,ranked:op==='match',team:op==='match'&&data.team===true,hash:pwd&&op!=='match'?password(pwd,salt):null,map:data.map,members:[],round:0,phase:'waiting',start:0};
    const p=addPlayer(r,data,now);rooms.set(id,r);
    return {...snapshot(r,p,now),token:p.token}
   }
@@ -339,9 +349,10 @@ function ridgeHeight(m,d){
  return -m.drop*d/m.len+amp/q*(.74*(Math.sin(q*d+phase)-Math.sin(phase))+.13*Math.sin(2*q*d))
 }
 const elevation=(course,d)=>course.ridge?ridgeHeight(course,d):course.waves? -course.drop/course.len*d+course.waves[0]*Math.sin(PI*10*d/course.len)+course.waves[1]*Math.sin(PI*6*d/course.len)+.10*Math.sin(PI*40*d/course.len):-course.drop/course.len*d+(course===MAPS[1]?.82:1.58)*Math.sin(PI*12*d/course.len)+1.34*Math.sin(PI*6*d/course.len)+.112*Math.sin(PI*(course===MAPS[1]?38:70)*d/course.len);
-const heightAt=d=>elevation(course,d);
+const heightAt=d=>matchType==='adventure'?-d*.176+2.3*Math.sin(d/26)+1.4*Math.sin(d/61):elevation(course,d);
 const slopeAt=d=>(heightAt(d+.15)-heightAt(d-.15))/.3;
 function centerAt(d,id=mapID){
+ if(matchType==='adventure'&&id===mapID)return (9*Math.sin(d/56)+4*Math.sin(d/31))*smooth(0,110,d);
  const course=MAPS[id];
  if(course.ridge){
   const {a,w,phase}=course.ridge;
@@ -360,7 +371,7 @@ function ridgeHalf(m,d){
  const choke=Math.max(smooth(.076,.013,abs(t-.143)),smooth(.083,.017,abs(t-.49)),smooth(.071,.01,abs(t-.886)));
  return mix(21,mix(16.4+2.25*Math.sin(d/61+phase)+1.5*Math.cos(d/31),width*.5,choke),smooth(67,110,d))
 }
-const halfAt=(d,id=mapID)=>MAPS[id].ridge?ridgeHalf(MAPS[id],d):MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
+const halfAt=(d,id=mapID)=>matchType==='adventure'&&id===mapID?16-4*smooth(200,2100,d)+1.8*Math.sin(d/52):MAPS[id].ridge?ridgeHalf(MAPS[id],d):MAPS[id].width?MAPS[id].width+MAPS[id].spread*Math.sin(d/69):id===1?19.9+1.7*Math.sin(d/62):id===2?18.2+2.65*Math.sin(d/65):20.4+3.2*Math.sin(d/88)+3.6*smooth(810,900,d)*smooth(1240,1160,d);
 // Sample the same world-space centreline used to render the snow. d is the
 // longitudinal coordinate, not the length travelled along a winding descent.
 const trailSurvey=[];
@@ -381,6 +392,7 @@ function survey(id=mapID){
  return trailSurvey[id]={chain,length,narrow,wide,avg,maximum,steepAt}
 }
 function mileage(d){
+ if(matchType==='adventure')return d;
  const a=survey().chain,t=clamp(d,0,TOTAL),i=Math.floor(t);
  return i===TOTAL?a[i]:mix(a[i],a[i+1],t-i)
 }
@@ -401,7 +413,7 @@ for(const c of MAPS.slice(8)){
  terrainPlans.push([...c.line].map((letter,i)=>[keys[letter.toLowerCase()],(.12+.76*i/(c.line.length-1)),letter.toLowerCase()===letter?1:-1]))
 }
 let features=[],courseStyle='';
-const styleKey=()=>matchType==='school'?'school':matchType==='race'||matchType==='lan'?'race':matchType==='career'?'career':'ride';
+const styleKey=()=>['school','adventure','clinic'].includes(matchType)?matchType:matchType==='race'||matchType==='lan'?'race':matchType==='career'?'career':'ride';
 function placeFeatures(){
  courseStyle=styleKey();features=[];
  if(courseStyle==='school')return;
@@ -497,7 +509,7 @@ function impact(s,hard,what,sign){
  s.contactLock=1.45;s.jolt=hard?.83:.4;s.stumble=hard?1:.52;
  s.speed*=hard?.66:.92;s.yaw=clamp(s.yaw+sign*(hard?.19:.08),-.98,.98);
  if(hard){
-  resetSurges(s);s.charging=s.boost=s.lineBoost=s.burst=0;s.impact=HIT_WINDOW;s.impactName=what;s.impactSide=sign;
+  resetSurges(s);s.styleTime=0;s.charging=s.boost=s.lineBoost=s.burst=0;s.impact=HIT_WINDOW;s.impactName=what;s.impactSide=sign;
   s.releaseTime=0
  }else note(s,what,'稳住方向',.62)
 }
@@ -553,11 +565,61 @@ function terrainContact(s,f,prev,dx,u){
   add(s,rail?'滑轨出杆':'滑箱完成',rail?470:260,'出杆提速',.96)
  }
 }
+const journeyNames=['霜松林','碎冰溪','飞雪谷','星夜岭'];
+const supplyName={shield:'护盾',heart:'补心',rush:'疾风'};
+const journeyStage=d=>Math.floor(d/500);
+const journeyTitle=d=>'第 '+(journeyStage(d)+1)+' 关 · '+journeyNames[journeyStage(d)%4];
+let journeySeed=1,journeyNext=0;
+// Each 500 m sector is independent of the renderer's random sequence. Retain
+// a replay window behind the rider and prepare at least 600 m of track ahead.
+function extendJourney(d){
+ if(journeyNext*500>d+600)return;
+ features=features.filter(f=>f.d>d-540);
+ while(journeyNext*500<=d+600){
+  const stage=journeyNext++,zone=stage%4;
+  let hash=(journeySeed+Math.imul(stage,2654435761))>>>0;
+  const draw=()=>((hash=(Math.imul(hash,1664525)+1013904223)>>>0)/4294967296);
+  const lines=['ttphjpt','itpijti','jptjhtj','tihptjp'];
+  const count=Math.min(10,7+Math.floor(stage/2));
+  for(let i=0;i<count;i++){
+   const at=stage*500+Math.round(55+i*438/count+draw()*6),side=draw()<.5?-1:1;
+   let code=lines[zone][(i+Math.floor(stage/4))%7];
+   if(i===0&&stage===0)code='t';
+   const kind=({t:'tree',p:'pad',i:'ice',h:draw()<.5?'fox':'hare',j:'jump'})[code];
+   const big=code==='j'&&zone===2&&i===3;
+   const mid=centerAt(at),off=i===0&&stage===0?0:side*draw()*(code==='j'?2.8:4.7),x=mid+off;
+   const f={kind,x,d:at,side,off,big,animal:code==='h',height:code==='j'?(big?2.45:1.1):.97,
+    r:({t:1,p:2.1,i:4.2,h:1.3,j:big?4.8:3.25})[code],len:code==='i'?36:code==='j'?(big?14:9):0};
+   if(code==='t')f.trunks=stage===0?[x]:[x,mid-side*6.6,...(stage>=4?[mid+side*8.2]:[])];
+   features.push(f);
+   // A pickup on the open side of the obstacle rewards actually choosing a line.
+   if(i===0||i===3||i===count-2){
+    const type=i===0?'shield':i===3?'rush':stage%2?'heart':'rush';
+    const pos=at-(code==='j'?26:14);
+    features.push({kind:'item',type,d:pos,x:centerAt(pos)-side*(code==='j'?2.4:4.3),r:2.15})
+   }
+  }
+ }
+ features.sort((a,b)=>a.d-b.d)
+}
+function collectSupply(s,type){
+ s.supplies++;
+ if(type==='shield')s.shield=true;
+ if(type==='heart'){
+  if(s.hearts<3)s.hearts++;else s.shield=true
+ }
+ if(type==='rush'){s.boost=Math.max(s.boost,2.35);s.boostTotal=2.35;s.boosts++}
+ note(s,supplyName[type],type==='rush'?'自动加速':type==='shield'?'抵挡一次摔倒':'生命 '+s.hearts+' / 3',1.05)
+}
 function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;
  for(const f of features){
   if(f.d<prev-8||f.d>s.d+15)continue;
   const dx=s.x-f.x;
+  if(f.kind==='item'){
+   if(prev<f.d&&s.d>=f.d&&abs(dx)<=f.r&&s.loft<2.6)collectSupply(s,f.type);
+   continue
+  }
   if(f.park||f.kind==='tree'){
    terrainContact(s,f,prev,dx,u);if(s.fall)return;continue
   }
@@ -610,8 +672,18 @@ function setPassingLines(){
   if(best)Object.assign(best.g,{x:best.inside,carve:best.outside,inward:best.inward})
  }
 }
+// A short, straight training lane. The takeoff, flight and landing all use the race solver.
+let bigLesson=false;
 function setTrack(id){
  mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
+ if(matchType==='adventure'){
+  courseStyle='adventure';TOTAL=Infinity;starts=[0,Infinity,Infinity,Infinity];SECTIONS=['冒险'];
+  features=[];gates=[];journeyNext=0;extendJourney(0);return
+ }
+ if(matchType==='clinic'){
+  courseStyle='clinic';gates=[];starts=[0,Infinity,Infinity,Infinity];SECTIONS=[bigLesson?'空翻训练':'跳台训练'];
+  features=[{kind:'jump',big:bigLesson,x:0,d:36,side:1,len:bigLesson?14:9,r:bigLesson?4.8:3.5,height:bigLesson?2.45:.95}];return
+ }
  if(matchType==='race'||matchType==='lan'){
   let count=course.raceGates||[34,18,31][id];
   gates=Array.from({length:count},(_,i)=>{
@@ -646,7 +718,8 @@ function setTrack(id){
 setTrack(0);
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
- flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
+ ...(matchType==='adventure'?{hearts:3,shield:false,supplies:0}:{}),
+ styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
  windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
@@ -707,8 +780,16 @@ function gateResult(s,g,gx,prev){
  else note(s,(precise?'精准穿门':'穿门')+(s.streak>1?' ×'+s.streak:''),'能量 +'+income+(s.energy>=100?'　可冲刺':''),.82)
 }
 function crash(s,why,advice,sign=1){
- if(s.safe>0||s.fall)return;
- resetSurges(s);s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
+ if(s.safe>0||s.fall||s.finished)return;
+ if(matchType==='adventure'){
+  if(s.shield){
+   s.shield=false;s.safe=1.3;s.impact=s.danger=s.flatRun=0;s.hazard=s.warning='';
+   s.yaw=-sg(contact(s))*.27;s.speed=Math.max(6,s.speed*.88);note(s,'护盾挡下冲击','重新选线',1.2);return
+  }
+  if(--s.hearts===0){s.fails++;s.why=why;s.finished=true;bank(s);return}
+  advice='剩余 '+s.hearts+' 颗心　·　注意补给'
+ }
+ resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
  s.lastButter=-10;s.autoTurn=s.onBox=s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
  s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
@@ -821,14 +902,28 @@ function raceMoves(s,u,dt,pack,engaged){
   s.windReady=1.4;s.windYaw=s.yaw
  }
 }
+// Count a clean press only once per stretch. A real lip can chain immediately.
+function styleRush(s,ramp,degree){
+ if(matchType!=='race'&&matchType!=='lan')return;
+ if(!ramp&&s.d-s.lastStyle<85)return;
+ const high=degree>=360,charge=ramp?35:high?30:20;
+ if(!ramp)s.lastStyle=s.d;
+ s.styleCount++;s.styleTime=ramp?2.2:high?1.85:1.36;
+ s.styleCap=ramp?26:high?25:23.4;
+ s.speed=Math.min(26,Math.max(s.speed,Math.min(s.styleCap,s.speed+(ramp?6:high?5:4))));
+ gain(s,charge);
+ note(s,ramp?'跳台喷射':degree+'° 平花提速','能量 +'+charge+'　·　'+s.styleTime.toFixed(1)+' s',1.12)
+}
 function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
+ if(matchType==='adventure')extendJourney(s.d);
 
+ s.styleTime=Math.max(0,s.styleTime-dt);
  s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
  s.lineBoost=Math.max(0,s.lineBoost-dt);s.boost=Math.max(0,s.boost-dt);s.burst=Math.max(0,s.burst-dt);s.releaseTime-=dt;
- s.boostFX=approach(s.boostFX,s.boost?1:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
+ s.boostFX=approach(s.boostFX,s.boost?1:s.styleTime?.94:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
  s.contactLock=Math.max(0,s.contactLock-dt);s.rollOver=Math.max(0,s.rollOver-dt);
  s.t+=dt;s.safe=Math.max(0,s.safe-dt);s.tipT-=dt;s.ttl-=dt;s.jolt=Math.max(0,s.jolt-4.2*dt);s.landing=Math.max(0,s.landing-2*dt);s.rebound-=dt;s.err=Math.max(0,s.err-2.85*dt);s.stumble=approach(s.stumble,0,12,dt);
  if(s.fall){
@@ -870,7 +965,7 @@ function step(s,u,dt=DT,pack=null){
   }else if(!s.impact){crash(s,s.impactName,'碰撞时松刃回中或刹车',s.impactSide);return}
  }
  {
-  if(brake){resetSurges(s);s.passTime=0;s.boost=s.burst=s.releaseTime=s.lineBoost=0}
+  if(brake){resetSurges(s);s.styleTime=0;s.passTime=0;s.boost=s.burst=s.releaseTime=s.lineBoost=0}
   if(s.releaseTime>0&&!edge&&abs(x)<.4&&!brake&&!s.air&&!load&&!jump){
    s.burst=Math.max(s.burst,.78);s.releaseTime=0;s.bonus++;
    if(!s.boost)s.linkTime=.65;
@@ -914,7 +1009,7 @@ function step(s,u,dt=DT,pack=null){
    s.stance=Math.round(s.yawSpin/PI);s.stash=s.foot;s.foot=0;s.half=0;s.flipHold=false;s.pivotV=0;
    if(err>55){crash(s,'压转失衡','旋转接近半圈时再松开压板',side);if(s.fall)return}
    if(err>15){s.speed*=.75;s.stumble=1;note(s,'横滑卸力','太早松压，接近半圈再松手')}
-   else if(abs(s.pivot)>PI*.7){const deg=Math.round(abs(s.pivot)/PI)*180;s.lastButter=s.t;add(s,(wasNose?'板头':'板尾')+'压转 '+deg+'°',deg,abs(s.stance%2)?'反脚滑出':'正脚滑出');s.tricks++;s.flips++;s.cleanAt=s.d}
+   else if(abs(s.pivot)>PI*.7){const deg=Math.round(abs(s.pivot)/PI)*180;s.lastButter=s.t;add(s,(wasNose?'板头':'板尾')+'压转 '+deg+'°',deg,abs(s.stance%2)?'反脚滑出':'正脚滑出');s.tricks++;s.flips++;s.cleanAt=s.d;styleRush(s,false,deg)}
    else if(s.pressT>=.72){add(s,s.stash>0?'板头平衡':'板尾平衡',90,s.pressT.toFixed(1)+' 秒');s.tricks++}
    if(s.pressT>=.35&&!brake)s.rebound=.22;
    s.pivot=0;s.plant=0;s.pressT=0
@@ -958,7 +1053,7 @@ function step(s,u,dt=DT,pack=null){
      s.cleanAir=(s.cleanAir||0)+1;if(s.somersault)s.inversions++;
      s.maxSpin=Math.max(s.maxSpin,abs(n)*180);if(grab)s.grabs++;
      if(s.fromButter){s.butterAir++;add(s,'压转接跳',240,'组合落稳',1.12)}
-     if(s.takeoff>.05){s.rampLands++;gain(s,15);if(racing&&!s.boost)s.pumpTime=.55;note(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' 抓板':'')+'落稳','能量 +15',.92)}
+     if(s.takeoff>.05){s.rampLands++;gain(s,15);if(racing&&!s.boost)s.pumpTime=.55;note(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' 抓板':'')+'落稳','能量 +15',.92);if(n||grab||s.somersault)styleRush(s,true,abs(n)*180)}
     }
    }
   }
@@ -1018,14 +1113,21 @@ function step(s,u,dt=DT,pack=null){
   let damp=brake?2.25:abs(turn)<.1?1.39:hard?.87:1.6;
   if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
   let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
+  // Ease the board back into a curving run after a trick. Only nudge a
+  // neutral stick if the projected line is about to run out of snow.
+  if(s.styleTime&&ax<.05&&!brake&&!s.wallLock){
+   const look=clamp(s.speed,14,25),ahead=s.d+look,dx=centerAt(ahead)-s.x;
+   const margin=halfAt(ahead)-abs(dx);
+   if(margin<7)assist=clamp(Math.atan2(dx,look)*smooth(7,1,margin)*1.35,-.68,.68)
+  }
   s.wallLock=Math.max(0,s.wallLock-dt);
   s.yaw=clamp(s.yaw+dt*(turn*feel*(hard&&(matchType==='free'||matchType==='career')?(boardID===1?1.105:boardID===2?.91:1):1)*(hard?(s.ice?.89:1.11+.11*s.turnLoad):1.49)-(s.yaw-assist)*damp),-1.06,1.06);
   s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-(.01305-.0056*s.tuck)*s.speed*s.speed-(brake?10.4+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
-  if((s.boost||s.burst||s.lineBoost||s.surge)&&!brake){
-   const target=s.boost?24.3:Math.max(s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
+  if((s.boost||s.burst||s.lineBoost||s.surge||s.styleTime)&&!brake){
+   const target=Math.max(s.styleTime?s.styleCap:0,s.boost?24.3:0,s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
    const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));
    let drag=Math.max(.28,1-abs(s.edge)*.7-abs(s.slip)*.6);
-   if(s.speed<max)s.speed=approach(s.speed,max,(s.boost?1.77:s.surge?1.9:1.49)*drag,dt)
+   if(s.speed<max)s.speed=approach(s.speed,max,(s.styleTime?2.4:s.boost?1.77:s.surge?1.9:1.49)*drag,dt)
   }
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&!(y<-.3||ax>.12))s.speed=0;else s.stop=false;
@@ -1049,6 +1151,9 @@ function step(s,u,dt=DT,pack=null){
  if(s.speed>.2&&!s.stop){
   s.snowTicks++;
   s.snowMeters+=s.speed*dt*Math.min(1,(TOTAL-prev)/(s.d-prev||1));
+ }
+ if(matchType==='adventure'&&journeyStage(prev)!==journeyStage(s.d)){
+  gain(s,25);note(s,journeyTitle(s.d),'通过 500 米　·　能量 +25',1.6)
  }
  if(features.length)slopeEvents(s,u,prev);
  if(racing&&pack&&Math.round(s.t*120)%6===0)raceContact(s,pack);
@@ -1145,7 +1250,13 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
     if(!settled)finish(Object.assign(Error(networkMessage(err)),{type:err.type}));
     else if(peer.destroyed)end(s,true)
    });
-   peer.on('close',()=>{if(!s.closed)end(s,true)});
+   // PeerJS emits error('unavailable-id') and close synchronously.
+   // The open() catch owns cleanup until we have accepted the seat.
+   peer.on('close',()=>{
+    if(s.closed)return;
+    if(!settled)finish(disconnected());
+    else if(s.accepted)end(s,true)
+   });
    peer.on('disconnected',()=>{
     if(s.closed||!settled||peer.destroyed)return;
     clearTimeout(s.retry);
@@ -1189,7 +1300,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
    try{
     if(body?.id!==s.id||(!token?body.op!=='join':!['sync','leave'].includes(body.op)||body.token!==token))throw Error('无效请求');
     // No remote operation may supply an owner token or create another room.
-    const reply=s.service.dispatch({...body,op:s.ranked&&!token?'match':body.op,token},conn.peer);
+    const reply=s.service.dispatch({...body,op:s.ranked&&!token?'match':body.op,team:s.team,token},conn.peer);
     if(body.op==='join'){token=reply.token;clearTimeout(idle)}
     if(body.op==='leave'){token='';release()}
     conn.send({seq,reply})
@@ -1215,10 +1326,12 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  function check(r,s){
   const index=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
-  if(!r||r.id!==s.id||!!r.ranked!==!!s.ranked||!index(r.map,127)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
+  if(!r||r.id!==s.id||!!r.ranked!==!!s.ranked||!!r.team!==s.team||!index(r.map,127)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
+   (s.team&&r.phase==='complete'&&(!Array.isArray(r.totals)||r.totals.length!==2||!r.totals.every(n=>index(n,18))))||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
     [p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
+    (!s.team||index(p.team,1)&&(p.racePoints==null||index(p.racePoints,6)))&&
     (p.rank==null||index(p.rank,6))&&(p.line==null||index(p.line,6))&&
     (r.phase==='waiting'||[p.d,p.x,p.tick,p.pass,p.checked].every(Number.isFinite)))||
    (r.phase!=='waiting'&&![r.self?.t,r.self?.d,r.self?.x].every(Number.isFinite)))throw Error('房间数据异常，请核对游戏版本。');
@@ -1226,16 +1339,16 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  async function open(data){
   if(!PeerClass||!window.RTCPeerConnection||!window.crypto?.subtle)throw Error('请从 HTTPS 游戏网址打开，并使用支持 WebRTC 的浏览器。');
-  const ranked=data.op==='match';
+  const ranked=data.op==='match',team=ranked&&data.team===true;
   if(!ranked&&data.op!=='create'&&!/^[1-9]\d{5}$/.test(data.id))throw Error('请输入有效的 6 位房间号。');
   end(current);
   for(let attempt=0;attempt<(ranked?24:3);attempt++){
-   // One rendezvous ID per pair. On collision, connect as the challenger.
+   // Keep the two automatic queues separate from each other and private rooms.
    const owner=ranked?attempt%2===0:data.op==='create';
-   const id=ranked?String(999800+(attempt>>1)):owner?roomNumber():data.id;
-   const s=current={owner,id,ranked,pending:new Map(),count:0,seq:0};
+   const id=ranked?String((team?999700:999800)+(attempt>>1)):owner?roomNumber():data.id;
+   const s=current={owner,id,ranked,team,pending:new Map(),count:0,seq:0};
    try{
-    const peerID=(ranked?'whitearc-duel-v1-':'whitearc-v1-')+(await digest(namespace)).slice(0,14)+'-'+id;
+    const peerID=(team?'whitearc-team-v2-':ranked?'whitearc-duel-v2-':'whitearc-v1-')+(await digest(namespace)).slice(0,14)+'-'+id;
     const password=await proof(data.password,peerID);
     if(s.closed)throw disconnected();
     if(owner){
@@ -1244,7 +1357,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
      s.sweep=setInterval(service.clean,300);
     }
     await connect(s,peerID);
-    if(s.closed)throw disconnected();
+    if(s.closed||s.peer.destroyed)throw disconnected();
     const result=owner?s.result:await request(s,{...data,op:'join',id,password});
     if(s.closed)throw disconnected();
     if(typeof result?.token!=='string'||!/^[a-f0-9]{36}$/.test(result.token))throw Error('加入失败，请确认游戏版本。');

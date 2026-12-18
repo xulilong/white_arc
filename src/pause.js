@@ -1,16 +1,17 @@
 let pausedPose=null;
 // Pause is a frozen snapshot. Use the existing camera and meshes, without stepping the race.
 function showPause(s){
- ui('backLabel',returnLabels[matchType]);vis('pauseHome',matchType!=='school');
+ const adventure=matchType==='adventure',clinic=matchType==='clinic';
+ ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school');
  vis('reviewBtn',clip.length>6);
- ui('pauseMode',({race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
- ui('pauseMap',course.name);ui('pauseSegment',SECTIONS[s.section]);
- $('pauseFill').style.width=(mileage(s.d)/survey().length*100)+'%';
- all('.pauseTrack i',(b,i)=>b.style.left=mileage(starts[i+1])/survey().length*100+'%');
+ ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
+ ui('pauseMap',adventure?journeyNames[journeyStage(s.d)%4]:course.name);ui('pauseSegment',adventure?'第 '+(journeyStage(s.d)+1)+' 关':SECTIONS[s.section]);
+ $('pauseFill').style.width=(adventure?s.d%500/5:clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
+ all('.pauseTrack i',(b,i)=>b.style.left=(adventure||clinic?(i+1)*25:mileage(starts[i+1])/survey().length*100)+'%');
  const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
   matchType==='school'?'课程 '+Math.min(lesson+1,lessons.length)+' / '+lessons.length:'已滑 '+Math.round(s.snowMeters)+' m';
- ui('intro',extra+'　·　剩余 '+remainingMetres(s.d)+' m');
- $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
+ ui('intro',adventure?'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心':clinic?'自动重复练习':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
+ $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
  pausePage(false);drawNow=true
 }
 function pausePage(data){
@@ -29,7 +30,7 @@ function pauseKeys(e){
   list[(i+dir+list.length)%list.length].focus();return
  }
  if(key==='Enter'&&e.target.tagName==='BUTTON')return;
- const action={Escape:pauseBack,KeyP:resume,KeyH:openGuide,KeyM:toggleAudio,Space:resume,Enter:resume,KeyR:()=>play(true,!!state.introRace)}[key];
+ const action={Escape:pauseBack,KeyP:resume,KeyH:openGuide,KeyM:toggleAudio,Space:resume,Enter:resume,KeyR:restartRun}[key];
  if(action){e.preventDefault();if(!e.repeat)action()}
 }
 function drawPause(s){
@@ -45,5 +46,5 @@ function drawPause(s){
 }
 $('pauseDetails').onclick=()=>pausePage(true);
 $('dataBack').onclick=()=>pausePage(false);
-$('pauseRestart').onclick=()=>play(true,!!state.introRace);
+$('pauseRestart').onclick=restartRun;
 $('close').onclick=pauseBack;

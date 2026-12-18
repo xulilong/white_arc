@@ -43,8 +43,43 @@ ctx.recordDuel({...win,round:2,players:win.players.map(p=>({...p,rank:1}))});
 ctx.recordDuel({...win,round:3,me:win.players.find(p=>p.rank!==1).id});
 assert.equal(ctx.save.rankedWins,1);assert.equal(ctx.save.rankedRaces,3);
 assert.equal(ctx.level(),1);ctx.logSnow(120*70,940);assert.equal(ctx.level(),2);
-assert.equal(ctx.grade(),'逐风');
+assert.equal(ctx.save.summit,0);assert.equal(ctx.grade(),'未定级');
 console.log('Ranked queue, two finishes, wins, duplicate, draw, DNF and mileage-only progression OK');
+
+// Fill a six-seat queue, replace a rider during countdown, then simulate the
+// complete run. A team is scored by all three places, not its fastest rider.
+const team=Array.from({length:6},(_,i)=>send({...match,team:true,nick:'队员'+i}));
+assert.equal(new Set(team.map(p=>p.id)).size,1);
+assert(team.slice(0,-1).every(p=>p.phase==='waiting'));
+assert.equal(team[5].phase,'race');act(team.pop(),'leave');
+assert.equal(act(team[0]).phase,'waiting');
+const duel=send(match);assert.notEqual(duel.id,team[0].id);act(duel,'leave');
+team.push(send({...match,team:true}));
+const race=act(team[0]);assert.equal(race.count,6);assert.equal(race.round,2);
+assert.deepEqual(race.players.map(p=>p.team),[0,1,0,1,0,1]);
+now=race.start;
+for(let i=0;i<2400;i++){
+ now+=150;
+ for(const [j,p] of team.entries())act(p,'sync',{round:2,frames:[[i*18,i*18+18,{y:i<j*20?1:-1}]]});
+ if(act(team[0]).phase==='complete')break
+}
+const result=act(team[0]);assert.equal(result.phase,'complete');
+const sums=[0,0];
+for(const p of result.players){
+ assert.equal(p.racePoints,p.out?0:7-p.rank);
+ sums[p.team]+=p.racePoints
+}
+assert.deepEqual(result.totals,sums);
+for(const [i,p] of result.players.entries()){
+ const before=ctx.save.summit;
+ ctx.recordDuel({...result,me:p.id});ctx.recordDuel({...result,me:p.id});
+ assert.equal(ctx.save.summit,before+Math.sign(sums[i%2]-sums[1-i%2]))
+}
+const previous=ctx.save.summit;
+ctx.recordDuel({...result,round:7,totals:[10,10]});assert.equal(ctx.save.summit,previous);
+ctx.recordDuel({...race,now:race.start-1},true);assert.equal(ctx.save.summit,previous);
+ctx.recordDuel({...race,round:8,now:race.start},true);assert.equal(ctx.save.summit,previous-1);
+console.log('3v3 match, countdown replacement, place scoring, draw and quit OK',sums);
 
 // Test the shipped Pages room code in memory. No network connection or public opponent.
 const registry=new Map();
@@ -53,7 +88,7 @@ class Peer extends EventEmitter{
   super();this.id=id;
   const occupied=registry.has(id);
   if(!occupied)registry.set(id,this);
-  queueMicrotask(()=>occupied?this.emit('error',{type:'unavailable-id'}):this.emit('open',id))
+  queueMicrotask(()=>occupied?(this.emit('error',{type:'unavailable-id'}),this.destroy(),this.emit('close')):this.emit('open',id))
  }
  connect(id,opts){
   const a=new EventEmitter(),b=new EventEmitter();
@@ -69,7 +104,7 @@ const code=fs.readFileSync('docs/static/friends.js','utf8');
 const context=vm.createContext({window:{crypto,RTCPeerConnection:class{}},crypto,performance,TextEncoder,setInterval,clearInterval,setTimeout,clearTimeout});
 vm.runInContext(code.slice(code.indexOf('function buildRoomEngine(')),context);
 async function test(){
- const clients=Array.from({length:4},()=>context.makeDirectRooms({PeerClass:Peer,namespace:'test'}));
+ const clients=Array.from({length:6},()=>context.makeDirectRooms({PeerClass:Peer,namespace:'test'}));
  try{
   const [a,b,c,d]=clients;
   const h=await a.send(match),g=await b.send(match);
@@ -82,6 +117,12 @@ async function test(){
   const friend=await c.send({op:'create',riderLevel:50,map:127});
   const guest=await d.send({op:'join',id:friend.id});
   assert(!guest.ranked);assert.equal(guest.map,127);
+  clients.forEach(c=>c.close());
+  const entries=await Promise.all(clients.map(c=>c.send({...match,team:true})));
+  assert.equal(new Set(entries.map(e=>e.id)).size,1);
+  const full=await clients[0].send({op:'sync',id:entries[0].id,token:entries[0].token});
+  assert(full.team&&full.count===6&&full.phase==='race');
+  console.log('Pages 3v3 simultaneous clients OK');
   console.log('Pages signaling simulation, two simultaneous duels and unranked course 128 OK')
  }finally{clients.forEach(c=>c.close())}
 }

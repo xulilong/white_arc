@@ -7,7 +7,21 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
-  if(kind==='tree'){
+  if(kind==='item'){
+   const tint=f.type==='shield'?cyan:f.type==='rush'?gold:col(0xff4760);
+   const vertex=([u,v],front=0)=>[x+u,y+1.4+v,z+front];
+   const diamond=[[0,1.19],[-1.04,0],[0,-1.19],[1.04,0]];
+   b.q(...diamond.map(a=>vertex(a)),tint);
+   b.q(...diamond.map(([u,v])=>vertex([u*.81,v*.81],.04)),ink);
+   const shapes={
+    heart:[[-.6,.18],[-.33,.47],[0,.29],[.33,.47],[.6,.18],[0,-.52]],
+    shield:[[-.48,.39],[0,.54],[.48,.39],[.37,-.18],[0,-.57],[-.37,-.18]],
+    rush:[[-.36,-.07],[.03,.62],[.35,.62],[.12,.14],[.4,.14],[-.23,-.62],[-.06,-.07]]
+   };
+   const glyph=shapes[f.type];
+   glyph.forEach((pt,i)=>b.q(vertex([0,0],.08),vertex(pt,.08),vertex(glyph[(i+1)%glyph.length],.08),vertex([0,0],.08),tint));
+   for(const side of [-1,1])emit(x+side*.98,y+1.4,z,2.1,tint)
+  }else if(kind==='tree'){
    for(const x of f.trunks){
    const h=8.7+3*Math.sin(x*.74)+d%5,k=d%4;
    for(let i=0;i<3;i++){

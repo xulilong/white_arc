@@ -2,12 +2,13 @@ const assert=require('node:assert/strict');
 let lens=0;
 function pulse(){}
 let tested=0;
-assert.equal(drills.length,8);
+assert.equal(drills.length,10);
 for(matchType of ['free','career','school','race']){
  for(const map of stations)for(boardID of [0,1,2])for(feel of [.77,1,1.22]){
   setTrack(map);
   const track=JSON.stringify(gates);
   for(const [index,d] of drills.entries()){
+   if(index>=8)continue; // The two jump drills use a dedicated lane below.
    const samples=demoClip(index),last=samples.at(-1);
    assert.equal(last.fails,0,d.tab+' on '+map);
    assert.equal(d.steps.length,3);
@@ -34,6 +35,19 @@ for(matchType of ['free','career','school','race']){
   assert.equal(JSON.stringify(gates),track);
  }
 }
+for(const index of [8,9]){
+ matchType='clinic';bigLesson=index===9;setTrack(1);
+ const last=demoClip(index).at(-1);
+ assert.equal(last.rampLands,1);assert.equal(last.fails,0);
+ assert(index===9?last.inversions===1:last.maxSpin===360);
+ const rider=fresh();rider.speed=14;practiceDrill={index};
+ for(let i=0;practiceDrill&&i<600;i++){
+  const u={...blank(),...drills[index].input(i*DT)};
+  step(rider,u);checkPractice(rider,u)
+ }
+ assert.equal(practiceDrill,null);tested++
+}
+matchType='free';setTrack(1);
 const s=fresh();
 for(const index of [3,4,5,6]){
  practiceDrill={index};

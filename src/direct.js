@@ -53,7 +53,13 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
     if(!settled)finish(Object.assign(Error(networkMessage(err)),{type:err.type}));
     else if(peer.destroyed)end(s,true)
    });
-   peer.on('close',()=>{if(!s.closed)end(s,true)});
+   // PeerJS emits error('unavailable-id') and close synchronously.
+   // The open() catch owns cleanup until we have accepted the seat.
+   peer.on('close',()=>{
+    if(s.closed)return;
+    if(!settled)finish(disconnected());
+    else if(s.accepted)end(s,true)
+   });
    peer.on('disconnected',()=>{
     if(s.closed||!settled||peer.destroyed)return;
     clearTimeout(s.retry);
@@ -97,7 +103,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
    try{
     if(body?.id!==s.id||(!token?body.op!=='join':!['sync','leave'].includes(body.op)||body.token!==token))throw Error('无效请求');
     // No remote operation may supply an owner token or create another room.
-    const reply=s.service.dispatch({...body,op:s.ranked&&!token?'match':body.op,token},conn.peer);
+    const reply=s.service.dispatch({...body,op:s.ranked&&!token?'match':body.op,team:s.team,token},conn.peer);
     if(body.op==='join'){token=reply.token;clearTimeout(idle)}
     if(body.op==='leave'){token='';release()}
     conn.send({seq,reply})
@@ -123,10 +129,12 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  function check(r,s){
   const index=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
-  if(!r||r.id!==s.id||!!r.ranked!==!!s.ranked||!index(r.map,127)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
+  if(!r||r.id!==s.id||!!r.ranked!==!!s.ranked||!!r.team!==s.team||!index(r.map,127)||!Number.isFinite(r.now)||!Number.isFinite(r.start)||
+   (s.team&&r.phase==='complete'&&(!Array.isArray(r.totals)||r.totals.length!==2||!r.totals.every(n=>index(n,18))))||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
     [p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
+    (!s.team||index(p.team,1)&&(p.racePoints==null||index(p.racePoints,6)))&&
     (p.rank==null||index(p.rank,6))&&(p.line==null||index(p.line,6))&&
     (r.phase==='waiting'||[p.d,p.x,p.tick,p.pass,p.checked].every(Number.isFinite)))||
    (r.phase!=='waiting'&&![r.self?.t,r.self?.d,r.self?.x].every(Number.isFinite)))throw Error('房间数据异常，请核对游戏版本。');
@@ -134,16 +142,16 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
  }
  async function open(data){
   if(!PeerClass||!window.RTCPeerConnection||!window.crypto?.subtle)throw Error('请从 HTTPS 游戏网址打开，并使用支持 WebRTC 的浏览器。');
-  const ranked=data.op==='match';
+  const ranked=data.op==='match',team=ranked&&data.team===true;
   if(!ranked&&data.op!=='create'&&!/^[1-9]\d{5}$/.test(data.id))throw Error('请输入有效的 6 位房间号。');
   end(current);
   for(let attempt=0;attempt<(ranked?24:3);attempt++){
-   // One rendezvous ID per pair. On collision, connect as the challenger.
+   // Keep the two automatic queues separate from each other and private rooms.
    const owner=ranked?attempt%2===0:data.op==='create';
-   const id=ranked?String(999800+(attempt>>1)):owner?roomNumber():data.id;
-   const s=current={owner,id,ranked,pending:new Map(),count:0,seq:0};
+   const id=ranked?String((team?999700:999800)+(attempt>>1)):owner?roomNumber():data.id;
+   const s=current={owner,id,ranked,team,pending:new Map(),count:0,seq:0};
    try{
-    const peerID=(ranked?'whitearc-duel-v1-':'whitearc-v1-')+(await digest(namespace)).slice(0,14)+'-'+id;
+    const peerID=(team?'whitearc-team-v2-':ranked?'whitearc-duel-v2-':'whitearc-v1-')+(await digest(namespace)).slice(0,14)+'-'+id;
     const password=await proof(data.password,peerID);
     if(s.closed)throw disconnected();
     if(owner){
@@ -152,7 +160,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
      s.sweep=setInterval(service.clean,300);
     }
     await connect(s,peerID);
-    if(s.closed)throw disconnected();
+    if(s.closed||s.peer.destroyed)throw disconnected();
     const result=owner?s.result:await request(s,{...data,op:'join',id,password});
     if(s.closed)throw disconnected();
     if(typeof result?.token!=='string'||!/^[a-f0-9]{36}$/.test(result.token))throw Error('加入失败，请确认游戏版本。');

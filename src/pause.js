@@ -24,13 +24,14 @@ function pauseKeys(e){
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  const key=e.code;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){
+  if(e.target.type==='range')return;
   e.preventDefault();
   const list=Array.from($('veil').querySelectorAll('.pauseStack button')).filter(b=>b.offsetWidth);
   const i=list.indexOf(document.activeElement),dir=['ArrowDown','ArrowRight'].includes(key)?1:-1;
   list[(i+dir+list.length)%list.length].focus();return
  }
  if(key==='Enter'&&e.target.tagName==='BUTTON')return;
- const action={Escape:pauseBack,KeyP:resume,KeyH:openGuide,KeyM:toggleAudio,Space:resume,Enter:resume,KeyR:restartRun}[key];
+ const action={Escape:pauseBack,KeyP:resume,KeyH:openGuide,Space:resume,Enter:resume,KeyR:restartRun}[key];
  if(action){e.preventDefault();if(!e.repeat)action()}
 }
 function drawPause(s){

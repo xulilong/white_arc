@@ -12,6 +12,7 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
  position:absolute;inset:0;isolation:isolate;overflow:hidden;user-select:none;touch-action:none;
  background:#041429;color:white;font-weight:900
 }
+@media(min-aspect-ratio:3/2){#soloScene[data-scene="0"]{--artX:100%}}
 #soloScene[data-scene="1"]{--key:#ffcf68;--artX:61%}
 #soloScene[data-scene="2"]{--key:#61ffe9;--artX:59%}
 .sceneFrame,.sceneShade,.snowDust{position:absolute;inset:0;pointer-events:none}

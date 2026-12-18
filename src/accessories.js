@@ -12,8 +12,9 @@ function bodyPins(){
   }
   return index
  }
- pins={geometry:riderGeo,hip:[pick(1,.39,.68,0),pick(1,.24,1.05,0),pick(1,.25,.72,-.19),pick(1,.24,.72,.19)],
-  head:[pick(4,-.07,1.64,-.07),pick(4,-.07,1.40,-.07),pick(5,-.225,1.47,-.16),pick(4,.08,1.47,.01)]};
+ pins={geometry:riderGeo,hip:[pick(1,.33,.84,.042),pick(1,.24,1.20,.04),pick(1,.25,.88,-.19),pick(1,.24,.88,.19)],
+  // Shell poles define up. Lens and rear strap centres follow the head turn.
+  head:[pick(4,-.0165,1.809,-.0814),pick(4,-.0031,1.544,-.0589),pick(5,-.069,1.644,-.232),pick(5,.043,1.687,.072)]};
  return pins
 }
 const charmBall=new T.SphereGeometry(1,14,10),charmPeak=new T.ConeGeometry(1,2,12),charmCache=new Map(),clothMats=new Map();
@@ -110,7 +111,7 @@ function dressExtras(body,look,coords,scale,speed){
  if(parts.pad){
   read(hip);pinY.subVectors(pinB,pinA).normalize();pinZ.subVectors(pinD,pinC).normalize();
   pinX.crossVectors(pinY,pinZ).normalize();pinZ.crossVectors(pinX,pinY);
-  parts.pad.position.copy(pinA).addScaledVector(pinZ,-.045);parts.pad.quaternion.setFromRotationMatrix(pinBasis.makeBasis(pinX,pinY,pinZ))
+  parts.pad.position.copy(pinA);parts.pad.quaternion.setFromRotationMatrix(pinBasis.makeBasis(pinX,pinY,pinZ))
  }
  if(parts.cover||parts.ribbon){
   read(head);pinX.subVectors(pinD,pinC).normalize();pinY.subVectors(pinA,pinB).normalize();

@@ -19,6 +19,10 @@ try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(
  }
 }}catch(e){stored=false}
 save.surfaceVersion=2;
+if(typeof save.audio!=='boolean')save.audio=true;
+for(const [channel,level] of [['music',4],['snowVolume',8]]){
+ if(!Number.isInteger(save[channel])||save[channel]<0||save[channel]>10)save[channel]=level
+}
 if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>6)save.checkpoint=0;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
 // Existing characters predate the discipline selector. Equipment IDs stay independent.

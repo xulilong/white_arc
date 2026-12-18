@@ -1,0 +1,37 @@
+/* Keep the native range hit area and keyboard behavior over a ten-step meter. */
+.mixControls{display:grid;gap:.24em;--mixLabel:27%}
+.mixControls label{display:grid;align-items:center;grid-template-columns:var(--mixLabel) 1fr 2.75em;gap:.46em;--tone:var(--lime)}
+.mixControls label+label{--tone:var(--aqua)}
+.mixControls b{font-size:.97em;white-space:nowrap}
+.mixControls span{text-align:right;color:var(--tone);font-weight:850;font-style:italic;font-variant-numeric:tabular-nums}
+.mixControls input{
+ appearance:none;-webkit-appearance:none;touch-action:none;cursor:pointer;transform:skewX(-10deg);
+ font:inherit;border:0;border-radius:0;width:100%;margin:0;min-width:0;height:max(32px,2.4em);padding:0;
+ background:repeating-linear-gradient(to right,transparent 0 calc(10% - 3px),#09213a calc(10% - 3px) 10%) center/100% .72em no-repeat,
+ linear-gradient(to right,var(--tone) var(--mix),#395777 var(--mix)) center/100% .72em no-repeat
+}
+.mixControls input:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+.mixControls input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:.42em;height:1.3em;background:white;box-shadow:0 0 .55em #90eeffd0}
+.mixControls input::-moz-range-thumb{width:.42em;height:1.3em;border:0;border-radius:0;background:white;box-shadow:0 0 .55em #90eeffd0}
+#pauseMix{font-size:.88em;--mixLabel:5em;margin-top:.54em}
+#veil.showData #dataBack{margin-top:.68em}
+@media(orientation:landscape) and (max-height:565px){
+ #lobbyMix{grid-template-columns:1fr 1fr;gap:1.45em;--mixLabel:3.45em}
+ #panel.setupPage #details .options button{min-height:2.62em}
+ #panel.setupPage #details #settingHint{margin:.28em 0;min-height:1.48em}
+ #veil.showData #title{font-size:2.02em;margin-bottom:.2em}
+ #veil.showData #stats{margin-bottom:.48em;gap:.3em}
+ #veil.showData #stats div{padding:.3em .59em}
+ #pauseMix{margin-top:.23em;gap:0}
+ #veil.showData #dataBack{margin-top:.27em;padding-block:.54em}
+}
+@media(max-aspect-ratio:104/100){
+ #veil.showData .pauseStack{top:41%;justify-content:safe center;overflow:auto;touch-action:pan-y}
+ #veil.showData .pauseRoute{bottom:60%}
+ #veil.showData #title{font-size:1.86em}
+ #veil.showData #stats{margin-bottom:.6em}
+}
+@media(max-height:340px) and (orientation:landscape){
+ #veil.showData .pauseStack{justify-content:safe center;overflow:auto;touch-action:pan-y}
+ #veil.showData .pauseTag{display:none}
+}

@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),pressed=new Set(),hands=new Map();
-let state=fresh(),mode='ready',previous='ready',clockT=0,acc=0,prior=0,lastGate=0,soundOn=true,audio=null,best=null,lost=false,readyTime=0,holdSpin=null,drawNow=true;
+let state=fresh(),mode='ready',previous='ready',clockT=0,acc=0,prior=0,lastGate=0,best=null,lost=false,readyTime=0,holdSpin=null,drawNow=true;
 let panelOpen=false,slowTime=0,rushTap=false;
 let startID=0,gateOffset=0;
 function setupCourse(){
@@ -16,34 +16,6 @@ document.body.classList.toggle('touch',touchUI);$('touch').hidden=!touchUI;
 const key=k=>+pressed.has(k),strtime=t=>{const cs=Math.round(t*100+1e-8);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')};
 const ui=(id,text)=>{let el=$(id);if(el.textContent!==String(text))el.textContent=text};
 const vis=(id,show)=>{if($(id).hidden===!!show)$(id).hidden=!show};
-function initAudio(){
- if(!soundOn)return;
- try{
- if(audio){audio.c.resume();return}
- const c=new (window.AudioContext||window.webkitAudioContext)();
- const size=c.sampleRate*3,b=c.createBuffer(1,size,c.sampleRate),data=b.getChannelData(0);
- for(let i=0;i<size;i++)data[i]=Math.random()*2-1;
- const channel=(type,f,q)=>{
-  let noise=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
-  filter.type=type;filter.frequency.value=f;filter.Q.value=q;gain.gain.value=0;noise.buffer=b;noise.loop=true;noise.connect(filter);filter.connect(gain);gain.connect(c.destination);noise.start();
-  return {f:filter.frequency,g:gain.gain}
- };
- audio={c,wind:channel('lowpass',430,.73),hiss:channel('bandpass',1900,.57),snow:channel('bandpass',650,1.32)};
- c.resume();
- }catch(e){}
-}
-function pulse(f,d,v,end=f*1.5){
- if(!soundOn||!audio)return;
- let c=audio.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
- o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start();o.stop(t+d+.03)
-}
-function updateAudio(s){
- if(!audio)return;let a=audio,c=a.c,v=s.speed/14,run=mode==='run'&&soundOn?1:0,grip=run*v*(s.air?0:1),f=s.fall>0?1:0;
- let set=(p,val)=>p.setTargetAtTime(val,c.currentTime,.065);
- set(a.wind.g,.21*run*v);set(a.wind.f,240+275*v);
- set(a.hiss.g,grip*(.023+.07*abs(s.edge)+.11*abs(s.slip)));set(a.hiss.f,900+1380*abs(s.edge));
- set(a.snow.g,grip*(.044+abs(s.slip)*.15+.32*f+.10*s.landing));set(a.snow.f,430+95*Math.sin(s.d*2.5))
-}
 let tapBalance=null,trickTap=0;
 const pressKeys=new Map();
 function clearKeys(){
@@ -155,7 +127,7 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
  vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
  vis('finishScreen',mode==='finish'||mode==='netwait');
  document.body.classList.toggle('training',mode==='run'&&matchType==='school');
- document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));updateAudio(state);
+ document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));syncAudio();
 }
 // Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
@@ -187,9 +159,9 @@ function leaveReview(){
 }
 $('live').onclick=leaveReview;$('reviewBtn').onclick=watch;
 $('reviewRate').onclick=()=>{reviewRate=reviewRate===.25?1:reviewRate/2;ui('reviewRate',reviewRate+'×')};
-$('playback').onclick=()=>{if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放')};
-$('rewind').onclick=()=>{cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停')};
-$('scrub').oninput=e=>{cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles()};
+$('playback').onclick=()=>{if(cursor>=clip.length-1){cursor=0;repaint=true;clearParticles()}rolling=!rolling;ui('playback',rolling?'暂停':'播放');syncAudio()};
+$('rewind').onclick=()=>{cursor=0;rolling=true;repaint=true;clearParticles();ui('playback','暂停');syncAudio()};
+$('scrub').oninput=e=>{cursor=+e.target.value/1000*(clip.length-1);rolling=false;repaint=true;ui('playback','播放');clearParticles();syncAudio()};
 function adaptQuality(dt){
  if(save.detail!=='auto'||resolution<=.64)return;
  slowTime=Math.max(0,slowTime+(dt>.029?dt:-dt*.72));
@@ -201,7 +173,7 @@ function drawReview(dt){
  const last=clip.length-1,elapsed=rolling&&!repaint?dt*reviewRate:0;
  cursor=Math.min(last,cursor+elapsed/DT);
  const s=replayPose(cursor);
- if(cursor>=last){rolling=false;ui('playback','播放')}
+ if(cursor>=last){rolling=false;ui('playback','播放');syncAudio()}else if(rolling)updateAudio(s);
  $('scrub').value=1000*cursor/(last||1);
  $('scrub').style.setProperty('--played',100*cursor/(last||1)+'%');
  ui('revTime',(s.t-atPose(0).t).toFixed(1)+' s');
@@ -306,13 +278,16 @@ function overlay(view){
  showPause(state)
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
-function toggleAudio(){soundOn=save.audio=!soundOn;commit();$('sound').classList.toggle('off',!soundOn);if(soundOn)initAudio();updateAudio(state)}
 $('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
 $('continue').onclick=resume;$('back').onclick=()=>leaveRun();$('pauseHome').onclick=()=>leaveRun('home');
 const keysValid='Space Enter KeyJ KeyK KeyL KeyI KeyO ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
  let k=e.code;
- if(!$('boot').hidden||$('trailMap').open)return;
+ if(!$('boot').hidden)return;
+ if(k==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input:not([type="range"]),textarea,[contenteditable="true"]')){
+  e.preventDefault();if(!e.repeat)toggleAudio();return
+ }
+ if($('trailMap').open)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
@@ -340,7 +315,7 @@ window.addEventListener('keydown',e=>{
    group[index<0?0:(index+delta+group.length)%group.length].focus();return
   }
  }
- if(mode==='ready'&&screenMode==='home'&&!['KeyM','KeyH'].includes(k))return;
+ if(mode==='ready'&&screenMode==='home'&&k!=='KeyH')return;
  if(mode==='review'){
   if(k==='Escape'||k==='KeyP'){e.preventDefault();leaveReview()}
   if(k==='Space'&&!e.repeat){e.preventDefault();$('playback').click()}
@@ -348,7 +323,6 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey||!keysValid.includes(k))return;
  if(k==='Tab'&&mode!=='run')return;e.preventDefault();if(e.repeat)return;
- if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyH'){openGuide();return}
  if(k==='KeyR'&&mode!=='ready'){if(!online())restartRun();return}
  if(mode==='run'){
@@ -366,8 +340,8 @@ window.addEventListener('keyup',e=>balanceUp(e.code));
 window.addEventListener('blur',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
 window.addEventListener('pagehide',flushSnow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
-host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted()});
-host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);drawNow=true});
+host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted();syncAudio()});
+host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);syncAudio();drawNow=true});
 function coachHUD(s,u){
  const phase=Math.min(lesson,lessons.length-1);
  const card=$('lessonCard');
@@ -569,7 +543,7 @@ function update(s,u){
 let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){
  if(launchDone||bootFailed||lost||!skyImg.image||!pineImg.image)return;
- launchDone=true;bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
+ launchDone=true;if(arcContext)initAudio();bootProgress(100,'雪场已就绪');setTimeout(requestHD,650);
  // Fade as soon as the first textured frame is submitted, even on cache hits.
  $('boot').classList.add('fade');
  setTimeout(()=>{if(!lost){vis('boot',false);$('boot').classList.remove('fade')}},150)

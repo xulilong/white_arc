@@ -153,8 +153,8 @@ function renderRack(){
  ui('trySet',!wearing?'穿戴':focus.col<5?'穿戴整套':'卸下')
 }
 function turnToPiece(g){
- if(g.col>=5)return g.col===7?-1.32:1.75;
- return g.col===2?-.97:-.75
+ if(g.col===5||g.col===6)return -Math.PI-.34;
+ return g.col===2?-.72:0
 }
 function wearPiece(g){
  if(!hasGear(g))return;

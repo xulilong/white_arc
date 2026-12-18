@@ -10,13 +10,13 @@ attribute vec3 restPose;
 uniform float cut;
 vec3 tailored(vec3 pos){
  if(regionID!=1.||cut<.5)return pos;
- vec3 p=restPose/14000.;
+ vec3 p=restPose/14000.-vec3(0.,.15,0.);
  float waist=1.-smoothstep(.0,.29,abs(p.y-.92));
  float hem=1.-smoothstep(.67,.86,p.y);
  float body=1.-smoothstep(.23,.34,abs(p.z+.04));
  float loft=cut==6.?.10+.032*cos((p.y-.86)*56.):cut==2.||cut==5.||cut==7.?.084:cut==4.?-.044*waist:.014;
  pos.xz*=1.+loft*body;
- pos.y-=hem*body*(cut==10.?.089:cut==4.?.075:cut==2.||cut==5.?.04:0.);
+ pos.y-=smoothstep(.035,.18,pos.y)*hem*body*(cut==10.?.089:cut==4.?.075:cut==2.||cut==5.?.04:0.);
  if(cut==3.||cut==4.||cut==10.)pos.y+=smoothstep(1.24,1.38,p.y)*.026;
  return pos;
 }
@@ -99,21 +99,21 @@ vec3 seams(vec3 c){
 }`;
 rideMat.vertexShader=colorsGL+'varying vec4 cloth;'+rideMat.vertexShader
  .replace('vec4(position,','vec4(tailored(position),')
- .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.,regionID);');
+ .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);');
 rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader.replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+');
 rideMat.needsUpdate=true;
 const followers=[],botGeos=[];
 function makeBotShapes(){
 for(let i of [2,4,6,11]){
  let geo=new T.BufferGeometry(),frame=keyframes[i];
- geo.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);geo.setAttribute('position',new T.BufferAttribute(frame.p,3));geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));geo.setIndex(riderGeo.index);geo.setDrawRange(0,hairLimit);botGeos.push(geo)
+ geo.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);geo.setAttribute('position',new T.BufferAttribute(frame.original,3));geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));geo.setIndex(riderGeo.index);geo.setDrawRange(0,hairLimit);botGeos.push(geo)
 }
 }
 makeBotShapes();
 for(let i=0;i<5;i++){
  let mat=shader(colorsGL+dyeGL+`
   attribute vec3 shade; varying vec3 tint;varying float dist;varying float side;
-  void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;side=abs((modelViewMatrix*vec4(0.,0.,0.,1.)).x);gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.,regionID);}
+  void main(){vec4 h=modelViewMatrix*vec4(tailored(position/14000.),1.);dist=-h.z;side=abs((modelViewMatrix*vec4(0.,0.,0.,1.)).x);gl_Position=projectionMatrix*h;tint=recolor(shade,restPose/14000.-vec3(0.,.15,0.),regionID);}
  `,`varying vec3 tint;varying float dist;varying float side;
  // Use one coverage mask across both sides of every triangle. Layered
  // transparent jacket/boot faces used to obscure the rider during a pass.

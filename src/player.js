@@ -63,7 +63,7 @@ function openStep(n,review=false){
  all('[data-group]',g=>g.hidden=+g.dataset.group!==n);
  all('[data-tab]',b=>{b.classList.toggle('selected',+b.dataset.tab===n);b.setAttribute('aria-pressed',String(+b.dataset.tab===n))});
  vis('priorTab',checking||!save.joined&&kitTab>0);
- spinPreview=kitTab?-.75*(preview.lead==='left'?-1:1):0;
+ spinPreview=0;
  showKit();$('settingsBody').scrollTop=0
 }
 function startSchool(){matchType='school';setMap(1);play()}

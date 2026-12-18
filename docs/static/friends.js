@@ -1560,7 +1560,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
   'unavailable-id':'房号已被占用，请再试一次。',
   'browser-incompatible':'当前浏览器不支持直连，请用 Safari 或 Chrome 打开。',
   'network':'无法连接联机服务，请更换网络再试。',
-  'webrtc':'网络未能建立直连，请换用其他网络或使用房间服务器。'
+  'webrtc':'直连失败，请和好友连接同一 Wi-Fi，并确认房主在线。'
  }[e?.type]||'未能连接好友，请确认双方网络可用并重试。');
  let current=null;
  async function digest(s){

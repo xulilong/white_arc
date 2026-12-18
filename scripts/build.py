@@ -78,7 +78,7 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("care", "motion", "terrain", "features", "escape", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("care", "motion", "terrain", "features", "escape", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -125,7 +125,17 @@ def opening_art(page, online=False):
     return page.replace("@@CARVE_HD@@", hd)
 
 
+def soundtrack(page, online=False):
+    tracks = {}
+    for name in ("summit", "descent"):
+        file = ASSETS / "music" / (name + ".mp3")
+        tracks[name] = (publish_asset(file.name, file.read_bytes()) if online
+                        else "data:audio/mpeg;base64," + data(file))
+    return page.replace("@@TRACKS@@", json.dumps(tracks))
+
+
 def standalone(page):
+    page = soundtrack(page)
     page = opening_art(resort_art(page))
     page = page.replace("@@THREE@@", three_js())
     page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
@@ -173,6 +183,7 @@ def player_file(name, raw, compress=True):
 
 
 def fast_pages(page, rooms):
+    page = soundtrack(page, online=True)
     page = opening_art(resort_art(pages_rules(page), online=True), online=True)
     shell, program = page.split("bootProgress(21,'正在准备雪场');")
     _, body = program.split("<script>", 1)

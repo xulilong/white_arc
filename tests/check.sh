@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 python3 scripts/build.py
 node tests/stream-checks.cjs
 node tests/boot.cjs
+node tests/audio.cjs
 node tests/launch.cjs
 node tests/care.cjs
 node tests/identity.cjs

@@ -2,6 +2,7 @@
 *.bin binary
 *.jpg binary
 *.webp binary
+*.mp3 binary
 docs/index.html -diff linguist-generated=true
 vendor/* linguist-vendored=true
 docs/static/* -diff linguist-generated=true

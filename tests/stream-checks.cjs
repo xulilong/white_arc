@@ -20,6 +20,14 @@ function resource(url){
 }
 // Area art is requested on demand. Eight independent downhill routes per panorama.
 const engineCode=resource(manifest.engine).toString();
+const tracks=JSON.parse(engineCode.match(/const musicTracks=(.*);/)[1]);
+const standalone=fs.readFileSync('build/白弧-单文件.html','utf8');
+for(const name of ['summit','descent']){
+ const song=fs.readFileSync('assets/music/'+name+'.mp3');
+ assert(resource(tracks[name]).equals(song));
+ assert(!page.includes(tracks[name]),'soundtrack must not block first paint');
+ assert(standalone.includes('data:audio/mpeg;base64,'+song.toString('base64')))
+}
 const plates=JSON.parse(engineCode.match(/const atlasPhotos=(.*);/)[1]);
 assert.equal(plates.length,16);
 assert.equal(new Set(plates.map((url,i)=>{
@@ -69,6 +77,29 @@ const unpack=file=>{
  return decode(data)
 };
 const hd=unpack(manifest.hd),quick=unpack(manifest.quick),legacy=unpack(manifest.legacy);
+// Check the actual geometry, independent of the optional braids and clothing dyes.
+function riderFit({rig,gear,shape}){
+ const [n,indices,poses]=new Uint32Array(rig,0,3);
+ const frame=new Int16Array(rig,12+2*indices+4*(9*n+n%2),3*n);
+ const span=(region,axis,alternate)=>{
+  let min=Infinity,max=-Infinity;
+  for(let i=0;i<n;i++)if(gear[i]===region){
+   const j=3*i+axis,p=frame[j]/14000+(alternate?shape[12*n+j]/900:0);
+   min=Math.min(min,p);max=Math.max(max,p)
+  }
+  assert(max>min);
+  return {max,width:max-min}
+ };
+ const male=span(4,1,false).max,female=span(4,1,true).max;
+ assert(male>1.78&&female>1.7&&male-female>.06);
+ assert(span(1,2,true).width<span(1,2,false).width*.91);
+ assert(span(6,1,true).width>.45);
+ for(let i=0;i<n;i++)if(gear[i]===3)for(let pose=0;pose<2*poses;pose++){
+  const j=3*(n*pose+i);
+  assert.equal(shape[j]|shape[j+1]|shape[j+2],0,'the board must remain fixed across body shapes')
+ }
+}
+riderFit(quick);riderFit(hd);
 const start=rawFile(manifest.lobby),tail=rawFile(manifest.moves);
 assert.deepEqual(manifest.first,[4,5,10]);
 assert(rawFile(manifest.plainLobby).equals(start));

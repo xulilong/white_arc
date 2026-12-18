@@ -4,7 +4,7 @@ const code=fs.readFileSync('src/input.js','utf8'),nodes={},poses=[];
 const context=vm.createContext({
  online:()=>false,DT:1/120,mix:(a,b,u)=>a+(b-a)*u,clockT:0,
  mode:'pause',prior:0,save:{detail:'low'},$:(id)=>nodes[id]??={style:{setProperty(){}}},
- heads(){},ui(){},vis(){},clearParticles(){},hideOpponents(){},cameraFollow(s){poses.push(s)},
+ heads(){},syncAudio(){},updateAudio(){},ui(){},vis(){},clearParticles(){},hideOpponents(){},cameraFollow(s){poses.push(s)},
  animatePlayer(){},snowFX(){},renderer:{render(){}},scene:{},cam:{}
 });
 const run=c=>vm.runInContext(c,context);

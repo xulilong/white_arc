@@ -24,7 +24,7 @@ function showroomSky(w,h,cx,cy,unit,zoom){
   if(fill){ctx.fillStyle=fill;ctx.fill()}
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
  }
- const ground=cy+.79*unit,sunY=cy-.2*unit,r=.477*unit;
+ const ground=cy+.89*unit,sunY=cy-.2*unit,r=.477*unit;
  ctx.fillStyle=stops(ctx.createLinearGradient(0,0,0,ground),[
   [0,'#252955'],[.25,'#77598a'],[.49,'#ed8787'],[.68,'#ffbd83'],[.79,'#ffa075'],[1,'#30294a']
  ]);ctx.fillRect(0,0,w,h);
@@ -116,7 +116,7 @@ function renderStudio(){
  const headroom=!s.zoom&&(s.look.cover||s.base.cover) ? .14 : 0;
  if(studio.w!==w||studio.h!==h||studio.zoom!==s.zoom||studio.headroom!==headroom){
   const rect=$('shopStage').getBoundingClientRect();
-  const x=rect.left+rect.width/2,unit=Math.min(rect.height/(1.77+headroom),rect.width/1.89);
+  const x=rect.left+rect.width/2,unit=Math.min(rect.height/(1.98+headroom),rect.width/1.89);
   const y=rect.top+rect.height/2+headroom*unit/2;
   world.background?.dispose();
   world.background=showroomSky(w,h,x,y,unit,s.zoom);
@@ -124,12 +124,12 @@ function renderStudio(){
  }
  const {x,y,unit,rect}=studio;
  const col=s.item?.col;
- const focus=[1.15,.47,.08,1.46,1.43,.83,1.25,1.46][col];
+ const focus=[1.29,.54,.08,1.64,1.61,.92,1.4,1.64][col];
  const factor=s.zoom?[1.78,1.55,1.26,2.55,2.65,1.95,1.86,2.32][col]:1;
- const aim=s.zoom?focus:.81,ppm=Math.min(unit*factor,col===2?rect.width/1.67:Infinity);
+ const aim=s.zoom?focus:.91,ppm=Math.min(unit*factor,col===2?rect.width/1.67:Infinity);
  camera.position.set(0,aim+(s.zoom&&col===2?4.4:.74),5);camera.lookAt(0,aim,0);
  camera.left=-x/ppm;camera.right=(w-x)/ppm;camera.top=y/ppm;camera.bottom=-(h-y)/ppm;camera.updateProjectionMatrix();
- body.geometry=riderGeo;body.scale.x=leadSign;body.rotation.y=.48*leadSign-spinPreview;
+ body.geometry=riderGeo;body.scale.x=leadSign;body.rotation.y=2.29*leadSign+spinPreview;
  rideMat.uniforms.lumi.value=1.12;
  dressExtras(body,s.look,xyz,1,0);
  if(!s.zoom){renderer.render(world,camera);return}

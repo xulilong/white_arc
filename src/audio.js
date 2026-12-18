@@ -1,0 +1,133 @@
+// One audio clock keeps the score, wind, board and short cues together on pause.
+const musicTracks=@@TRACKS@@;
+let audio=null,pageAway=false;
+function audioPaused(){
+ return !save.audio||pageAway||document.hidden||lost||mode==='pause'||(mode==='review'&&!rolling)
+}
+function initAudio(){
+ if(audioPaused())return;
+ const c=unlockArcSound();
+ if(!c)return;
+ if(!audio){
+  const noise=c.createBuffer(1,c.sampleRate*3,c.sampleRate),data=noise.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  const channel=(type,f,q)=>{
+   const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+   filter.type=type;filter.frequency.value=f;filter.Q.value=q;gain.gain.value=0;
+   source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);gain.connect(c.destination);source.start();
+   return {f:filter.frequency,g:gain.gain}
+  };
+  const music=c.createGain();
+  music.gain.value=0;music.connect(c.destination);
+  audio={c,music,wind:channel('lowpass',430,.73),hiss:channel('bandpass',1900,.57),snow:channel('bandpass',650,1.32),
+   buffers:new Map(),pending:new Set(),track:null,choice:'',sleeping:false};
+ }
+ syncAudio()
+}
+function pulse(f,d,v,end=f*1.5){
+ if(!audio||audioPaused())return;
+ const c=audio.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+ o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start();o.stop(t+d+.03)
+}
+async function loadTheme(name){
+ const a=audio;
+ if(a.pending.has(name)||a.buffers.has(name))return;
+ a.pending.add(name);
+ try{
+  const response=await fetch(musicTracks[name],{priority:'low'});
+  if(!response.ok)return;
+  const buffer=await a.c.decodeAudioData(await response.arrayBuffer());
+  a.buffers.set(name,buffer);
+  // A late download must never take over from the current scene.
+  if(a.choice===name&&!audioPaused())startTheme()
+ }catch{
+  // Music is optional. Retry on the next visit, never in the frame loop.
+ }finally{a.pending.delete(name)}
+}
+function startTheme(){
+ const {c,music,choice,buffers}=audio,buffer=buffers.get(choice);
+ if(!buffer||audio.track||audio.counting)return;
+ const source=c.createBufferSource(),level=c.createGain();
+ source.buffer=buffer;source.loop=true;
+ level.gain.value=0;level.gain.setTargetAtTime(1,c.currentTime,choice==='descent'?.025:.16);
+ source.connect(level);level.connect(music);source.start();
+ audio.track={source,level}
+}
+function syncAudio(){
+ if(!audio)return;
+ const a=audio,c=a.c,paused=audioPaused();
+ if(paused!==a.sleeping){
+  a.sleeping=paused;
+  (paused?c.suspend():c.resume()).catch(()=>{})
+ }
+ if(paused)return;
+ const choice=!save.music?'':mode==='run'||mode==='review'?'descent':'summit';
+ if(choice!==a.choice){
+  if(a.track){
+   a.track.level.gain.setTargetAtTime(0,c.currentTime,.065);
+   a.track.source.stop(c.currentTime+.38);
+   a.track=null
+  }
+  a.choice=choice;
+  if(choice)loadTheme(choice)
+ }
+ updateAudio(mode==='review'?replayPose(cursor):state);
+ startTheme()
+}
+function updateAudio(s){
+ if(!audio||audio.sleeping)return;
+ const a=audio,c=a.c,t=c.currentTime,riding=mode==='run'||mode==='review';
+ const countdown=mode==='run'&&online()&&s.t===0;
+ if(a.counting&&!countdown){a.counting=false;startTheme()}
+ a.counting=countdown;
+ const v=riding&&!countdown?s.speed/14:0;
+ const board=save.snowVolume/8,grip=s.air?0:v*board;
+ const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
+ const set=(param,value)=>param.setTargetAtTime(value,t,.065);
+ set(a.wind.g,.21*v);set(a.wind.f,240+275*v);
+ set(a.hiss.g,grip*(.023+.07*edge+.11*slip));set(a.hiss.f,900+1380*edge);
+ set(a.snow.g,grip*(.044+slip*.15+.32*fall+.10*s.landing));set(a.snow.f,430+95*Math.sin(s.d*2.5));
+ // Quick attack on edge changes and impacts, gentler recovery out of a turn.
+ const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
+ const level=countdown?0:save.music/10*(riding?.5:mode==='help'?.22:.42)*(1-.65*focus);
+ if(a.level!==level){
+  a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
+  a.level=level
+ }
+}
+function showSound(){
+ $('sound').classList.toggle('off',!save.audio);
+ $('sound').setAttribute('aria-pressed',String(save.audio));
+ for(const slider of document.querySelectorAll('[data-volume]')){
+  const n=save[slider.dataset.volume];
+  slider.value=n;slider.style.setProperty('--mix',n*10+'%');
+  slider.nextElementSibling.textContent=save.audio?n:'静音';
+  slider.setAttribute('aria-valuetext',save.audio?n+' / 10':'已静音')
+ }
+}
+function toggleAudio(){
+ save.audio=!save.audio;commit();showSound();
+ if(save.audio)initAudio();else syncAudio()
+}
+function volumeControls(box){
+ box.innerHTML=[['music','音乐'],['snowVolume','雪板声']].map(([key,title])=>
+  '<label><b>'+title+'</b><input type="range" aria-label="'+title+'" data-volume="'+key+'" min="0" max="10" step="1"><span aria-hidden="true"></span></label>'
+ ).join('');
+ box.oninput=e=>{
+  save[e.target.dataset.volume]=Number(e.target.value);
+  if(+e.target.value)save.audio=true;
+  showSound();
+  if(!audio)initAudio();else syncAudio()
+ };
+ box.onchange=commit;
+ showSound()
+}
+// Returning players may skip the ticket. Wait for their first real gesture.
+function soundGesture(e){
+ if(!launchDone||e.target.closest?.('#sound')||e.code==='KeyM')return;
+ if(!audio||audio.c.state!=='running')initAudio()
+}
+for(const ev of ['pointerdown','pointerup','keydown','click'])window.addEventListener(ev,soundGesture,true);
+document.addEventListener('visibilitychange',syncAudio);
+window.addEventListener('pagehide',()=>{pageAway=true;syncAudio()});
+window.addEventListener('pageshow',()=>{pageAway=false;syncAudio()});

@@ -44,7 +44,7 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 #review{position:fixed;inset:0;z-index:6;pointer-events:none}.replaytop,.revrow{position:absolute;display:flex;align-items:center;gap:18px;padding:12px 18px;border-radius:8px;background:#06162cce;left:50%;transform:translateX(-50%);white-space:nowrap}.replaytop{top:6%}.replaytop b{color:var(--sea)}.revrow{bottom:5%;pointer-events:auto;width:min(740px,94vw)}#scrub{flex:1;min-width:34px;accent-color:var(--sea)}#live,#reviewBtn{color:var(--sea)}#reviewBtn{padding:11px 13px;border:1px solid #8effef75;border-radius:7px}#reviewBtn:hover{background:#4c8baa42}.revrow button{padding:7px 2px}#revTime{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}
 @@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@BOOT_CSS@@@@CARE_CSS@@</style>
-<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@@@SHOP_CSS@@@@TRAILS_CSS@@@@PLAZA_CSS@@@@RIDE_CSS@@@@SOLO_CSS@@@@BRIEFING_CSS@@</style></head>
+<style id="playStyles">@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@@@SHOP_CSS@@@@TRAILS_CSS@@@@PLAZA_CSS@@@@RIDE_CSS@@@@SOLO_CSS@@@@BRIEFING_CSS@@@@AUDIO_CSS@@</style></head>
 <body>
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
@@ -82,6 +82,16 @@ bootProgress(21,'正在准备雪场');
 <script>
 'use strict';
 @@CARE@@
+// On first entry the engine may arrive well after the gesture that admits the rider.
+let arcContext;
+function unlockArcSound(){
+ try{
+  arcContext??=new (window.AudioContext||window.webkitAudioContext)();
+  if(arcContext.state!=='running')arcContext.resume().catch(()=>{});
+  return arcContext
+ }catch{}
+}
+document.getElementById('careAccept').addEventListener('click',unlockArcSound);
 const care=makeSnowCare();
 care.enter(()=>{
 @@MOTION@@
@@ -100,6 +110,7 @@ bootProgress(79,'正在装配滑手');
 @@FINISH@@
 @@GUIDE@@
 @@INPUT@@
+@@AUDIO@@
 @@PAUSE@@
 @@LOBBY@@
 @@BRIEFING@@

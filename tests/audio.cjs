@@ -1,0 +1,61 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const events={},downloads=[],started=[];
+const listen=(type,handler)=>events[type]=handler;
+const param=()=>({value:0,setTargetAtTime(n){assert(Number.isFinite(n));this.value=n}});
+const context={
+ sampleRate:100,currentTime:0,state:'running',
+ createBuffer:()=>({getChannelData:()=>new Float32Array(300)}),
+ createBufferSource:()=>({connect(){},start(){if(this.buffer.name)started.push(this)},stop(){this.stopped=true}}),
+ createGain:()=>({gain:param(),connect(){}}),
+ createBiquadFilter:()=>({frequency:param(),Q:param(),connect(){}}),
+ decodeAudioData:async name=>({name}),
+ async suspend(){this.state='suspended'},async resume(){this.state='running'}
+};
+const state={t:0,speed:14,d:0,edge:0,slip:0,low:0,landing:0};
+const env={
+ window:{addEventListener:listen},document:{addEventListener:listen,hidden:false},
+ save:{audio:true,music:4,snowVolume:8},mode:'ready',state,launchDone:true,lost:false,
+ online:()=>env.net,unlockArcSound:()=>context,replayPose:()=>state,cursor:0,
+ abs:Math.abs,clamp:v=>Math.max(0,Math.min(v,1)),
+ fetch:name=>new Promise(resolve=>downloads.push({name,finish:(ok=true)=>resolve({ok,arrayBuffer:async()=>name})}))
+};
+const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@','{"summit":"summit","descent":"descent"}');
+vm.runInNewContext(code+'\nthis.mix=()=>audio;',env);
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+(async()=>{
+ env.syncAudio();assert.equal(downloads.length,0);
+ events.pointerdown({target:{}});const mix=env.mix();
+ assert.equal(downloads[0].name,'summit');
+ env.mode='run';env.net=true;env.syncAudio();
+ assert.equal(downloads[1].name,'descent');
+ // Start a race before the lounge music has arrived.
+ downloads[1].finish();downloads[0].finish();await settle();
+ assert.equal(started.length,0);assert.equal(mix.level,0);
+ state.t=.01;env.updateAudio(state);env.syncAudio();
+ assert.equal(started.length,1);assert.equal(started[0].buffer.name,'descent');assert(started[0].loop);
+ const full=mix.level,straight=mix.hiss.g.value;
+ state.edge=.95;env.updateAudio(state);
+ assert(mix.level<full);assert(mix.hiss.g.value>straight);
+ state.air=.4;env.updateAudio(state);
+ assert.equal(mix.snow.g.value,0);assert.equal(mix.hiss.g.value,0);assert.equal(mix.level,full);
+ state.air=0;state.edge=0;state.landing=.5;env.updateAudio(state);
+ assert(mix.level<full);assert(mix.snow.g.value>0);
+ env.mode='pause';env.syncAudio();assert.equal(context.state,'suspended');
+ env.mode='review';env.rolling=true;env.syncAudio();assert.equal(context.state,'running');
+ assert.equal(started.length,1);
+ env.rolling=false;env.syncAudio();assert.equal(context.state,'suspended');
+ env.mode='ready';env.syncAudio();assert.equal(context.state,'running');
+ assert(started[0].stopped);assert.equal(started[1].buffer.name,'summit');
+ events.pagehide();assert.equal(context.state,'suspended');
+ env.save.audio=false;events.pageshow();assert.equal(context.state,'suspended');
+ env.save.audio=true;env.syncAudio();assert.equal(context.state,'running');
+ assert.equal(downloads.length,2);assert.equal(started.length,2);
+ env.save.music=0;env.syncAudio();assert(started[1].stopped);
+ env.mode='run';env.syncAudio();assert(mix.hiss.g.value>0);assert.equal(mix.track,null);
+ mix.buffers.clear();env.save.music=4;env.syncAudio();
+ downloads[2].finish(false);await settle();
+ for(let i=0;i<60;i++)env.updateAudio(state);
+ assert.equal(downloads.length,3);assert(!mix.track);assert(mix.snow.g.value>0);
+ console.log('Music transitions, countdown, snow mix, replay, mute and download failure OK')
+})().catch(e=>{console.error(e);process.exitCode=1});

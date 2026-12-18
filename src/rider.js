@@ -68,7 +68,7 @@ function animatePlayer(s,dt,ready){
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
  let home=ready&&screenMode==='home';
- let e=home?-.04:ready?-.13:effEdge;
+ let e=ready?-.025:effEdge;
  let weight=clamp(4-e*4*direction,0,8),a=Math.floor(weight),b=Math.min(8,a+1),k=weight-a;
  let c=0,amt=0;
  if(s.fall){c=s.fallDir*direction<0?16:17;amt=clamp(falling*1.38+.24*(1-fl/1.38))}
@@ -102,7 +102,7 @@ function animatePlayer(s,dt,ready){
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
  const sweep=s.foot?-.094*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
- let yaw=home?-2.41*leadSign-spinPreview:ready?(-.48*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
+ let yaw=ready?-((home?2.41:2.29)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
  let tilt=(s.air?(.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4):Math.atan(s.rampPitch))+.012*Math.sin(clockT*1.92)*(ready?1:0);
  let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
  if(s.onBox)roll+=s.railBalance*.18;
@@ -206,10 +206,11 @@ function cameraFollow(s,dt,mode,instant){
  spot.set(cx,cy,cz);
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
- let aimY=y+(upper?1.165:ready?.88:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
  if(s.rockD&&s.stop)aimY+=.86;
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
- cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready?43:low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
+ const fitFov=kitTab?(preview?.cover?43:40):35;
+ cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready&&screenMode==='fit'?fitFov:ready||low?43:46)+clamp(s.speed/17)*3.8+s.boostFX*6.5,f);cam.updateProjectionMatrix();
  if(ready&&screenMode==='fit'){
   if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=kitTab?-.61:-.473}
   else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
@@ -219,7 +220,7 @@ function cameraFollow(s,dt,mode,instant){
   // Frame the board on the actual piste. The reserved stage stays clear
   // of the gear rail and of the bottom controls on upright screens.
   const box=$('plazaStage').getBoundingClientRect();
-  const scale=Math.min(box.width/1.73,box.height/(save.cover?1.95:1.78));
+  const scale=Math.min(box.width/1.73,box.height/(save.cover?2.14:1.98));
   cam.fov=2*Math.atan(innerHeight/(2*l*scale))/rad;
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
   const contact=spot.set(s.x,y,-s.d).project(cam);

@@ -171,7 +171,7 @@ function objectives(s){
  return o.map((a,i)=>({name:course.goals[i],done:i===2&&goalType(mapID)==='time'?s.finished&&a<=course.req[i]:a>=course.req[i],value:a,req:course.req[i]}))
 }
 let settled=null,lesson=0,lessonEnd=0,lessonPhase=0;
-const lessons=[['减速','下拉方向杆直到停稳','按住 S 停稳'],['出发','向上推杆重新起滑','按住 W 重新起滑'],['走刃','按住刃，向一侧推过半程','按住 Shift + A 或 D 约 1 秒'],['换刃','按住刃，换到另一侧','保持 Shift，换到另一方向'],['平花','轻点「花」，转满半圈','按 K 完成板头压转'],['起跳','长按跳约半秒，松手后平稳落地','按住空格约半秒，松开直跳并落稳'],['冲刺','能量满 100 后点「冲」','能量满 100 后按 J 冲刺']];
+const lessons=['减速','出发','走刃','换刃','平花','起跳','冲刺'];
 function trainingStep(s){
  if(matchType!=='school')return;
  let counters=[Number(s.stop),Number(s.speed>3),s.arc,s.turns,s.flips,s.cleanAir||0,s.boosts];
@@ -183,7 +183,7 @@ function trainingStep(s){
    if(!save.checkpoint){save.schoolDone=true;s.firstLessonClear=true}
    commit()
   }
-  note(s,lessons[lesson][0]+'通过',lesson===lessons.length-1?'准备挑战首场竞速':'下一项 · '+lessons[lesson+1][0],1.25);
+  note(s,lessons[lesson]+'通过',lesson===lessons.length-1?'准备挑战首场竞速':'下一项 · '+lessons[lesson+1],1.25);
   lesson++;lessonPhase=counters[lesson]||0;lessonEnd=s.t;
   s.lessonsWon=(s.lessonsWon||0)+1;
   if(lesson===6&&s.energy<75)gain(s,75-s.energy);

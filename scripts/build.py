@@ -71,7 +71,11 @@ def brand_art(page):
 
 
 def template():
-    page = read(SRC / "page.html")
+    # Link previews are read before any game code runs. Use the same copy in every edition.
+    page = (read(SRC / "page.html")
+            .replace("@@SHARE_TITLE@@", "白弧 · WHITE ARC")
+            .replace("@@SHARE_TEXT@@", "快叫上你的滑雪搭子一起冒险吧！")
+            .replace("@@SHARE_ART@@", "https://xulilong.github.io/white_arc/static/carve.webp"))
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
@@ -177,6 +181,11 @@ def player_file(name, raw, compress=True):
     return dict(url=publish_asset(name, data), size=len(data), raw=len(raw), gzip=compress)
 
 
+def compact_css(css):
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    return re.sub(r'\s*([{};])\s*', r'\1', css)
+
+
 def fast_pages(page, rooms, hd):
     page = soundtrack(page, online=True)
     page = opening_art(resort_art(pages_rules(page), online=True), online=True)
@@ -194,8 +203,8 @@ def fast_pages(page, rooms, hd):
     style_text, tail = rest.split("</style>", 1)
     # These styles are transferred as a JS string. Avoid shipping comments
     # and escaping thousands of otherwise redundant line breaks.
-    style_text = re.sub(r'/\*.*?\*/', '', style_text, flags=re.S)
-    style_text = re.sub(r'\s*([{};])\s*', r'\1', style_text)
+    style_text = compact_css(style_text)
+    head = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + compact_css(m[1]) + "</style>", head, flags=re.S)
     shell = head + tail
     styles = ("document.head.appendChild(document.createElement('style')).textContent="
               + json.dumps(style_text, ensure_ascii=False) + ";\n")
@@ -223,14 +232,17 @@ def fast_pages(page, rooms, hd):
                     hd=hd,
                     sky=publish_asset("sky.jpg", (ASSETS / "sky.jpg").read_bytes()),
                     pine=publish_asset("pine.webp", (ASSETS / "tree.webp").read_bytes()))
-    loader = read(SRC / "stream.js").replace("@@MANIFEST@@", json.dumps(manifest))
-    loader = loader.replace("@@UNPACK@@", read(SRC / "unpack.js"))
+    loader = read(SRC / "stream.js").replace("@@MANIFEST@@", json.dumps(manifest, separators=(",", ":")))
     # Static, same-origin downloads only. Script execution, game saves and
     # multiplayer stay behind the ticket. Three remains cached across updates.
     preload = "".join(f'<link rel="preload" as="script" href="{manifest[key]}" fetchpriority="high">'
                       for key in ("three", "engine"))
     shell = shell.replace("</title>", "</title>" + preload, 1)
-    result = shell + loader + "</script></body></html>"
+    # Compact the inline bootstrap too, leaving the HTML, SVG and game copy intact.
+    markup, bootstrap = shell.split("<script>", 1)
+    loader = re.sub(r'(?m)^[ \t]*//[^\n]*\n|^[ \t]+', '', bootstrap + loader)
+    loader = loader.replace("@@UNPACK@@", read(SRC / "unpack.js"))
+    result = markup + "<script>" + loader + "</script></body></html>"
     check(result, 1)
     print("Quick start (gzip estimate):", len(gzip.compress(result.encode())) +
           len(gzip.compress(library)) + len(gzip.compress(engine.encode())) +

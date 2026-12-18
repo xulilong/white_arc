@@ -1,8 +1,17 @@
 const assert=require('node:assert/strict');
-let lens=0;
+let lens=0,touchUI=false,lesson=0;
 function pulse(){}
 let tested=0;
 assert.equal(drills.length,10);
+assert.equal(coach.rate,1);
+for(const d of drills){
+ for(const [,id] of d.steps){
+  const pad=describeCue(id,true),keys=describeCue(id,false);
+  assert(pad.label&&keys.label);
+  assert(pad.buttons.every(button=>handTargets[button]));
+  assert(keys.buttons.every(button=>/^(Shift|Tab|空格|[A-Z])$/.test(button)));
+ }
+}
 for(matchType of ['free','career','school','race']){
  for(const map of stations)for(boardID of [0,1,2])for(feel of [.77,1,1.22]){
   setTrack(map);
@@ -55,5 +64,37 @@ for(const index of [3,4,5,6]){
   const u={...blank(),jump:tick<90};step(s,u);checkPractice(s,u)
  }
  assert(practiceDrill,'A straight jump cannot pass '+drills[index].tab)
+}
+// Follow actual physics, including an early release and a clean half-turn.
+boardID=0;feel=1;
+function attempt(index,inputs){
+ matchType=index>=8?'clinic':'free';bigLesson=index===9;setTrack(1);
+ const rider=fresh(),log=[];
+ if(index>=8)rider.speed=14;
+ practiceDrill={index,lens};
+ for(const [seconds,input] of inputs){
+  const u={...blank(),...input};
+  for(let i=0;i<Math.round(seconds/DT);i++){
+   step(rider,u);if(practiceDrill)checkPractice(rider,u)
+  }
+  const cue=liveCoach(rider);
+  if(cue)assert(cue.progress>=0&&cue.progress<=1,JSON.stringify(cue));
+  log.push(cue?.id||rider.drillWon)
+ }
+ return log
+}
+for(touchUI of [false,true]){
+ assert.deepEqual(attempt(0,[[.9,{edge:true,x:-1}],[1.05,{edge:true,x:1}],[.1,{}]]),['switchR','release',0]);
+ assert.deepEqual(attempt(2,[[.6,{x:-1}],[2,{y:1}],[.25,{y:-1}]]),['brake','start',2]);
+ assert.deepEqual(attempt(3,[[.45,{load:.72}],[1.1,{load:.72,x:1}],[.1,{}]]),['pivot','letGo',3]);
+ assert.deepEqual(attempt(4,[[.46,{load:-.72}],[.7,{jump:true}],[.1,{}],[1,{}]]),['ollie','fire','land',4]);
+ assert.deepEqual(attempt(5,[[.7,{jump:true,spin:.5}],[.12,{jump:true,spin:1}],[.1,{}],[.46,{grab:true}],[.43,{}]]),['spin','fire','grab','ungrab',5]);
+ assert.deepEqual(attempt(8,[[1.1,{}],[1.8,{jump:true,spin:.5}],[1.4,{}]]),['kicker','releaseJump','retry']);
+ assert.deepEqual(attempt(9,[[1.1,{}],[1.8,{jump:true,invert:-1}],[2,{}]]),['flip','releaseJump','retry']);
+ assert.deepEqual(attempt(9,[[1.1,{}],[1.8,{jump:true,invert:1}],[2,{}]]),['flip','releaseJump',9]);
+ practiceDrill=null;matchType='school';
+ const beginner=fresh();
+ for(lesson=0;lesson<7;lesson++)assert.equal(liveCoach(beginner).id,['brake','start','left','left','butter','hold','charge'][lesson]);
+ assert.equal(liveCoach(beginner),null)
 }
 console.log(tested+' in-game demos and targeted practice checks OK');

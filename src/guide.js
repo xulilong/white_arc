@@ -1,63 +1,45 @@
 // Each chapter drives a fresh, unscored rider through the same fixed-step simulation as a run.
-// Steps contain the starting time, instruction, keyboard chord and touch gesture.
+// A step names the same input cue used by the live coach. All times are simulation seconds.
 const drills=[
- {tab:'刻滑',title:'连续换刃',en:'CARVING',end:3.55,
+ {tab:'刻滑',title:'连续换刃',end:3.55,
   icon:'M8 28C30 22 1 13 23 4M15 28C37 22 8 13 30 4M3 8l5-4m-5 9 5-4',
-  steps:[[0,'向左立刃，稳住约一秒','Shift + A','刃 + 左推'],[1.22,'保持立刃，向右换边','Shift + D','刃 + 右推'],[2.51,'松刃回中，出弯提速','松开双键','松刃 + 回中']],
-  tip:'干净换刃 +20　1.18 秒内松刃回中可回弹',
+  steps:[[0,'left'],[1.22,'switchR'],[2.51,'release']],
   input:t=>({x:t<1.22?-1:t<2.51?1:0,edge:t<2.51})},
- {tab:'冲刺',title:'蓄能冲刺',en:'BOOST',end:3.9,
+ {tab:'冲刺',title:'蓄能冲刺',end:3.9,
   icon:'M18 3 7 18h9l-3 11 13-17h-9zM3 9h5M2 13h3m18 8h5m-8 4h5',
-  steps:[[0,'按住刃，持续蓄能','Shift','按住刃'],[.88,'带方向刻滑，加快蓄能','Shift + D','刃 + 右推'],[2,'攒满 100，回正冲刺','J','点冲']],
-  tip:'直滑 +6/秒　刻滑 +18/秒　冲刺 2.35 秒',
-  mobileTip:'刃 ↑ 冲　加速 2.35 秒，刹车中断',
+  steps:[[0,'charge'],[0.88,'right'],[2,'boost']],
   input:t=>({edge:t<1.91,x:t>=.88&&t<1.91?1:0,boost:t>=2&&t<2.05})},
- {tab:'控速',title:'搓雪刹停',en:'SPEED CONTROL',end:4.25,
+ {tab:'控速',title:'搓雪刹停',end:4.25,
   icon:'M3 20l24 4c1 0 2-1 2-2M5 16l22 4M4 8l9 5M14 5l5 8m5-5-1 6M2 25h8',
-  steps:[[0,'松刃，向左搓雪','A','左推'],[.93,'横板减速，直到停稳','按住 S','下拉到底'],[2.94,'重新起滑，收身加速','W','向上推']],
-  tip:'X + 方向键微调　冰面提前减速',
-  mobileTip:'冰面提前减速，轻推方向杆',
+  steps:[[0,'skidL'],[0.93,'brake'],[2.94,'start']],
   input:t=>({x:t<.93?-1:0,y:t<.93?0:t<2.94?1:-1})},
- {tab:'平花',title:'平花压转',en:'NOSE BUTTER',end:2.52,
+ {tab:'平花',title:'平花压转',end:2.52,
   icon:'M6 23 23 7q5-4 6 1L12 25q-6 5-6-2ZM4 16a12 12 0 0 1 12-12m-4-3 4 3-4 4m16 9a12 12 0 0 1-12 11m4-4-4 4 4 3',
-  steps:[[0,'压住板头约 0.35 秒','按住 V','按住板头'],[.4,'保持压力，向右旋转','V + D','向右拖动'],[1.56,'转满 180°，松手滑出','松开双键','松手']],
-  tip:'K / L 一键正反压转　连按两次 360°',
-  mobileTip:'点花 180°　连点 360°　接跳连招',
+  steps:[[0,'nose'],[0.4,'pivot'],[1.56,'letGo']],
   input:t=>({load:t<1.56?.72:0,x:t>=.4&&t<1.56?1:0})},
- {tab:'起跳',title:'蓄力起跳',en:'OLLIE',end:2.85,
+ {tab:'起跳',title:'蓄力起跳',end:2.85,
   icon:'M2 24q9 1 15-8v10H2m19 0h9M10 14 23 4m-8 0h8v8m-5 4 8-6',
-  steps:[[0,'先压板尾，准备回弹','按住 B','按住板尾'],[.72,'松压后迅速蓄力','按住 Space','按住跳'],[1.4,'松开起跳，顺坡落地','松开 Space','松开跳']],
-  tip:'松压后 0.22 秒内蓄力　板尾 Ollie · 板头 Nollie',
-  input:t=>({load:t<.67?-.72:0,jump:t>=.72&&t<1.4})},
- {tab:'转体',title:'空中转体',en:'AIR SPIN 360',end:2.32,
+  steps:[[0,'tail'],[0.72,'ollie'],[1.4,'pop']],
+  input:t=>({load:t<.72?-.72:0,jump:t>=.72&&t<1.4})},
+ {tab:'转体',title:'空中转体 360°',end:2.32,
   icon:'M6 12a12 8 0 1 0 5-3M5 6l1 6 6-1M16 3v11m-4-7 4-4 4 4M11 28h10',
-  steps:[[0,'蓄满 0.6 秒，选转向','Space + C','按跳右拖到底'],[.87,'松开起跳，空中抓板','松空格 按G','松跳 按抓板'],[1.44,'提前松手，修正落角','A / D','左右微调']],
-  tip:'Q/E 半圈　Z/C 一圈　大台 I / O 空翻　Shift + C + E 转三圈',
-  mobileTip:'跳键横拖 180° / 360°　大台长拖转多圈，上下拖空翻',
+  steps:[[0,'spin'],[0.87,'grab'],[1.44,'ungrab']],
   input:t=>({jump:t<.87,spin:t<.87?1:0,grab:t>=.87&&t<1.44})},
- {tab:'防摔',title:'化解卡刃',en:'EDGE RECOVERY',end:3.05,
+ {tab:'防摔',title:'化解卡刃',end:3.05,
   icon:'M16 3 4 7v8q0 9 12 14 12-5 12-14V7ZM10 15l4 5 8-9',
-  steps:[[0,'先向左搓雪','A','左推'],[.82,'松刃回中，收住横滑','松开 A','回中'],[1.63,'横滑结束，再压右刃','Shift + D','刃 + 右推']],
-  tip:'横滑时别反压刃，压板时别长按 F',
-  mobileTip:'失衡警告 → 松刃、方向回中',
+  steps:[[0,'skidL'],[0.82,'center'],[1.63,'right']],
   input:t=>({x:t<.82?-1:t<1.63?0:1,edge:t>=1.63})},
- {tab:'镜头',title:'切换视角',en:'CAMERA',end:5.4,
+ {tab:'镜头',title:'切换视角',end:5.4,
   icon:'M3 10h6l3-5h8l3 5h6v16H3ZM21 17a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
-  steps:[[0,'跟随视角，观察板刃','默认','默认'],[1.8,'远景视角，预判旗门','Tab','点相机'],[3.6,'低机位，观察雪面','Tab','再点一次']],
-  tip:'P 暂停　R 重滑　H 教学',
-  mobileTip:'右上角切镜头或暂停　过门 +100 分',
+  steps:[[0,'follow'],[1.8,'camera'],[3.6,'againCam']],
   input:t=>({x:Math.sin(t*2.5)*.78,edge:true})},
- {tab:'跳台',title:'跳台转体',en:'KICKER 360',end:4.65,
+ {tab:'跳台',title:'跳台转体 360°',end:4.65,
   icon:'M2 24h6q9 0 13-13v13z M11 13Q17 1 28 9m-1-5 1 5-5 1',
-  steps:[[0,'对准台面，直线接近','方向回中','松开方向杆'],[1.15,'按住到离台，自动起跳','空格 + C','按住跳向右拖'],[2.7,'松手，顺坡落地','松开双键','松开跳']],
-  tip:'小跳台也能转体　Q / E 半圈　Z / C 一圈',
-  mobileTip:'按住跳横拖，离台后松开　方向杆修角',
+  steps:[[0,'aim'],[1.15,'kicker'],[2.7,'releaseJump']],
   input:t=>({jump:t>=1.15&&t<2.7,spin:t>=1.15&&t<2.7?1:0})},
- {tab:'空翻',title:'大跳台空翻',en:'BACKFLIP',end:5.05,
+ {tab:'空翻',title:'大跳台后空翻',end:5.05,
   icon:'M26 12a11 11 0 1 0 0 8m0-15v8h-8 M9 19l8-9m-4 10 6-3-2-5m4-5 2 1',
-  steps:[[0,'对准大跳台正中','方向回中','松开方向杆'],[1.1,'蓄力，保持到离台','空格 + O','按跳向下拖'],[2.78,'松手，等雪板转正','松开双键','松开跳']],
-  tip:'I 前翻　O 后翻　大跳台才有足够腾空时间',
-  mobileTip:'向上拖跳键前翻，向下拖后翻　离台再松手',
+  steps:[[0,'aim'],[1.1,'flip'],[2.78,'releaseJump']],
   input:t=>({jump:t>=1.1&&t<2.78,invert:t>=1.1&&t<2.78?1:0})}
 ];
 function demoClip(index){
@@ -72,13 +54,14 @@ function demoClip(index){
  return samples
 }
 
-// Practice starts a regular free run. Only the prompt is specific to the chosen chapter.
+// Only count a new landing from this attempt. Previous records cannot pass the current drill.
 let practiceDrill=null;
 function checkPractice(s,u){
  const p=practiceDrill;
- if(s.fall){p.skid=p.neutral=0;return}
+ if(s.fall){p.skid=p.neutral=p.skidded=p.stopped=p.retryUntil=0;return}
  const landed=(s.cleanAir||0)>(p.lands||0);
  p.lands=s.cleanAir||0;
+ if(p.index===2&&!u.edge&&abs(s.slip)>.33&&s.low<.1)p.skidded=true;
  if(p.index===6){
   if(!u.edge&&abs(s.slip)>.33&&s.low<.1){p.skid=sg(s.slip);p.neutral=0}
   if(p.skid&&!u.edge&&abs(u.x)<.15&&abs(s.slip)<.15)p.neutral=p.skid;
@@ -87,36 +70,152 @@ function checkPractice(s,u){
  switch(p.index){
   case 0:passed=s.bonus>0;break;
   case 1:passed=s.boosts>0;break;
-  case 2:passed=s.stop;break;
+  case 2:if(s.stop&&p.skidded)p.stopped=true;passed=p.stopped&&!s.stop&&u.y<-.3;break;
   case 3:passed=s.flips>(p.flips||0);p.flips=s.flips;break;
   case 4:passed=landed&&s.chargeType<0;break;
   case 5:passed=landed&&s.d-s.cleanAt<.3&&abs(s.yawSpin-s.spinStart)>1.5*PI;break;
   case 6:passed=p.neutral*s.edge<-.57&&abs(s.slip)<.14;break;
   case 7:passed=lens!==p.lens;break;
-  case 8:passed=landed&&s.rampLands&&s.maxSpin>=180;break;
-  case 9:passed=landed&&s.inversions>0;break
+  case 8:passed=landed&&s.takeoff>.05&&abs(s.yawSpin-s.spinStart)>1.5*PI;break;
+  case 9:passed=landed&&s.takeoff>1.4&&s.somersault>0;break
  }
+ if(!passed&&[4,5,8,9].includes(p.index)&&s.airs>(p.airs||0)){
+  const angle=Math.round(abs(s.yawSpin-s.spinStart)/PI)*180;
+  p.retry=u.grab?'落地前先松开抓板':p.index===9?'按住后空翻，离台后再松':p.index===4?'先压板尾，再蓄力起跳':
+   angle<360?'只转了 '+angle+'°，再试一次':'方向回中，稳稳落地';
+  p.retryUntil=s.t+1.15
+ }
+ p.airs=s.airs;
  if(passed){
-  practiceDrill=null;note(s,drills[p.index].title+'完成',p.index>=8?'准备下一次试跳':'继续自由滑行',1.9);pulse(720,.16,.05,1020)
+  s.drillWon=p.index;s.wonAt=s.t;practiceDrill=null;note(s,drills[p.index].title+'完成',p.index>=8?'准备下一次试跳':'继续自由滑行',1.9);pulse(720,.16,.05,1020)
  }
 }
-function practiceCue(s){
- const {index}=practiceDrill,drill=drills[index];
- const hints=[
-  s.releaseTime>0?'松刃并回中，触发出弯回弹':s.arc?'保持立刃，换到另一侧':'向一侧立刃，稳住约一秒',
-  s.energy===100?(touchUI?'点「冲」提速':'按 J 提速'):(touchUI?'按住「刃」蓄能　':'按住 Shift 蓄能　')+s.energy+' / 100',
-  touchUI?'下拉方向杆直到停稳':'按住 S 直到停稳',
-  touchUI?'点花半圈 · 连点一圈':'K / L 半圈 · 连按两次一圈',
-  touchUI?'先压板尾，再长按跳，松手起跳':'先压 B，松开后立刻按住空格蓄力，松开起跳',
-  touchUI?'按跳蓄满，向右拖到底再松手':'空格蓄满，按住 C 再松空格',
-  touchUI?'搓雪后回中，再按刃换方向':'按 A 搓雪，松开回中，再按 Shift + D',
-  touchUI?'点右上角相机切换镜头':'按 Tab 切换镜头',
-  touchUI?'按住跳横拖，离台再松开':'按住空格 + C，离台再松开',
-  touchUI?'按住跳下拖，离台再松开':'按住空格 + O，离台再松开'
- ];
- return drill.tab+'　·　'+hints[index]
+
+// Touch chord, instruction, keyboard chord, optional keyboard-specific wording.
+// The same labels describe the filmed input, the real control and a live retry.
+const cues={
+ left:['刃 ←','按住刃，左推约 1 秒','Shift A','一起按住约 1 秒'],
+ right:['刃 →','按住刃，右推摇杆','Shift D','一起按住向右刻滑'],
+ switchR:['刃 →','刃不松，换到右侧','Shift D','按住 Shift，改按 D'],
+ switchL:['刃 ←','刃不松，换到左侧','Shift A','按住 Shift，改按 A'],
+ release:['刃 摇杆','同时松开，回弹出弯','Shift D','同时松开，回弹出弯'],
+ charge:['刃','按住蓄能','Shift'],
+ boost:['冲','满 100，点一下','J','满 100，按一下'],
+ skidL:['←','松刃，左推搓雪','A','松开 Shift，按住 A'],
+ brake:['↓','下拉摇杆直到停稳','S','按住直到停稳'],
+ start:['↑','上推摇杆重新起滑','W','按住重新起滑'],
+ center:['摇杆','松手回中，等板滑正','A','松开，等板滑正'],
+ nose:['板头','按住 0.4 秒','V'],
+ pivot:['板头','不松手，向右拖住','V D','保持 V，再按住 D'],
+ letGo:['板头','转满 180° 后松手','V D','转满 180° 后全松'],
+ butter:['花','点一次转 180°','K','按一次转 180°'],
+ waitButter:['花','等转完再做下一步','K'],
+ tail:['板尾','按住至少 0.4 秒','B'],
+ ollie:['跳','按住跳，再松板尾','空格','按住空格，再松 B'],
+ hold:['跳','按住蓄力 0.6 秒','空格'],
+ pop:['跳','松开起跳，方向回中','空格','松开起跳，松方向键'],
+ spin:['跳','按住右拖至 360°，蓄满松手','空格 C','按住 0.6 秒后全松'],
+ grab:['抓板','松跳后按住抓板','G','松开空格和 C，按 G'],
+ ungrab:['抓板','落地前松手','G','落地前松开 G'],
+ follow:['相机','跟随视角','Tab'],
+ camera:['相机','点一下切远景','Tab','按一下切远景'],
+ againCam:['相机','再点切低机位','Tab','再按切低机位'],
+ aim:['摇杆','回中，对准跳台','','松开方向键，对准跳台'],
+ kicker:['跳','按住右拖至 360°，离台再松','空格 C','同时按住直到离台'],
+ flip:['跳','按住下拖，保持到离台','空格 O','同时按住直到离台'],
+ releaseJump:['跳','离台后松手，落稳','空格','离台后全松，落稳'],
+ fire:['跳','现在松手起跳','空格','现在松开起跳'],
+ land:['','方向回中，准备落地','','松开方向键，准备落地'],
+ recover:['','松开按键，等滑手站稳',''],
+ retry:['','这次没转够，准备再试','']
+};
+function describeCue(id,touch=touchUI,index){
+ const [pad,gesture,keys,action]=cues[id];
+ const buttons=(touch?pad:keys).split(' ').filter(Boolean);
+ if(!touch&&(id==='releaseJump'||id==='fire'&&index===5))buttons.push(index===9?'O':'C');
+ return {id,buttons,label:touch?gesture:action||gesture}
 }
-const coach={index:0,time:0,rate:.5,playing:true,dirty:true,step:-1,clip:[],origin:'ready',touch:false};
+function liveCoach(s){
+ const school=matchType==='school',p=practiceDrill;
+ if(!school&&!p)return null;
+ const show=(id,progress=0,label='')=>{
+  const cue=describeCue(id,touchUI,p?.index);
+  cue.progress=clamp(progress);if(label)cue.label=label;
+  return cue
+ };
+ if(s.fall||s.blocked)return show('recover');
+ if(s.stop)return show('start');
+ if(!school&&s.t<p.retryUntil&&!s.charging&&!s.foot)return show('retry',0,p.retry);
+ const carve=()=>{
+  if(s.releaseTime>0&&!school){
+   const release=show('release',s.releaseTime/1.18);
+   if(!touchUI&&s.lastArc<0)release.buttons[1]='A';
+   return release
+  }
+  const change=s.lastArc&&s.t-s.turnTime<4.2;
+  const dir=change?-s.lastArc:s.arcSide||-1;
+  return show(change?dir<0?'switchL':'switchR':dir<0?'left':'right',s.arcSide===dir?s.arcLen/4.4:0)
+ };
+ const charge=()=>s.energy>=100?show('boost',1):show('charge',s.energy/100,'按住蓄能  '+s.energy+' / 100');
+ const turn=(id,ready)=>{
+  if(!s.charging)return show(id);
+  const amount=abs(s.spin)*360,down=id==='flip';
+  if(!ready)return show(id,0,down?(touchUI?'向下拖过半个键，别松手':'保持空格，加按 O'):
+   (touchUI?(amount>360?'往回收一点':'再向右拖一点')+'  '+amount+'° / 360°':'按住空格和 C 转一圈'));
+  return show(id,s.charging/.6,'保持  '+(down?'后空翻':'360°')+'  ·  '+(p.index===5?'蓄满再松':'离台再松'))
+ };
+ const jump=()=>s.air?show('land'):s.charging>=.599?show('fire',1):show('hold',s.charging/.6);
+ if(school){
+  switch(lesson){
+   case 0:return show('brake',1-s.speed/9);
+   case 1:return show('start',s.speed/3);
+   case 2:case 3:return carve();
+   case 4:return s.autoTurn?show('waitButter',s.pivotT/s.pivotGoal):show('butter');
+   case 5:return jump();
+   case 6:return charge();
+   default:return null
+  }
+ }
+ switch(p.index){
+  case 0:return carve();
+  case 1:return s.energy>=87&&s.energy<100?show('right',s.energy/100,'向右刻滑蓄能  '+s.energy+' / 100'):charge();
+  case 2:return p.stopped?show('start',s.speed/3):p.skidded?show('brake',1-s.speed/9):show('skidL',abs(s.slip)/.33);
+  case 3:
+   if(s.autoTurn)return show('waitButter',s.pivotT/s.pivotGoal);
+   if(s.half)return show('letGo',1);
+   if(s.flipHold)return show('pivot',s.pivotT/s.pivotGoal,'保持到 '+s.pivotGoal*180+'°   '+Math.round(abs(s.pivot)/rad)+'°');
+   return s.pressT>=.39?show('pivot'):show('nose',s.pressT/.4);
+  case 4:
+   if(s.air)return show('land');
+   if(s.charging&&s.chargeType!==-1)return show('pop',0,'先松开，再从压板尾开始');
+   if(s.charging)return jump();
+   return s.foot<0&&s.pressT>=.4||s.rebound>0&&s.stash<0?show('ollie'):show('tail',s.foot<0?s.pressT/.4:0);
+  case 5:
+   if(s.air)return s.air>.24?show('grab',s.grabTime/.24):show('ungrab');
+   if(s.charging>=.599&&abs(s.spin)>=1)return show('fire',1,touchUI?'松开跳键，转体起跳':'松开空格和 C 起跳');
+   return turn('spin',abs(s.spin)>=1);
+  case 6:return p.neutral?show(p.neutral<0?'right':'left',abs(s.edge)/.57):p.skid?show('center',1-abs(s.slip)/.4):show('skidL',abs(s.slip)/.33);
+  case 7:return show('camera',0,touchUI?'点右上角相机切换视角':'按一下切换视角');
+  case 8:case 9:{
+   const ramp=features.find(f=>f.kind==='jump');
+   if(s.air){
+    const elapsed=s.airtime-s.air;
+    if(elapsed<.30&&s.takeoff>.05){
+     if(p.index===8&&!s.spinLock)return show('kicker',0,touchUI?'跳键向右拖，补转一圈':'马上按 C 补转');
+     if(p.index===9&&!s.somersault)return show('flip',0,touchUI?'向下拖，完成后空翻':'马上按 O 后空翻')
+    }
+    return show('releaseJump',1-s.air/s.airtime)
+   }
+   if(!ramp||s.d>ramp.d)return show('retry');
+   const gap=ramp.d-s.d;
+   if(gap>22&&!s.charging)return show('aim',1-gap/ramp.d);
+   const flip=p.index===9;
+   return turn(flip?'flip':'kicker',flip?s.old.invert>0:abs(s.spin)===1)
+  }
+ }
+}
+
+const coach={index:0,time:0,rate:1,playing:true,dirty:true,step:-1,clip:[],origin:'ready',touch:false};
 // Temporarily borrow a separate piste for coaching. Preserve generated adventure
 // segments and the paused run's exact course, even if the player changes lessons.
 function restoreLessonTrack(){
@@ -125,27 +224,48 @@ function restoreLessonTrack(){
  coach.saved=null;rebuild()
 }
 function showChapter(index){
- if(index>=8||coach.saved?.matchType==='adventure'||matchType==='adventure'){
+ if(index>=8||['adventure','clinic'].includes(coach.saved?.matchType??matchType)){
   coach.saved??={mapID,course,TOTAL,starts,SECTIONS,gates,features,matchType,courseStyle,bigLesson};
   matchType=index>=8?'clinic':'free';bigLesson=index===9;setTrack(1);rebuild()
  }else restoreLessonTrack();
  const d=drills[index];
- coach.index=index;coach.time=0;coach.step=-1;coach.clip=demoClip(index);
+ coach.index=index;coach.angle=0;coach.time=0;coach.step=-1;coach.clip=demoClip(index);
  clearParticles();coach.dirty=true;
- ui('coachNumber',String(index+1).padStart(2,'0')+' / '+String(drills.length).padStart(2,'0'));ui('coachEn',d.en);ui('coachTitle',d.title);
+ ui('coachNumber',String(index+1).padStart(2,'0')+' / '+String(drills.length).padStart(2,'0'));ui('coachTitle',d.title);
  for(const [i,b] of Array.from($('coachTabs').children).entries())b.setAttribute('aria-pressed',String(i===index));
  setGuideDevice(coach.touch);
  setDemoPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);
  if(!coach.playing)coach.time=d.steps[1][0]*.72
 }
+const isRelease=id=>['release','center','letGo','pop','fire','ungrab','releaseJump','aim'].includes(id);
+const keycaps=buttons=>buttons.map(k=>'<kbd>'+k+'</kbd>').join('<em>+</em>');
+function showHands(touch){
+ document.body.classList.toggle('touch',touch);
+ vis('touch',touch);vis('charge',mode!=='help'||touch)
+}
+// Highlight the real controls, including the active half of the split press button.
+// Both the demonstration and the live hint use these same physical targets.
+const handTargets={'刃':'edge','花':'butter','冲':'charge','跳':'jump','板头':'lh','板尾':'lt','抓板':'lh','相机':'view','摇杆':'pad','↑':'pad','↓':'pad','←':'pad','→':'pad'};
+function pointHands(cue){
+ const id=cue?.id||'',signature=mode+id;
+ if(coach.pointing===signature)return;
+ coach.pointing=signature;
+ for(const el of document.querySelectorAll('[data-gesture]'))delete el.dataset.gesture;
+ if(!cue||id==='follow'||id==='waitButter')return;
+ for(const b of describeCue(id,true).buttons){
+  const key=handTargets[b];
+  const el=$(key==='view'&&mode==='help'?'coachCam':key);
+  el.dataset.gesture=isRelease(id)?'松':key==='pad'?b:['pivot','spin','kicker'].includes(id)?'→':id==='flip'?'↓':''
+ }
+}
 function setGuideDevice(touch){
  coach.touch=touch;coach.step=-1;coach.dirty=true;
+ showHands(touch);pointHands(null);
  $('coachKeys').setAttribute('aria-pressed',String(!touch));$('coachTouch').setAttribute('aria-pressed',String(touch));
  const d=drills[coach.index];
- ui('coachNote',touch&&d.mobileTip||d.tip);
- $('coachSteps').innerHTML=d.steps.map(([,label,k,m],i)=>{
-  const keys=(touch?m:k).split(' ').map(c=>['+','/'].includes(c)?c:'<kbd>'+c+'</kbd>').join(' ');
-  return '<button><i>0'+(i+1)+'</i><span>'+label+'</span><strong>'+keys+'</strong></button>'
+ $('coachSteps').innerHTML=d.steps.map(([,id],i)=>{
+  const {buttons,label}=describeCue(id,touch,coach.index);
+  return '<button class="'+(isRelease(id)?'lift':'')+'"><i>0'+(i+1)+'</i><strong>'+keycaps(buttons)+'</strong><span>'+label+'</span></button>'
  }).join('');
  Array.from($('coachSteps').children).forEach((button,i)=>button.onclick=()=>{
   seekDemo(d.steps[i][0]);setDemoPlaying(true)
@@ -161,11 +281,13 @@ function openGuide(){
  if(online()||panelOpen||!['ready','run','pause'].includes(mode))return;
  if(waitForMoves(openGuide))return;
  coach.origin=mode;coach.touch=touchUI;coach.opponents=followers.map(op=>op.root.visible);
- coach.focus=document.activeElement;
+ coach.focus=document.activeElement;coach.rate=1;ui('coachRate','1.0×');
  if(mode==='run')clearHeldTricks();
+ let index=coach.index;
+ if(mode!=='ready')index=matchType==='school'?([2,2,0,0,3,4,1][lesson]??0):state.practiceIndex??index;
  clearKeys();hideOpponents();mode='help';heads();
- $('coachPractice').firstElementChild.textContent=coach.origin==='ready'?'去练习':'继续滑行';
- showChapter(coach.index);$('coachBack').focus({preventScroll:true})
+ ui('coachAction',coach.origin==='ready'?'上雪练习':'继续滑行');
+ showChapter(index);$('coachTitle').focus({preventScroll:true})
 }
 function leaveGuide(practice=false){
  restoreLessonTrack();
@@ -173,6 +295,7 @@ function leaveGuide(practice=false){
  mode=origin;coach.clip=[];clearParticles();clearKeys();drawNow=true;prior=performance.now();
  followers.forEach((op,i)=>op.root.visible=coach.opponents[i]);
  if(practice&&origin==='ready'){
+  touchUI=coach.touch;
   if(coach.index>=8){bigLesson=coach.index===9;matchType='clinic';setMap(1);play();return}
   matchType='free';setMap(mapID);play(false,false,coach.index);return
  }
@@ -180,24 +303,48 @@ function leaveGuide(practice=false){
  heads();
  if(coach.focus?.isConnected)coach.focus.focus({preventScroll:true})
 }
+function nextDrill(delta){showChapter((coach.index+drills.length+delta)%drills.length)}
 function guideKey(e){
- if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.metaKey||e.ctrlKey||e.altKey||$('coachLibrary').open)return;
+ if(e.code.startsWith('Shift'))coach.shift=e.code;
  if(e.target===$('coachSeek')&&e.code.startsWith('Arrow'))return;
  if(e.code==='Enter'&&e.target.tagName==='BUTTON')return;
+ // Hand the very first gameplay key to the regular handler. A reference opened
+ // from a paused run can never replace that run or start a different exercise.
+ const keys=drills[coach.index].steps.flatMap(([,id])=>describeCue(id,false,coach.index).buttons);
+ const jump=e.code==='Space'&&keys.includes('空格')&&!e.target.closest('.coachTimeline');
+ const move=e.code.startsWith('Key')&&(keys.includes(e.code.slice(3))||coach.index===3&&['KeyK','KeyL','KeyB'].includes(e.code));
+ if(!e.repeat&&coach.origin==='ready'&&(jump||move||coach.index===1&&e.code.startsWith('Shift'))){
+  coach.touch=false;leaveGuide(true);
+  if(e.shiftKey)pressed.add(coach.shift||'ShiftLeft');
+  return true
+ }
  const actions={Escape:()=>leaveGuide(),KeyH:()=>leaveGuide(),KeyP:()=>leaveGuide(),
-  ArrowLeft:()=>showChapter((coach.index+drills.length-1)%drills.length),
-  ArrowRight:()=>showChapter((coach.index+1)%drills.length),
+  ArrowLeft:()=>nextDrill(-1),ArrowRight:()=>nextDrill(1),
   Space:()=>setDemoPlaying(!coach.playing),Enter:()=>leaveGuide(true)};
  const fn=actions[e.code];if(fn){e.preventDefault();if(!e.repeat)fn()}
 }
 function initGuide(){
+ const menu=$('coachLibrary');
  $('coachTabs').innerHTML=drills.map(d=>'<button><svg aria-hidden="true" viewBox="0 0 32 32"><path d="'+d.icon+'"/></svg>'+d.tab+'</button>').join('');
- Array.from($('coachTabs').children).forEach((b,i)=>b.onclick=()=>showChapter(i));
+ Array.from($('coachTabs').children).forEach((b,i)=>b.onclick=()=>{menu.close();showChapter(i)});
+ $('coachList').onclick=()=>{menu.showModal();$('coachTabs').children[coach.index].focus()};
+ $('coachClose').onclick=()=>menu.close();
+ $('coachPrev').onclick=()=>nextDrill(-1);$('coachNext').onclick=()=>nextDrill(1);
  $('coachBack').onclick=()=>leaveGuide();$('coachPractice').onclick=()=>leaveGuide(true);
  $('coachKeys').onclick=()=>setGuideDevice(false);$('coachTouch').onclick=()=>setGuideDevice(true);
  $('coachPlay').onclick=()=>setDemoPlaying(!coach.playing);
- $('coachRate').onclick=()=>{coach.rate=coach.rate===.5?1:coach.rate===1?.25:.5;ui('coachRate',coach.rate+'×')};
- $('coachSeek').oninput=e=>{setDemoPlaying(false);seekDemo(+e.target.value/1000*drills[coach.index].end)}
+ $('coachCam').innerHTML=$('view').innerHTML;
+ $('coachCam').onclick=()=>{
+  if(coach.index===7)seekDemo(drills[7].steps[(coach.step+1)%3][0]);
+  else coach.angle=(coach.angle+1)%3;
+  coach.dirty=true
+ };
+ $('coachRate').onclick=()=>{coach.rate=coach.rate===1?.5:coach.rate===.5?.25:1;ui('coachRate',coach.rate===1?'1.0×':coach.rate+'×')};
+ $('coachSeek').oninput=e=>{setDemoPlaying(false);seekDemo(+e.target.value/1000*drills[coach.index].end)};
+ $('run').addEventListener('pointerdown',e=>{
+  if(mode==='help'&&coach.origin==='ready'&&coach.touch&&e.button===0&&e.target.closest('#pad,.action,#charge'))leaveGuide(true)
+ },true)
 }
 function guideReadout(s,index){
  const deg=n=>Math.round(Math.abs(n))+'°';
@@ -227,10 +374,17 @@ function frameDemo(tall,paused=false){
   left=Math.min(left,a);right=Math.max(right,a);top=Math.max(top,b);bottom=Math.min(bottom,b)
  }
  const p=cam.projectionMatrix.elements;
+ if(!paused){
+  const fit=Math.min(1,(tall?1.52:.66)/(right-left),(tall?.46:1.04)/(top-bottom));
+  p[0]*=fit;p[5]*=fit;
+  p[8]=(left+right)*.5*fit+(tall?0:coach.touch&&document.body.classList.contains('flip')?.08:-.08);
+  p[9]=clamp((top+bottom)*.32*fit+(tall?.105:-.12),top*fit-(tall?.16:.75),bottom*fit+(tall?.36:.5));
+  return
+ }
  const fit=Math.min(1,(tall?1.64:.83)/(right-left),(tall?.52:1.08)/(top-bottom));
  p[0]*=fit;p[5]*=fit;
- p[8]=(tall?0:paused?-.35:.5)+(left+right)*.5*fit;
- const y=tall?.56:paused?.16:.17;
+ p[8]=(tall?0:-.35)+(left+right)*.5*fit;
+ const y=tall?.56:.16;
  p[9]=clamp((top+bottom)*.28*fit-y,top*fit-(tall?.83:.78),bottom*fit-(tall?.3:-.39))
 }
 function renderGuide(dt){
@@ -244,17 +398,28 @@ function renderGuide(dt){
  const part=time<d.steps[1][0]?0:time<d.steps[2][0]?1:2;
  if(part!==coach.step){
   coach.step=part;
+  const cue=describeCue(d.steps[part][1],coach.touch,index);
+  pointHands(coach.touch?cue:null);
+  $('coachChord').innerHTML=keycaps(cue.buttons);
+  $('coachChord').classList.toggle('lift',isRelease(cue.id));
+  ui('coachHint',isRelease(cue.id)?'松开':cue.id==='follow'?'跟随视角':['camera','againCam','boost'].includes(cue.id)?'轻按':'按住');
   Array.from($('coachSteps').children).forEach((b,i)=>b.setAttribute('aria-current',String(part===i)))
+ }
+ const start=d.steps[part][0],end=d.steps[part+1]?.[0]??d.end;
+ $('coachSteps').style.setProperty('--part',(time-start)/(end-start));
+ if(coach.touch){
+  if(index===5&&part===2&&!s.air)pointHands(null);
+  drawHands(s,s.old,index===3);drawCharge(s,s.old)
  }
  $('coachSeek').value=Math.round(time/d.end*1000);
  $('coachSeek').style.setProperty('--played',time/d.end*100+'%');
  const [value,unit]=guideReadout(s,index);ui('coachValue',value);ui('coachUnit',unit);
  // Offset the projection instead of cropping the canvas so both the board and the landing stay in frame.
- const tall=innerWidth<=innerHeight*1.04,wideShot=index===7&&part===1,lowShot=index===7&&part===2;
- const distance=(index>=8?5.75:wideShot?5.9:index===7?3.9:index===4||index===5?4.05:3.84)*(tall?2:Math.max(1,1.65/cam.aspect));
- const heading=index===7?s.yaw*.48:((index===0?-.5:index===3?.88:.62)*leadSign+s.yaw*.65);
+ const tall=innerWidth<=innerHeight*1.04,angle=index===7?part:coach.angle,wideShot=angle===1,lowShot=angle===2;
+ const distance=(wideShot?6.4:index>=8?5.75:index===7?3.9:index===4||index===5?4.05:3.84)*(tall?2:Math.max(1,1.65/cam.aspect));
+ const heading=angle===2?-.8:wideShot||index===7?s.yaw*.48:((index===0?-.5:index===3?.88:.62)*leadSign+s.yaw*.65);
  const floor=heightAt(s.d),dy=floor-slopeAt(s.d)*distance*Math.cos(heading);
- cam.position.set(s.x-Math.sin(heading)*distance,dy+(index>=8?1.7:lowShot?.72:wideShot?2.55:1.11)+s.loft*.46,-s.d+Math.cos(heading)*distance);
+ cam.position.set(s.x-Math.sin(heading)*distance,dy+(lowShot?.72:wideShot?2.55:index>=8?1.7:1.11)+s.loft*.46,-s.d+Math.cos(heading)*distance);
  cam.fov=(index===7?46:42)+s.boostFX*6;cam.updateProjectionMatrix();
  animatePlayer(s,coach.dirty?.3:dt*rate,false);
  cam.lookAt(s.x+pivotX*.65,floor+.71+s.loft*.65+s.lipLift*.65-abs(s.edge)*.19,-s.d);

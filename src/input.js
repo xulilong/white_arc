@@ -121,14 +121,17 @@ for(let id of ['lh','lt'])$(id).onclick=e=>{
 function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
 function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
- const ready=mode==='ready';
+ const ready=mode==='ready',preview=mode==='help';
+ if(ready)touchUI=smallDevice||innerWidth<=670;
+ document.body.classList.toggle('teaching',preview);
+ document.body.classList.remove('coaching');
+ pointHands(null);vis('coachLive',false);showHands(preview?coach.touch:touchUI);
  if(ready)useHD();
  vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
- vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run');vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
+ vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run'||preview);vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
  vis('finishScreen',mode==='finish'||mode==='netwait');
  vis('lastHit',mode==='lastHit');
- document.body.classList.toggle('training',mode==='run'&&matchType==='school');
- document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||(ready&&screenMode!=='shop'));syncAudio();
+ document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||preview||(ready&&screenMode!=='shop'));syncAudio();
 }
 // Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
@@ -211,17 +214,12 @@ function play(computer=false,introRace=false,drillIndex=null){
   // Keep the source chapter after the success cue clears practiceDrill.
   const index=matchType==='clinic'?(bigLesson?9:8):drillIndex;
   state.practiceIndex=index;practiceDrill={index,lens};
-  if(matchType==='clinic'){
-   state.speed=14;note(state,drills[index].title,practiceCue(state),2.15)
-  }else{
-   const [,,key,mobile]=drills[index].steps[0];
-   note(state,drills[index].title+'练习',touchUI?mobile:key,2.4)
-  }
+  if(matchType==='clinic')state.speed=14;
+  if(index===1)state.energy=82;
  }
  if(matchType==='school'){
   if(lesson===1){state.speed=0;state.stop=true}
   if(lesson===6)gain(state,75);
-  if(lesson)note(state,'接上次进度',lessons[lesson][0],1.2)
  }
  if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
  if(matchType!=='adventure')changeHorizon(sectorOf(mapID));
@@ -285,7 +283,7 @@ window.addEventListener('keydown',e=>{
  if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
  if(panelOpen){if(k==='Escape')backPanel();else if(multi.view==='solo')soloKey(e);else if(multi.view==='rules'||multi.view==='soloRules')briefKey(e);return}
- if(mode==='help'){guideKey(e);return}
+ if(mode==='help'&&!guideKey(e))return;
  if(mode==='pause'){pauseKeys(e);return}
  if(mode==='finish'||mode==='netwait'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
@@ -335,23 +333,37 @@ window.addEventListener('pagehide',flushSnow);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSnow();if(document.hidden&&mode==='run'){if(online())clearKeys();else overlay('pause')}});
 host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted();syncAudio()});
 host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);syncAudio();drawNow=true});
-function coachHUD(s,u){
- const phase=Math.min(lesson,lessons.length-1);
- const card=$('lessonCard');
- if(card.dataset.index!==String(phase)){
-  card.dataset.index=phase;
-  ui('skillName',lessons[phase][0]);ui('skillCount','0'+(phase+1)+' / 07');
-  card.style.setProperty('--learn',((phase+1)/7)*100+'%')
+function coachHUD(s){
+ const cue=liveCoach(s),won=s.drillWon!=null&&s.t-s.wonAt<1.9;
+ const active=!!cue||won;
+ if(document.body.classList.contains('coaching')!==active)document.body.classList.toggle('coaching',active);
+ vis('coachLive',active);
+ pointHands(touchUI?cue:null);
+ if(!active)return;
+ // Keep a single goal visible through charging, takeoff and landing.
+ vis('guideMeter',false);vis('hint',false);vis('call',false);
+ const box=$('coachLive');
+ if(matchType==='school'){
+  const stamp=s.lessonsWon&&s.t-lessonEnd<1?'✓ '+lessons[lesson-1]+'　›　':'新手课　';
+  ui('liveTitle',stamp+(lesson+1)+' / '+lessons.length+'　'+lessons[lesson])
+ }else ui('liveTitle',drills[s.practiceIndex].title);
+ const signature=cue?cue.id+cue.buttons.join():'won';
+ if(box.dataset.step!==signature){
+  box.dataset.step=signature;
+  $('liveKeys').innerHTML=cue?keycaps(cue.buttons):'';
+  box.classList.toggle('lift',!!cue&&isRelease(cue.id));
+  box.classList.toggle('won',won)
  }
- const keys=s.stop||phase<2?'pad':phase<4?'pad edge':phase===4?'butter':phase===5?'jump':s.energy===100?'charge':'edge';
- if(card.dataset.controls!==keys){
-  card.dataset.controls=keys;
-  for(const id of ['pad','edge','load','jump','charge','butter'])$(id).classList.toggle('lessonKey',keys.includes(id))
+ if(cue&&!touchUI){
+  for(const el of $('liveKeys').children){
+   if(el.tagName!=='KBD')continue;
+   const k=el.textContent;
+   const down=k==='Shift'?key('ShiftLeft')||key('ShiftRight'):key(k==='空格'?'Space':k==='Tab'?k:'Key'+k);
+   el.classList.toggle('down',!!down)
+  }
  }
- if(touchUI){
-  const dir=s.stop?'↑':phase===0?'↓':phase===1?'↑':phase===2?'↔':phase===3?(s.lastArc>0?'←':'→'):'';
-  if($('pad').dataset.cue!==dir)$('pad').dataset.cue=dir
- }
+ ui('liveHint',won?'✓  动作完成　'+(matchType==='clinic'?'准备下次试跳':'继续自由滑行'):cue.label);
+ box.style.setProperty('--part',won?1:cue.progress)
 }
 $('butter').onpointerdown=e=>{
  if(mode!=='run'||e.button>0)return;
@@ -497,16 +509,7 @@ function update(s,u){
   else if(s.t>24&&s.t<28)txt=touchUI?'点右上角相机切换视角':'Tab 切换镜头　·　H 查看操作';
  }
  const flowHint=raceHUD(s,danger,gauge,u);
- if(matchType==='school')coachHUD(s,u);
- if(matchType==='school'&&lesson<lessons.length&&!danger&&!gauge){
-  let tip=lessons[lesson][touchUI?1:2];
-  if(lesson===3)tip=s.arc===0?(touchUI?'先按刃向一侧推过半程':'Shift + A 或 D，先刻一个弯'):
-   (touchUI?'按住刃　推向':'保持 Shift　按 ')+(s.lastArc>0?(touchUI?'← 左侧':'A'):(touchUI?'右侧 →':'D'));
-  if((lesson===2||lesson===3)&&u.edge&&abs(u.x)>.1&&abs(u.x)<.46)tip=touchUI?'再向外推一点':'加大转向';
-  if(lesson===6&&s.energy<100)tip=(touchUI?'按住「刃」蓄能　':'按住 Shift 蓄能　')+s.energy+' / 100';
-  if(s.stop&&lesson!==1)tip=touchUI?'上推方向杆重新起滑':'按 W 重新起滑';
-  txt=tip;
- }else if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
+ if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story||adventure);
  if(adventure){
   escapeHUD(s);txt=s.stop&&!s.rockD?(touchUI?'上推起滑':'按 W 起滑'):s.powder&&!gauge&&!danger?'粉雪　·　走刃蓄能':'';
@@ -514,7 +517,6 @@ function update(s,u){
  }
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
- if(practiceDrill&&!danger&&!gauge)txt=practiceCue(s);
  const cue=trailCue(s);
  const accent=adventure?!!cue&&!s.fall&&(!gauge||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
  if(adventure&&s.rockD)vis('guideMeter',false);
@@ -530,14 +532,16 @@ function update(s,u){
  const chaseHint=s.chaseWindow>0&&!danger&&!gauge&&!(s.linkTime>0&&s.energy===100);
  $('hint').classList.toggle('chasing',chaseHint);
  if(chaseHint)$('hint').style.setProperty('--chase',100*s.chaseWindow/2.6+'%');
- if(touchUI){
-  $('knob').style.transform='translate('+(-50+u.x*82)+'%,'+(-50+u.y*82)+'%)';
+ if(touchUI)drawHands(s,u);
+ if(practiceDrill||matchType==='school'||s.drillWon!=null&&(s.t-s.wonAt<1.9||!$('coachLive').hidden))coachHUD(s)
+}
+function drawHands(s,u,swipe=false){
+  $('knob').style.transform='translate('+(-50+(swipe?0:u.x*82))+'%,'+(-50+u.y*82)+'%)';
   $('edge').classList.toggle('on',u.edge);$('load').classList.toggle('on',!!(u.load||u.grab));$('jump').classList.toggle('on',u.jump);
   $('load').classList.toggle('inAir',!!s.air);
   $('lh').classList.toggle('held',s.air?u.grab:s.foot>0);
   $('lt').classList.toggle('held',!s.air&&s.foot<0);
   ui('lh',s.air?'抓板':'↑ 板头');vis('lt',!s.air)
- }
 }
 let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){
@@ -580,8 +584,7 @@ function frame(now){
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
    while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trickTap=u.trick=0;trainingStep(s);remember(s);acc-=DT}
    if(matchType==='clinic'&&((s.d>96&&!s.air)||s.t>9||s.fall&&s.fall<.5)){
-    const missed=!!practiceDrill;play(true);
-    if(missed)note(state,'再试一次',practiceCue(state),1.7);
+    play(true);
     requestAnimationFrame(frame);return
    }
    if(!online()&&matchType!=='clinic')logSnow(s.snowTicks-beforeTicks,s.snowMeters-beforeMeters);
@@ -641,7 +644,7 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-window.addEventListener('resize',()=>{touchUI=smallDevice||innerWidth<=670;document.body.classList.toggle('touch',touchUI);vis('touch',touchUI);drawNow=true;repaint=true});
+window.addEventListener('resize',()=>{if(state.practiceIndex==null)touchUI=smallDevice||innerWidth<=670;showHands(mode==='help'?coach.touch:touchUI);drawNow=true;repaint=true});
 window.addEventListener('orientationchange',()=>{if(mode==='run'&&!online())overlay('pause');clearKeys()});
 
 // Screen, switch-control and keyboard all enqueue the same one-shot input.
@@ -657,9 +660,7 @@ function requestBoost(){
 }
 $('charge').onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();requestBoost()};
 $('charge').onclick=e=>{if(e.detail===0||!window.PointerEvent)requestBoost()};
-function raceHUD(s,danger,gauge,u){
- const next=gates[s.checked],d=next?next.d-s.d:TOTAL-s.d,hasGold=next?.gold!=null,outer=next?.carve!=null;
- let arrow=x=>Math.abs(x-s.x)<1.9?'↑':x<s.x?'↖':'↗';
+function drawCharge(s,u){
  const reason=boostBlock(s,u),can=!reason;
  $('charge').style.setProperty('--fill',(s.boost?s.boost/s.boostTotal:(s.energy+s.energyRemainder)/100)*360+'deg');
  $('charge').classList.toggle('ready',can);$('charge').classList.toggle('flying',!!s.boost);
@@ -669,7 +670,13 @@ function raceHUD(s,danger,gauge,u){
  $('charge').style.setProperty('--link',s.linkTime/.65*360+'deg');
  ui('spark',s.boost?s.boost.toFixed(1):link?'连冲':can?'冲':s.energy);
  ui('boostName',s.boost?(s.boostLinked?'连冲中':'冲刺中'):link?'+0.45 s':can?(touchUI?'点击':'J 冲刺'):s.flowRate?'+'+s.flowRate+'/秒':reason==='蓄能'?'冲刺蓄能':reason);
- if(touchUI)ui('edgeTip',can?'↑ 上滑冲刺':s.boost?'转向减速':'按住蓄能');
+ if(touchUI||mode==='help')ui('edgeTip',can?'↑ 上滑冲刺':s.boost?'转向减速':'按住蓄能');
+ return {can,link}
+}
+function raceHUD(s,danger,gauge,u){
+ const next=gates[s.checked],d=next?next.d-s.d:TOTAL-s.d,hasGold=next?.gold!=null,outer=next?.carve!=null;
+ let arrow=x=>Math.abs(x-s.x)<1.9?'↑':x<s.x?'↖':'↗';
+ const {can,link}=drawCharge(s,u);
  if(isRace())ui('gateCue',(next?'蓝 '+arrow(next.x)+(hasGold?'　金 '+arrow(next.gold):outer?'　紫 '+arrow(next.carve):''):'终点')+'　'+Math.ceil(mileage(next?.d??TOTAL)-mileage(s.d))+' m');
  $('gateCue').classList.toggle('double',hasGold);$('gateCue').classList.toggle('outer',outer);
  vis('rushFX',s.boostFX>.025);$('rushFX').style.opacity=s.boostFX*.88;

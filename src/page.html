@@ -2,11 +2,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="@@ARC_ICON@@">
-<title>白弧 · WHITE ARC | 单板滑雪</title>
+<title>@@SHARE_TITLE@@</title>
+<meta name="description" content="@@SHARE_TEXT@@">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="@@SHARE_TITLE@@">
+<meta property="og:title" content="@@SHARE_TITLE@@">
+<meta property="og:description" content="@@SHARE_TEXT@@">
+<meta property="og:url" content="https://xulilong.github.io/white_arc/">
+<meta property="og:image" content="@@SHARE_ART@@">
+<meta property="og:image:alt" content="白弧滑手在夜场压弯，扬起一片雪雾">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="@@SHARE_TITLE@@">
+<meta name="twitter:description" content="@@SHARE_TEXT@@">
+<meta name="twitter:image" content="@@SHARE_ART@@">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{height:100%;width:100%;margin:0;overflow:hidden;background:#08182a;color:#fff;font:15px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}body{--m:clamp(19px,3.3vw,62px);--sea:#8effef;--shade:#071729d9;--d:clamp(108px,16vw,164px);--b:clamp(61px,7.7vw,90px)}
 [hidden]{display:none!important}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;touch-action:none;background:none;border:0;outline-offset:3px}button:focus-visible{outline:2px solid var(--sea)}button:active{transform:scale(.96)}button svg{vertical-align:middle}#viewport,#film,#hud,#veil,#boot{position:fixed;inset:0;width:100%;height:100%}#viewport{display:block}#film{pointer-events:none;background:radial-gradient(ellipse at 50% 47%,transparent 50%,#01152d30 100%),linear-gradient(#00112872,transparent 19%,transparent 71%,#00152a5c)}#hud{pointer-events:none}#hud{z-index:3}
 body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
+noscript{position:fixed;inset:0;z-index:50;background:#07192c;padding:10vh 8vw}
 @@BOOT_CSS@@@@CARE_CSS@@</style>
 <style id="playStyles">
 header{position:absolute;inset:max(23px,env(safe-area-inset-top)) var(--m) auto;display:flex;justify-content:space-between;align-items:center}#logo{display:flex;align-items:center;gap:10px;font:italic 950 19px/1 Arial,sans-serif;letter-spacing:.5px}#logo svg{width:40px;height:30px}#logo em{font:700 17px/1 'PingFang SC',sans-serif;letter-spacing:2px;padding-left:14px;margin-left:4px;border-left:1px solid #faffff5c}nav{display:flex;gap:8px;pointer-events:auto}nav button,.close{background:#071b329e;border:1px solid #ddf8ff40;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(10px);padding:0}nav button:hover,.close:hover{background:#153f5c}nav button svg,.close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}#mute{display:none}#sound.off #mute{display:block}#sound.off #waves{display:none}#sound.off{color:#cce1ec}
@@ -48,7 +62,8 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 @media(max-width:650px){.revrow{font-size:12px;gap:7px;padding:10px}.tail{gap:6px}.tail button,.tail .go{font-size:13px;padding:9px 7px}.tail .go{min-width:0}.replaytop{font-size:13px}#reviewBtn{padding:9px 5px}}
 @@THEME_CSS@@@@PLAYER_CSS@@@@NET_CSS@@@@ARCADE_CSS@@@@FINISH_CSS@@@@MENU_CSS@@@@GUIDE_CSS@@@@PAUSE_CSS@@@@RESORT_CSS@@@@WARDROBE_CSS@@@@SHOP_CSS@@@@TRAILS_CSS@@@@PLAZA_CSS@@@@RIDE_CSS@@@@SOLO_CSS@@@@BRIEFING_CSS@@@@AUDIO_CSS@@</style></head>
 <body>
-@@BOOT_HTML@@@@CARE_HTML@@
+<noscript><p>@@SHARE_TEXT@@</p><p>开启 JavaScript 后即可进入雪场。</p></noscript>
+<div data-nosnippet>@@BOOT_HTML@@@@CARE_HTML@@</div>
 <template id="gameInterface">
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
@@ -66,7 +81,8 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 <div id="race" hidden><div id="runMetrics"><span>本次距离</span><b id="runDistance"></b><span id="runBest"></span></div><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
 <div id="status"><strong id="velocity">0</strong><small>km/h</small><div id="tech"><b id="edgeRead"></b><span id="move"></span></div><div id="arcLine"><i></i></div></div>
-<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span><span id="gateLabel">旗门</span> <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
+<div id="coachLive" hidden><b id="liveTitle"></b><div><strong id="liveKeys"></strong><span id="liveHint"></span></div></div>
+<div id="scorebox"><div class="pts" id="score">0</div><div class="stat"><span><span id="gateLabel">旗门</span> <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
 <div id="call" hidden><b id="award"></b><span id="reason"></span></div>
 <div id="panic" hidden><div id="risk"></div><small id="avoid"></small><div class="meter"><em id="riskbar"></em></div></div>
 <div id="objective" hidden></div><div id="hint" hidden></div><div id="guideMeter" hidden><span id="gText"></span><div class="meter"><em id="gLength"></em></div></div>

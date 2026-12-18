@@ -78,7 +78,7 @@ function finishSolo(s){
   items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
  }else if(school){
   headline=lesson===lessons.length?'课程通过':'继续练习';delta=lesson+' / '+lessons.length+' 项';
-  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]?.[0]||'首场竞速'],['技巧得分',z.score]]
+  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]||'首场竞速'],['技巧得分',z.score]]
  }else{
   if(!startID)s.transfer=transferFrom(mapID,contact(s)>0);
   headline='顺利抵达';delta=z.old&&z.score>z.old?'个人新高':SECTIONS[3];

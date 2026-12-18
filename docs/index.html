@@ -4,257 +4,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-12%20152%20152%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-12%22%20width%3D%22152%22%20height%3D%22152%22%20rx%3D%2230%22%20fill%3D%22%23061b32%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M143%204C79%206%2027%2020%2024%2043%2021%2064%2056%2067%2079%2073L56%2054C43%2043%2071%2030%20143%204Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M1%20124C65%20122%20117%20108%20120%2085%20123%2064%2088%2061%2065%2055L88%2074C101%2085%2073%2098%201%20124Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M10%2058C6%2039%2023%2023%2066%2012%2040%2022%2018%2038%2019%2051Z%22/%3E%0A%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M134%2070C138%2089%20121%20105%2078%20116%20104%20106%20126%2090%20125%2077Z%22/%3E%3C/svg%3E">
-<title>白弧 · WHITE ARC | 单板滑雪</title><link rel="preload" as="script" href="static/three.js?v=7fab82e3f9b4ae" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=927f514c69eebc" fetchpriority="high">
+<title>白弧 · WHITE ARC</title><link rel="preload" as="script" href="static/three.js?v=7fab82e3f9b4ae" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=7a478aba545241" fetchpriority="high">
+<meta name="description" content="快叫上你的滑雪搭子一起冒险吧！">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="白弧 · WHITE ARC">
+<meta property="og:title" content="白弧 · WHITE ARC">
+<meta property="og:description" content="快叫上你的滑雪搭子一起冒险吧！">
+<meta property="og:url" content="https://xulilong.github.io/white_arc/">
+<meta property="og:image" content="https://xulilong.github.io/white_arc/static/carve.webp">
+<meta property="og:image:alt" content="白弧滑手在夜场压弯，扬起一片雪雾">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="白弧 · WHITE ARC">
+<meta name="twitter:description" content="快叫上你的滑雪搭子一起冒险吧！">
+<meta name="twitter:image" content="https://xulilong.github.io/white_arc/static/carve.webp">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{height:100%;width:100%;margin:0;overflow:hidden;background:#08182a;color:#fff;font:15px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}body{--m:clamp(19px,3.3vw,62px);--sea:#8effef;--shade:#071729d9;--d:clamp(108px,16vw,164px);--b:clamp(61px,7.7vw,90px)}
-[hidden]{display:none!important}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;touch-action:none;background:none;border:0;outline-offset:3px}button:focus-visible{outline:2px solid var(--sea)}button:active{transform:scale(.96)}button svg{vertical-align:middle}#viewport,#film,#hud,#veil,#boot{position:fixed;inset:0;width:100%;height:100%}#viewport{display:block}#film{pointer-events:none;background:radial-gradient(ellipse at 50% 47%,transparent 50%,#01152d30 100%),linear-gradient(#00112872,transparent 19%,transparent 71%,#00152a5c)}#hud{pointer-events:none}#hud{z-index:3}
-body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
-/* A small matching first frame is embedded. Neither poster is a launch dependency. */
-#boot{
- --safe-l:max(5.4vw,env(safe-area-inset-left));--safe-r:max(5.4vw,env(safe-area-inset-right));
- background:#01172d;isolation:isolate;z-index:40;overflow:hidden;transition:opacity .14s ease
-}
-#boot.fade{opacity:0;pointer-events:none}
-.bootArt{position:absolute;inset:0 0 0 auto;width:min(100%,186vh)}
-.bootArt picture,.bootArt img,#boot:after,.iceDust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bootArt img{object-fit:cover;object-position:53% 8%}
-.bootArt:has(#bootHD) picture:first-child img{filter:blur(1.5px)}
-#bootHD{opacity:0;transition:opacity .2s}
-#bootHD.sharp{opacity:1}
-#boot:after{content:"";background:linear-gradient(0deg,#010c20f5,rgba(2,16,34,.68) 8%,transparent 24%),
- linear-gradient(105deg,#01152e55,transparent 49%);z-index:1}
-#boot .arcMark{
- position:absolute;z-index:2;margin:0;left:max(10vw,env(safe-area-inset-left));top:40%;
- width:min(29vw,53vh);transform:translateY(-50%) rotate(-4deg);
- filter:drop-shadow(0 .03em .18em #001025ad);font:normal 800 clamp(32px,6vw,100px)/1 Arial
-}
-.arcMark svg{width:100%;display:block;overflow:visible}
-.iceDust{z-index:1;inset:-8%;width:116%;height:116%;opacity:.8;
- background:radial-gradient(ellipse 1.5px 1px at 5% 33%,#adddffbf,transparent) 0 0/157px 93px,
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{height:100%;width:100%;margin:0;overflow:hidden;background:#08182a;color:#fff;font:15px/1.45 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}body{--m:clamp(19px,3.3vw,62px);--sea:#8effef;--shade:#071729d9;--d:clamp(108px,16vw,164px);--b:clamp(61px,7.7vw,90px)}[hidden]{display:none!important}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;touch-action:none;background:none;border:0;outline-offset:3px}button:focus-visible{outline:2px solid var(--sea)}button:active{transform:scale(.96)}button svg{vertical-align:middle}#viewport,#film,#hud,#veil,#boot{position:fixed;inset:0;width:100%;height:100%}#viewport{display:block}#film{pointer-events:none;background:radial-gradient(ellipse at 50% 47%,transparent 50%,#01152d30 100%),linear-gradient(#00112872,transparent 19%,transparent 71%,#00152a5c)}#hud{pointer-events:none}#hud{z-index:3}body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}noscript{position:fixed;inset:0;z-index:50;background:#07192c;padding:10vh 8vw}#boot{--safe-l:max(5.4vw,env(safe-area-inset-left));--safe-r:max(5.4vw,env(safe-area-inset-right));background:#01172d;isolation:isolate;z-index:40;overflow:hidden;transition:opacity .14s ease}#boot.fade{opacity:0;pointer-events:none}.bootArt{position:absolute;inset:0 0 0 auto;width:min(100%,186vh)}.bootArt picture,.bootArt img,#boot:after,.iceDust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.bootArt img{object-fit:cover;object-position:53% 8%}.bootArt:has(#bootHD) picture:first-child img{filter:blur(1.5px)}#bootHD{opacity:0;transition:opacity .2s}#bootHD.sharp{opacity:1}#boot:after{content:"";background:linear-gradient(0deg,#010c20f5,rgba(2,16,34,.68) 8%,transparent 24%),
+ linear-gradient(105deg,#01152e55,transparent 49%);z-index:1}#boot .arcMark{position:absolute;z-index:2;margin:0;left:max(10vw,env(safe-area-inset-left));top:40%;width:min(29vw,53vh);transform:translateY(-50%) rotate(-4deg);filter:drop-shadow(0 .03em .18em #001025ad);font:normal 800 clamp(32px,6vw,100px)/1 Arial}.arcMark svg{width:100%;display:block;overflow:visible}.iceDust{z-index:1;inset:-8%;width:116%;height:116%;opacity:.8;background:radial-gradient(ellipse 1.5px 1px at 5% 33%,#adddffbf,transparent) 0 0/157px 93px,
  radial-gradient(ellipse 2.5px 1.4px at 54% 78%,#e4ffff8a,transparent) 0 0/213px 149px,
- radial-gradient(ellipse 4px 2px at 22% 45%,#e9fdff80,transparent) 0 0/316px 247px;
- mask-image:linear-gradient(15deg,#000,transparent 69%)}
-.startLine{position:absolute;z-index:3;left:var(--safe-l);right:var(--safe-r);bottom:max(2.8vh,calc(8px + env(safe-area-inset-bottom)));font-size:clamp(13px,min(1.16vw,2.2vh),22px)}
-.loadReadout{display:flex;align-items:baseline;justify-content:space-between;gap:.65em;margin-bottom:.83em;
- font-weight:750;text-shadow:0 2px 6px #000b21;letter-spacing:.08em}
-#boottext{display:flex;align-items:center;gap:.72em;overflow-wrap:anywhere}
-#boottext:before{content:"";width:1.28em;flex:none;height:.93em;transform:skew(-25deg);
- background:linear-gradient(90deg,#8efff9 23%,transparent 23% 38%,#89fff9 38% 61%,transparent 61% 76%,#e1ff4a 76%)}
-#bootPercent{line-height:1;transform:skew(-10deg);display:flex;align-items:baseline;gap:.23em;color:var(--sea)}
-#bootNumber{font:1000 2em/.86 Arial;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}
-#bootPercent i{font:900 1.08em/1 Arial}
-#loadline{position:relative;height:clamp(4px,.71vh,8px);background:#729cc373;transform:skewX(-27deg)}
-#loadingBar{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#289ecf,#70fff1 76%,#bcfff8);box-shadow:0 0 13px #42eaf498}
-#loadingBar:after{content:"";position:absolute;right:0;top:-35%;height:170%;width:.57em;
- background:var(--lime);box-shadow:-.32em 0 0 #103553,-.58em 0 0 #e7ff79,0 0 .72em #cafe65}
-#boot[data-ready] #loadingBar:after{width:1.6em;top:0;height:100%;box-shadow:none;
- background:repeating-linear-gradient(90deg,#dfff38 0 .32em,#0e2b50 .32em .5em)}
-#healthLine{display:flex;align-items:baseline;gap:1em;color:#d9ecff;margin:1.35em 0 0;font-size:clamp(12px,.81em,17px);text-shadow:0 1px 4px #00142e}
-#healthLine b{white-space:nowrap;color:#92ffef}
-#boot[data-recovery] #healthLine{display:none}
-@media(max-width:620px){#healthLine{gap:.65em;line-height:1.45}}
-@media(max-height:480px){#healthLine{font-size:11px;margin-top:.9em}}
-.bootRecovery{display:flex;align-items:center;justify-content:space-between;gap:.8em;color:#def5ff;text-shadow:0 1px 5px #000}
-#bootAgain{margin-top:.75em;margin-left:auto;flex:none;color:#0c2137;clip-path:var(--slant);padding:.7em 2em;
- font-style:italic;font-weight:900;background:var(--lime);min-height:42px}
-#bootAgain:focus-visible{background:white}
-#boot[data-recovery]:after{background:linear-gradient(0deg,#010f27 0%,#021329e8 17%,transparent 48%)}
-#boot[data-error] #bootPercent,#boot[data-error] #loadline{display:none}
-#boot[data-error] #boottext:before{background-color:#ff895e;background-image:none;width:.42em}
-@media(min-aspect-ratio:186/100){
- .bootArt{mask-image:linear-gradient(90deg,transparent,black 25%)}
- #boot .arcMark{left:calc(50% - 74vh)}
-}
-@media(max-aspect-ratio:13/10){
- #boot .arcMark{top:31%;width:34vw;left:6vw}
- .bootArt img{object-position:49% top}
-}
-@media(max-aspect-ratio:4/5){
- .bootArt{width:100%}
- .bootArt img{object-position:48% 52%}
- #boot .arcMark{left:50%;top:max(18%,calc(env(safe-area-inset-top) + 11vh));width:min(54vw,30vh);transform:translate(-50%,-50%) rotate(-4deg)}
- #boot:after{background:linear-gradient(0deg,#010d23e6,transparent 23%)}
- .startLine{bottom:max(2.9vh,calc(env(safe-area-inset-bottom) + 10px));font-size:clamp(12px,3.4vw,18px)}
- .loadReadout{margin-bottom:.85em}
- .bootRecovery{font-size:.94em}
- #boot[data-recovery]:after{background:linear-gradient(0deg,#010c23 0%,#02152ccd 20%,transparent 39%)}
-}
-@media(max-height:480px){
- .startLine{font-size:12px}
- .loadReadout{margin-bottom:.6em}
- #bootNumber{font-size:1.7em}
- #bootAgain{padding:.42em 1.8em}
-}
-@media(prefers-reduced-motion:no-preference){
- .iceDust{animation:sprayDrift 4s linear infinite}
- @keyframes sprayDrift{to{background-position:-157px 93px,-213px 149px,-316px 247px}}
- .arcMark svg{animation:arcIn .4s cubic-bezier(.14,.84,.26,1)}
- @keyframes arcIn{from{transform:translateX(5%) scale(.89);opacity:.5}}
- #boot:not([data-ready]):not([data-error]) #loadingBar:before{content:"";position:absolute;inset:0;
-  background:linear-gradient(105deg,transparent 35%,#fff 49%,transparent 62%) 160% 0/35% 100% no-repeat;
-  animation:skateLight 1.2s linear infinite}
- @keyframes skateLight{from{background-position:-60% 0}to{background-position:160% 0}}
-}
-#moveWait{background:linear-gradient(110deg,#0d3455,#06152a);color:#fff;border:0;border-left:4px solid var(--sea);padding:14px 20px 24px;width:min(84vw,360px);box-shadow:0 12px 50px #00112080}
-#moveWait::backdrop{background:#0218305e}
-#moveWait>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-style:italic}
-#moveWait button{min-height:44px;min-width:44px;font-size:25px}
-#moveWait #retryMoves{font:italic 800 16px system-ui;background:#e4ff51;color:#021830;padding:0 20px;margin-top:16px}
-.moveTrack{background:#b0e7ff38;height:5px;transform:skew(-20deg);margin-top:9px}
-#moveMeter{display:block;height:100%;background:var(--sea);box-shadow:0 0 10px #6afffba8;transition:width .1s}
-/* The lift ticket and the trail handbook share the night-run opening art. */
-#boot[data-care]{display:block!important;opacity:1;transition:none}
-#boot[data-care] :is(.arcMark,.startLine){display:none}
-#snowCare{position:fixed;inset:0;margin:0;border:0;padding:0;color:#f5fbff;width:100%;height:100%;
- max-width:none;max-height:none;max-block-size:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
- background:linear-gradient(100deg,#01132cb3,#03193390 32%,transparent 67%);
- font:inherit;font-size:clamp(14px,min(1.28vw,2.18vh),21px);scrollbar-width:thin}
-#snowCare::backdrop{background:transparent}
-#snowCare:not([open]){display:none}
-.careWrap{display:flex;align-items:center;min-height:100%;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left))}
-.carePane{width:min(33em,42vw);text-shadow:0 2px 8px #00102688}
-.careBrand,.careHead,.careActions,.careLinks,#careGuard,#careRadio,#careOpen,.carePages,.careFoot,#careRoute,.passStamp{display:flex;align-items:center}
-#snowCare[data-part=careHome] .careBrand{display:none}
-#snowCare[data-part=careHome] .careHead{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
-.liftTicket{display:flex;position:relative;transform:rotate(-3deg);color:#062b4c;text-shadow:none;
- font-size:min(1em,1.27vw);aspect-ratio:2.63;margin:0 0 1.45em;background:#c1f6ff;
- border-radius:.8em;mask:radial-gradient(circle at 86% 0,transparent .62em,#000 .67em) top / 100% 51% no-repeat,
- radial-gradient(circle at 86% 100%,transparent .62em,#000 .67em) bottom / 100% 51% no-repeat}
-.ticketPrint{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;gap:.92em;width:86%;padding-left:5.5%}
-.ticketAlps{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.passStamp{gap:.8em;font:italic 900 .72em/1 Arial;letter-spacing:.1em;white-space:nowrap}
-.passStamp b{font-size:1.21em;letter-spacing:.08em}
-.passStamp i{width:1.8em;height:2px;background:#188ea7}
-.passStamp svg{width:2.65em;fill:currentColor}
-.passStamp path:nth-child(odd),.passStamp path:last-child{fill:#052d51}
-.passStamp path:nth-child(2),.passStamp path:nth-child(3){fill:#009caa}
-#passName{font-size:2.85em;font-weight:1000;line-height:1.18;letter-spacing:-.035em;transform:skew(-11deg);text-shadow:0 .05em #9bdfea;width:fit-content}
-#careIntro,#careStats{display:grid;gap:.19em;font-size:.9em;font-weight:750}
-#careIntro span:before,#careStats span:before{content:"";display:inline-block;height:.52em;width:.52em;transform:rotate(45deg);background:#0f7593;margin:0 .68em .09em .16em}
-#careStats b{margin-left:.3em;font-weight:1000;font-size:1.07em}
-.ticketStub{width:14%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.64em;
- border-left:.12em dashed #08294796;background:linear-gradient(120deg,#efff92,#cefc47);color:#061d37}
-.ticketStub svg{width:48%}
-.ticketStub i{width:54%;height:53%;background:repeating-linear-gradient(0deg,currentColor 0 .12em,transparent .12em .29em,currentColor .29em .36em,transparent .36em .42em,currentColor .42em .68em,transparent .68em .78em,currentColor .78em .85em,transparent .85em 1.05em)}
-.ticketStub b{font:1000 .76em/1 Arial;letter-spacing:.06em}
-#careGuard{width:100%;font-size:1em;text-align:left;gap:.85em;padding:.85em 1.32em;
- background:linear-gradient(100deg,#154f76c9,#08223fde);border-bottom:2px solid #55deff66;font-weight:850;clip-path:polygon(2% 0,100% 0,98% 100%,0 100%)}
-#careGuard svg{flex:none;width:1.87em;color:#80fff2}
-#careGuard small{display:block;color:#d4eaf7;font-size:.8em;font-weight:550;margin-top:.14em}
-#careGuard b{margin-left:auto;flex:none;color:#cde0f3;font-size:.86em;display:flex;align-items:center;gap:.65em}
-#careGuard b:after{content:"";display:block;width:3.35em;height:1.62em;border-radius:1em;background:radial-gradient(circle at .83em 50%,#e7f7ff .55em,transparent .6em),#496c88}
-#careGuard[aria-checked=true] b{color:#72fff0}
-#careGuard[aria-checked=true] b:after{background:radial-gradient(circle at 2.52em 50%,#04243f .55em,transparent .6em),#76ffec}
-#careStorage,#careDoc small{color:#bfdaed;font-size:.82em;line-height:1.55}
-#careStorage{display:block;margin-top:.85em;color:#ffe39f}
-.careLinks{margin:1.28em 0;justify-content:space-between}
-.careLinks button{position:relative;flex:1;display:grid;justify-items:center;gap:.55em;padding:.6em .15em;white-space:nowrap;font-size:.95em;font-weight:780;color:#eaf7ff;text-shadow:0 2px 5px #011130}
-.careLinks button+button:before{content:"";position:absolute;left:0;top:25%;height:50%;width:1px;background:#8ed7ff5c;transform:skew(-10deg)}
-.careLinks svg{width:2.3em;filter:drop-shadow(0 2px 1px #05234b)}
-.careLinks .accent{stroke:#69f4ed}
-.careLinks button:hover,#careOpen:hover{color:#83fff1}
-.careActions,.careFoot{justify-content:space-between;gap:1em}
-.careActions button:first-child{padding:.8em .78em;color:#e2f6ff;font-size:1.02em;font-weight:750;text-shadow:0 2px 4px #03182f}
-#snowCare .careGo{position:relative;isolation:isolate;background:linear-gradient(113deg,#efff85,#c6ff27);color:#051d35;
- padding:.72em 1.6em .86em;line-height:1.28;font-size:1.3em;font-weight:1000;font-style:italic;
- box-shadow:inset 0 -.2em #87b425;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);white-space:nowrap}
-#snowCare .careGo:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(-55deg,#7cc42524 0 2px,transparent 2px 7px);mask-image:linear-gradient(90deg,black,transparent 45%)}
-#snowCare .careGo i{display:inline-block;margin-left:.55em;transform:scale(1.28)}
-#snowCare :is(button,a):focus-visible{outline:2px solid white;outline-offset:1px;box-shadow:inset 0 0 0 3px #18ddeb}
-.careBrand{gap:.8em;line-height:1;letter-spacing:.16em;font-size:.82em;color:#a9fef6;font-weight:750;white-space:nowrap}
-.careBrand svg{width:2.75em}
-.careBrand b{font:italic 1000 1.16em Arial;color:white;letter-spacing:.12em}
-.careBrand i{height:1px;background:#87e7f288;width:3em}
-.careHead{margin:1.4em 0;gap:1em}
-#careTitle{margin:0;font-size:clamp(28px,2.95em,4.6vw);font-weight:950;line-height:1.17;transform:skew(-10deg);letter-spacing:.04em;outline:none;text-shadow:0 .052em #0b597d}
-#careBack,.carePages>button{width:2.8em;height:2.8em;background:#11496e;padding:.64em;clip-path:var(--slant)}
-#careBack svg,#careGuard svg,#careRadio svg,#careOpen svg,.careLinks svg{fill:none;stroke:currentColor;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}
-#snowCare p{line-height:1.76;margin:0;color:#deedfb}
-#careDoc section,#careMessage{min-height:12em;padding:1.45em 1.5em;background:linear-gradient(108deg,#114a6de6,#041c39ef);border-left:3px solid #7df9ee;user-select:text}
-#careDoc h3{color:#84fff1;font-size:1.32em;font-style:italic;margin:0 0 .5em}
-#careDoc a{color:#7af9f4}
-#snowCare #careDoc p+p{margin-top:.7em}
-#careDoc .careGo{font-size:1.02em}
-.carePages{justify-content:space-between;margin:1.1em 0 1.7em;gap:.6em}
-.carePages>button{font:900 1.65em/1 Arial;width:1.9em;height:1.72em;padding:0}
-.carePages>button:disabled{opacity:.42}
-#careRoute{justify-content:center;gap:.45em}
-#careRoute button{font:italic 900 1em Arial;background:#0c3655;text-align:center;border-bottom:2px solid #328da7;transform:skew(-9deg);width:2.6em;height:2.47em;padding:0}
-#careRoute [aria-current=true]{color:#061c32;background:#84fff2;border-color:white}
-#snowCare #careMessage{min-height:0;margin-bottom:1.6em}
-#careOpen{gap:.5em;color:#93fff3;padding:.8em 0;font-weight:750;font-size:1em}
-#careOpen svg{width:1.36em}
-#careOpen b{margin-left:.28em}
-#panel #details .netChoices #makeRoom:disabled{background:#12304b;color:#b2cfdf;box-shadow:none;cursor:default}
-#panel #details .netChoices #makeRoom:disabled:after{display:none}
-#panel #details .netChoices:has(#makeRoom:disabled) #soloRace{box-shadow:inset 0 -3px #88ffed;background:#185071}
-.settingsActions{display:flex;justify-content:space-between;align-items:center;gap:.35em}
-#panel.setupPage #details .settingsActions #settingsDone{margin:0}
-#careRadio{position:fixed;left:50%;top:max(6vh,env(safe-area-inset-top));transform:translateX(-50%);
- padding:.85em 1.7em .85em 1.4em;gap:1em;z-index:36;background:linear-gradient(100deg,#04192afc,#084360ef);
- color:white;border-left:4px solid #8afff2;box-shadow:0 4px 18px #001a3355;
- font-size:clamp(13px,1.15vw,21px);pointer-events:none;max-width:94%;width:max-content}
-#careRadio svg{width:2.3em;flex:none;color:#89fff1}
-#careRadio strong{display:block;color:#97fff0;font-style:italic;letter-spacing:.09em}
-#careRadio span{display:block;margin-top:.16em}
-@media(orientation:portrait){
- body.inHub #careRadio{top:calc(var(--pt) + clamp(52px,14vw,82px) + 2.55em)}
-}
-@media(max-aspect-ratio:14/10){
- .carePane{width:min(33em,51vw)}
- .liftTicket{font-size:min(1em,1.54vw)}
- .careWrap{padding-left:5vw}
-}
-@media(max-aspect-ratio:4/5),(max-width:590px) and (orientation:portrait){
- #boot[data-care] .bootArt{top:-27%;mask-image:linear-gradient(#000 72%,transparent)}
- #snowCare{font-size:clamp(13px,3.7vw,18px);background:linear-gradient(0deg,#021329 4%,#031a30f7 29%,#031830cd 46%,transparent 72%)}
- .careWrap{align-items:flex-end;padding:max(6vh,env(safe-area-inset-top)) 6.4vw max(5vh,env(safe-area-inset-bottom))}
- .carePane{width:100%}
- .liftTicket{font-size:2.64vw;margin-bottom:1.55em}
- #careIntro,#careStats{font-size:1.04em}
- .careHead{margin:1em 0}
- #careTitle{font-size:2.4em}
- .careLinks{margin:.84em 0}
- .careLinks button{font-size:.91em}
- #careGuard{gap:.55em;padding:.72em .9em}
- #careGuard small{font-size:.81em}
- #careGuard b{font-size:.8em}
- #snowCare .careGo{font-size:1.22em}
- #careRoute{gap:.28em}
- #careRoute button{width:2.3em}
- #careDoc section{min-height:14em}
- #snowCare[data-part=careDoc]{background:linear-gradient(transparent,#02162eee 48%,#021329)}
-}
-@media(max-height:580px) and (orientation:landscape){
- #snowCare{font-size:clamp(12px,3.4vh,15px)}
- .careWrap{padding:max(3.3vh,env(safe-area-inset-top)) max(4.5vw,env(safe-area-inset-right)) max(3.3vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
- .carePane{width:min(51vw,88vh)}
- .liftTicket{font-size:min(1.545vw,2.66vh);margin-bottom:1.29em}
- #careIntro,#careStats{font-size:1.21em}
- #careGuard{padding:.36em 1em;gap:.8em}
- #careGuard small{margin:0}
- .careLinks{margin:.28em 0}
- .careLinks button{gap:.31em;padding:.35em 0}
- .careLinks svg{width:1.85em}
- #snowCare .careGo{padding:.57em 1.6em .7em}
- .careBrand{display:none}
- .careHead{margin:0 0 .7em}
- #careTitle{font-size:2.2em}
- #snowCare:not([data-part=careHome]) .carePane{width:min(64vw,42em)}
- #careDoc section{min-height:10em;padding:.82em 1em}
- .carePages{margin:.65em 0}
- #careDoc h3{font-size:1.17em;margin-bottom:.25em}
-}
-@media(prefers-reduced-motion:no-preference){
- .liftTicket{animation:passIn .32s ease-out}
- @keyframes passIn{from{opacity:.6;transform:rotate(-8deg) translateY(-1.6em)}}
- #careDoc section,#careRadio{animation:radioIn .23s ease-out}
- @keyframes radioIn{from{opacity:0;translate:0 -.5em}}
-}
-</style>
+ radial-gradient(ellipse 4px 2px at 22% 45%,#e9fdff80,transparent) 0 0/316px 247px;mask-image:linear-gradient(15deg,#000,transparent 69%)}.startLine{position:absolute;z-index:3;left:var(--safe-l);right:var(--safe-r);bottom:max(2.8vh,calc(8px + env(safe-area-inset-bottom)));font-size:clamp(13px,min(1.16vw,2.2vh),22px)}.loadReadout{display:flex;align-items:baseline;justify-content:space-between;gap:.65em;margin-bottom:.83em;font-weight:750;text-shadow:0 2px 6px #000b21;letter-spacing:.08em}#boottext{display:flex;align-items:center;gap:.72em;overflow-wrap:anywhere}#boottext:before{content:"";width:1.28em;flex:none;height:.93em;transform:skew(-25deg);background:linear-gradient(90deg,#8efff9 23%,transparent 23% 38%,#89fff9 38% 61%,transparent 61% 76%,#e1ff4a 76%)}#bootPercent{line-height:1;transform:skew(-10deg);display:flex;align-items:baseline;gap:.23em;color:var(--sea)}#bootNumber{font:1000 2em/.86 Arial;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}#bootPercent i{font:900 1.08em/1 Arial}#loadline{position:relative;height:clamp(4px,.71vh,8px);background:#729cc373;transform:skewX(-27deg)}#loadingBar{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#289ecf,#70fff1 76%,#bcfff8);box-shadow:0 0 13px #42eaf498}#loadingBar:after{content:"";position:absolute;right:0;top:-35%;height:170%;width:.57em;background:var(--lime);box-shadow:-.32em 0 0 #103553,-.58em 0 0 #e7ff79,0 0 .72em #cafe65}#boot[data-ready] #loadingBar:after{width:1.6em;top:0;height:100%;box-shadow:none;background:repeating-linear-gradient(90deg,#dfff38 0 .32em,#0e2b50 .32em .5em)}#healthLine{display:flex;align-items:baseline;gap:1em;color:#d9ecff;margin:1.35em 0 0;font-size:clamp(12px,.81em,17px);text-shadow:0 1px 4px #00142e}#healthLine b{white-space:nowrap;color:#92ffef}#boot[data-recovery] #healthLine{display:none}@media(max-width:620px){#healthLine{gap:.65em;line-height:1.45}}@media(max-height:480px){#healthLine{font-size:11px;margin-top:.9em}}.bootRecovery{display:flex;align-items:center;justify-content:space-between;gap:.8em;color:#def5ff;text-shadow:0 1px 5px #000}#bootAgain{margin-top:.75em;margin-left:auto;flex:none;color:#0c2137;clip-path:var(--slant);padding:.7em 2em;font-style:italic;font-weight:900;background:var(--lime);min-height:42px}#bootAgain:focus-visible{background:white}#boot[data-recovery]:after{background:linear-gradient(0deg,#010f27 0%,#021329e8 17%,transparent 48%)}#boot[data-error] #bootPercent,#boot[data-error] #loadline{display:none}#boot[data-error] #boottext:before{background-color:#ff895e;background-image:none;width:.42em}@media(min-aspect-ratio:186/100){.bootArt{mask-image:linear-gradient(90deg,transparent,black 25%)}#boot .arcMark{left:calc(50% - 74vh)}}@media(max-aspect-ratio:13/10){#boot .arcMark{top:31%;width:34vw;left:6vw}.bootArt img{object-position:49% top}}@media(max-aspect-ratio:4/5){.bootArt{width:100%}.bootArt img{object-position:48% 52%}#boot .arcMark{left:50%;top:max(18%,calc(env(safe-area-inset-top) + 11vh));width:min(54vw,30vh);transform:translate(-50%,-50%) rotate(-4deg)}#boot:after{background:linear-gradient(0deg,#010d23e6,transparent 23%)}.startLine{bottom:max(2.9vh,calc(env(safe-area-inset-bottom) + 10px));font-size:clamp(12px,3.4vw,18px)}.loadReadout{margin-bottom:.85em}.bootRecovery{font-size:.94em}#boot[data-recovery]:after{background:linear-gradient(0deg,#010c23 0%,#02152ccd 20%,transparent 39%)}}@media(max-height:480px){.startLine{font-size:12px}.loadReadout{margin-bottom:.6em}#bootNumber{font-size:1.7em}#bootAgain{padding:.42em 1.8em}}@media(prefers-reduced-motion:no-preference){.iceDust{animation:sprayDrift 4s linear infinite}@keyframes sprayDrift{to{background-position:-157px 93px,-213px 149px,-316px 247px}}.arcMark svg{animation:arcIn .4s cubic-bezier(.14,.84,.26,1)}@keyframes arcIn{from{transform:translateX(5%) scale(.89);opacity:.5}}#boot:not([data-ready]):not([data-error]) #loadingBar:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#fff 49%,transparent 62%) 160% 0/35% 100% no-repeat;animation:skateLight 1.2s linear infinite}@keyframes skateLight{from{background-position:-60% 0}to{background-position:160% 0}}}#moveWait{background:linear-gradient(110deg,#0d3455,#06152a);color:#fff;border:0;border-left:4px solid var(--sea);padding:14px 20px 24px;width:min(84vw,360px);box-shadow:0 12px 50px #00112080}#moveWait::backdrop{background:#0218305e}#moveWait>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-style:italic}#moveWait button{min-height:44px;min-width:44px;font-size:25px}#moveWait #retryMoves{font:italic 800 16px system-ui;background:#e4ff51;color:#021830;padding:0 20px;margin-top:16px}.moveTrack{background:#b0e7ff38;height:5px;transform:skew(-20deg);margin-top:9px}#moveMeter{display:block;height:100%;background:var(--sea);box-shadow:0 0 10px #6afffba8;transition:width .1s}#boot[data-care]{display:block!important;opacity:1;transition:none}#boot[data-care] :is(.arcMark,.startLine){display:none}#snowCare{position:fixed;inset:0;margin:0;border:0;padding:0;color:#f5fbff;width:100%;height:100%;max-width:none;max-height:none;max-block-size:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(100deg,#01132cb3,#03193390 32%,transparent 67%);font:inherit;font-size:clamp(14px,min(1.28vw,2.18vh),21px);scrollbar-width:thin}#snowCare::backdrop{background:transparent}#snowCare:not([open]){display:none}.careWrap{display:flex;align-items:center;min-height:100%;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left))}.carePane{width:min(33em,42vw);text-shadow:0 2px 8px #00102688}.careBrand,.careHead,.careActions,.careLinks,#careGuard,#careRadio,#careOpen,.carePages,.careFoot,#careRoute,.passStamp{display:flex;align-items:center}#snowCare[data-part=careHome] .careBrand{display:none}#snowCare[data-part=careHome] .careHead{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}.liftTicket{display:flex;position:relative;transform:rotate(-3deg);color:#062b4c;text-shadow:none;font-size:min(1em,1.27vw);aspect-ratio:2.63;margin:0 0 1.45em;background:#c1f6ff;border-radius:.8em;mask:radial-gradient(circle at 86% 0,transparent .62em,#000 .67em) top / 100% 51% no-repeat,
+ radial-gradient(circle at 86% 100%,transparent .62em,#000 .67em) bottom / 100% 51% no-repeat}.ticketPrint{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;gap:.92em;width:86%;padding-left:5.5%}.ticketAlps{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.passStamp{gap:.8em;font:italic 900 .72em/1 Arial;letter-spacing:.1em;white-space:nowrap}.passStamp b{font-size:1.21em;letter-spacing:.08em}.passStamp i{width:1.8em;height:2px;background:#188ea7}.passStamp svg{width:2.65em;fill:currentColor}.passStamp path:nth-child(odd),.passStamp path:last-child{fill:#052d51}.passStamp path:nth-child(2),.passStamp path:nth-child(3){fill:#009caa}#passName{font-size:2.85em;font-weight:1000;line-height:1.18;letter-spacing:-.035em;transform:skew(-11deg);text-shadow:0 .05em #9bdfea;width:fit-content}#careIntro,#careStats{display:grid;gap:.19em;font-size:.9em;font-weight:750}#careIntro span:before,#careStats span:before{content:"";display:inline-block;height:.52em;width:.52em;transform:rotate(45deg);background:#0f7593;margin:0 .68em .09em .16em}#careStats b{margin-left:.3em;font-weight:1000;font-size:1.07em}.ticketStub{width:14%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.64em;border-left:.12em dashed #08294796;background:linear-gradient(120deg,#efff92,#cefc47);color:#061d37}.ticketStub svg{width:48%}.ticketStub i{width:54%;height:53%;background:repeating-linear-gradient(0deg,currentColor 0 .12em,transparent .12em .29em,currentColor .29em .36em,transparent .36em .42em,currentColor .42em .68em,transparent .68em .78em,currentColor .78em .85em,transparent .85em 1.05em)}.ticketStub b{font:1000 .76em/1 Arial;letter-spacing:.06em}#careGuard{width:100%;font-size:1em;text-align:left;gap:.85em;padding:.85em 1.32em;background:linear-gradient(100deg,#154f76c9,#08223fde);border-bottom:2px solid #55deff66;font-weight:850;clip-path:polygon(2% 0,100% 0,98% 100%,0 100%)}#careGuard svg{flex:none;width:1.87em;color:#80fff2}#careGuard small{display:block;color:#d4eaf7;font-size:.8em;font-weight:550;margin-top:.14em}#careGuard b{margin-left:auto;flex:none;color:#cde0f3;font-size:.86em;display:flex;align-items:center;gap:.65em}#careGuard b:after{content:"";display:block;width:3.35em;height:1.62em;border-radius:1em;background:radial-gradient(circle at .83em 50%,#e7f7ff .55em,transparent .6em),#496c88}#careGuard[aria-checked=true] b{color:#72fff0}#careGuard[aria-checked=true] b:after{background:radial-gradient(circle at 2.52em 50%,#04243f .55em,transparent .6em),#76ffec}#careStorage,#careDoc small{color:#bfdaed;font-size:.82em;line-height:1.55}#careStorage{display:block;margin-top:.85em;color:#ffe39f}.careLinks{margin:1.28em 0;justify-content:space-between}.careLinks button{position:relative;flex:1;display:grid;justify-items:center;gap:.55em;padding:.6em .15em;white-space:nowrap;font-size:.95em;font-weight:780;color:#eaf7ff;text-shadow:0 2px 5px #011130}.careLinks button+button:before{content:"";position:absolute;left:0;top:25%;height:50%;width:1px;background:#8ed7ff5c;transform:skew(-10deg)}.careLinks svg{width:2.3em;filter:drop-shadow(0 2px 1px #05234b)}.careLinks .accent{stroke:#69f4ed}.careLinks button:hover,#careOpen:hover{color:#83fff1}.careActions,.careFoot{justify-content:space-between;gap:1em}.careActions button:first-child{padding:.8em .78em;color:#e2f6ff;font-size:1.02em;font-weight:750;text-shadow:0 2px 4px #03182f}#snowCare .careGo{position:relative;isolation:isolate;background:linear-gradient(113deg,#efff85,#c6ff27);color:#051d35;padding:.72em 1.6em .86em;line-height:1.28;font-size:1.3em;font-weight:1000;font-style:italic;box-shadow:inset 0 -.2em #87b425;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);white-space:nowrap}#snowCare .careGo:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(-55deg,#7cc42524 0 2px,transparent 2px 7px);mask-image:linear-gradient(90deg,black,transparent 45%)}#snowCare .careGo i{display:inline-block;margin-left:.55em;transform:scale(1.28)}#snowCare :is(button,a):focus-visible{outline:2px solid white;outline-offset:1px;box-shadow:inset 0 0 0 3px #18ddeb}.careBrand{gap:.8em;line-height:1;letter-spacing:.16em;font-size:.82em;color:#a9fef6;font-weight:750;white-space:nowrap}.careBrand svg{width:2.75em}.careBrand b{font:italic 1000 1.16em Arial;color:white;letter-spacing:.12em}.careBrand i{height:1px;background:#87e7f288;width:3em}.careHead{margin:1.4em 0;gap:1em}#careTitle{margin:0;font-size:clamp(28px,2.95em,4.6vw);font-weight:950;line-height:1.17;transform:skew(-10deg);letter-spacing:.04em;outline:none;text-shadow:0 .052em #0b597d}#careBack,.carePages>button{width:2.8em;height:2.8em;background:#11496e;padding:.64em;clip-path:var(--slant)}#careBack svg,#careGuard svg,#careRadio svg,#careOpen svg,.careLinks svg{fill:none;stroke:currentColor;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}#snowCare p{line-height:1.76;margin:0;color:#deedfb}#careDoc section,#careMessage{min-height:12em;padding:1.45em 1.5em;background:linear-gradient(108deg,#114a6de6,#041c39ef);border-left:3px solid #7df9ee;user-select:text}#careDoc h3{color:#84fff1;font-size:1.32em;font-style:italic;margin:0 0 .5em}#careDoc a{color:#7af9f4}#snowCare #careDoc p+p{margin-top:.7em}#careDoc .careGo{font-size:1.02em}.carePages{justify-content:space-between;margin:1.1em 0 1.7em;gap:.6em}.carePages>button{font:900 1.65em/1 Arial;width:1.9em;height:1.72em;padding:0}.carePages>button:disabled{opacity:.42}#careRoute{justify-content:center;gap:.45em}#careRoute button{font:italic 900 1em Arial;background:#0c3655;text-align:center;border-bottom:2px solid #328da7;transform:skew(-9deg);width:2.6em;height:2.47em;padding:0}#careRoute [aria-current=true]{color:#061c32;background:#84fff2;border-color:white}#snowCare #careMessage{min-height:0;margin-bottom:1.6em}#careOpen{gap:.5em;color:#93fff3;padding:.8em 0;font-weight:750;font-size:1em}#careOpen svg{width:1.36em}#careOpen b{margin-left:.28em}#panel #details .netChoices #makeRoom:disabled{background:#12304b;color:#b2cfdf;box-shadow:none;cursor:default}#panel #details .netChoices #makeRoom:disabled:after{display:none}#panel #details .netChoices:has(#makeRoom:disabled) #soloRace{box-shadow:inset 0 -3px #88ffed;background:#185071}.settingsActions{display:flex;justify-content:space-between;align-items:center;gap:.35em}#panel.setupPage #details .settingsActions #settingsDone{margin:0}#careRadio{position:fixed;left:50%;top:max(6vh,env(safe-area-inset-top));transform:translateX(-50%);padding:.85em 1.7em .85em 1.4em;gap:1em;z-index:36;background:linear-gradient(100deg,#04192afc,#084360ef);color:white;border-left:4px solid #8afff2;box-shadow:0 4px 18px #001a3355;font-size:clamp(13px,1.15vw,21px);pointer-events:none;max-width:94%;width:max-content}#careRadio svg{width:2.3em;flex:none;color:#89fff1}#careRadio strong{display:block;color:#97fff0;font-style:italic;letter-spacing:.09em}#careRadio span{display:block;margin-top:.16em}@media(orientation:portrait){body.inHub #careRadio{top:calc(var(--pt) + clamp(52px,14vw,82px) + 2.55em)}}@media(max-aspect-ratio:14/10){.carePane{width:min(33em,51vw)}.liftTicket{font-size:min(1em,1.54vw)}.careWrap{padding-left:5vw}}@media(max-aspect-ratio:4/5),(max-width:590px) and (orientation:portrait){#boot[data-care] .bootArt{top:-27%;mask-image:linear-gradient(#000 72%,transparent)}#snowCare{font-size:clamp(13px,3.7vw,18px);background:linear-gradient(0deg,#021329 4%,#031a30f7 29%,#031830cd 46%,transparent 72%)}.careWrap{align-items:flex-end;padding:max(6vh,env(safe-area-inset-top)) 6.4vw max(5vh,env(safe-area-inset-bottom))}.carePane{width:100%}.liftTicket{font-size:2.64vw;margin-bottom:1.55em}#careIntro,#careStats{font-size:1.04em}.careHead{margin:1em 0}#careTitle{font-size:2.4em}.careLinks{margin:.84em 0}.careLinks button{font-size:.91em}#careGuard{gap:.55em;padding:.72em .9em}#careGuard small{font-size:.81em}#careGuard b{font-size:.8em}#snowCare .careGo{font-size:1.22em}#careRoute{gap:.28em}#careRoute button{width:2.3em}#careDoc section{min-height:14em}#snowCare[data-part=careDoc]{background:linear-gradient(transparent,#02162eee 48%,#021329)}}@media(max-height:580px) and (orientation:landscape){#snowCare{font-size:clamp(12px,3.4vh,15px)}.careWrap{padding:max(3.3vh,env(safe-area-inset-top)) max(4.5vw,env(safe-area-inset-right)) max(3.3vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}.carePane{width:min(51vw,88vh)}.liftTicket{font-size:min(1.545vw,2.66vh);margin-bottom:1.29em}#careIntro,#careStats{font-size:1.21em}#careGuard{padding:.36em 1em;gap:.8em}#careGuard small{margin:0}.careLinks{margin:.28em 0}.careLinks button{gap:.31em;padding:.35em 0}.careLinks svg{width:1.85em}#snowCare .careGo{padding:.57em 1.6em .7em}.careBrand{display:none}.careHead{margin:0 0 .7em}#careTitle{font-size:2.2em}#snowCare:not([data-part=careHome]) .carePane{width:min(64vw,42em)}#careDoc section{min-height:10em;padding:.82em 1em}.carePages{margin:.65em 0}#careDoc h3{font-size:1.17em;margin-bottom:.25em}}@media(prefers-reduced-motion:no-preference){.liftTicket{animation:passIn .32s ease-out}@keyframes passIn{from{opacity:.6;transform:rotate(-8deg) translateY(-1.6em)}}#careDoc section,#careRadio{animation:radioIn .23s ease-out}@keyframes radioIn{from{opacity:0;translate:0 -.5em}}}</style>
 </head>
 <body>
-<section id="boot" aria-label="白弧 · 正在载入">
+<noscript><p>快叫上你的滑雪搭子一起冒险吧！</p><p>开启 JavaScript 后即可进入雪场。</p></noscript>
+<div data-nosnippet><section id="boot" aria-label="白弧 · 正在载入">
  <div class="bootArt" aria-hidden="true">
   <picture><source media="(max-aspect-ratio:4/5)" srcset="data:image/webp;base64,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"><img src="data:image/webp;base64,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" alt=""></picture>
   <template id="posterArt"><picture><source media="(max-aspect-ratio:4/5)" srcset="static/carve-tall.webp?v=82ecf09ae0133d"><img id="bootHD" fetchpriority="low" decoding="async" src="static/carve.webp?v=b4004db7c25b3d" alt=""></picture></template>
@@ -419,7 +192,7 @@ body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,c
  <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M6 14h19v6a9.5 9.5 0 0 1-19 0zM25 16h3a4 4 0 0 1 0 8h-4M4 32h25M11 9q-3-3 0-6M19 9q-3-3 0-6"/></svg>
  <div><strong>雪场广播</strong><span id="careBreak"></span></div>
 </div>
-
+</div>
 <template id="gameInterface">
 <canvas id="viewport" aria-label="白弧三维雪场"></canvas><div id="film"></div>
 <div id="menuBackdrop" aria-hidden="true">
@@ -661,7 +434,8 @@ body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,c
 <div id="race" hidden><div id="runMetrics"><span>本次距离</span><b id="runDistance"></b><span id="runBest"></span></div><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
 <div id="status"><strong id="velocity">0</strong><small>km/h</small><div id="tech"><b id="edgeRead"></b><span id="move"></span></div><div id="arcLine"><i></i></div></div>
-<div id="scorebox"><div id="lessonCard"><b id="skillName"></b><span id="skillCount"></span><i></i></div><div class="pts" id="score">0</div><div class="stat"><span><span id="gateLabel">旗门</span> <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
+<div id="coachLive" hidden><b id="liveTitle"></b><div><strong id="liveKeys"></strong><span id="liveHint"></span></div></div>
+<div id="scorebox"><div class="pts" id="score">0</div><div class="stat"><span><span id="gateLabel">旗门</span> <b id="gate">0 / 22</b></span><span>换刃 <b id="switches">0</b></span></div></div>
 <div id="call" hidden><b id="award"></b><span id="reason"></span></div>
 <div id="panic" hidden><div id="risk"></div><small id="avoid"></small><div class="meter"><em id="riskbar"></em></div></div>
 <div id="objective" hidden></div><div id="hint" hidden></div><div id="guideMeter" hidden><span id="gText"></span><div class="meter"><em id="gLength"></em></div></div>
@@ -730,13 +504,24 @@ body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,c
 </section>
 <section id="academy" hidden aria-label="动作教学">
  <div class="coachBar">
-  <button id="coachBack" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg></button>
-  <strong>动作教学</strong>
+  <button id="coachBack" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg>动作教学</button>
+  <button id="coachList" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 5h6v6H3zM15 5h6v6h-6zM3 15h6v5H3zM15 15h6v5h-6z"/></svg>选动作</button>
   <div class="coachDevice" role="group" aria-label="显示操作方式">
    <button id="coachKeys"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></svg>键盘</button>
    <button id="coachTouch"><svg viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="2.5"/><path d="M10 19h4"/></svg>触控</button>
   </div>
+  <button id="coachCam" aria-label="切换示范镜头"></button>
+  <button id="coachRate" aria-label="切换播放速度">1.0×</button>
  </div>
+ <div class="coachLesson">
+  <div class="coachIndex">
+   <button id="coachPrev" aria-label="上个动作"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <h2 id="coachTitle" tabindex="-1"></h2><span id="coachNumber"></span>
+   <button id="coachNext" aria-label="下个动作"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div id="coachSteps" role="group" aria-label="选择示范步骤"></div>
+ </div>
+ <div class="coachKeysNow"><b id="coachHint"></b><strong id="coachChord"></strong></div>
  <div class="coachDemo">
   <div class="coachRead"><span id="coachValue"></span><small id="coachUnit"></small></div>
   <div class="coachTimeline">
@@ -745,19 +530,14 @@ body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,c
     <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>
    </button>
    <input id="coachSeek" type="range" min="0" max="1000" value="0" aria-label="示范进度">
-   <button id="coachRate" aria-label="切换播放速度">0.5×</button>
+
   </div>
+ <button id="coachPractice"><span id="coachAction"></span><svg viewBox="0 0 30 24"><path d="M4 4l7 8-7 8m11-16 7 8-7 8"/></svg></button>
  </div>
- <div class="coachLesson">
-  <div class="coachIndex"><i aria-hidden="true"></i><span id="coachNumber"></span><span id="coachEn"></span></div>
-  <h2 id="coachTitle"></h2>
-  <div id="coachSteps" role="group" aria-label="选择示范步骤"></div>
-  <div class="coachTip"><svg viewBox="0 0 24 24"><path d="M12 2L23 21H1Z"/><path d="M12 9v5m0 3v.2"/></svg><span id="coachNote"></span></div>
- </div>
- <div class="coachBottom">
-  <div id="coachTabs" role="group" aria-label="动作选择"></div>
-  <button id="coachPractice"><span></span><svg viewBox="0 0 30 24"><path d="M4 4l7 8-7 8m11-16 7 8-7 8"/></svg></button>
- </div>
+ <dialog id="coachLibrary" aria-label="选择动作">
+  <div>选择动作<button id="coachClose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div id="coachTabs"></div>
+ </dialog>
 </section>
 
 <section id="veil" aria-label="暂停菜单" hidden>
@@ -794,328 +574,318 @@ body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,c
 </template>
 <script>
 'use strict';
-// This script also runs before the 3D engine or player data arrive.
 const bootScreen=document.getElementById('boot');
 const bootLabel=document.getElementById('boottext'),bootRetry=document.getElementById('bootAgain');
 function revealPoster(){
- const template=document.getElementById('posterArt');
- if(!template||bootScreen.hidden||bootValue===100)return;
- template.replaceWith(template.content);
- const bootPoster=document.getElementById('bootHD');
- const reveal=()=>bootPoster.classList.toggle('sharp',bootPoster.naturalWidth>0);
- bootPoster.addEventListener('load',reveal);
- bootPoster.addEventListener('error',()=>bootPoster.classList.remove('sharp'));
- if(bootPoster.complete)reveal()
+const template=document.getElementById('posterArt');
+if(!template||bootScreen.hidden||bootValue===100)return;
+template.replaceWith(template.content);
+const bootPoster=document.getElementById('bootHD');
+const reveal=()=>bootPoster.classList.toggle('sharp',bootPoster.naturalWidth>0);
+bootPoster.addEventListener('load',reveal);
+bootPoster.addEventListener('error',()=>bootPoster.classList.remove('sharp'));
+if(bootPoster.complete)reveal()
 }
 let bootFailed=false,bootValue=0,bootTimer;
 function watchDownload(){
- clearTimeout(bootTimer);
- bootTimer=setTimeout(()=>{
-  if(!bootScreen.hidden&&!bootFailed&&bootValue<100&&!bootScreen.hasAttribute('data-error'))
-   bootRecovery('进度已停留一段时间，可重试')
- },12000)
+clearTimeout(bootTimer);
+bootTimer=setTimeout(()=>{
+if(!bootScreen.hidden&&!bootFailed&&bootValue<100&&!bootScreen.hasAttribute('data-error'))
+bootRecovery('进度已停留一段时间，可重试')
+},12000)
 }
 function bootProgress(percent,label){
- if(bootFailed)return;
- const next=Math.max(bootValue,Math.min(100,Math.floor(percent)));
- if(next!==bootValue||bootLabel.textContent!==label){
-  if(next<100)watchDownload();else clearTimeout(bootTimer);
-  if(!bootScreen.hasAttribute('data-error')){
-   bootRetry.hidden=true;delete bootScreen.dataset.recovery;
-   document.getElementById('bootHint').textContent=''
-  }
- }
- bootValue=next;
- document.getElementById('loadingBar').style.width=bootValue+'%';
- document.getElementById('loadline').setAttribute('aria-valuenow',bootValue);
- document.getElementById('bootNumber').textContent=bootValue;
- if(bootLabel.textContent!==label)bootLabel.textContent=label;
- if(bootValue===100)bootScreen.dataset.ready=''
+if(bootFailed)return;
+const next=Math.max(bootValue,Math.min(100,Math.floor(percent)));
+if(next!==bootValue||bootLabel.textContent!==label){
+if(next<100)watchDownload();else clearTimeout(bootTimer);
+if(!bootScreen.hasAttribute('data-error')){
+bootRetry.hidden=true;delete bootScreen.dataset.recovery;
+document.getElementById('bootHint').textContent=''
+}
+}
+bootValue=next;
+document.getElementById('loadingBar').style.width=bootValue+'%';
+document.getElementById('loadline').setAttribute('aria-valuenow',bootValue);
+document.getElementById('bootNumber').textContent=bootValue;
+if(bootLabel.textContent!==label)bootLabel.textContent=label;
+if(bootValue===100)bootScreen.dataset.ready=''
 }
 function bootRecovery(hint=''){
- bootScreen.dataset.recovery='';
- document.getElementById('bootHint').textContent=hint;
- bootRetry.hidden=false
+bootScreen.dataset.recovery='';
+document.getElementById('bootHint').textContent=hint;
+bootRetry.hidden=false
 }
 function bootFailure(reason){
- if(bootScreen.hidden||bootFailed)return;
- bootFailed=true;bootScreen.dataset.error='';
- bootLabel.textContent=reason;bootRecovery()
+if(bootScreen.hidden||bootFailed)return;
+bootFailed=true;bootScreen.dataset.error='';
+bootLabel.textContent=reason;bootRecovery()
 }
 function bootInterrupted(){
- bootScreen.dataset.error='';
- bootLabel.textContent='图形设备已暂停，正在等待恢复';bootRecovery()
+bootScreen.dataset.error='';
+bootLabel.textContent='图形设备已暂停，正在等待恢复';bootRecovery()
 }
 function bootRestored(done){
- if(bootFailed)return;
- delete bootScreen.dataset.error;delete bootScreen.dataset.recovery;
- bootRetry.hidden=true;bootScreen.hidden=done;
- if(!done)bootProgress(bootValue,'正在准备雪场')
+if(bootFailed)return;
+delete bootScreen.dataset.error;delete bootScreen.dataset.recovery;
+bootRetry.hidden=true;bootScreen.hidden=done;
+if(!done)bootProgress(bootValue,'正在准备雪场')
 }
 bootRetry.onclick=()=>{
- const url=new URL(location.href);url.searchParams.set('retry',Date.now());location.replace(url.href)
+const url=new URL(location.href);url.searchParams.set('retry',Date.now());location.replace(url.href)
 };
 window.addEventListener('error',event=>{
- if(event.message)bootFailure('启动失败 · '+event.message.slice(0,110))
+if(event.message)bootFailure('启动失败 · '+event.message.slice(0,110))
 });
 watchDownload();
 
-// Foreground time is separate from simulated time spent moving on the board.
 function makePlayClock(record,day){
- const safe=(n,max)=>Number.isFinite(n)&&n>=0&&n<max?n:0;
- const meter={day,used:record?.day===day?safe(record.used,86400000):0,
-  elapsed:safe(record?.elapsed,1800000),pending:record?.pending===true};
- let prior=null;
- function advance(now,today,active,minutes){
-  const dt=prior===null?0:Math.max(0,now-prior);
-  prior=active?now:null;
-  if(today!==meter.day){meter.day=today;meter.used=0}
-  meter.used+=dt;meter.elapsed+=dt;
-  const interval=minutes*60000;
-  if(meter.elapsed>=interval){meter.elapsed%=interval;meter.pending=true}
-  return meter
- }
- return {meter,advance}
+const safe=(n,max)=>Number.isFinite(n)&&n>=0&&n<max?n:0;
+const meter={day,used:record?.day===day?safe(record.used,86400000):0,
+elapsed:safe(record?.elapsed,1800000),pending:record?.pending===true};
+let prior=null;
+function advance(now,today,active,minutes){
+const dt=prior===null?0:Math.max(0,now-prior);
+prior=active?now:null;
+if(today!==meter.day){meter.day=today;meter.used=0}
+meter.used+=dt;meter.elapsed+=dt;
+const interval=minutes*60000;
+if(meter.elapsed>=interval){meter.elapsed%=interval;meter.pending=true}
+return meter
+}
+return {meter,advance}
 }
 
 function makeSnowCare(){
- const el=id=>document.getElementById(id),dialog=el('snowCare'),boot=el('boot');
- const version='2026-12-17.1',key='wa-care:'+location.pathname.replace(/index\.html$/,'');
- const today=()=>new Date().toDateString();
- const timeKey=key+':time';
- let saved=null,usage=null,canSave=true;
- try{
-  saved=JSON.parse(localStorage.getItem(key));
-  usage=JSON.parse(localStorage.getItem(timeKey))
- }catch{canSave=false}
- let agreed=saved?.version===version,guard=saved?.guard===true;
- const clock=makePlayClock(usage,today());
- let screen='',returnButton,choice,launch,inspect;
- let sheets=[],leaf=0,swipe=null;
- let lastWrite=0,hideTimer,roomOK=false,duelOK=false,leaving=false;
- const minutes=()=>guard?15:30;
- function persist(preferences=false){
-  try{
-   // A background tab flushing play time must never restore withdrawn consent.
-   if(preferences)localStorage.setItem(key,JSON.stringify({version:agreed?version:null,guard}));
-   if(agreed)localStorage.setItem(timeKey,JSON.stringify(clock.meter));
-   lastWrite=performance.now();canSave=true
-  }catch{canSave=false}
-  el('careStorage').hidden=canSave
- }
- function tick(flush=false){
-  if(!agreed||!inspect)return;
-  const now=performance.now(),state=inspect();
-  const active=!leaving&&!document.hidden&&!dialog.open&&boot.hidden&&!state.paused;
-  const meter=clock.advance(now,today(),active,minutes());
-  if(active&&meter.pending&&!state.defer){
-   meter.pending=false;flush=true;
-   el('careBreak').textContent='已游玩 '+minutes()+' 分钟，喝口水，休息一下吧。';
-   el('careRadio').hidden=false;clearTimeout(hideTimer);
-   hideTimer=setTimeout(()=>el('careRadio').hidden=true,7000)
-  }
-  if(flush||active&&now-lastWrite>=15000)persist()
- }
- function show(part,title,back){
-  dialog.dataset.part=part;
-  for(const id of ['careHome','careDoc','careChoice'])el(id).hidden=id!==part;
-  el('careTitle').textContent=title;el('careBack').hidden=!back;
-  boot.dataset.care='';el('careRadio').hidden=true;
-  if(!dialog.open)dialog.showModal();
-  dialog.scrollTop=0;el('careTitle').focus({preventScroll:true})
- }
- function close(){
-  dialog.close();delete boot.dataset.care;tick()
- }
- function showPrefs(){
-  el('careGuard').setAttribute('aria-checked',String(guard));
-  el('careGuard').lastElementChild.textContent=guard?'已开启':'未开启';
-  el('careExplain').textContent=guard?'已限单人 · 每 15 分钟提醒休息':'开启后仅限单人 · 15 分钟提醒';
-  el('careStorage').hidden=canSave;
-  const {used,elapsed,pending}=clock.meter;
-  el('careToday').textContent=Math.floor(used/3600000)+' 小时 '+Math.floor(used/60000)%60+' 分';
-  el('careNext').textContent=pending?'即将提醒':Math.ceil((minutes()*60000-elapsed)/60000)+' 分钟后'
- }
- function home(){
-  screen=agreed?'settings':'entry';
-  el('careEntry').hidden=el('careIntro').hidden=agreed;
-  el('careSettings').hidden=el('careStats').hidden=!agreed;
-  el('passName').textContent=agreed?'健康与安全':'雪场通行证';
-  showPrefs();show('careHome',el('passName').textContent,false)
- }
- function prompt(title,message,no,yes,done){
-  screen='choice';choice=done;
-  el('careMessage').textContent=message;
-  el('careNo').hidden=!no;el('careNo').textContent=no;el('careYes').textContent=yes;
-  show('careChoice',title,false)
- }
- function back(){
-  if(screen==='doc'){home();returnButton.focus({preventScroll:true});return}
-  if(screen==='settings')close();
-  else if(screen==='choice')choice(false);
-  else el('careDecline').click()
- }
- el('careBack').onclick=el('careReadBack').onclick=back;
- dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
- dialog.addEventListener('keydown',e=>{
-  e.stopPropagation();
-  if(screen==='doc'&&['ArrowLeft','ArrowRight'].includes(e.key)){
-   e.preventDefault();readPage(leaf+(e.key==='ArrowLeft'?-1:1))
-  }
-  if(e.key==='Escape'){e.preventDefault();if(!e.repeat)back()}
- });
- function readPage(n){
-  leaf=Math.max(0,Math.min(n,sheets.length-1));
-  sheets.forEach((s,i)=>s.hidden=i!==leaf);
-  el('carePrev').disabled=leaf===0;el('careNextPage').disabled=leaf===sheets.length-1;
-  const onRoute=el('careRoute').contains(document.activeElement);
-  el('careRoute').replaceChildren(...sheets.map((s,i)=>{
-   const btn=document.createElement('button');
-   btn.setAttribute('aria-label',s.querySelector('h3').textContent);
-   btn.setAttribute('aria-current',String(i===leaf));
-   btn.textContent=String(i+1).padStart(2,'0');btn.onclick=()=>readPage(i);
-   return btn
-  }));
-  if(onRoute)el('careRoute').children[leaf].focus({preventScroll:true});
-  dialog.scrollTop=0
- }
- el('careNextPage').onclick=()=>readPage(leaf+1);el('carePrev').onclick=()=>readPage(leaf-1);
- el('careDoc').addEventListener('pointerdown',e=>{swipe=e});
- el('careDoc').addEventListener('pointerup',e=>{
-  if(!swipe||swipe.pointerId!==e.pointerId)return;
-  const dx=e.clientX-swipe.clientX,dy=e.clientY-swipe.clientY;swipe=null;
-  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)readPage(leaf-Math.sign(dx))
- });
- dialog.querySelectorAll('[data-care-doc]').forEach(button=>button.onclick=()=>{
-  returnButton=button;screen='doc';
-  for(const article of dialog.querySelectorAll('article'))article.hidden=article.id!==button.dataset.careDoc;
-  sheets=[...el(button.dataset.careDoc).querySelectorAll('section')];readPage(0);
-  el('careReadBack').firstChild.textContent=agreed?'返回安全中心 ':'返回雪票 ';
-  show('careDoc',button.textContent,true)
- });
- el('careNo').onclick=()=>choice(false);el('careYes').onclick=()=>choice(true);
- el('careGuard').onclick=()=>{
-  guard=!guard;duelOK=roomOK=false;
-  if(agreed){clock.advance(performance.now(),today(),false,minutes());persist(true)}
-  showPrefs()
- };
- el('careDecline').onclick=()=>{
-  prompt('尚未入场','你可以关闭此页面，或返回查看通行证及条款。',null,'返回雪票',home)
- };
- el('careAccept').onclick=()=>{
-  if(agreed||screen!=='entry')return;
-  agreed=true;persist(true);close();watchDownload();launch()
- };
- el('careDone').onclick=close;
- el('careWithdraw').onclick=()=>prompt('撤回同意','将退出游戏并返回雪票。本机滑手存档会保留。','取消','撤回并退出',yes=>{
-  if(!yes)return home();
-  agreed=false;duelOK=roomOK=false;persist(true);location.reload()
- });
- return {
-  enter(start){
-   launch=start;
-   if(agreed)return launch();
-   clearTimeout(bootTimer);home()
-  },
-  watch(read){
-   inspect=read;
-   window.addEventListener('storage',e=>{
-    if(e.key===timeKey&&e.newValue&&document.hidden){
-     try{Object.assign(clock.meter,makePlayClock(JSON.parse(e.newValue),today()).meter)}catch{}
-    }
-    if(e.key!==key&&e.key!==null)return;
-    let value;
-    try{value=JSON.parse(e.newValue)}catch{return}
-    if(value?.version!==version||guard!==!!value.guard){
-     // Re-enter through the same gate, including active rooms and invitation links.
-     agreed=false;location.reload()
-    }
-   });
-   setInterval(()=>tick(),1000);
-   document.addEventListener('visibilitychange',()=>tick(true));
-   window.addEventListener('pagehide',()=>{leaving=true;tick(true)});
-   window.addEventListener('pageshow',()=>{leaving=false;tick()})
-  },
-  settings(){home();tick(true);showPrefs()},
-  get guarded(){return guard},
-  async allowRoom(direct,duel=false){
-   if(!agreed||guard)return false;
-   if(duel?duelOK:roomOK)return true;
-   return new Promise(resolve=>{
-    prompt(duel?'真人排位':'联机须知',(duel?'将匹配陌生滑手，对方可见昵称、穿搭和成绩。':'房内玩家可见你的昵称、穿搭和成绩。')+(direct?
-     duel?'直连时对手可能看到你的 IP。':'好友直连可能暴露双方 IP，请只邀请熟人。':
-     '房间服务器将处理你的滑手资料和操作数据，用于同步比赛。')+(duel?'请使用化名。':'请使用化名和临时口令。'),'返回',duel?'同意并匹配':'同意并联机',yes=>{
-      if(duel)duelOK=yes;else roomOK=yes;close();resolve(yes)
-    })
-   })
-  }
- }
+const el=id=>document.getElementById(id),dialog=el('snowCare'),boot=el('boot');
+const version='2026-12-17.1',key='wa-care:'+location.pathname.replace(/index\.html$/,'');
+const today=()=>new Date().toDateString();
+const timeKey=key+':time';
+let saved=null,usage=null,canSave=true;
+try{
+saved=JSON.parse(localStorage.getItem(key));
+usage=JSON.parse(localStorage.getItem(timeKey))
+}catch{canSave=false}
+let agreed=saved?.version===version,guard=saved?.guard===true;
+const clock=makePlayClock(usage,today());
+let screen='',returnButton,choice,launch,inspect;
+let sheets=[],leaf=0,swipe=null;
+let lastWrite=0,hideTimer,roomOK=false,duelOK=false,leaving=false;
+const minutes=()=>guard?15:30;
+function persist(preferences=false){
+try{
+if(preferences)localStorage.setItem(key,JSON.stringify({version:agreed?version:null,guard}));
+if(agreed)localStorage.setItem(timeKey,JSON.stringify(clock.meter));
+lastWrite=performance.now();canSave=true
+}catch{canSave=false}
+el('careStorage').hidden=canSave
+}
+function tick(flush=false){
+if(!agreed||!inspect)return;
+const now=performance.now(),state=inspect();
+const active=!leaving&&!document.hidden&&!dialog.open&&boot.hidden&&!state.paused;
+const meter=clock.advance(now,today(),active,minutes());
+if(active&&meter.pending&&!state.defer){
+meter.pending=false;flush=true;
+el('careBreak').textContent='已游玩 '+minutes()+' 分钟，喝口水，休息一下吧。';
+el('careRadio').hidden=false;clearTimeout(hideTimer);
+hideTimer=setTimeout(()=>el('careRadio').hidden=true,7000)
+}
+if(flush||active&&now-lastWrite>=15000)persist()
+}
+function show(part,title,back){
+dialog.dataset.part=part;
+for(const id of ['careHome','careDoc','careChoice'])el(id).hidden=id!==part;
+el('careTitle').textContent=title;el('careBack').hidden=!back;
+boot.dataset.care='';el('careRadio').hidden=true;
+if(!dialog.open)dialog.showModal();
+dialog.scrollTop=0;el('careTitle').focus({preventScroll:true})
+}
+function close(){
+dialog.close();delete boot.dataset.care;tick()
+}
+function showPrefs(){
+el('careGuard').setAttribute('aria-checked',String(guard));
+el('careGuard').lastElementChild.textContent=guard?'已开启':'未开启';
+el('careExplain').textContent=guard?'已限单人 · 每 15 分钟提醒休息':'开启后仅限单人 · 15 分钟提醒';
+el('careStorage').hidden=canSave;
+const {used,elapsed,pending}=clock.meter;
+el('careToday').textContent=Math.floor(used/3600000)+' 小时 '+Math.floor(used/60000)%60+' 分';
+el('careNext').textContent=pending?'即将提醒':Math.ceil((minutes()*60000-elapsed)/60000)+' 分钟后'
+}
+function home(){
+screen=agreed?'settings':'entry';
+el('careEntry').hidden=el('careIntro').hidden=agreed;
+el('careSettings').hidden=el('careStats').hidden=!agreed;
+el('passName').textContent=agreed?'健康与安全':'雪场通行证';
+showPrefs();show('careHome',el('passName').textContent,false)
+}
+function prompt(title,message,no,yes,done){
+screen='choice';choice=done;
+el('careMessage').textContent=message;
+el('careNo').hidden=!no;el('careNo').textContent=no;el('careYes').textContent=yes;
+show('careChoice',title,false)
+}
+function back(){
+if(screen==='doc'){home();returnButton.focus({preventScroll:true});return}
+if(screen==='settings')close();
+else if(screen==='choice')choice(false);
+else el('careDecline').click()
+}
+el('careBack').onclick=el('careReadBack').onclick=back;
+dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
+dialog.addEventListener('keydown',e=>{
+e.stopPropagation();
+if(screen==='doc'&&['ArrowLeft','ArrowRight'].includes(e.key)){
+e.preventDefault();readPage(leaf+(e.key==='ArrowLeft'?-1:1))
+}
+if(e.key==='Escape'){e.preventDefault();if(!e.repeat)back()}
+});
+function readPage(n){
+leaf=Math.max(0,Math.min(n,sheets.length-1));
+sheets.forEach((s,i)=>s.hidden=i!==leaf);
+el('carePrev').disabled=leaf===0;el('careNextPage').disabled=leaf===sheets.length-1;
+const onRoute=el('careRoute').contains(document.activeElement);
+el('careRoute').replaceChildren(...sheets.map((s,i)=>{
+const btn=document.createElement('button');
+btn.setAttribute('aria-label',s.querySelector('h3').textContent);
+btn.setAttribute('aria-current',String(i===leaf));
+btn.textContent=String(i+1).padStart(2,'0');btn.onclick=()=>readPage(i);
+return btn
+}));
+if(onRoute)el('careRoute').children[leaf].focus({preventScroll:true});
+dialog.scrollTop=0
+}
+el('careNextPage').onclick=()=>readPage(leaf+1);el('carePrev').onclick=()=>readPage(leaf-1);
+el('careDoc').addEventListener('pointerdown',e=>{swipe=e});
+el('careDoc').addEventListener('pointerup',e=>{
+if(!swipe||swipe.pointerId!==e.pointerId)return;
+const dx=e.clientX-swipe.clientX,dy=e.clientY-swipe.clientY;swipe=null;
+if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)readPage(leaf-Math.sign(dx))
+});
+dialog.querySelectorAll('[data-care-doc]').forEach(button=>button.onclick=()=>{
+returnButton=button;screen='doc';
+for(const article of dialog.querySelectorAll('article'))article.hidden=article.id!==button.dataset.careDoc;
+sheets=[...el(button.dataset.careDoc).querySelectorAll('section')];readPage(0);
+el('careReadBack').firstChild.textContent=agreed?'返回安全中心 ':'返回雪票 ';
+show('careDoc',button.textContent,true)
+});
+el('careNo').onclick=()=>choice(false);el('careYes').onclick=()=>choice(true);
+el('careGuard').onclick=()=>{
+guard=!guard;duelOK=roomOK=false;
+if(agreed){clock.advance(performance.now(),today(),false,minutes());persist(true)}
+showPrefs()
+};
+el('careDecline').onclick=()=>{
+prompt('尚未入场','你可以关闭此页面，或返回查看通行证及条款。',null,'返回雪票',home)
+};
+el('careAccept').onclick=()=>{
+if(agreed||screen!=='entry')return;
+agreed=true;persist(true);close();watchDownload();launch()
+};
+el('careDone').onclick=close;
+el('careWithdraw').onclick=()=>prompt('撤回同意','将退出游戏并返回雪票。本机滑手存档会保留。','取消','撤回并退出',yes=>{
+if(!yes)return home();
+agreed=false;duelOK=roomOK=false;persist(true);location.reload()
+});
+return {
+enter(start){
+launch=start;
+if(agreed)return launch();
+clearTimeout(bootTimer);home()
+},
+watch(read){
+inspect=read;
+window.addEventListener('storage',e=>{
+if(e.key===timeKey&&e.newValue&&document.hidden){
+try{Object.assign(clock.meter,makePlayClock(JSON.parse(e.newValue),today()).meter)}catch{}
+}
+if(e.key!==key&&e.key!==null)return;
+let value;
+try{value=JSON.parse(e.newValue)}catch{return}
+if(value?.version!==version||guard!==!!value.guard){
+agreed=false;location.reload()
+}
+});
+setInterval(()=>tick(),1000);
+document.addEventListener('visibilitychange',()=>tick(true));
+window.addEventListener('pagehide',()=>{leaving=true;tick(true)});
+window.addEventListener('pageshow',()=>{leaving=false;tick()})
+},
+settings(){home();tick(true);showPrefs()},
+get guarded(){return guard},
+async allowRoom(direct,duel=false){
+if(!agreed||guard)return false;
+if(duel?duelOK:roomOK)return true;
+return new Promise(resolve=>{
+prompt(duel?'真人排位':'联机须知',(duel?'将匹配陌生滑手，对方可见昵称、穿搭和成绩。':'房内玩家可见你的昵称、穿搭和成绩。')+(direct?
+duel?'直连时对手可能看到你的 IP。':'好友直连可能暴露双方 IP，请只邀请熟人。':
+'房间服务器将处理你的滑手资料和操作数据，用于同步比赛。')+(duel?'请使用化名。':'请使用化名和临时口令。'),'返回',duel?'同意并匹配':'同意并联机',yes=>{
+if(duel)duelOK=yes;else roomOK=yes;close();resolve(yes)
+})
+})
+}
+}
 }
 
-// On first entry the engine may arrive well after the gesture that admits the rider.
 let arcContext;
 function unlockArcSound(){
- try{
-  arcContext??=new (window.AudioContext||window.webkitAudioContext)();
-  if(arcContext.state!=='running')arcContext.resume().catch(()=>{});
-  return arcContext
- }catch{}
+try{
+arcContext??=new (window.AudioContext||window.webkitAudioContext)();
+if(arcContext.state!=='running')arcContext.resume().catch(()=>{});
+return arcContext
+}catch{}
 }
 document.getElementById('careAccept').addEventListener('click',unlockArcSound);
 const care=makeSnowCare();
-// The lobby uses three baked poses. The rest stream while the rider
-// explores the menus. The compatibility pack still works without gzip.
-const arcFiles={"engine": "static/game.js?v=927f514c69eebc", "three": "static/three.js?v=7fab82e3f9b4ae", "first": [4, 5, 10], "lobby": {"url": "static/lobby.bin?v=d1ea962b5fb35a", "size": 75427, "raw": 179937, "gzip": true}, "plainLobby": {"url": "static/lobby-raw.bin?v=1d80b53c141561", "size": 179937, "raw": 179937, "gzip": false}, "moves": {"url": "static/moves.bin?v=887680fd66a9d8", "size": 607354, "raw": 1527372, "gzip": true}, "friends": "static/friends.js?v=a4fb705b5078a7", "quick": {"url": "static/player.bin?v=55722d896a8c1f", "size": 677762, "raw": 1707309, "gzip": true}, "legacy": {"url": "static/compat.bin?v=be3bf930aebd11", "size": 1707309, "raw": 1707309, "gzip": false}, "hd": {"url": "static/player-hd.bin?v=8677078cd01c7a", "size": 3824474, "raw": 9079768, "gzip": true}, "sky": "static/sky.jpg?v=df11650d4b6dff", "pine": "static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine":"static/game.js?v=7a478aba545241","three":"static/three.js?v=7fab82e3f9b4ae","first":[4,5,10],"lobby":{"url":"static/lobby.bin?v=d1ea962b5fb35a","size":75427,"raw":179937,"gzip":true},"plainLobby":{"url":"static/lobby-raw.bin?v=1d80b53c141561","size":179937,"raw":179937,"gzip":false},"moves":{"url":"static/moves.bin?v=887680fd66a9d8","size":607354,"raw":1527372,"gzip":true},"friends":"static/friends.js?v=a4fb705b5078a7","quick":{"url":"static/player.bin?v=55722d896a8c1f","size":677762,"raw":1707309,"gzip":true},"legacy":{"url":"static/compat.bin?v=be3bf930aebd11","size":1707309,"raw":1707309,"gzip":false},"hd":{"url":"static/player-hd.bin?v=8677078cd01c7a","size":3824474,"raw":9079768,"gzip":true},"sky":"static/sky.jpg?v=df11650d4b6dff","pine":"static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
-// Warm just the public lobby bytes during the ticket. Decoding and game
-// initialization wait for entry. Use the same request even on a fast tap.
 function requestMotion(file,progress){
- return new Promise((resolve,reject)=>{
-  const xhr=new XMLHttpRequest();let quiet;
-  const ping=()=>{clearTimeout(quiet);quiet=setTimeout(()=>xhr.abort(),20000)};
-  xhr.open('GET',file.url);xhr.responseType='arraybuffer';
-  xhr.onprogress=e=>{ping();if(progress)progress(Math.min(e.loaded,file.size),file.size)};
-  xhr.onloadend=()=>clearTimeout(quiet);
-  xhr.onabort=xhr.onerror=()=>reject(Error('雪场资源连接中断，请重试'));
-  xhr.onload=()=>{
-   if(xhr.status!==200||xhr.response?.byteLength!==file.size)return reject(Error('动作资源下载不完整，请重试'));
-   resolve(xhr.response)
-  };
-  ping();xhr.send()
- })
+return new Promise((resolve,reject)=>{
+const xhr=new XMLHttpRequest();let quiet;
+const ping=()=>{clearTimeout(quiet);quiet=setTimeout(()=>xhr.abort(),20000)};
+xhr.open('GET',file.url);xhr.responseType='arraybuffer';
+xhr.onprogress=e=>{ping();if(progress)progress(Math.min(e.loaded,file.size),file.size)};
+xhr.onloadend=()=>clearTimeout(quiet);
+xhr.onabort=xhr.onerror=()=>reject(Error('雪场资源连接中断，请重试'));
+xhr.onload=()=>{
+if(xhr.status!==200||xhr.response?.byteLength!==file.size)return reject(Error('动作资源下载不完整，请重试'));
+resolve(xhr.response)
+};
+ping();xhr.send()
+})
 }
 const lobbyFile=canUnzip?arcFiles.lobby:arcFiles.plainLobby;
 let pendingLobby,lobbyProgress;
 if(location.protocol!=='file:'&&window.WebGL2RenderingContext){
- pendingLobby=requestMotion(lobbyFile,n=>lobbyProgress?.(n));
- // A failed speculative request should be retried normally on entry.
- pendingLobby.catch(()=>{pendingLobby=null})
+pendingLobby=requestMotion(lobbyFile,n=>lobbyProgress?.(n));
+pendingLobby.catch(()=>{pendingLobby=null})
 }
 async function loadMotion(file,progress,prefix){
- let data;
- if(file===lobbyFile&&pendingLobby){
-  lobbyProgress=progress;
-  try{data=await pendingLobby}finally{pendingLobby=lobbyProgress=null}
-  progress?.(data.byteLength,file.size)
- }else data=await requestMotion(file,progress);
- try{
-  if(file.gzip){
-   const decoded=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
-   data=await new Response(decoded).arrayBuffer()
-  }
-  if(data.byteLength!==file.raw)throw Error();
-  if(file===arcFiles.moves){
-   const packed=new Uint8Array(prefix.byteLength+data.byteLength);
-   packed.set(new Uint8Array(prefix));packed.set(new Uint8Array(data),prefix.byteLength);
-   return readMotion(packed.buffer,arcFiles.first)
-  }
-  if(file===arcFiles.lobby||file===arcFiles.plainLobby){
-   const preview=readMotion(data,arcFiles.first,true);
-   preview.plain=!file.gzip;
-   return preview
-  }
-  return readMotion(data)
- }catch{throw Error('动作资源解码失败，请重试')}
+let data;
+if(file===lobbyFile&&pendingLobby){
+lobbyProgress=progress;
+try{data=await pendingLobby}finally{pendingLobby=lobbyProgress=null}
+progress?.(data.byteLength,file.size)
+}else data=await requestMotion(file,progress);
+try{
+if(file.gzip){
+const decoded=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+data=await new Response(decoded).arrayBuffer()
+}
+if(data.byteLength!==file.raw)throw Error();
+if(file===arcFiles.moves){
+const packed=new Uint8Array(prefix.byteLength+data.byteLength);
+packed.set(new Uint8Array(prefix));packed.set(new Uint8Array(data),prefix.byteLength);
+return readMotion(packed.buffer,arcFiles.first)
+}
+if(file===arcFiles.lobby||file===arcFiles.plainLobby){
+const preview=readMotion(data,arcFiles.first,true);
+preview.plain=!file.gzip;
+return preview
+}
+return readMotion(data)
+}catch{throw Error('动作资源解码失败，请重试')}
 }
 // Positions use a reversible difference along vertices and then along poses.
 // Planar bytes let gzip compress nearby vertices even in the full precision rig.
@@ -1155,52 +925,49 @@ function readMotion(data,first=[],preview=false){
 }
 
 async function startArc(){
- if(location.protocol==='file:')return bootFailure('请通过网站访问，离线请打开单文件版');
- if(!window.WebGL2RenderingContext)return bootFailure('浏览器未开启 WebGL 2，请用系统浏览器打开');
- let loaded=0,received=0,total=canUnzip?arcFiles.lobby.size:arcFiles.plainLobby.size;
- function report(){
-  const pct=3+received/total*27+loaded*30;
-  bootProgress(pct,loaded<2?'正在载入雪场':'正在装配滑手')
- }
- report();
- const script=url=>new Promise((resolve,reject)=>{
-  const el=document.createElement('script');
-  el.src=url;el.fetchPriority='high';
-  el.onerror=()=>reject(Error('游戏程序下载中断，请重试'));
-  el.onload=()=>{loaded++;report();resolve()};
-  document.head.appendChild(el)
- });
- const download=file=>loadMotion(file,bytes=>{received=bytes;report()});
- const compatibility=()=>{
-  total=arcFiles.plainLobby.size;received=0;report();
-  return download(arcFiles.plainLobby).catch(()=>{
-   total=arcFiles.legacy.size;received=0;return download(arcFiles.legacy)
-  })
- };
- const player=canUnzip?download(arcFiles.lobby).catch(error=>{
-  if(error.message.includes('解码'))return compatibility();
-  total=arcFiles.quick.size;received=0;
-  return download(arcFiles.quick)
- }):compatibility();
- const [rig]=await Promise.all([player,script(arcFiles.three),script(arcFiles.engine)]);
- if(bootFailed)return;
- bootProgress(91,'正在铺设雪道');
- runWhiteArc(rig)
+if(location.protocol==='file:')return bootFailure('请通过网站访问，离线请打开单文件版');
+if(!window.WebGL2RenderingContext)return bootFailure('浏览器未开启 WebGL 2，请用系统浏览器打开');
+let loaded=0,received=0,total=canUnzip?arcFiles.lobby.size:arcFiles.plainLobby.size;
+function report(){
+const pct=3+received/total*27+loaded*30;
+bootProgress(pct,loaded<2?'正在载入雪场':'正在装配滑手')
+}
+report();
+const script=url=>new Promise((resolve,reject)=>{
+const el=document.createElement('script');
+el.src=url;el.fetchPriority='high';
+el.onerror=()=>reject(Error('游戏程序下载中断，请重试'));
+el.onload=()=>{loaded++;report();resolve()};
+document.head.appendChild(el)
+});
+const download=file=>loadMotion(file,bytes=>{received=bytes;report()});
+const compatibility=()=>{
+total=arcFiles.plainLobby.size;received=0;report();
+return download(arcFiles.plainLobby).catch(()=>{
+total=arcFiles.legacy.size;received=0;return download(arcFiles.legacy)
+})
+};
+const player=canUnzip?download(arcFiles.lobby).catch(error=>{
+if(error.message.includes('解码'))return compatibility();
+total=arcFiles.quick.size;received=0;
+return download(arcFiles.quick)
+}):compatibility();
+const [rig]=await Promise.all([player,script(arcFiles.three),script(arcFiles.engine)]);
+if(bootFailed)return;
+bootProgress(91,'正在铺设雪道');
+runWhiteArc(rig)
 }
 care.enter(()=>startArc().catch(e=>bootFailure(/webgl/i.test(e.message)?'无法启动 WebGL 2，请切换系统浏览器后重试':e.message||'雪场启动失败，请重试')));
-// A low priority alone doesn't stop the poster competing with the game on 4G.
-// Wait for the script preloads, including any that finished before this script.
 if(document.getElementById('snowCare').open){
- const scripts=[...document.querySelectorAll('link[rel="preload"][as="script"]')];
- const ready=scripts.map(link=>new Promise(resolve=>{
-  if(performance.getEntriesByName?.(link.href).length)return resolve();
-  link.addEventListener('load',resolve,{once:true});
-  link.addEventListener('error',resolve,{once:true})
- }));
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- // Browsers without preload events should still get the sharp ticket.
- Promise.race([Promise.all([...ready,pendingLobby,wait(650)]),wait(5000)]).then(()=>{
-  if(document.getElementById('snowCare').open)revealPoster()
- }).catch(()=>{})
+const scripts=[...document.querySelectorAll('link[rel="preload"][as="script"]')];
+const ready=scripts.map(link=>new Promise(resolve=>{
+if(performance.getEntriesByName?.(link.href).length)return resolve();
+link.addEventListener('load',resolve,{once:true});
+link.addEventListener('error',resolve,{once:true})
+}));
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+Promise.race([Promise.all([...ready,pendingLobby,wait(650)]),wait(5000)]).then(()=>{
+if(document.getElementById('snowCare').open)revealPoster()
+}).catch(()=>{})
 }
 </script></body></html>

@@ -22,6 +22,20 @@ function resource(url){
 const engineCode=resource(manifest.engine).toString();
 const tracks=JSON.parse(engineCode.match(/const musicTracks=(.*);/)[1]);
 const standalone=fs.readFileSync('build/白弧-单文件.html','utf8');
+// Clients unfurl links without running the game or accepting the entry ticket.
+for(const html of [page,standalone,fs.readFileSync('build/白弧.html','utf8')]){
+ const head=html.slice(0,html.indexOf('</head>'));
+ const meta=Object.fromEntries([...head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)"/g)].map(m=>[m[1],m[2]]));
+ const title=head.match(/<title>([^<]+)<\/title>/)[1];
+ assert.equal(title,'白弧 · WHITE ARC');
+ assert.equal(meta['og:title'],title);assert.equal(meta['twitter:title'],title);
+ for(const key of ['description','og:description','twitter:description'])assert.equal(meta[key],'快叫上你的滑雪搭子一起冒险吧！');
+ assert.equal(meta['og:image'],meta['twitter:image']);
+ assert.equal(meta['og:image'],new URL('static/carve.webp',meta['og:url']).href);
+ assert(html.includes('<noscript><p>'+meta.description+'</p>'));
+ assert(html.includes('<div data-nosnippet><section id="boot"'));
+ assert(html.includes('健康游戏忠告')&&html.includes('抵制不良游戏，拒绝盗版游戏。'));
+}
 for(const name of ['summit','descent']){
  const song=fs.readFileSync('assets/music/'+name+'.mp3');
  assert(resource(tracks[name]).equals(song));

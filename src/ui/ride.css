@@ -5,22 +5,7 @@
 #arcLine{height:3px;width:100%;margin-top:6px;transform:skewX(-16deg);background:#001a37aa;overflow:hidden}
 #arcLine i{display:block;height:100%;background:#74fff0;transform:scaleX(var(--arc,0));transform-origin:left}
 #arcLine.release i{background:#e4ff41}
-#lessonCard{display:none}
-body.training #scorebox>:not(#lessonCard){display:none}
-body.training #lessonCard{display:grid;grid-template-columns:1fr auto;gap:.36em .84em;min-width:8.4em;align-items:center;line-height:1.1;transform:skewX(-8deg);font-size:clamp(12px,1.18vw,18px);padding:.68em .95em;background:linear-gradient(112deg,#041932cf,#123450eb);color:#fff}
-#lessonCard b{font-size:1.26em;font-weight:950}
-#lessonCard span{font:bold italic .92em Arial;color:#c8fffe}
-#lessonCard i{grid-column:1/-1;height:.37em;background:linear-gradient(to right,#e0ff44 var(--learn),#47708e var(--learn));mask:repeating-linear-gradient(to right,black 0 12.2%,transparent 12.2% 14.2857%)}
-body.training.touch #run .lessonKey{outline:2px solid #e2ff5f;outline-offset:3px;box-shadow:0 0 22px #bafb5294}
-body.training #pad.lessonKey:after{content:attr(data-cue);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(23px,4vh,39px);font-weight:1000;line-height:1;color:#153047;text-shadow:0 1px #b6ffff;pointer-events:none}
-body.training #jump:not(.lessonKey),body.training #load:not(.lessonKey),body.training #charge:not(.lessonKey),body.training #edge:not(.lessonKey){opacity:.6}
 #run #hint.routeAlert{color:#fff4cf;border-left:3px solid #ffcc58;background:linear-gradient(112deg,#122744fa,#163c56e0);font-weight:850;box-shadow:0 .22em .5em #00203550}
-@media (orientation:landscape) and (max-height:400px){
- body.training #lessonCard{font-size:10px;padding:.52em .81em}
-}
-@media (orientation:portrait) and (max-width:360px){
- body.training #lessonCard{font-size:10.5px}
-}
 #run #hint.chasing{background:linear-gradient(to right,#08736f var(--chase),transparent var(--chase)) bottom/100% 3px no-repeat,#dfff51;color:#08213b;border-color:#fafeda;box-shadow:0 0 13px #defe5254}
 #runMetrics,body.hunting #race>.timebar,body.hunting #race>.meter,#wildName:empty{display:none}
 body.hunting #runMetrics{display:flex;align-items:baseline;justify-content:center;gap:.65em;white-space:nowrap;font-size:clamp(11px,1.17vw,17px);font-weight:800;font-variant-numeric:tabular-nums}

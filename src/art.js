@@ -52,11 +52,13 @@ function courseArt(n){
 function gameLook(){
  const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
  if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
+ $('wildMark').innerHTML=symbolArt('peaks');
+ ui('wildBest',save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
+ $('hubAdventure').onclick=()=>startAdventure();
  $('hubRace').innerHTML=symbolArt('flag');
- ui('hubOpen',openStations().length+' / '+MAPS.length);
- $('hubGuide').onclick=openGuide;
  $('hubQuickRace').onclick=menuRaces;
- $('hubSolo').onclick=menuSolo;
+ $('hubGuide').onclick=openGuide;
+ $('hubSolo').onclick=()=>{soloIndex=0;menuSolo()};
 }
 
 // Render a small portrait after the outfit is posed, once per appearance or

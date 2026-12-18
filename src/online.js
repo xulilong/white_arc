@@ -100,7 +100,7 @@ function menuRaces(){
  if(multi.key||mode!=='ready')return;
  if(multi.sending)friends?.close();
  if(matchType!=='race'){matchType='race';setMap(mapID)}
- sheetNet('raceMenu','联机竞技',
+ sheetNet('raceMenu','竞速大厅',
   (directMode&&!care.guarded?'<div class="directNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q12 0 22 8M5.5 12Q12 6.8 18.5 12M9 16Q12 13.6 15 16M12 20h.01"/></svg><div><b>请和好友连接同一 Wi-Fi</b><span>暂未部署专用服务器，房主请保持在线。</span></div></div>':'')+
   '<div class="roomCaption raceCaption">雪峰分　'+save.summit+'　·　'+grade()+raceEntry('raceRules')+'</div>'+
   '<div class="netChoices"><button class="primary" id="matchRace">'+symbolArt('crown')+'<b>个人排位</b><span>1v1　单挑</span></button><button id="teamRace">'+symbolArt('team')+'<b>团队排位</b><span>3v3　比总分</span></button><button id="makeRoom">'+symbolArt('plus')+'<b>好友建房</b><span>2–6 人　娱乐</span></button></div>'+
@@ -113,7 +113,7 @@ function menuRaces(){
   $('teamRace').disabled=$('matchRace').disabled=$('makeRoom').disabled=true;
   $('makeRoom').querySelector('span').textContent='青少年守护 · 仅限单人';
   $('findRoom').hidden=true;$('findRoom').previousElementSibling.hidden=true;
-  $('roomList').innerHTML='<div class="peerHint">青少年守护已开启。请返回大厅选择单机模式。</div>';
+  $('roomList').innerHTML='<div class="peerHint">青少年守护已开启。请返回大厅选择单人模式。</div>';
   return
  }
  $('matchRace').onclick=()=>enterRoom({op:'match'});

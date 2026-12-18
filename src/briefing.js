@@ -27,7 +27,7 @@ function raceRules(){
  multi.view=solo?'soloRules':'rules';
  const icons={edge:drills[0].icon,turn:drills[3].icon,jump:drills[8].icon,slip:'M5 8h13l7 8-7 8H5m1-8h13M21 8l7 8-7 8'};
  const icon=k=>icons[k]?artSVG('0 0 32 32','<path d="'+icons[k]+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'):symbolArt(k);
- const back=solo?'单机模式':'联机竞技';
+ const back=solo?'单人模式':'竞速大厅';
  panel('竞速规则',`<div id="briefScene">
    <div class="briefHill"></div><div class="snowDust"></div>
    <button id="confirmPlay" aria-label="返回${back}">${menuArrow}竞速规则</button>

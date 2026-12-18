@@ -5,7 +5,7 @@ document.head.appendChild(document.createElement('style')).textContent="\nheader
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
 const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=f7154b53405886";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
-const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=9ecf29cd72e634";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
+const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=e5b7c5f578168d";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
 const uiTemplate=document.getElementById('gameInterface');
 uiTemplate.replaceWith(uiTemplate.content);
@@ -575,8 +575,7 @@ const crossed=m=>z>=m&&z-dz<m;
 if(a.rest){
 if(crossed(legSpan(stage)*.57))s.sunsets++;
 const bridge=legStart(stage)+viaductOffset(stage);
-if(prev<bridge-73&&s.d>=bridge-73&&s.trainPass?.bridge!==bridge&&
-(!Number.isFinite(pursuitStart(stage-1))||s.clearedHunt===stage-1)){
+if(s.d>prev&&s.d>=bridge-73&&s.d<bridge&&s.hearts>0&&!s.finished&&s.trainPass?.bridge!==bridge){
 s.trainPass={bridge,at:s.t,speed:clamp(s.speed*2.65,29,49)}
 }
 }
@@ -1082,7 +1081,6 @@ s.rockDone=s.rockD;s.rockD=0;s.stop=false;s.slip=0;s.speed=7;
 s.blocked=true;s.landing=.65;return false
 }
 function endHunt(s){
-s.clearedHunt=journeyStage(s.d);
 s.retreat=s.hunt;s.exitAt=s.t;s.hunt='';discover(s,s.retreat==='wolf'?4:3);s.escapes++;
 if(s.retreat==='wolf')s.wolfEscapes++;else{s.slideEscapes++;s.debris=journeyStage(s.d)}
 markMoment(s,6,s.retreat==='wolf'?'甩开狼群':'逃离雪崩');
@@ -5335,8 +5333,11 @@ if(open.length)return open.sort((a,b)=>Number(!!save.times[a+'-free-0'])-Number(
 }
 return express?transferFrom(id):id
 }
-function runDestination(s=state){return matchType==='free'&&s?.practiceIndex!=null?'clinic':matchType}
-const returnLabels={free:'返回雪道图',career:'返回生涯',race:'返回单机模式',adventure:'返回单机模式',clinic:'返回教学',school:'返回主大厅'};
+function runDestination(s=state){
+if(matchType==='adventure'&&!s?.fromSolo)return 'home';
+return matchType==='free'&&s?.practiceIndex!=null?'clinic':matchType
+}
+const returnLabels={home:'返回主大厅',free:'返回雪道图',career:'返回生涯',race:'返回单人模式',adventure:'返回单人模式',clinic:'返回教学',school:'返回主大厅'};
 function nextChapter(){
 const next=nextStation(mapID);
 return stations.indexOf(next)>stations.indexOf(mapID)?next:null
@@ -6476,7 +6477,7 @@ if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('g
 clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
 if(matchType==='adventure'){
 const {week,best}=adventureChoice;
-Object.assign(state,{week,previousBest:best});ui('runBest',bestText(state))
+Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});ui('runBest',bestText(state))
 }
 
 if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
@@ -6546,7 +6547,7 @@ if(!$('boot').hidden)return;
 if(k==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input:not([type="range"]),textarea,[contenteditable="true"]')){
 e.preventDefault();if(!e.repeat)toggleAudio();return
 }
-if($('trailMap').open)return;
+if($('trailMap').open||$('journeyDesk').open)return;
 if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
 if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
 if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
@@ -6563,7 +6564,7 @@ return
 }
 if(mode==='ready'&&screenMode==='home'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
 if(e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){
-e.preventDefault();if(!e.repeat)$(k==='Space'?'fields':'hubQuickRace').click();return
+e.preventDefault();if(!e.repeat)$('hubAdventure').click();return
 }
 if(k.startsWith('Arrow')){
 e.preventDefault();
@@ -7007,6 +7008,17 @@ if(!audio||audioPaused())return;
 const c=audio.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
 o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.output);o.start();o.stop(t+d+.03)
 }
+function spareWhistle(a){
+if(a.railTone)return a.railTone;
+const rate=16000,b=a.c.createBuffer(1,rate*3.6,rate),samples=b.getChannelData(0);
+for(let i=0;i<samples.length;i++){
+const t=i/rate,p=2*Math.PI*t*(1.012-.005*t);
+const note=(Math.sin(294*p)+.85*Math.sin(371*p)+.69*Math.sin(441*p)+.48*Math.sin(586*p))*.13;
+const amp=clamp(t*12)*clamp((1.23-t)*5)+clamp((t-1.38)*14)*clamp((2.23-t)*4);
+samples[i]=note*amp+(i>=6240?.34*samples[i-6240]:0)
+}
+return a.railTone=b
+}
 function mountainMix(a,s,riding,board,focus){
 const wild=riding&&typeof matchType!=='undefined'&&matchType==='adventure';
 const c=a.c,t=c.currentTime;
@@ -7040,19 +7052,20 @@ const blades=wild&&s.ice&&!s.air&&!s.fall?clamp(s.speed/14)*(.11+.25*abs(s.edge)
 layer('blueice',board*blades);
 layer('pawsteps',wild&&s.hunt==='wolf'?board*(.13+.35*clamp(1-s.gap/34)):0);
 layer('rockfall',wild&&s.rockD&&s.wave>0?board*(.24+.25*clamp(1-(s.rockD-s.d)/52)):0);
-const quiet=save.music&&a.buffers.has('valley')?hush:0;
-layer('valley',quiet*save.music/10*.62*(1-.46*focus));
-layer('spindrift',wild&&s.hunt==='slide'?.46*board*(.45+.55*clamp(1-s.gap/32)):0);
 const pass=wild?s.trainPass:null;
+const bed=pass&&board ? .58+.42*clamp((s.t-pass.at-2.2)/1.2) : 1;
+const quiet=save.music&&a.buffers.has('valley')?hush:0;
+layer('valley',quiet*save.music/10*.62*(1-.46*focus)*bed);
+layer('spindrift',wild&&s.hunt==='slide'?.46*board*(.45+.55*clamp(1-s.gap/32)):0);
 if(!pass||!board||a.heardTrain&&a.heardTrain!==pass){
 if(a.horn){a.horn.stop();a.horn=null}
 a.heardTrain=board?null:pass
 }
-if(pass&&board&&a.heardTrain!==pass&&s.t-pass.at<.65&&a.buffers.has('whistle')){
+if(pass&&board&&a.heardTrain!==pass&&s.t-pass.at<.65){
 a.heardTrain=pass;
 const src=c.createBufferSource(),g=c.createGain();
-src.buffer=a.buffers.get('whistle');src.connect(g);g.connect(audio.output);
-g.gain.value=.49*board;src.start();a.horn=src
+src.buffer=a.buffers.get('whistle')||spareWhistle(a);src.connect(g);g.connect(audio.output);
+g.gain.value=.76*board;src.start();a.horn=src
 }
 if(!wild){a.soundStamp=-1;a.signals=false}
 if(wild&&board&&!a.signals){
@@ -7072,7 +7085,7 @@ g.gain.value=.62*board;src.start();a.bronze=src
 }else pulse([587,740,880][(s.chime-1)%3],.36,.043*board,1046)
 }
 a.chime=s.chime;
-return quiet
+return (1-quiet)*bed
 }
 async function loadTheme(name){
 const a=audio;
@@ -7134,10 +7147,10 @@ set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1380*edge);
 set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.10*s.landing));
 set(a.snow.f,(softSnow?306:430)+95*Math.sin(s.d*2.5));
 const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
-const quiet=mountainMix(a,s,riding,board,focus);
+const scoreGain=mountainMix(a,s,riding,board,focus);
 if(riding&&typeof matchType!=='undefined'&&matchType==='adventure')set(a.wind.g,.21*v*(1-.85*eveningLight(s.d)));
 const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
-const level=(1-quiet)* (countdown?0:save.music/10*(riding?.5+.095*record:mode==='help'?.22:.42)*(1-.65*focus));
+const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:mode==='help'?.22:.42)*(1-.65*focus));
 if(a.level!==level){
 a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
 a.level=level
@@ -7182,7 +7195,7 @@ window.addEventListener('pageshow',()=>{pageAway=false;syncAudio()});
 let pausedPose=null;
 function showPause(s){
 const adventure=matchType==='adventure',clinic=matchType==='clinic';
-ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school');
+ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');
 vis('reviewBtn',clip.length>6);
 ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
 ui('pauseMap',adventure?journeyZone(s.d):course.name);ui('pauseSegment',adventure?bestText(s):SECTIONS[s.section]);
@@ -7298,7 +7311,7 @@ const marks=book.cards.map(({id,name,own,detail,kit},j)=>{
 const badge=artSVG('0 0 24 24','<path d="M'+trailSeals[id]+'"/>');
 return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(byCode.get(kit),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
 });
-dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　雪道冒险</button>'+
+dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　冒险模式</button>'+
 '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
 '<div class="stampField">'+marks.join('')+'</div>'+
 '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / '+bookPages+'</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
@@ -7313,7 +7326,7 @@ const dlg=$('journeyDesk'),w=snowWeek(),board=weeklyResults(w);
 const visitor=readChallenge(location.hash,w),canAdd=visitor&&!board.guests.some(g=>g.name===visitor.name&&byAdventure(g,visitor)<=0);
 const ranks=[...(board.best?[{...board.best,me:true}]:[]),...board.guests].sort(byAdventure);
 const date=new Date(w*604800000+4*86400000),period=(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日 起';
-dlg.innerHTML='<button id="trekBack" aria-label="返回雪道冒险">‹　雪道冒险</button>'+
+dlg.innerHTML='<button id="trekBack" aria-label="返回冒险模式">‹　冒险模式</button>'+
 '<div id="weekTrack"><div><em>WEEK　'+period+'</em><h2>本周同线</h2><p>周一更新　·　距离 / 弧门 / 落稳</p>'+
 (canAdd?'<button id="acceptRival">加入好友　'+safeName(visitor.name)+'　'+visitor.d+' m</button>':'')+
 '<button id="weekPlay">开始挑战　»</button></div><div><h3>好友榜　<small>本机 · 分享链接比成绩</small></h3>'+
@@ -7321,7 +7334,7 @@ dlg.innerHTML='<button id="trekBack" aria-label="返回雪道冒险">‹　雪�
 (board.best?'<button id="shareBest">复制我的挑战链接　↗</button>':'')+'</div></div>';
 if(!dlg.open)dlg.showModal();
 $('trekBack').onclick=()=>dlg.close();
-$('weekPlay').onclick=()=>{dlg.close();startAdventure({weekly:true})};
+$('weekPlay').onclick=()=>{dlg.close();startAdventure({weekly:true,fromSolo:true})};
 if(canAdd)$('acceptRival').onclick=()=>{weeklyEntry(w,visitor);commit();openWeekly()};
 if(board.best)$('shareBest').onclick=async()=>{
 const url=weeklyLink(w,board.best);
@@ -7343,18 +7356,18 @@ const stage=firstStory(),best=save.bestAdventure||0;
 const options=[
 ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
 ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-['hubAdventure','雪道冒险','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure()]
+['soloAdventure','冒险模式','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure({fromSolo:true})]
 ];
 const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
 const arrow=menuArrow;
-panel('单机模式',
+panel('单人模式',
 '<div id="soloScene">'+options.map((o,i)=>'<div class="sceneFrame" style="background-image:'+images[i]+'"></div>').join('')+
 '<div class="sceneShade"></div><div class="snowDust"></div>'+
-'<button id="soloBack" aria-label="返回主大厅">'+arrow+'单机模式</button>'+
-raceEntry('soloRules')+
-'<div id="journeyLinks"><button id="trekBook">冒险图鉴</button><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
+'<button id="soloBack" aria-label="返回主大厅">'+arrow+'单人模式</button>'+
+'<div id="journeyLinks"><button id="fields" aria-label="雪道图，进入自由滑">雪道图</button>'+raceEntry('soloRules')+
+'<button id="trekBook">冒险图鉴</button><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
 '<div id="soloFocus" aria-live="polite" aria-atomic="true"></div>'+
-'<div id="soloStrip" role="group" aria-label="选择单机玩法">'+options.map(([id,name,en,icon],i)=>
+'<div id="soloStrip" role="group" aria-label="选择单人玩法">'+options.map(([id,name,en,icon],i)=>
 '<button id="'+id+'" aria-pressed="false"><span style="background-image:'+images[i]+'"></span><b>'+name+'</b></button>'
 ).join('')+'</div>'+
 '<button id="soloGo"><b></b>'+arrow+arrow+'</button></div>','soloMenu');
@@ -7369,8 +7382,10 @@ $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i><
 '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
 (soloIndex===2?'<div class="supplyKey"><b>♥</b> 生存　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
 $('soloGo').firstElementChild.textContent=action;
-$('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('journeyLinks',soloIndex===2)
+$('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
+vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)
 }
+$('fields').onclick=()=>openTrails('free',canRide(mapID)?mapID:1);
 $('trekBook').onclick=()=>openBook();
 $('trekWeek').onclick=()=>openWeekly();
 focusMode(soloIndex);
@@ -7499,7 +7514,7 @@ const solo=multi.view==='solo',pages=racePages(touchUI,!solo);
 multi.view=solo?'soloRules':'rules';
 const icons={edge:drills[0].icon,turn:drills[3].icon,jump:drills[8].icon,slip:'M5 8h13l7 8-7 8H5m1-8h13M21 8l7 8-7 8'};
 const icon=k=>icons[k]?artSVG('0 0 32 32','<path d="'+icons[k]+'" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'):symbolArt(k);
-const back=solo?'单机模式':'联机竞技';
+const back=solo?'单人模式':'竞速大厅';
 panel('竞速规则',`<div id="briefScene">
 <div class="briefHill"></div><div class="snowDust"></div>
 <button id="confirmPlay" aria-label="返回${back}">${menuArrow}竞速规则</button>
@@ -7996,7 +8011,6 @@ let profile;try{profile=JSON.parse(e.newValue)}catch{return}
 if(profile?.joined)location.reload()
 });
 $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
-$('fields').onclick=()=>openTrails('free');
 $('classroom').onclick=startSchool;
 $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;
 host.addEventListener('pointerdown',e=>{
@@ -8576,11 +8590,13 @@ return artSVG('0 0 360 160',b,'courseArt').replace('class="courseArt"','class="c
 function gameLook(){
 const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
 if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
+$('wildMark').innerHTML=symbolArt('peaks');
+ui('wildBest',save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
+$('hubAdventure').onclick=()=>startAdventure();
 $('hubRace').innerHTML=symbolArt('flag');
-ui('hubOpen',openStations().length+' / '+MAPS.length);
-$('hubGuide').onclick=openGuide;
 $('hubQuickRace').onclick=menuRaces;
-$('hubSolo').onclick=menuSolo;
+$('hubGuide').onclick=openGuide;
+$('hubSolo').onclick=()=>{soloIndex=0;menuSolo()};
 }
 
 let badgeMesh=null,badgeLook='';
@@ -8713,7 +8729,7 @@ function menuRaces(){
 if(multi.key||mode!=='ready')return;
 if(multi.sending)friends?.close();
 if(matchType!=='race'){matchType='race';setMap(mapID)}
-sheetNet('raceMenu','联机竞技',
+sheetNet('raceMenu','竞速大厅',
 (directMode&&!care.guarded?'<div class="directNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q12 0 22 8M5.5 12Q12 6.8 18.5 12M9 16Q12 13.6 15 16M12 20h.01"/></svg><div><b>请和好友连接同一 Wi-Fi</b><span>暂未部署专用服务器，房主请保持在线。</span></div></div>':'')+
 '<div class="roomCaption raceCaption">雪峰分　'+save.summit+'　·　'+grade()+raceEntry('raceRules')+'</div>'+
 '<div class="netChoices"><button class="primary" id="matchRace">'+symbolArt('crown')+'<b>个人排位</b><span>1v1　单挑</span></button><button id="teamRace">'+symbolArt('team')+'<b>团队排位</b><span>3v3　比总分</span></button><button id="makeRoom">'+symbolArt('plus')+'<b>好友建房</b><span>2–6 人　娱乐</span></button></div>'+
@@ -8726,7 +8742,7 @@ if(care.guarded){
 $('teamRace').disabled=$('matchRace').disabled=$('makeRoom').disabled=true;
 $('makeRoom').querySelector('span').textContent='青少年守护 · 仅限单人';
 $('findRoom').hidden=true;$('findRoom').previousElementSibling.hidden=true;
-$('roomList').innerHTML='<div class="peerHint">青少年守护已开启。请返回大厅选择单机模式。</div>';
+$('roomList').innerHTML='<div class="peerHint">青少年守护已开启。请返回大厅选择单人模式。</div>';
 return
 }
 $('matchRace').onclick=()=>enterRoom({op:'match'});

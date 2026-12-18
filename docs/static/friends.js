@@ -824,11 +824,11 @@ function trekStep(s,prev,u){
  const crossed=m=>z>=m&&z-dz<m;
  if(a.rest){
   if(crossed(legSpan(stage)*.57))s.sunsets++;
-  // Crossing this bridge's approach fires ONE event for sound, animation
-  // and replay. A lost heart during the preceding chase is not an escape.
+  // The railway belongs to the valley, independently of chase rewards.
+  // A fall can carry the board across the marker without a normal tick.
+  // Trigger on the first forward movement inside the approach, once.
   const bridge=legStart(stage)+viaductOffset(stage);
-  if(prev<bridge-73&&s.d>=bridge-73&&s.trainPass?.bridge!==bridge&&
-     (!Number.isFinite(pursuitStart(stage-1))||s.clearedHunt===stage-1)){
+  if(s.d>prev&&s.d>=bridge-73&&s.d<bridge&&s.hearts>0&&!s.finished&&s.trainPass?.bridge!==bridge){
    s.trainPass={bridge,at:s.t,speed:clamp(s.speed*2.65,29,49)}
   }
  }
@@ -1359,7 +1359,6 @@ function rockTick(s,u,dt){
  s.blocked=true;s.landing=.65;return false
 }
 function endHunt(s){
- s.clearedHunt=journeyStage(s.d);
  s.retreat=s.hunt;s.exitAt=s.t;s.hunt='';discover(s,s.retreat==='wolf'?4:3);s.escapes++;
  if(s.retreat==='wolf')s.wolfEscapes++;else{s.slideEscapes++;s.debris=journeyStage(s.d)}
  markMoment(s,6,s.retreat==='wolf'?'甩开狼群':'逃离雪崩');

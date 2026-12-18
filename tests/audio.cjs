@@ -12,7 +12,7 @@ const listen=(type,handler)=>events[type]=handler;
 const param=()=>({value:0,setTargetAtTime(n){assert(Number.isFinite(n));this.value=n}});
 const context={
  sampleRate:100,currentTime:0,state:'running',
- createBuffer:()=>({getChannelData:()=>new Float32Array(300)}),
+ createBuffer:(_,n)=>{const samples=new Float32Array(n);return {getChannelData:()=>samples}},
  createBufferSource:()=>({connect(){},start(){if(this.buffer.name)started.push(this)},stop(){this.stopped=true}}),
  createGain:()=>({gain:param(),connect(){}}),
  createBiquadFilter:()=>({frequency:param(),Q:param(),connect(){}}),
@@ -79,8 +79,9 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  assert(mix.wind.g.value<rush*.2&&mix.hiss.g.value>0);
  state.d=1645;env.updateAudio(state);
  assert.equal(started.filter(s=>s.buffer.name==='whistle').length,0);
- const trainPass={bridge:1717,at:state.t};
+ const trainPass={bridge:1717,at:state.t},beforeHorn=mix.valley.volume;
  state.trainPass=trainPass;env.updateAudio(state);env.updateAudio(state);
+ assert(mix.valley.volume<beforeHorn*.65);
  assert.equal(started.filter(s=>s.buffer.name==='whistle').length,1);
  state.d=1855;state.trainPass=null;env.updateAudio(state);assert(!mix.valley&&!mix.horn&&mix.level>0);
  // Replaying across the marker rings once. Seeking into the middle stays quiet.
@@ -88,8 +89,19 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  assert.equal(started.filter(s=>s.buffer.name==='whistle').length,1);
  state.trainPass=null;env.updateAudio(state);
  state.t=trainPass.at;state.trainPass=trainPass;env.updateAudio(state);env.updateAudio(state);
+ assert(mix.valley.volume<beforeHorn*.65);
  assert.equal(started.filter(s=>s.buffer.name==='whistle').length,2);
  state.d=1855;state.trainPass=null;env.updateAudio(state);
+ // A slow/failed fetch must not drop the cue. A late decode must not double it.
+ const recorded=mix.buffers.get('whistle');mix.buffers.delete('whistle');
+ Object.assign(state,{d:1644.1,trainPass:{bridge:1717,at:state.t}});
+ env.updateAudio(state);const fallback=mix.horn;assert.ok(fallback&&fallback.buffer===mix.railTone);
+ assert.ok(fallback.buffer.getChannelData(0).some(x=>Math.abs(x)>.1));
+ mix.buffers.set('whistle',recorded);env.updateAudio(state);
+ assert.equal(mix.horn,fallback);assert.equal(started.filter(s=>s.buffer.name==='whistle').length,2);
+ state.d=1855;state.trainPass=null;env.updateAudio(state);assert(fallback.stopped);
+ env.save.snowVolume=0;state.trainPass={bridge:1717,at:state.t};env.updateAudio(state);assert(!mix.horn);
+ env.save.snowVolume=8;env.updateAudio(state);assert(!mix.horn);state.trainPass=null;
  Object.assign(state,{hunt:'wolf',gap:29,ice:true,edge:.3});env.updateAudio(state);
  const distant=mix.pawsteps.volume;
  assert(mix.blueice.volume>0&&distant>0);

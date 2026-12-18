@@ -28,7 +28,7 @@ const z=settle(fin);
 assert.equal(z.result.lineRank,1);assert.equal(z.result.rank,2);assert.equal(z.actual,63);
 assert.equal(z.xp,0);assert.equal(z.coins,100);assert.equal(save.times['0-race-0'],63);
 showFinish(fin);
-assert.equal($('finishBack').textContent,'返回单机模式');
+assert.equal($('finishBack').textContent,'返回单人模式');
 $('finishBack').onclick();
 assert.equal(returned,'race');
 assert($('finishTitle').textContent.includes('最终第 2 名'));

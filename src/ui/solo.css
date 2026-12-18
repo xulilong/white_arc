@@ -36,17 +36,13 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
  font-style:italic;cursor:pointer;outline-offset:4px;touch-action:manipulation
 }
 #panel.soloMenu #details button:focus-visible{outline:2px solid white}
-#panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{
+#panel.soloMenu #details :is(#soloBack,#confirmPlay){
  position:absolute;top:max(5.3vh,calc(env(safe-area-inset-top) + 6px));height:max(40px,6vh);
  display:flex;align-items:center;gap:.6em;line-height:1;text-shadow:0 2px 8px #011020;
  font-size:clamp(17px,min(2vw,4.1vh),34px);letter-spacing:.04em
 }
 :is(#soloBack,#confirmPlay){left:var(--gutter)}
 :is(#soloBack,#confirmPlay) svg{width:.92em;transform:rotate(180deg);filter:drop-shadow(0 1px 3px #052337)}
-#panel.soloMenu #details #soloRules{
- right:var(--right);font-size:clamp(13px,min(1.17vw,2.8vh),21px);
- clip-path:var(--slant);background:#0118329c;height:max(38px,5.5vh);padding:0 1.45em
-}
 #soloFocus{
  position:absolute;left:calc(var(--gutter) + .3vw);bottom:calc(var(--base) + var(--height) + 12vh);
  text-shadow:0 3px 14px #04152ec9;pointer-events:none;transform:rotate(-3deg);transform-origin:left bottom
@@ -105,7 +101,7 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
  #soloScene[data-scene="2"]{--artX:65%}
  .sceneFrame{height:65%;background-position:var(--artX) 18%}
  .sceneShade{background:linear-gradient(0deg,#041429 33%,#03132b9e 48%,transparent 66%,#03132d58 100%)}
- #panel.soloMenu #details :is(#soloBack,#confirmPlay),#panel.soloMenu #details #soloRules{top:max(2.6vh,env(safe-area-inset-top))}
+ #panel.soloMenu #details :is(#soloBack,#confirmPlay){top:max(2.6vh,env(safe-area-inset-top))}
  #soloFocus{bottom:calc(var(--base) + var(--height)*2 + 8.4vh);left:7vw}
  #soloFocus strong{font-size:min(14.4vw,8.9vh)}
  .sceneType,.soloMeta{font-size:clamp(13px,3.4vw,23px)}
@@ -123,6 +119,8 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
 }
 @media(prefers-reduced-motion:reduce){.sceneFrame,#panel.soloMenu #details #soloStrip button{transition:none}}
 #journeyLinks{position:absolute;right:var(--right);top:max(5vh,env(safe-area-inset-top));display:flex;gap:.4em}
+#journeyLinks button{display:flex;align-items:center;gap:.5em}
+@media(max-width:500px){#journeyLinks .iconArt{display:none}}
 #panel.soloMenu #details #journeyLinks button,#journeyDesk button{color:#f1faff;background:#061e38d9;font:italic 900 clamp(13px,min(1.4vw,3.2vh),24px) 'PingFang SC',sans-serif;padding:.65em 1.2em;border:0;clip-path:var(--slant);min-height:40px}
 #journeyDesk{padding:0;border:0;color:white;background:radial-gradient(ellipse at 70% 5%,#24557b80,#021127dd);width:100%;height:100%;max-width:none;max-height:none;overflow:auto}
 #journeyDesk::backdrop{background:#02162bbb;backdrop-filter:blur(6px)}

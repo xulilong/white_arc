@@ -248,7 +248,7 @@ for(const seed of [0,1,478,0xffffffff]){
   while(s.d<265&&s.t<20)run(s,1,{x:(nextBend(s.d)?.side||0)*.72,edge:manual});
   assert.deepEqual([s.hearts,s.bends,s.manualBends],[3,3,manual?3:0])
  }
- const s=at(1304,0,15);s.clearedHunt=3;
+ const s=at(1304,0,15);
  let whistleAt=0;
  while(s.d<1710&&s.t<45){
   step(s,blank());
@@ -426,13 +426,21 @@ for(const seed of [378,2654436139,1013904604,3668340365]){
 }
 console.log('PB, multi-cycle draws and continuous opening to railway OK')
 
-// The evening railway is a route event. Waiting before the crossing never
-// starts it. Getting caught or clearing another chase cannot earn this pass.
+// Surviving an avalanche with one heart still leads to the train. This
+// must not grant an escape reward or trigger a second time at the bridge.
 {
- const missed=at(1643.94);missed.clearedHunt=2;
- run(missed,120);assert(missed.d>1644&&!missed.trainPass);
- const parked=at(1643.92,0,0);
- parked.clearedHunt=3;parked.stop=true;
+ const caught=at(1192,0,12);
+ Object.assign(caught,{huntStage:3,hunt:'slide',huntTime:8,gap:.01,hearts:2});
+ run(caught,2);assert.equal(caught.why,'被雪崩卷入');
+ assert.equal(caught.hearts,1);assert.equal(caught.escapes,0);
+ const survivor=at(1643.94,0,18.6);survivor.hearts=caught.hearts;
+ run(survivor,2);const train=survivor.trainPass;
+ assert.equal(train?.bridge,1717);
+ run(survivor,240);assert(survivor.d>1670&&survivor.trainPass===train);
+ assert.equal(survivor.escapes,0);
+ const recovering=at(1643.97);recovering.fall=.15;
+ run(recovering,35);assert.equal(recovering.trainPass?.bridge,1717);
+ const parked=at(1643.92,0,0);parked.stop=true;
  run(parked,120*90,{y:1});assert(!parked.trainPass&&parked.d<1644);
  run(parked,30,{y:-1});const pass=parked.trainPass;
  assert(pass&&pass.bridge===1717&&pass.at>90);
@@ -445,8 +453,8 @@ console.log('PB, multi-cycle draws and continuous opening to railway OK')
   const base=legStart(stage),r=at(base);
   const bridge=features.find(f=>f.kind==='viaduct'&&f.d>base&&f.d<legStart(stage+1));
   assert(bridge);
-  r.d=bridge.d-73.04;r.clearedHunt=stage-1;
+  r.d=bridge.d-73.04;
   run(r,2);assert.equal(r.trainPass?.bridge,bridge.d)
  }
 }
-console.log('Railway waits for escape and actual approach, parked rider and later valleys OK')
+console.log('Railway approach with one heart, fall recovery, parked rider and later valleys OK')

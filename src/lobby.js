@@ -64,7 +64,7 @@ function openBook(index=0){
   const badge=artSVG('0 0 24 24','<path d="M'+trailSeals[id]+'"/>');
   return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(byCode.get(kit),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
  });
- dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　雪道冒险</button>'+
+ dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　冒险模式</button>'+
   '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
   '<div class="stampField">'+marks.join('')+'</div>'+
   '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / '+bookPages+'</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
@@ -79,7 +79,7 @@ function openWeekly(){
  const visitor=readChallenge(location.hash,w),canAdd=visitor&&!board.guests.some(g=>g.name===visitor.name&&byAdventure(g,visitor)<=0);
  const ranks=[...(board.best?[{...board.best,me:true}]:[]),...board.guests].sort(byAdventure);
  const date=new Date(w*604800000+4*86400000),period=(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日 起';
- dlg.innerHTML='<button id="trekBack" aria-label="返回雪道冒险">‹　雪道冒险</button>'+
+ dlg.innerHTML='<button id="trekBack" aria-label="返回冒险模式">‹　冒险模式</button>'+
  '<div id="weekTrack"><div><em>WEEK　'+period+'</em><h2>本周同线</h2><p>周一更新　·　距离 / 弧门 / 落稳</p>'+
  (canAdd?'<button id="acceptRival">加入好友　'+safeName(visitor.name)+'　'+visitor.d+' m</button>':'')+
  '<button id="weekPlay">开始挑战　»</button></div><div><h3>好友榜　<small>本机 · 分享链接比成绩</small></h3>'+
@@ -87,7 +87,7 @@ function openWeekly(){
  (board.best?'<button id="shareBest">复制我的挑战链接　↗</button>':'')+'</div></div>';
  if(!dlg.open)dlg.showModal();
  $('trekBack').onclick=()=>dlg.close();
- $('weekPlay').onclick=()=>{dlg.close();startAdventure({weekly:true})};
+ $('weekPlay').onclick=()=>{dlg.close();startAdventure({weekly:true,fromSolo:true})};
  if(canAdd)$('acceptRival').onclick=()=>{weeklyEntry(w,visitor);commit();openWeekly()};
  if(board.best)$('shareBest').onclick=async()=>{
   const url=weeklyLink(w,board.best);
@@ -109,18 +109,18 @@ function menuSolo(){
  const options=[
   ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
   ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure()]
+  ['soloAdventure','冒险模式','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure({fromSolo:true})]
  ];
  const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
  const arrow=menuArrow;
- panel('单机模式',
+ panel('单人模式',
   '<div id="soloScene">'+options.map((o,i)=>'<div class="sceneFrame" style="background-image:'+images[i]+'"></div>').join('')+
   '<div class="sceneShade"></div><div class="snowDust"></div>'+
-  '<button id="soloBack" aria-label="返回主大厅">'+arrow+'单机模式</button>'+
-  raceEntry('soloRules')+
-  '<div id="journeyLinks"><button id="trekBook">冒险图鉴</button><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
+  '<button id="soloBack" aria-label="返回主大厅">'+arrow+'单人模式</button>'+
+  '<div id="journeyLinks"><button id="fields" aria-label="雪道图，进入自由滑">雪道图</button>'+raceEntry('soloRules')+
+  '<button id="trekBook">冒险图鉴</button><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
   '<div id="soloFocus" aria-live="polite" aria-atomic="true"></div>'+
-  '<div id="soloStrip" role="group" aria-label="选择单机玩法">'+options.map(([id,name,en,icon],i)=>
+  '<div id="soloStrip" role="group" aria-label="选择单人玩法">'+options.map(([id,name,en,icon],i)=>
    '<button id="'+id+'" aria-pressed="false"><span style="background-image:'+images[i]+'"></span><b>'+name+'</b></button>'
   ).join('')+'</div>'+
   '<button id="soloGo"><b></b>'+arrow+arrow+'</button></div>','soloMenu');
@@ -135,8 +135,10 @@ function menuSolo(){
    '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
    (soloIndex===2?'<div class="supplyKey"><b>♥</b> 生存　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
   $('soloGo').firstElementChild.textContent=action;
-  $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('journeyLinks',soloIndex===2)
+  $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
+  vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)
  }
+ $('fields').onclick=()=>openTrails('free',canRide(mapID)?mapID:1);
  $('trekBook').onclick=()=>openBook();
  $('trekWeek').onclick=()=>openWeekly();
  focusMode(soloIndex);

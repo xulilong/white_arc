@@ -292,7 +292,7 @@ function play(computer=false,introRace=false,drillIndex=null){
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
  if(matchType==='adventure'){
   const {week,best}=adventureChoice;
-  Object.assign(state,{week,previousBest:best});ui('runBest',bestText(state))
+  Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});ui('runBest',bestText(state))
  }
 
  if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
@@ -363,7 +363,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input:not([type="range"]),textarea,[contenteditable="true"]')){
   e.preventDefault();if(!e.repeat)toggleAudio();return
  }
- if($('trailMap').open)return;
+ if($('trailMap').open||$('journeyDesk').open)return;
  if(online()&&!$('netExit').hidden){if(k==='Escape'||k==='KeyP')netQuit(false);return}
  if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
@@ -380,7 +380,7 @@ window.addEventListener('keydown',e=>{
  }
  if(mode==='ready'&&screenMode==='home'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
   if(e.target.tagName!=='BUTTON'&&(k==='Space'||k==='Enter')){
-   e.preventDefault();if(!e.repeat)$(k==='Space'?'fields':'hubQuickRace').click();return
+   e.preventDefault();if(!e.repeat)$('hubAdventure').click();return
   }
   if(k.startsWith('Arrow')){
    e.preventDefault();

@@ -95,8 +95,11 @@ function transferFrom(id,express=false){
  }
  return express?transferFrom(id):id
 }
-function runDestination(s=state){return matchType==='free'&&s?.practiceIndex!=null?'clinic':matchType}
-const returnLabels={free:'返回雪道图',career:'返回生涯',race:'返回单机模式',adventure:'返回单机模式',clinic:'返回教学',school:'返回主大厅'};
+function runDestination(s=state){
+ if(matchType==='adventure'&&!s?.fromSolo)return 'home';
+ return matchType==='free'&&s?.practiceIndex!=null?'clinic':matchType
+}
+const returnLabels={home:'返回主大厅',free:'返回雪道图',career:'返回生涯',race:'返回单人模式',adventure:'返回单人模式',clinic:'返回教学',school:'返回主大厅'};
 function nextChapter(){
  const next=nextStation(mapID);
  return stations.indexOf(next)>stations.indexOf(mapID)?next:null

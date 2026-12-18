@@ -2,7 +2,7 @@ let pausedPose=null;
 // Pause is a frozen snapshot. Use the existing camera and meshes, without stepping the race.
 function showPause(s){
  const adventure=matchType==='adventure',clinic=matchType==='clinic';
- ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school');
+ ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');
  vis('reviewBtn',clip.length>6);
  ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
  ui('pauseMap',adventure?journeyZone(s.d):course.name);ui('pauseSegment',adventure?bestText(s):SECTIONS[s.section]);

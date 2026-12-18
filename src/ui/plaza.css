@@ -1,4 +1,4 @@
-/* At the top station the only opaque surface is the race marker. */
+/* At the top station the only opaque surface is the adventure marker. */
 #plazaCurrency,body.inHub #logo,body.inHub #help{display:none}
 body.inHub{
  --pl: max(env(safe-area-inset-left),3.6vw);--pr:max(env(safe-area-inset-right),3.6vw);
@@ -58,15 +58,15 @@ body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow
 #hub .mint{fill:var(--teal);stroke:none}
 #hub #plazaModes{
  position:absolute;right:max(var(--pr),4.6vw);top:53%;transform:translateY(-50%);
- width:clamp(240px,min(34vw,64vh),640px);font-size:clamp(15px,min(2.22vw,4.16vh),42px);
+ width:clamp(235px,min(32vw,60vh),580px);font-size:clamp(15px,min(2.1vw,3.98vh),42px);
  display:flex;flex-direction:column;align-items:flex-start;gap:.48em
 }
-#hub #hubQuickRace{
+#hub #hubAdventure{
  text-shadow:none;color:var(--ink);width:100%;aspect-ratio:3.41;justify-content:center;gap:.53em;
  padding-left:.55em;rotate:-1.5deg;filter:drop-shadow(0 .2em .3em #03133b61);margin-bottom:.26em
 }
 .raceStroke{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-#hubRace .iconArt{width:2.13em;height:2.13em}
+#wildMark .iconArt{width:2.13em;height:2.13em}
 .raceWords{display:flex;flex-direction:column;align-items:flex-start;transform:skewX(-9deg) rotate(-.65deg);gap:.16em}
 .raceWords strong{font-size:1.59em;font-weight:1000;letter-spacing:.02em;-webkit-text-stroke:.03em}
 .raceWords small{font-size:max(.46em,10px);letter-spacing:.14em;font-weight:900;padding-left:.1em}
@@ -78,17 +78,17 @@ body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow
 }
 #hub .plazaMode:after{content:"";position:absolute;inset:auto 0 0 -4%;height:1px;
  background:linear-gradient(90deg,transparent,#d3eaff96 25%,#cce4ff5c 70%,transparent)}
-#hub #hubSolo{margin-left:9%}
+#hub #hubQuickRace{margin-left:9%}
+#hubRace{display:flex;color:var(--teal)}
+#hub #hubRace svg{stroke:none}
 #hub .plazaMode svg{width:1.66em;margin-left:.7em;flex:none}
 .plazaMode strong{font-size:1.01em;letter-spacing:.08em;font-weight:950;-webkit-text-stroke:.018em}
 .plazaMode small{display:block;font-size:max(.45em,11px);font-weight:670;letter-spacing:.045em;line-height:1.5;color:#deedff;margin-top:.34em}
-.plazaMode b{font-family:Arial,sans-serif;margin-left:.65em;color:var(--teal)}
-#hubSolo b{color:#ffdd83}
 .plazaMode i{width:.4em;height:.4em;border:solid var(--teal);border-width:.095em .095em 0 0;transform:rotate(45deg);margin-left:auto;margin-right:1.4em}
 @media(hover:hover){
  #plazaTools button:hover,#hub #achieve:hover{color:var(--teal);translate:5px 0}
  #hub .plazaMode:hover{color:var(--teal);translate:-.3em 0}
- #hub #hubQuickRace:hover{scale:1.045;filter:drop-shadow(0 .18em .4em #a9fe3045) brightness(1.04)}
+ #hub #hubAdventure:hover{scale:1.045;filter:drop-shadow(0 .18em .4em #a9fe3045) brightness(1.04)}
 }
 @media (orientation:landscape) and (max-height:560px){
  body.inHub{--pt:max(env(safe-area-inset-top),2.7vh);--pb:max(env(safe-area-inset-bottom),3.6vh)}
@@ -99,7 +99,7 @@ body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow
  #plazaSign{font-size:clamp(10px,2.88vh,14px)}
  #hub #experience{font-size:9px}
  #hubRecord{font-size:10px}
- #hub #plazaModes{right:var(--pr);width:min(38vw,72vh);font-size:min(2.41vw,4.55vh)}
+ #hub #plazaModes{right:var(--pr);width:min(36vw,66vh);font-size:min(2.3vw,4.19vh)}
  #hub .plazaMode{height:3.35em}
  .plazaMode small{margin-top:.18em;font-size:10px}
  .raceWords small{font-size:9px;letter-spacing:.06em}
@@ -120,7 +120,7 @@ body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow
  #plazaTools button{gap:.23em;min-height:4.45em}
  #hub #plazaModes{top:auto;bottom:var(--pb);right:5%;width:90%;transform:none;
   display:grid;grid-template-columns:1fr 1fr;gap:1.4vh .7em;font-size:clamp(16px,min(4.5vw,2.3vh),28px)}
- #hub #hubQuickRace{grid-column:1/-1;grid-row:2;width:min(85vw,48vh);justify-self:center;font-size:1.14em;margin:0}
+ #hub #hubAdventure{grid-column:1/-1;grid-row:1;width:min(76vw,42vh);justify-self:center;font-size:1.14em;margin:0}
  #hub #plazaModes .plazaMode{width:100%;margin:0;height:3.5em;gap:.5em}
  #hub .plazaMode svg{width:1.58em;margin-left:.2em}
  .plazaMode small{font-size:max(.55em,10px);margin-top:.26em}

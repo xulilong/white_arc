@@ -135,7 +135,6 @@ function initPlayer(){
   if(profile?.joined)location.reload()
  });
  $('cancelFit').onclick=()=>{if(save.joined){preview=null;applyKit(save);navTo(originView)}};
- $('fields').onclick=()=>openTrails('free');
  $('classroom').onclick=startSchool;
  $('hubShop').onclick=()=>openShop();$('locker').onclick=()=>showGear();$('achieve').onclick=showProfile;
  host.addEventListener('pointerdown',e=>{

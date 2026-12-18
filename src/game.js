@@ -160,11 +160,72 @@ function fieldMask(){
  const stamps=save.stamps||0;
  return ((save.discoveries||0)|((stamps&7)<<8)|((stamps&8)>>3))&0xffffff
 }
+// Adventure outfits are permanent and cosmetic. Only completed rides grant them.
+const expeditionKit=[
+ ['飞越峡谷','飞行员雪镜',['lensID-30'],0],
+ ['甩开狼群','狼耳头盔套',['cover-6'],4],
+ ['雪鹰带飞','羽翼飘带',['ribbon-6'],5],
+ ['逃离雪崩','幸存者雪服',['worn-30'],3],
+ ['连续空翻','特技雪板',['board-30'],23],
+ ['单局里程','远征背包',['pad-6'],1],
+ ['集齐图鉴','探险家套装',['worn-31','legs-31','board-31','helm-31','lensID-31'],7]
+];
+function stampPass(s,earned){
+ const p=save.expedition??={};
+ p.tales=(p.tales|s.tales)&4095;
+ p.visited=(p.visited|s.visited)&4095;p.animals=(p.animals|s.animals)&31;
+ p.sunsets=Math.max(p.sunsets||0,s.sunsets||0);p.runs=(p.runs||0)+1;
+ p.bends=(p.bends||0)+(s.manualBends||0);p.rescues=(p.rescues||0)+Number(!!s.foxSaved);
+ p.tour=(p.tour||0)+Math.floor(s.d);
+ p.slides=(p.slides||0)+(s.slideEscapes||0);
+ p.wolves=(p.wolves||0)+(s.wolfEscapes||0);
+ p.caves=(p.caves||0)+(s.caves||0);
+ p.flight=Math.max(p.flight||0,Math.floor(s.longestFlight||0));
+ p.chain=Math.max(p.chain||0,s.bestChain||0);
+ p.distance=Math.max(p.distance||0,save.bestAdventure||0,Math.floor(s.d));
+ const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=10000,mask===0xffffff];
+ for(const [i,[,,codes]] of expeditionKit.entries()){
+  if(!gates[i])continue;
+  for(const code of codes)if(!save.owned.includes(code)){
+   save.owned.push(code);earned.push(code)
+  }
+ }
+}
+const bookPages=7;
+function trailAlbum(index){
+ const p=save.expedition||{};
+ if(index===6){
+  const count=n=>((n||0)>>>0).toString(2).split('1').length-1;
+  const items=[
+   [22,'相遇动物',count(p.animals),'/ 5'],[11,'走过的秘境',count(p.visited),'/ 12'],
+   [2,'救出雪狐',p.rescues,'次'],[15,'单局日落',p.sunsets,'次'],
+   [23,'连续空翻',p.chain,'次'],[1,'手动换刃',p.bends,'次'],
+   [0,'最远抵达',p.distance||save.bestAdventure,'m'],[7,'累计冒险',p.tour,'m']
+  ];
+  const cards=items.map(([id,name,value,unit])=>({id,name,own:!!value,detail:unit==='m'?distanceText(value||0):(value||0)+' '+unit}));
+  return {title:'远征足迹',total:p.runs||0,goal:0,cards,prize:'每次完滑，留下一段雪迹'}
+ }
+ if(index===5){
+  const progress=['飞越峡谷','甩开狼群','雪鹰带飞',(p.slides||0)+'/10 雪崩',(p.chain||0)+'/3 空翻',
+   (Math.floor((p.distance||save.bestAdventure||0)/100)/10).toFixed(1)+'/10 km','集齐图鉴'];
+  const cards=expeditionKit.map(([,name,codes,id],i)=>({id,name,kit:codes[0],own:codes.every(code=>save.owned?.includes(code)),detail:progress[i]}));
+  const total=cards.filter(q=>q.own).length;
+  cards.push({name:'远征纪念',detail:total+' / 7',own:total===7,id:6});
+  return {title:'远征装备',total,goal:7,cards,prize:total===7?'全部入箱':'达成后自动放入装备箱'}
+ }
+ const cards=trailActs.map((name,j)=>({name,id:[2,22,0,23,5,2,1,8,9,12,15,7][j],own:!!(p.tales&1<<j)}));
+ const total=cards.filter(q=>q.own).length;
+ for(const [id,name,n,unit] of [[3,'逃离雪崩',p.slides,'次'],[4,'甩开狼群',p.wolves,'次'],[12,'穿越密洞',p.caves,'次'],[5,'最长飞行',p.flight,'m']]){
+  cards.push({id,name,own:!!n,detail:(n||0)+' '+unit})
+ }
+ return {title:'雪场奇遇',total,goal:12,cards:cards.slice((index-3)*8,(index-2)*8),prize:'下一次转弯，还会遇见谁？'}
+}
 function fieldBook(index=0){
+ if(index>=3)return trailAlbum(index);
  const bits=fieldMask(),entries=logOrder.map(id=>({id,name:logLabels[id],own:!!(bits&surveyBit(id))}));
  const total=entries.filter(a=>a.own).length,next=trailPrizes.find(([n])=>total<n);
  const grant=next?getPiece(...next[1].split('-')):null;
- return {total,cards:entries.slice(index*8,index*8+8),prize:next?'再发现 '+(next[0]-total)+' 处　·　'+grant.name+grant.type:'全图鉴收集完成'}
+ return {title:'冒险图鉴',goal:logLabels.length,total,cards:entries.slice(index*8,index*8+8),prize:next?'再发现 '+(next[0]-total)+' 处　·　'+grant.name+grant.type:'全图鉴收集完成'}
 }
 function saveDiscoveries(s){
  save.owned??=[];
@@ -186,7 +247,8 @@ function resultChase(result){
 function discoveryText(result){
  const {earned,additions}=result;
  const prize=earned[0]||prizeCodes.find((_,i)=>result.won&(1<<i));
- if(prize)return '获得　'+getPiece(...prize.split('-')).name;
+ if(earned.includes('worn-31'))return '获得　探险家套装';
+ if(prize)return '获得　'+getPiece(...prize.split('-')).name+(earned.length>1?' 等 '+earned.length+' 件':'');
  if(!additions.length)return '';
  return '新发现　'+logLabels[additions[0]]+(additions.length>1?' 等 '+additions.length+' 项':'')
 }
@@ -236,6 +298,7 @@ function settle(s,official=null){
   if(s.week!=null)weeklyEntry(s.week,{name:save.nick,d:score,bends:s.bends,air:s.cleanAir||0},true);
   else save.bestAdventure=Math.max(save.bestAdventure||0,old,score);
   const discoveries=saveDiscoveries(s),won=awardJourney(s);
+  stampPass(s,discoveries.earned);
   save.coins+=coins;save.runs++;
   commit();return settled={score,old,coins,won,...discoveries,xp:save.xp-runStartXP}
  }

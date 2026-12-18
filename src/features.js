@@ -17,10 +17,12 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
+  if(kind==='parade'||kind==='secret'||kind==='wake'){buildEpisode(b,group,f,emit);continue}
   if(kind==='viaduct'){railBridge(b,group,f,emit);continue}
   if(kind==='vista'){alpineVista(b,group,f,emit);continue}
   if(kind==='guest'){buildGuest(group,f);continue}
   if(kind==='expedition'){expeditionArt(b,group,f,emit);continue}
+  if(kind==='personal')buildEpisode(b,group,f,emit);
   if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
   if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
    if(f.drop||f.type==='eagle')airDelivery(group,f);
@@ -179,6 +181,7 @@ function animateCrossings(s){
    if(root.visible)root.scale.setScalar(.24+.76*smooth(0,5,ahead));
    continue
   }
+  if(entry.episode){moveEpisode(entry,s);continue}
   if(entry.bridge){moveBridge(entry,s);continue}
   if(entry.scenic){moveVista(entry,s);continue}
   if(abs(s.d-f.d)>134)continue;

@@ -9,17 +9,18 @@ function initAudio(){
  const c=unlockArcSound();
  if(!c)return;
  if(!audio){
+  const output=c.createGain();output.connect(c.destination);
   const noise=c.createBuffer(1,c.sampleRate*3,c.sampleRate),data=noise.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   const channel=(type,f,q)=>{
    const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
    filter.type=type;filter.frequency.value=f;filter.Q.value=q;gain.gain.value=0;
-   source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);gain.connect(c.destination);source.start();
+   source.buffer=noise;source.loop=true;source.connect(filter);filter.connect(gain);gain.connect(output);source.start();
    return {f:filter.frequency,g:gain.gain}
   };
   const music=c.createGain();
-  music.gain.value=0;music.connect(c.destination);
-  audio={c,music,wind:channel('lowpass',430,.73),hiss:channel('bandpass',1900,.57),snow:channel('bandpass',650,1.32),
+  music.gain.value=0;music.connect(output);
+  audio={c,output,music,wind:channel('lowpass',430,.73),hiss:channel('bandpass',1900,.57),snow:channel('bandpass',650,1.32),
    buffers:new Map(),pending:new Set(),track:null,choice:'',sleeping:false};
  }
  syncAudio()
@@ -27,13 +28,13 @@ function initAudio(){
 function pulse(f,d,v,end=f*1.5){
  if(!audio||audioPaused())return;
  const c=audio.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
- o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start();o.stop(t+d+.03)
+ o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.output);o.start();o.stop(t+d+.03)
 }
 // A separate gain stage fades the interlude over the ongoing descent. The
 // transport stays in sync when the rider stops, pauses or seeks a replay.
 function mountainMix(a,s,riding,board,focus){
  const wild=riding&&typeof matchType!=='undefined'&&matchType==='adventure';
- const c=a.c,t=c.currentTime,d=wild?s.d%ridgePeriod:0;
+ const c=a.c,t=c.currentTime,d=wild?sunsetMetre(s.d):0;
  const hush=wild?eveningLight(s.d):0;
  if(wild&&d>=870&&d<1720&&!a.warmed){
   a.warmed=true;
@@ -45,7 +46,7 @@ function mountainMix(a,s,riding,board,focus){
   let v=a[name];
   if(!v&&target>.001&&buffer){
    const src=c.createBufferSource(),g=c.createGain();g.gain.value=0;
-   src.buffer=buffer;src.loop=true;src.connect(g);g.connect(c.destination);src.start();
+   src.buffer=buffer;src.loop=true;src.connect(g);g.connect(audio.output);src.start();
    v=a[name]={src,g}
   }
   if(!v)return;
@@ -67,13 +68,23 @@ function mountainMix(a,s,riding,board,focus){
   if(a.horn){a.horn.stop();a.horn=null}
  }else if(d>=1644&&d<1668&&!a.horn&&a.buffers.has('whistle')){
   const src=c.createBufferSource(),g=c.createGain();
-  src.buffer=a.buffers.get('whistle');src.connect(g);g.connect(c.destination);
+  src.buffer=a.buffers.get('whistle');src.connect(g);g.connect(audio.output);
   g.gain.value=.49*board;src.start();a.horn=src
  }
- if(wild&&s.chime&&s.chime!==a.chime&&board){
+ if(!wild){a.soundStamp=-1;a.signals=false}
+ if(wild&&board&&!a.signals){
+  a.signals=true;
+  for(const name of ['howl','fracture','shutter','summitbell'])loadTheme(name)
+ }
+ if(wild&&s.soundKey&&s.soundAt!==a.soundStamp&&s.t-s.soundAt<.32&&a.buffers.has(s.soundKey)&&board){
+  const src=c.createBufferSource(),g=c.createGain();
+  a.soundStamp=s.soundAt;src.buffer=a.buffers.get(s.soundKey);
+  src.connect(g);g.connect(a.output);g.gain.value=(s.soundKey==='shutter'?.22:.47)*board;src.start()
+ }
+ if(wild&&s.chime&&s.chime!==a.chime&&board&&s.soundAt!==s.t){
   if(bell&&a.buffers.has('bronze')){
    const src=c.createBufferSource(),g=c.createGain();
-   src.buffer=a.buffers.get('bronze');src.connect(g);g.connect(c.destination);
+   src.buffer=a.buffers.get('bronze');src.connect(g);g.connect(audio.output);
    g.gain.value=.62*board;src.start();a.bronze=src
   }else pulse([587,740,880][(s.chime-1)%3],.36,.043*board,1046)
  }
@@ -142,7 +153,8 @@ function updateAudio(s){
  const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
  const quiet=mountainMix(a,s,riding,board,focus);
  if(quiet)set(a.wind.g,.21*v*(1-.85*quiet));
- const level=(1-quiet)* (countdown?0:save.music/10*(riding?.5:mode==='help'?.22:.42)*(1-.65*focus));
+ const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
+ const level=(1-quiet)* (countdown?0:save.music/10*(riding?.5+.095*record:mode==='help'?.22:.42)*(1-.65*focus));
  if(a.level!==level){
   a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
   a.level=level

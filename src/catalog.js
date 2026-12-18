@@ -37,6 +37,14 @@ for(const [name,set,color] of extraTops){
  const id=gearSets.length;
  gearSets.push([{...gearSets[set][0],id,name,color}])
 }
+// Sparse row 30 contains individual awards. Row 31 is a complete set.
+for(const [id,spec] of [
+ [30,[['雪崩幸存者','#ff592d'],,['特技雪板','#553bcd'],,['飞行员雪镜','#ffa433']]],
+ [31,[['探险家','#159b88'],['极地远征','#193a53'],['极夜航线','#10bfd3'],['极地星光','#f9ba3c'],['日落冰川','#f97350']]]
+]){
+ gearSets[id]=spec.map(([name,color],col)=>({...gearSets[0][col],id,set:id,name,color,
+  series:'远征',accent:id===31?'#ffcb58':'#5ef4e7',trophy:true}))
+}
 const outfitCatalog=[...gearOrder.flatMap(i=>gearSets[i]),...gearSets.slice(collections.length).flat()];
 const jacketNames=gearSets.map(set=>set[0].name);
 const baseBoard=id=>id%3;
@@ -45,7 +53,7 @@ function normalizeGear(look){
  gearFields.forEach((key,col)=>{
   if(!Number.isInteger(look[key])||!gearSets[look[key]]?.[col])look[key]=0
  });
- for(const key of extras)if(!Number.isInteger(look[key])||look[key]<0||look[key]>5)look[key]=0;
+ for(const key of extras)if(!Number.isInteger(look[key])||look[key]<0||look[key]>6)look[key]=0;
  return look
 }
 function gearRGB(color){return color.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255)}
@@ -55,7 +63,7 @@ const jacketDesigns=[
  [0,'#c9dfec'],[1,'#47323c'],[3,'#1968a4'],[7,'#5d39a1'],[4,'#822f50'],
  [2,'#1b304a'],[3,'#096978'],[4,'#f0d4cb'],[5,'#6a584c'],[6,'#151f35'],
  [7,'#ff682e'],[8,'#133f41'],[1,'#3b265d'],[2,'#e73850'],[6,'#be8a37'],
- ...extraTops.map(([,,,cut,trim])=>[cut,trim])
+ ...extraTops.map(([,,,cut,trim])=>[cut,trim]),[11,'#273955'],[8,'#ffd063']
 ];
 // These attachment slots are independent of the board. ID 0 means unequipped.
 const extras=['pad','ribbon','cover'],slotKeys=[...gearFields,...extras];
@@ -66,11 +74,14 @@ const addOns=[
 ].flatMap((rows,i)=>rows.map(([name,color,accent],j)=>({
  id:j+1,col:i+5,key:extras[i],type:['护臀','飘带','头盔套'][i],name,color,accent
 })));
+[['远征背包','#ff9439','#293d56'],['羽翼','#ffffff','#64d4ed'],['狼耳','#8192ae','#f2ebe4']].forEach(([name,color,accent],i)=>
+ addOns.push({id:6,col:i+5,key:extras[i],type:['背包','飘带','头盔套'][i],name,color,accent,trophy:true}));
 const gearCatalog=[...outfitCatalog,...addOns],byCode=new Map();
 const unlockLevels={2:2,3:5,5:3,6:4,9:7,11:9,13:12,14:15,15:2,18:4,19:6,22:8,24:10,28:14};
 for(const g of gearCatalog){
  g.code=g.key+'-'+g.id;byCode.set(g.code,g);
  g.sport=g.key==='board'?'snowboard':'shared';
+ if(g.trophy)continue;
  // Starter selection, progression rewards and coin exclusives never overlap.
  if(g.col<5){
   if(g.id<2||g.key==='board'&&g.id===2)g.level=1;
@@ -85,13 +96,13 @@ const getPiece=(key,id)=>byCode.get(key+'-'+id);
 const hasGear=g=>!!g&&((g.level!=null&&level()>=g.level)||save.owned.includes(g.code));
 const lockedParts=look=>slotKeys.map(key=>getPiece(key,look[key])).filter(g=>g&&!hasGear(g));
 function categoryItems(category){
- return gearCatalog.filter(g=>(g.sport==='shared'||g.sport===save.sport)&&
+ return gearCatalog.filter(g=>(!g.trophy||hasGear(g))&&(g.sport==='shared'||g.sport===save.sport)&&
   (category<0||(category===6?g.col>=6:g.col===category)))
 }
 const rackContents=category=>categoryItems(category).filter(hasGear);
 const shopContents=(category,rewards)=>categoryItems(category).filter(g=>!hasGear(g)&&(rewards?!!g.level:!!g.price));
 function ownedSet(g){
- if(!g||g.col>=5)return null;
+ if(!g||g.col>=5||g.set===30)return null;
  const matching=gearSets[g.set].map((part,i)=>i===0&&g.col===0?g:part);
  return matching.every(hasGear)?matching:null
 }

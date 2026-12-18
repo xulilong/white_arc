@@ -344,9 +344,38 @@ function terrainContact(s,f,prev,dx,u){
 }
 const journeyNames=['极光猎场','滚雪球谷','断云崖','赤狐林','裂镜湖','鹰栖岭'];
 const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星'};
-const sector=360,journeyStage=d=>Math.floor(d/sector);
-// Keep only nearby six-sector itineraries. Each itinerary has exactly
-// 386 m of descent, independent of the permutation, even after a seek.
+// Keep the familiar opening and the weekly seed. Further out, kilometres are
+// real metres: never scale take-off distances, trigger windows or gravity.
+// Bounded boundary jitter permits O(1) seeking without building past terrain.
+const sector=360;
+function legStart(i){
+ return i<=12?i*sector:4320+(i-12)*436+snowHash(i,731)%113-56
+}
+function journeyStage(d){
+ if(d<4320)return Math.floor(d/sector);
+ const i=12+Math.floor((d-4320)/436);
+ return d<legStart(i)?i-1:d>=legStart(i+1)?i+1:i
+}
+const legAt=d=>d-legStart(journeyStage(d));
+const legSpan=i=>legStart(i+1)-legStart(i);
+function trailSeam(d){
+ const i=journeyStage(d),a=legStart(i),b=legStart(i+1);
+ return d-a<b-d?a:b
+}
+// A ridge, a ravine, a pursuit, a travelling spectacle, a quiet valley
+// and a crossing change order independently of the terrain underneath.
+function rolesFor(lap){
+ const row=[0,1,2,3,4,5];
+ if(lap>=2){
+  for(let i=5;i>0;i--){
+   const j=snowHash(lap,i+110)% (i+1);
+   [row[i],row[j]]=[row[j],row[i]]
+  }
+  // A forced stop must never occupy the exit of a chase.
+  if(row[0]===3)[row[0],row[3]]=[row[3],row[0]]
+ }
+ return row
+}
 const itineraries=new Map(),wildWidths=[16,18,12,11,19,13],drops=[64,72,85,56,26,83];
 function routePlan(block){
  if(itineraries.has(block))return itineraries.get(block);
@@ -364,50 +393,63 @@ function routePlan(block){
  }
  for(const k of order)height.push(height[height.length-1]+drops[k]);
  if(itineraries.size>=4)itineraries.delete(itineraries.keys().next().value);
- const plan={order,height,layouts:order.map((_,i)=>wildLayout(block*6+i))};itineraries.set(block,plan);return plan
+ const roles=rolesFor(block);
+ // Avoid a permanent cliff exactly one third of the way through every valley.
+ if(block>=2){
+  const c=roles.indexOf(2);[order[2],order[c]]=[order[c],order[2]];
+  height.length=1;for(const k of order)height.push(height[height.length-1]+drops[k])
+ }
+ const plan={order,height,roles,layouts:order.map((_,i)=>wildLayout(block*6+i,roles))};itineraries.set(block,plan);return plan
 }
 function wildZone(d){
  const stage=journeyStage(Math.max(0,d));
  return routePlan(Math.floor(stage/6)).order[stage%6]
 }
-const wildPowder=d=>wildZone(d)===1&&d%sector>109||wildZone(d)===5&&d%sector>127;
+const wildPowder=d=>wildZone(d)===1&&legAt(d)>109||wildZone(d)===5&&legAt(d)>127;
 function wildWidth(d){
- const k=wildZone(d),z=d%sector;
+ const k=wildZone(d),i=journeyStage(d),z=legAt(d),len=legSpan(i);
  const shape=stretch(journeyStage(d));
- const contour=shape.width*smooth(0,92,z)*smooth(315,244,z);
- const w=contour+mix(wildWidths[k],wildWidths[wildZone(d+sector)],smooth(315,360,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
+ const contour=shape.width*smooth(0,92,z)*smooth(len-45,len-116,z);
+ const w=contour+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
  // Optional spurs always leave a safe downhill line to the left of the arch.
+ if(shape.role===2&&i>=12)return mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z));
+ if(shape.role===3&&i>=12)return mix(w,Math.max(8,w-2.8),smooth(60,118,z)*smooth(247,177,z));
  return shape.place<0?w:mix(w,Math.max(10.6,w),smooth(0,52,z)*smooth(300,240,z))
 }
 const wildGrade=drops.map((drop,k)=>((k===4?2.8:7.49)*TWO-drop)/sector);
 function wildElevation(d){
  const stage=journeyStage(Math.max(0,d)),block=Math.floor(stage/6),plan=routePlan(block);
- const k=plan.order[stage%6],z=d%sector,w=TWO*z/sector;
+ const k=plan.order[stage%6],z=d-legStart(stage),len=legSpan(stage),w=TWO*z/len;
  const undulation=k===4?2.8*Math.sin(w):2.2*Math.sin(2*w)+1.03*Math.sin(3*w);
- let y=-block*386-plan.height[stage%6]-drops[k]*z/sector+undulation;
+ let y=-block*386-plan.height[stage%6]-drops[k]*z/len+undulation;
  // Match the tangent on both sides without changing the drop or distant jumps.
- const offset=z<sector/2?z:z-sector;
+ const offset=z<len/2?z:z-len;
  if(abs(offset)<32&&d>offset){
   const other=wildZone(d-offset+(offset>=0?-1:0));
-  y+=(wildGrade[other]-wildGrade[k])*.5*offset*(1-abs(offset)/32)**2
+  y+=(wildGrade[other]*sector/legSpan(stage+(offset>=0?-1:1))-wildGrade[k]*sector/len)*.5*offset*(1-abs(offset)/32)**2
  }
  return y
 }
-// Each 2.16 km circuit reserves the valley between two sets of bends.
+// Crossings move with the valley beyond the two introductory loops.
 // Offsets are measured from the start of the encounter (a 164 m corridor).
 const events=['夜行列车','冰河破晓','山谷救援'];
-const expeditionAt=lap=>lap*sector*6+5*sector-62;
+const expeditionAt=lap=>lap<2?lap*2160+1738:legStart(lap*6+routePlan(lap).roles.indexOf(5))+53;
 const expeditionType=lap=>(journeySeed%3+lap)%3;
 const trainGaps=[57,96],iceGaps=[64,103],iceBeds=[[29,62],[66,101],[105,135]];
 const trainShift=(p,t)=>clamp(p-22,0,130)*.19+1.4*Math.sin(t*.68);
 const floeX=(i,t)=>[.8,3.8,.8][i]+1.6*Math.sin(i*2.4+t*1.26);
-const forking=d=>d>=0&&d%(6*sector)>=680&&d%(6*sector)<816;
+function forkMetre(d){
+ if(d<4320)return d%2160;
+ const i=journeyStage(d);
+ return stretch(i).role===2?d-legStart(i)+611:-1
+}
+const forking=d=>forkMetre(d)>=680&&forkMetre(d)<816;
 function expedition(d){
- const lap=Math.floor(d/(sector*6)),p=d-expeditionAt(lap);
+ const lap=Math.floor(journeyStage(d)/6),p=d-expeditionAt(lap);
  return p>=-28&&p<166?{p,lap,type:expeditionType(lap)}:null
 }
 function winEvent(s,i){
- discover(s,8+i);s.eventWins++;s.souvenirs|=1<<i;gain(s,40);s.boost=s.boostTotal=1.35;
+ markMoment(s,9,events[i]);discover(s,8+i);s.eventWins++;s.souvenirs|=1<<i;gain(s,40);s.boost=s.boostTotal=1.35;
  add(s,events[i],650,'纪念章　·　雪币 +25',1.45)
 }
 function eventStep(s,prev){
@@ -478,24 +520,171 @@ const sightTasks=['接住吊索','超越飞机','避开矿车','追上浪脊','�
 const sightMarks=[96,151,206];
 function sightLane(id,j,t){
  if(id===2||id===11)return 3.5+3.25*Math.sin(t*(id===2?1.2:.86)+j*2.4);
- if(id===3)return 1+4*Math.sin(t*.65+j);
+ if(id===3)return 1+4*Math.sin(t*.65);
  if(id===6)return 2+Math.sin(t*.96+j*PI)*3.6;
  return (j===1?-2.4:3.6)
 }
 function winSight(s,id){
  if(s.sight!==1)return;
- s.sight=2;discover(s,11+id);s.sightWins++;s.travelBonus+=30;gain(s,30);
+ markMoment(s,8,wildPlaces[id]);s.sight=2;discover(s,11+id);s.sightWins++;s.travelBonus+=30;gain(s,30);
  s.burst=1.15;add(s,wildPlaces[id],520,'雪币 +30',1.2)
 }
 // The plane follows the same pace in the HUD and in the world. Deep
 // powder costs speed even in a tuck, especially after fresh snowfall.
 const jetTime=d=>stretch(journeyStage(d)).storm===4?12.4:wildZone(d)===1?11.3:10.2;
+// The same metre and clock functions drive the world models, warning and collision.
+const trailActs=['雪地牵引','恐龙出逃','压雪车飞台','全员入镜','热气球谷','雪狐救援','双板小队','飞越山屋','追逐冰裂','冰瀑长廊','雪松低头','风口雪桥'];
+function markMoment(s,weight,label){
+ if(weight>(s.starValue||0)||weight===s.starValue&&s.t-s.starAt>9){
+  s.starAt=s.t;s.starName=label;s.starValue=weight
+ }
+}
+function episodePos(f,s,j=0){
+ const short=f.origin===252,p=s.d-f.origin,t=s.t,h=f.act;
+ const at=short?56:124;
+ if(h===0||h===2){
+  const lead=h===0?9:18,away=smooth(at-25,at+3,p);
+  return [h===0?mix(1.15*Math.sin(p*.033),8.4,away):7.5-2.7*smooth(-45,15,p)+4*away,
+   Math.max(12,Math.min(at-2+lead,p+lead))+23*away,0]
+ }
+ if(h===1){
+  const z=short?42:112,drift=smooth(z-53,z+15,p);
+  return [9.3-16.6*drift,z+.09*(clamp(p,-30,150)-40),8.4*smooth(z-27,z-63,p)+.4*abs(Math.sin(t*4))]
+ }
+ if(h===3){
+  const dir=j<2?-1:1,rush=smooth(at-42,at-7,p);
+  return [dir*(1.1+(j%2)*1.36+5.8*rush),at+7+2*(j%2)+rush*3,0]
+ }
+ if(h===6){
+  const n=j*8.8,q=clamp(p-48-n,0,94);
+  return [10-19*q/94,76+.47*q+n*.64,0]
+ }
+ if(h===9)return [j%2?-1.5:4,66+48*j,7*smooth(65+48*j,46+48*j,p)];
+ return [1,at,0]
+}
+function activeStory(s){
+ const i=journeyStage(s.d),a=stretch(i);
+ if(i===0)return {act:snowHash(0,41)%6,origin:252};
+ if(a.story>=0)return {act:a.story,origin:legStart(i)+32};
+ return null
+}
+function taleCue(s,jump){
+ const f=activeStory(s),stage=journeyStage(s.d),z=legAt(s.d);
+ if(s.d>=4320&&stretch(stage).role===3&&z>=15&&z<61)return wolves(s.d)?'林中狼嚎　·　准备换刃':'雪脊开裂　·　准备换刃';
+ if(s.d>=4320&&stretch(stage).role===3&&z>=232&&z<271)
+  return wolves(s.d)?'冰河　·　靠左过桥':'倒木飞台　·　靠右借力';
+ if(!f)return '';
+ const p=s.d-f.origin,short=f.origin===252;
+ if(p<(short?7:0)||p>(short?93:182))return '';
+ if(f.act===0&&s.towing)return '牵引中　·　'+jump+' 松绳';
+ if(f.act===4&&s.thermal)return '左右穿云　·　'+jump+' 下降';
+ return ['对准拖绳　·　借力起飞','恐龙滚过　·　轻转避让','循压雪痕上台','从中间穿过','向上气流　·　穿过金环','贴近右侧雪狐','从队尾绕过','靠右上屋顶','加速甩开裂纹','绕开闪光冰柱','收身钻树枝','过雪桥　·　按住'+jump][f.act]
+}
+const swellHeight=(t,z)=>smooth(64,84,z)*smooth(224,202,z)*(1.36+.27*Math.sin(t*3.7));
+// The wind deposits a new snow apron after a squall. Both the rendered
+// fissure and the moving hit test derive their speed from the same seed.
+function stormDebris(i){return i>0&&stretch(i-1).storm===1}
+function fractureRate(i){return stormDebris(i)?12.45:11.6}
+function soundMark(s,key){
+ s.soundKey=key;s.soundAt=s.t
+}
+function trekStep(s,prev,u){
+ const stage=journeyStage(s.d),a=stretch(stage),z=s.d-legStart(stage),dz=s.d-prev;
+ const crossed=m=>z>=m&&z-dz<m;
+ if(a.rest&&crossed(legSpan(stage)*.57))s.sunsets++;
+ if(a.place>=0&&crossed(90))s.visited|=1<<a.place;
+ if(a.place===6&&crossed(90))s.animals|=8;
+ if(a.place===11&&crossed(92))s.animals|=16;
+ if(s.previousBest&&!s.pbFlash&&prev<=s.previousBest&&s.d>s.previousBest){
+  s.pbFlash=s.t;markMoment(s,7,'刷新纪录');
+  if(!quietSlope(s.d))soundMark(s,'summitbell')
+ }
+ if(s.air){
+  s.flying=(s.flying||0)+dz;
+  s.longestFlight=Math.max(s.longestFlight,s.flying)
+ }else s.flying=0;
+ if(stage>=12&&a.role===3){
+  if(crossed(269)&&wolves(s.d)&&s.x>1.6&&!s.air){crash(s,'冰河断裂','靠左上桥，或跳过缺口');return}
+  if(!wolves(s.d)&&s.debris===stage&&z>253&&z<=273+dz&&abs(s.x-3)<3.5&&!s.air){
+   s.lipLift=1.55*smooth(253,273,z);
+   if(crossed(273)){startAir(s,s.charging,1.55);s.jumps++;markMoment(s,7,'雪崩飞台')}
+  }
+ }
+ if(a.place===3&&s.sight===1&&z>64&&z<224&&!s.air){
+  const delta=abs(s.x-sightLane(3,0,s.t+z*.007));
+  s.lipLift=swellHeight(s.t,z)*smooth(6,.6,delta);
+  if(delta<3.2){s.speed=Math.max(s.speed,17.8);s.waveTime=(s.waveTime||0)+dz}
+ }
+ if(a.place===6&&s.sightStage===stage&&s.sight>0&&s.sightCount&&z<239)s.monkey=true;else s.monkey=false;
+ const f=activeStory(s);if(!f)return;
+ const p=s.d-f.origin,short=stage===0,act=f.act,at=short?56:124;
+ if(p< -1||p>at+(short?47:94))return;
+ const pass=m=>p>=m&&p-dz<m;
+ const win=()=>{
+  if(s.lastStory===stage)return;
+  s.lastStory=stage;s.tales|=1<<act;s.chime++;gain(s,14);
+  if(!short)s.travelBonus+=18;
+  markMoment(s,short?3:6,trailActs[act]);note(s,trailActs[act],short?'能量 +14':'雪币 +18',1.04)
+ };
+ if(act===0){
+  if(pass(short?18:21)&&abs(s.x)<5.2&&!s.air&&!s.stop){s.towing=true;s.towStage=stage}
+  if(s.towing){
+   if(u.y>.55||u.jump&&!s.old.jump||p>=at-17){
+    s.towing=false;if(u.y<=.55){s.burst=.94;win()}
+   }else{
+    s.speed=approach(s.speed,20,3.2,DT);
+    s.yaw=approach(s.yaw,clamp((1-s.x)*.05,-.38,.38),4,DT)
+   }
+  }
+ }else if(act===1||act===6){
+  for(let j=0;j<(act===1?1:5);j++){
+   const [x,d,h]=episodePos(f,s,j);
+   if(abs(p-d)<1.65&&abs(x-s.x)<(act===1?1.84:1.08)&&s.loft<1.45&&h<1.6){
+    if(short){s.stumble=.24;gain(s,3);s.tales|=2;break}
+    crash(s,act===1?'蹭到充气恐龙':'撞上双板队伍','收身减速，从队尾绕行');return
+   }
+  }
+  if(pass(act===1?at+4:162))win()
+ }else if(act===2||act===7||act===11){
+  if(pass(at+4)&&s.loft>1.08){s.burst=1.2;win()}
+  if(act===11&&pass(at+9)&&!s.air&&s.x>-.5)crash(s,'雪桥断裂','靠左绕行，或蓄力飞越雪桥')
+ }else if(act===3){
+  if(pass(at+6)&&abs(s.x)<4.7){win();s.shutter=s.t;soundMark(s,'shutter')}
+ }else if(act===4){
+  if(pass(at+2)&&s.air&&abs(s.x-1)<5){
+   if(short){s.burst=.75;win()}
+   else{s.thermal=3.25;s.air=s.airtime=3.25;s.rate=s.spin=0;s.yawSpin=s.stance*PI;s.somersault=0;s.airName='云海浮滑'}
+  }
+  if(s.thermal&&pass(at+41)&&abs(s.x+1.6)<4.8)win()
+ }else if(act===5){
+  if(pass(at-14)&&abs(s.x-2.25)<3.7){
+   s.animals|=1;s.foxSaved=true;s.foxFriend=stage;win();note(s,'雪狐脱困','前方跟着爪印走',1.2)
+  }
+ }else if(act===8){
+  if(pass(24)){s.fracture=s.t;soundMark(s,'fracture')}
+  if(p>24&&p<137&&s.fracture&&p-24<(s.t-s.fracture)*fractureRate(stage)-16&&s.x>-5){
+   s.fracture=0;crash(s,'裂纹追上了你','收身冲刺，或靠左上岸')
+  }
+  if(pass(137)&&s.fracture)win()
+ }else if(act===9){
+  for(let j=0;j<3;j++)if(pass(66+48*j)&&abs(s.x-episodePos(f,s,j)[0])<1.65){
+   crash(s,'冰柱坠落','避开闪光的裂缝');return
+  }
+  if(pass(172))win()
+ }else if(act===10){
+  if(pass(87)||pass(145)){
+   if(s.x>-4.5&&s.tuck<.5){crash(s,'碰到低枝','向前推杆收身，或靠左绕行');return}
+   if(p>143)win()
+  }
+ }
+}
+
 function sightStep(s,prev){
  const stage=journeyStage(s.d),id=stretch(stage).place;
  if(id<0)return;
- const z=s.d-stage*sector,passed=m=>z>=m&&prev<stage*sector+m;
+ const z=s.d-legStart(stage),passed=m=>z>=m&&prev<legStart(stage)+m;
  if(s.sightStage!==stage){
-  s.sightStage=stage;s.sight=0;s.sightCount=0;s.sightStart=0;s.releaseAt=0;s.releaseX=0
+  s.sightStage=stage;s.waveTime=0;s.sight=0;s.sightCount=0;s.sightStart=0;s.releaseAt=0;s.releaseX=0
  }
  if(passed(58)){
   s.sight=abs(contact(s)-3.6)<3.25&&!s.air?1:-1;
@@ -507,6 +696,13 @@ function sightStep(s,prev){
   }
  }
  if(s.sight!==1||id===0)return;
+ // A groomed run-in gives the jumps their designed take-off speed on flat lakes.
+ if(!s.stop&&!s.air&&s.old.y<.55&&((id===8||id===9)&&z<115||id===7&&z<206||id===1&&z<224||id===10&&z<217))
+  s.speed=Math.max(s.speed,Math.min(s.speed+DT*3.6,id===1?15.6:id===7?12:13.8));
+ if(id===3){
+  if(passed(216)){if((s.waveTime||0)>54)winSight(s,id);else s.sight=-1}
+  return
+ }
  if(id===1){
   if(passed(224)){if(s.t-s.sightStart<=jetTime(s.d))winSight(s,id);else s.sight=-1}
  }else if(id===8||id===9){
@@ -534,7 +730,7 @@ function sightStep(s,prev){
  }
 }
 function ropeStep(s,u,dt){
- const z=s.d%sector;
+ const z=legAt(s.d);
  if(!s.releaseAt&&(z>=207||z>94&&u.jump&&!s.old.jump)){s.releaseAt=z;s.releaseX=s.x}
  s.yaw=approach(s.yaw,u.x*.41,6,dt);
  s.x=clamp(s.x+Math.sin(s.yaw)*20*dt,-7,7);
@@ -551,18 +747,19 @@ function ropeStep(s,u,dt){
 // The approaching engine is audible even on the bypass. It follows
 // the pass, peels away on release, and is quiet on the next slope.
 function rotorGain(s){
- const i=journeyStage(s.d),id=stretch(i).place,z=s.d%sector;
+ const i=journeyStage(s.d),id=stretch(i).place,z=legAt(s.d);
  if(id!==0&&id!==1)return 0;
  const on=s.sightStage===i&&s.sight>0;
  const end=on?id===1?224:s.releaseAt||207:58;
  return smooth(2,55,z)*smooth(end+44,end,z)*(id===1?.65:1)
 }
 function sightCue(s,jump){
- const stage=journeyStage(s.d),id=stretch(stage).place,z=s.d%sector;
+ const stage=journeyStage(s.d),id=stretch(stage).place,z=legAt(s.d);
  if(id<0||z>236)return '';
  if(z<58)return '← 缓坡　/　'+sightTasks[id]+' →';
  if(s.sight!==1)return '';
  if(id===0)return s.releaseAt?'看准落点':z<160?'← 对准金色雪圈':jump+'　·　松索降落';
+ if(id===3)return (s.x<sightLane(3,0,s.t+z*.007)?'追浪 →':'← 追浪')+'　'+Math.min(55,Math.floor(s.waveTime||0))+' / 55 m';
  if(id===1)return '收身轻摆　'+Math.max(0,jetTime(s.d)-(s.t-s.sightStart)).toFixed(1)+' s';
  if(id===8||id===9)return z<115?'对准跳台　·　按住'+jump:'稳住落地';
  if(id===10)return '';
@@ -573,9 +770,22 @@ function sightCue(s,jump){
 }
 
 function forkStep(s,prev){
- const z=s.d%(6*sector);
+ const z=forkMetre(s.d);
  if(!forking(s.d))return;
- if(z-(s.d-prev)<680||!s.branch){s.branch=s.x>=3?'high':'low';s.branchClean=true}
+ if(z-(s.d-prev)<680||!s.branch){
+  s.branch=s.x>=3?'high':s.d>=4320&&s.x< -6?'secret':'low';s.branchClean=true
+ }
+ if(s.branch==='secret'&&z<802){
+  if(z<731){s.x=mix(s.x,-8.6,.016);s.yaw*=.97}
+  if(z>=731&&z<787&&(s.x> -5.1||s.x< -12.6)){
+   if(!s.safe)crash(s,'擦到洞壁','跟紧紫色冰灯，向洞内收线');return
+  }
+  if(z>=791&&z-(s.d-prev)<791&&s.branchClean){
+   s.caves++;s.travelBonus+=60;gain(s,65);s.burst=1.2;
+   note(s,'紫晶秘径','雪币 +60',1.35);markMoment(s,8,'紫晶秘径')
+  }
+  return
+ }
  // Keep the two branches physically separated until the bridge lands.
  if(z>=680&&z<802){
   if(s.branch==='low'&&z<718&&!s.air){s.x=mix(s.x,-2.3,.009);s.yaw*=.965}
@@ -591,20 +801,23 @@ function forkStep(s,prev){
   }
  }
  if(z>=806&&z-(s.d-prev)<806){
-  if(s.branch==='high'&&s.clearLap===Math.floor(s.d/(6*sector))&&abs(s.x-6)<3.6){
+  if(s.branch==='high'&&s.clearLap===Math.floor(journeyStage(s.d)/6)&&abs(s.x-6)<3.6){
    s.souvenirs|=8;collectSupply(s,'rush');gain(s,30);note(s,'峡谷飞越','补给到手')
   }else if(s.branch==='low'&&s.branchClean){discover(s,1);s.forestRuns++;gain(s,18);note(s,'穿过林场','能量 +18')}
  }
 }
 
-const journeyZone=d=>d<sector?'初雪缓坡':journeyNames[wildZone(d)];
+const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
+const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
+const journeyZone=d=>d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)];
 const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
 function bestText(s){
  const gap=(s.previousBest||0)-Math.floor(s.d);
- if(s.previousBest&&gap>=0&&gap<80&&!quietSlope(s.d))return '距新纪录  '+distanceText(gap+1);
+ if(s.pbFlash&&s.t-s.pbFlash<2.2&&!quietSlope(s.d))return '新纪录  '+distanceText(s.d);
+ if(s.previousBest&&gap>=0&&gap<100&&!quietSlope(s.d))return '距新纪录  '+distanceText(gap+1);
  return (s.week!=null?'本周最佳':'历史最佳')+'  '+(s.previousBest?distanceText(s.previousBest):'—')
 }
-const wolves=d=>journeyStage(d)%2===0;
+const wolves=d=>d<4320?journeyStage(d)%2===0:!!(snowHash(Math.floor(journeyStage(d)/6),53)&1);
 const rollerX=(f,t)=>f.x+f.side*f.swing*Math.sin(f.phase+t*f.rate);
 let journeySeed=1,journeyNext=0,journeyFlag=0;
 function plantFlag(){
@@ -628,22 +841,31 @@ function discover(s,id){
  const bit=surveyBit(id);
  if(!(s.seen&bit)){s.seen|=bit;s.finds++;s.lastFind=id}
 }
-function wildLayout(stage){
+function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
  const h=snowHash(stage),lap=Math.floor(stage/6),slot=stage%6;
  // A ridge lets go above an open valley. On alternate loops the ice
  // and wolves take this route instead. Vary the approach on every visit.
- const visit=lap>0&&(slot===(lap===1?1:snowHash(lap,74)%2)||slot===3&&lap%2===1);
- const serial=lap-1+Math.floor(lap/2)+Number(slot===3);
+ const role=roles[slot],late=stage>=12;
+ const stops=late?roles.map((r,i)=>r===0||r===4&&lap%2?i:-1).filter(n=>n>=0):[1,3];
+ const visit=lap>0&&stops.includes(slot);
+ const serial=lap-1+Math.floor(lap/2)+stops.indexOf(slot);
  const place=visit?(snowHash(0,7)%12+serial*[1,5,7,11][snowHash(0,9)%4])%12:-1;
- const rest=slot===4&&lap%2===0;
+ const rest=role===4&&lap%2===0;
  const n=visit||rest?0:slot===3?2:stage<6?3:2+(h&1);
  const end=slot===3?223:stage<6?260:248+(h>>>5)%15;
  const start=stage<6?164:157+(h>>>10)%13;
  const mid=stage<6?middleBend(stage):Math.round((start+end)/2)+(h>>>15)%9-4;
- const turns=stage===1?[123,164,212,260]:!n?[]:n===2?[start+5,end-5]:[start,mid,end];
- return {place,rest,turns,swing:stage<6?6.8:6+(h>>>20)%22*.1,
+ let turns=stage===1?[123,164,212,260]:!n?[]:n===2?[start+5,end-5]:[start,mid,end];
+ if(late&&!visit&&!rest){
+  const shift=(h>>>12)%23;
+  if(role===3)turns=[118+shift,168+shift,215+shift];
+  else if(role===2||role===5)turns=legSpan(stage)>397?[258+shift,310+shift]:[];
+  else turns=legSpan(stage)>430?[260+shift,310+shift]:[]
+ }
+ const story=late&&role===1?(snowHash(0,45)+lap*7)%12:-1;
+ return {role,story,place,rest,turns,swing:stage<6?6.8:6+(h>>>20)%22*.1,
   width:stage<6?0:((h>>>12)%7-3)*.55,sign:journeySign(stage)*(stage===1?-1:1),
-  storm:stage<5||rest?0:slot===3?1:1+snowHash(stage,43)%5}
+  storm:stage<5||rest?0:role===3?1:1+snowHash(stage,43)%5}
 }
 function stretch(stage){
  const i=Math.max(0,stage);
@@ -652,12 +874,21 @@ function stretch(stage){
 // These are world positions, not timers. A player may slow down or
 // stop for the view. The same light and train reappear in the replay.
 const ridgePeriod=12*sector;
-const quietSlope=d=>d%ridgePeriod>=1304&&d%ridgePeriod<1710;
-const eveningLight=d=>smooth(1285,1430,d%ridgePeriod)*smooth(1840,1655,d%ridgePeriod);
+function sunsetMetre(d){
+ if(d<4320)return d;
+ const i=journeyStage(d),z=d-legStart(i);
+ if(stretch(i).rest)return 1304+z*406/legSpan(i);
+ if(i>12&&stretch(i-1).rest&&z<130)return 1710+z;
+ return -1
+}
+const quietSlope=d=>{const p=sunsetMetre(d);return p>=1304&&p<1710};
+const eveningLight=d=>{const p=sunsetMetre(d);return smooth(1285,1430,p)*smooth(1840,1655,p)};
 function skyWeather(d){
- const i=journeyStage(d),a=stretch(i),z=d-i*sector;
- const force=smooth(0,66,z)*smooth(340,256,z);
- const day=a.place===6||a.place===8||a.place===11?force:0;
+ const i=journeyStage(d),a=stretch(i),z=d-legStart(i);
+ const force=smooth(0,66,z)*smooth(legSpan(i)-18,Math.min(legSpan(i)-72,306),z);
+ // Early sun catches the trees at the resort. Later the sky opens
+ // naturally over the springs, cloud shelf and migration route.
+ const day=i===0?.94*smooth(351,237,z):a.place===6||a.place===8||a.place===11?force:0;
  const sunset=a.place===7?.82*force:eveningLight(d);
  const dusk=(1-Math.cos(Math.max(0,d-1580)*TWO/6120))*.5*(1-sunset)*(1-day);
  const storm=a.storm,wind=(storm===3?1:storm===1?.44:0)*force*a.sign;
@@ -666,8 +897,8 @@ function skyWeather(d){
 }
 function wildLine(d){
  if(d<=0)return 0;
- const {turns,swing,sign,rest}=stretch(journeyStage(d)),z=d%sector;
- if(!turns.length)return rest?sign*4*Math.sin(PI*z/sector)**2:0;
+ const {turns,swing,sign,rest}=stretch(journeyStage(d)),z=legAt(d);
+ if(!turns.length)return rest?sign*4*Math.sin(PI*z/legSpan(journeyStage(d)))**2:0;
  const start=turns[0],end=turns[turns.length-1];
  const lead=start<130?40:50;
  if(z<start-lead||z>end+50)return 0;
@@ -677,8 +908,8 @@ function wildLine(d){
  return sign*swing*Math.cos(PI*(k+(z-turns[k])/(turns[k+1]-turns[k])))
 }
 function nextBend(d){
- const z=d%sector;
- if(z<83||z>=264)return;
+ const z=legAt(d);
+ if(z<60||z>345)return;
  return features.find(f=>f.kind==='bend'&&f.d>d&&f.d-d<=f.span)
 }
 function bendGuide(s,f,steer,dt,manual){
@@ -695,10 +926,11 @@ function bendGuide(s,f,steer,dt,manual){
 // obstacles that can be cleared in the air may share the flight corridor.
 function extendJourney(d){
  if(journeyFlag&&journeyFlag<=d+600)plantFlag();
- if(journeyNext*sector>d+780)return;
+ if(legStart(journeyNext)>d+780)return;
+ journeyNext=Math.max(journeyNext,journeyStage(d)-2);
  features=features.filter(f=>f.d>d-540);
- while(journeyNext*sector<=d+780){
-  const stage=journeyNext++,base=stage*sector,zone=wildZone(base),shape=stretch(stage);
+ while(legStart(journeyNext)<=d+780){
+  const stage=journeyNext++,base=legStart(stage),zone=wildZone(base),shape=stretch(stage);
   let hash=(journeySeed+Math.imul(stage,2654435761))>>>0;
   const draw=()=>((hash=(Math.imul(hash,1664525)+1013904223)>>>0)/4294967296);
   const side=draw()<.5?-1:1;
@@ -731,6 +963,7 @@ function extendJourney(d){
   // The first circuit teaches one new decision at a time. Keep the same
   // schedule on retries and weekly runs, including when seeking into a sector.
   if(stage===0){
+   place(301,'parade',0,0,{act:snowHash(0,41)%6,origin:252});
    for(let i=0;i<3;i++)item(28+28*i,'spark',journeySign(0)*[0,-2.6,2.6][i])
    place(109,'fox',1.3,0,{animal:true,guide:true});
    place(308,'jump',5,0,{len:12,height:1.08,first:true})
@@ -739,7 +972,23 @@ function extendJourney(d){
    if(shape.place===9||shape.place===8)place(115,'jump',4.1,2,{len:14,height:2.12,big:true});
    if(shape.place===10)for(let i=0;i<3;i++)place(78+i*68,'paw',2.9,i===1?-2.5:3.6,{n:i})
   }else if(shape.rest){
-   place(277,'viaduct',0);
+   place(stage<12?277:legSpan(stage)-25,'viaduct',0);
+  }else if(stage>=12){
+   if(shape.role===5)place(130,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))});
+   if(shape.role===2){
+    place(44,'fork',0);place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
+    place(159,'arch',0,6);place(106,'secret',0,-9);
+   }
+   if(shape.role===3){
+    place(265,'wake',0,0,{wolf:wolves(base)});
+   }
+   if(shape.story>=0){
+    const act=shape.story;
+    place(129,'parade',0,0,{act,origin:base+32});
+    if(act===0||act===2||act===4||act===7||act===11)
+     place(156,'jump',4.1,act===7?4:1,{big:true,height:act===7?2.65:2.2,len:16});
+    if(act===8)place(175,'lake',4,stormDebris(stage)?5.5:3);
+   }
   }else if(stage===1){
    guest(15,'board');
    guest(74,'selfie')
@@ -767,6 +1016,23 @@ function extendJourney(d){
    const r=stage===0?7:Math.max(3.95,5.6-stage*.16);
    place(at,'bend',r,0,{side:shape.sign*(i%2?-1:1),span,warmup:stage===0})
   }
+  if(stage>=12){
+   const length=legSpan(stage),lap=Math.floor(stage/6);
+   // Keep moving guests out of the lead-in, landing zone and quiet descent.
+   if(shape.place>=0){
+    const guests=['torpedo','spill','selfie','dash','board','duck'];
+    guest(length-39,guests[(snowHash(0,111)+lap+(shape.role===4?3:0))%guests.length])
+   }
+   if(shape.role===3){
+    if(draw()<.5)obstacle(24,'ice',-side);
+    if(length>410)obstacle(length-62,['pad','tree','hare','wall','ball'][lap%5])
+   }
+   if(shape.role===2&&length>395)item(length-40,lap%2?'freeze':'rush',-side*2.7,true);
+   if(shape.role===5&&legSpan(stage)>458&&draw()<.7)place(legSpan(stage)-24,'rock',0,0,{duration:3.1+draw()});
+   if(shape.role===1&&legSpan(stage)>460)wing(legSpan(stage)-100,side*3.8);
+   continue
+  }
+  if(stage===9){guest(320,'torpedo');continue}
   if(stage===0||stage%6===3||shape.rest||(shape.place>=0&&stage%6!==1))continue;
   if(stage===2||stage===6||stage===8){
    guest(320,stage===2?'spill':stage===8?'dash':'duck');continue
@@ -802,7 +1068,7 @@ function collectSupply(s,type){
   return
  }
  if(type==='wing'||type==='eagle'){
-  s.eagle=type==='eagle';if(s.eagle)discover(s,5);
+  s.eagle=type==='eagle';if(s.eagle){s.animals|=4;discover(s,5);markMoment(s,6,'雪鹰带飞')}
   s.glide=4.4;s.flightLane=contact(s);s.flights++;s.ringRun=0;
   s.air=s.airtime=s.glide;s.somersault=s.spin=s.rate=s.angle=s.pivot=s.foot=s.autoTurn=s.charging=s.press=s.edge=s.slip=s.lipLift=s.rampPitch=s.takeoff=s.impact=0;
   s.spinStart=s.yawSpin=s.stance*PI;s.airName=supplyName[type];s.jumpLatch=true;s.delay=s.grab=s.pressT=s.chargeType=s.bank=s.rollOver=0;
@@ -832,20 +1098,26 @@ function rockTick(s,u,dt){
 }
 function endHunt(s){
  s.retreat=s.hunt;s.exitAt=s.t;s.hunt='';discover(s,s.retreat==='wolf'?4:3);s.escapes++;
+ if(s.retreat==='wolf')s.wolfEscapes++;else{s.slideEscapes++;s.debris=journeyStage(s.d)}
+ markMoment(s,6,s.retreat==='wolf'?'甩开狼群':'逃离雪崩');
  note(s,s.retreat==='wolf'?'甩开狼群':'雪崩已停','安全脱险',.95)
 }
-const pursuitStart=stage=>stage<3||stretch(stage).rest||stretch(stage).place>=0||stage===6||stage%6===5||stage%6===2||stage%6===1?Infinity:
+const pursuitStart=stage=>stage>=12?(stretch(stage).role===3?65:Infinity):stage<3||stretch(stage).rest||stretch(stage).place>=0||stage===6||stage%6===5||stage%6===2||stage%6===1?Infinity:
  stage===3||stage===4?112:36+(stage*17)%60;
 function pursuitTick(s,dt){
- const stage=journeyStage(s.d),z=s.d%sector;
- if(s.huntStage!==stage&&z>=pursuitStart(stage)&&z<130){
+ const stage=journeyStage(s.d),z=legAt(s.d);
+ const start=pursuitStart(stage);
+ if(z>=start-46&&z<start&&s.howlStage!==stage&&wolves(s.d)){
+  s.howlStage=stage;soundMark(s,'howl')
+ }
+ if(s.huntStage!==stage&&z>=start&&z<130){
   s.huntStage=stage;
-  s.hunt=wolves(s.d)?'wolf':'slide';s.gap=28;s.huntTime=10.5;
+  s.hunt=wolves(s.d)?'wolf':'slide';if(s.hunt==='wolf')s.animals|=2;s.gap=28;s.huntTime=10.5;
   note(s,s.hunt==='wolf'?'狼群出没':'雪崩来袭','穿弯门拉开距离',1.45)
  }
  if(!s.hunt)return;
  s.huntTime-=dt;
- if(s.gap>=36||s.huntTime<=0||z>=(stage%6===3?223:258)){endHunt(s);return}
+ if(s.gap>=36||s.huntTime<=0||z>=(stage>=12?245:stage%6===3?223:258)){endHunt(s);return}
  if(s.freeze<=0)s.gap-=(14.5+Math.min(5,stage*.45))*dt;
  if(s.gap<=0&&!s.safe&&!s.glide){
   const wolf=s.hunt==='wolf';
@@ -856,7 +1128,17 @@ function pursuitTick(s,dt){
 }
 function chaseTick(s,u,dt){
  if(rockTick(s,u,dt))return true;
- if(s.rideLift&&ropeStep(s,u,dt))return true;
+ if(s.rideLift&&ropeStep(s,u,dt)){s.longestFlight=Math.max(s.longestFlight,legAt(s.d)-58);return true}
+ if(s.thermal){
+  if(u.jump&&!s.old.jump||u.y>.6)s.thermal=Math.min(.62,s.thermal);
+  s.thermal=Math.max(0,s.thermal-dt);
+  s.x=clamp(s.x+u.x*dt*6.2,-7,7);s.speed=19;s.yaw=0;
+  s.air=s.thermal;s.airtime=3.25;s.loft=mix(1.8,8.8,smooth(3.25,2.22,s.thermal))*smooth(0,.88,s.thermal);
+  s.d+=19*dt;s.snowMeters+=19*dt;s.snowTicks++;s.tactic='云海浮滑';
+  trekStep(s,s.d-19*dt,u);
+  if(!s.thermal){s.landing=1;s.loft=s.air=s.angle=0;s.speed=15;s.rampLands++;s.cleanAir=(s.cleanAir||0)+1}
+  s.old={...u};return true
+ }
  if(!s.rockD)pursuitTick(s,dt);
  if(s.fall||s.finished)return true;
  s.freeze=Math.max(0,s.freeze-dt);
@@ -864,7 +1146,7 @@ function chaseTick(s,u,dt){
  // The wing follows the valley. Steering controls lateral drift, independent
  // of the track's heading, so a curve cannot push the rider into a wall.
  const prev=s.d,z=Math.min(dt,s.glide);
- s.d+=20*z;s.gap=Math.min(60,s.gap+20*z);s.glide=s.air=Math.max(0,s.glide-dt);
+ s.d+=20*z;s.longestFlight=Math.max(s.longestFlight,(4.4-s.glide+z)*20);s.gap=Math.min(60,s.gap+20*z);s.glide=s.air=Math.max(0,s.glide-dt);
  s.snowTicks++;s.snowMeters+=20*z;s.peak=Math.max(s.peak,20);
  s.yaw=approach(s.yaw,u.x*.48,7,dt);s.flightLane=clamp(s.flightLane+Math.sin(s.yaw)*20*z,-8,8);
  s.x=centerAt(s.d)+s.flightLane;
@@ -884,6 +1166,7 @@ const guestLabels={
  board:['雪板滑落','被滑落的雪板绊倒','向两边绕，或点跳跨过去'],
  selfie:['前方自拍','撞上自拍滑手','留出自拍杆的距离，提前绕行'],
  spill:['新手失衡','撞上摔倒的滑手','看准横过来的雪板，从侧面绕行'],
+ torpedo:['单板直冲','与单板滑手相撞','看准滑手直冲的方向，提早绕开'],
  dash:['双板直冲','与双板滑手相撞','让两人先过，从队尾绕行'],
  duck:['雪圈横穿','撞上鸭鸭雪圈','减速，等雪圈滑过再出发']
 };
@@ -893,6 +1176,10 @@ function guestPose(f,s,i=0){
  if(f.role==='board'){
   x+=f.side*(1.8*Math.sin(p*.048)-1.1);
   d+=clamp((p-47)*.18,-7,9)
+ }else if(f.role==='torpedo'){
+  // A tucked rider rushes in from the edge, then carries straight through.
+  x+=f.side*(7.7-8.15*smooth(2,47,p)+11*smooth(64,111,p));
+  d+=p*.53-28.5;out=p>111
  }else if(f.role==='dash'){
   const q=p-i*6;
   d+=q*.46-24;
@@ -933,14 +1220,17 @@ function guestCue(s){
  if(role==='board')return '雪板滑落　·　绕开或轻跳';
  if(role==='duck')return '雪圈横穿　·　减速让行';
  const label=role==='spill'&&p>=20?'前方有人摔倒':guestLabels[role][0];
- const left=d-s.d+(role==='dash'?p*.46-24:role==='spill'?-10*(1-smooth(-4,35,p)):0);
- const dir=role==='dash'?-side:abs(s.x)>.9?sg(s.x):-side;
+ const left=d-s.d+(role==='torpedo'?p*.53-28.5:role==='dash'?p*.46-24:role==='spill'?-10*(1-smooth(-4,35,p)):0);
+ const dir=role==='dash'||role==='torpedo'?-side:abs(s.x)>.9?sg(s.x):-side;
  return label+'　'+Math.max(1,Math.ceil(left))+' m　'+(dir<0?'← 左绕':'右绕 →')
 }
 function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;
  if(matchType==='adventure'){
-  forkStep(s,prev);eventStep(s,prev);if(!s.fall)sightStep(s,prev);
+  forkStep(s,prev);
+  if(!s.fall)eventStep(s,prev);
+  if(!s.fall)sightStep(s,prev);
+  if(!s.fall)trekStep(s,prev,u);
   if(s.fall||s.finished)return;
  }
  for(const f of features){
@@ -963,7 +1253,7 @@ function slopeEvents(s,u,prev){
   }
   if(s.glide)continue;
   if(f.kind==='paw'&&prev<f.d&&s.d>=f.d){
-   if(!f.n)s.foxRun=0;
+   if(!f.n){s.foxRun=0;s.animals|=1}
    if(abs(dx)<f.r&&s.loft<1){
     s.foxRun++;gain(s,12);
     if(s.foxRun===3){
@@ -1005,7 +1295,7 @@ function slopeEvents(s,u,prev){
   if(f.park||f.kind==='tree'){
    terrainContact(s,f,prev,dx,u);if(s.fall)return;continue
   }
-  if(f.branch&&s.branch==='low')continue;
+  if(f.branch&&(s.branch==='low'||s.branch==='secret'))continue;
   if(f.kind==='jump'&&!s.air&&!s.fall&&abs(dx)<f.r+.7&&s.d>=f.d-f.len&&prev<f.d){
    s.lipLift=rampRise(f,s.d,s.x);
    s.rampPitch=s.lipLift*1.75/Math.max(.25,s.d-f.d+f.len);
@@ -1022,7 +1312,7 @@ function slopeEvents(s,u,prev){
     if(!s.finished)s.bridge=f.d+f.chasm+1;
     return
    }
-   if(s.d>=f.d+f.chasm){s.clearLap=Math.floor(s.d/(6*sector));discover(s,0);s.clears++;gain(s,30);add(s,'飞越断崖',450,'能量 +30')}
+   if(s.d>=f.d+f.chasm){s.clearLap=Math.floor(journeyStage(s.d)/6);discover(s,0);s.clears++;markMoment(s,5,'飞越断崖');gain(s,30);add(s,'飞越断崖',450,'能量 +30')}
   }else if(f.animal&&prev<f.d-7&&s.d>=f.d-7&&!s.air){
    const at=crossingX(f,s.t+7/Math.max(5,s.speed),s.heat);
    const path=s.x+7*Math.tan(s.yaw);
@@ -1109,7 +1399,7 @@ function setTrack(id){
 setTrack(0);
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
- ...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
+ ...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
  styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -1178,7 +1468,7 @@ function crash(s,why,advice,sign=1){
   if(expedition(s.d))s.eventMiss=1;
   // Lock the result immediately, but keep the fall pose and cause for the HUD.
   if(--s.hearts===0){s.finished=true;bank(s)}
-  s.hunt='';s.freeze=s.glide=s.carveSeal=s.manualSeal=s.rideLift=0;
+  s.hunt='';s.thermal=0;s.towing=false;s.flipChain=0;s.freeze=s.glide=s.carveSeal=s.manualSeal=s.rideLift=0;
   if(!s.finished)advice='剩余 '+s.hearts+' 颗心　·　'+advice
  }
  resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
@@ -1354,14 +1644,14 @@ function step(s,u,dt=DT,pack=null){
  // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
  // straight through the whole jump cannot repeatedly trigger a pump.
  s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
- s.ice=icy(s.x,s.d)||matchType==='adventure'&&!expedition(s.d)&&!quietSlope(s.d)&&wildZone(s.d)===4&&s.d%sector<114;
+ s.ice=icy(s.x,s.d)||matchType==='adventure'&&stretch(journeyStage(s.d)).story===8&&legAt(s.d)>56&&legAt(s.d)<181&&s.x>-5||matchType==='adventure'&&!expedition(s.d)&&!quietSlope(s.d)&&wildZone(s.d)===4&&legAt(s.d)<114;
  s.powder=matchType==='adventure'?!s.air&&wildPowder(s.d):course.zone>0&&!s.air&&features.some(f=>f.kind==='powder'&&abs(s.d-f.d)<=36&&abs(contact(s)-f.off)<f.r);
  if(matchType==='adventure'&&s.d>=1440&&!quietSlope(s.d)){
   const {storm,wind,force}=skyWeather(s.d);
   if(s.air&&!s.glide)s.x+=wind*dt*1.65;
   if(force>.52&&!s.air){
    if(storm===4||stretch(journeyStage(s.d)).place===10)s.powder=true;
-   if(storm===5&&s.d%sector<110)s.ice=true
+   if(storm===5&&legAt(s.d)<110)s.ice=true
   }
  }
  if(s.impact>0){
@@ -1451,12 +1741,18 @@ function step(s,u,dt=DT,pack=null){
    let angle=abs(s.angle),n=Math.round((s.yawSpin-s.spinStart)/PI);
    s.stance=Math.round(s.yawSpin/PI);s.jolt=.41;s.landing=1;s.grab=0;s.airs++;
    if(angle>55){crash(s,'横板落地','腾空时向反方向修正，落地前回中',sg(s.angle));if(s.fall)return}
+   if(matchType==='adventure'&&(angle>15||u.grab))s.flipChain=0;
    if(angle>35){s.delay=.24;s.chain=s.combo=0}
    else{
     let imperfect=angle>15||u.grab,grab=s.grabTime>.23;
     if(imperfect){s.speed*=.78;s.stumble=.7;s.chain=Math.round(s.chain*.7)}
     add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+(s.somersault?420:0)+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}if(!imperfect){
      s.cleanAir=(s.cleanAir||0)+1;if(s.somersault)s.inversions++;
+     if(matchType==='adventure'){
+      s.flipChain=s.somersault?s.flipChain+1:0;s.bestChain=Math.max(s.bestChain,s.flipChain);
+      if(s.somersault||abs(n)>=2)markMoment(s,7,s.somersault?'空翻落稳':'转体落稳');
+      if(s.takeoff>1.4){s.burst=.72;gain(s,8)}
+     }
      s.maxSpin=Math.max(s.maxSpin,abs(n)*180);if(grab)s.grabs++;
      if(s.fromButter){s.butterAir++;add(s,'压转接跳',240,'组合落稳',1.12)}
      if(matchType==='adventure'&&s.d<350&&s.takeoff>.05){discover(s,23);s.burst=.72;note(s,'轻盈落地','加速滑出',.9)}
@@ -1475,6 +1771,11 @@ function step(s,u,dt=DT,pack=null){
  // Edge assist follows deliberate input only. It cannot turn a straight board,
  // lift a rider over an obstacle or rescue a wrong-side approach.
  const bend=matchType==='adventure'&&engaged?nextBend(s.d):null;
+ if(bend&&s.d<1090&&!edge&&!brake&&!s.blocked&&!s.stop){
+  if(x*bend.side>.22){s.tapGate=bend.d;s.tapEnd=s.t+.32}
+  else if(ax>.1)s.tapEnd=0;
+  else if(s.tapGate===bend.d&&s.t<s.tapEnd){x=bend.side*.64;go=x;ax=.64}
+ }
  const assisted=bend&&!edge&&!brake&&!s.blocked&&!s.stop&&x*bend.side>.16;
  if(assisted){edge=true;go=sg(x)*Math.max(.58,abs(go))}
  let hard=edge&&engaged&&ax>.09;let desired=hard?go:0;
@@ -1517,10 +1818,12 @@ function step(s,u,dt=DT,pack=null){
  }else if(!hard||abs(s.edge)<.14){s.arcLen=0;s.arcHelp=0;s.arcSide=0}
  if(racing&&!brake)raceMoves(s,u,dt,pack,engaged);
  if(engaged){
+  const pushSpeed=s.speed;
   let turn=(hard?s.edge:go*.72)*speedRatio;
   if(s.powder){
    turn*=.81;
-   if(!carving)s.speed*=Math.exp(-dt*.19)
+   // The event corridor has been tracked out. Keep deeper drag in the open powder.
+   if(!carving)s.speed*=Math.exp(-dt*(matchType==='adventure'&&s.sight===1&&s.sightStage===journeyStage(s.d)?.052:.19))
   }
   let damp=brake?2.25:abs(turn)<.1?1.39:hard?.87:1.6;
   if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
@@ -1542,6 +1845,10 @@ function step(s,u,dt=DT,pack=null){
    let drag=Math.max(.28,1-abs(s.edge)*.7-abs(s.slip)*.6);
    if(s.speed<max)s.speed=approach(s.speed,max,(s.styleTime?2.4:s.boost?1.77:s.surge?1.9:1.49)*drag,dt)
   }
+  // At walking pace the first push must overcome side-slip friction,
+  // especially when steering away from a guest on a flat glacier.
+  if(matchType==='adventure'&&!brake&&!s.rockD&&(!s.stop||y<-.3||ax>.12)&&s.speed<5)
+   s.speed=Math.min(5,Math.max(s.speed,pushSpeed+dt*3.6));
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&(s.rockD||!(y<-.3||ax>.12)))s.speed=0;else s.stop=false;
   s.tactic=s.onBox?'道具平衡':s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';

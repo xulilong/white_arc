@@ -108,3 +108,11 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
 #reviewRate{color:var(--sea);min-width:4.1em;font-variant-numeric:tabular-nums}
 #revTime{min-width:3.4em;font-variant-numeric:tabular-nums}
 @media(max-width:500px){#review .revrow button{font-size:12px;padding:.65em .48em}#reviewRate{min-width:3.65em}#review #revTime{display:none}}
+
+#review .replaytop{pointer-events:auto;gap:.65em;max-width:93vw;padding:.48em .8em}
+.replaytop button{color:white;font-weight:850;clip-path:var(--slant);padding:.65em 1em;background:#1c405d}
+.replaytop button.current{background:var(--lime);color:#06223c}
+.replaytop #saveClip{color:var(--sea)}
+#revStatus{overflow:hidden;text-overflow:ellipsis}
+#review.recording :is(.revrow button:not(#live),input,#bestMoment,#lastPart){pointer-events:none;opacity:.5}
+@media(max-width:710px){#review .replaytop{font-size:12px;gap:.3em}.replaytop button{font-size:12px;padding:.6em .7em}}

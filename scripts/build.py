@@ -129,7 +129,7 @@ def opening_art(page, online=False):
 
 def soundtrack(page, online=False):
     tracks = {}
-    for name in ("summit", "descent", "valley", "whistle", "spindrift", "rotor", "bronze"):
+    for name in ("summit", "descent", "valley", "whistle", "spindrift", "rotor", "bronze", "howl", "fracture", "shutter", "summitbell"):
         file = ASSETS / "music" / (name + ".mp3")
         tracks[name] = (publish_asset(file.name, file.read_bytes()) if online
                         else "data:audio/mpeg;base64," + data(file))
@@ -209,8 +209,10 @@ def fast_pages(page, rooms, hd):
     # The standalone editions still have no external dependencies.
     first_css, rest_css = style_text.split(read(SRC / "ui" / "net.css"))
     middle_css, last_css = rest_css.split(read(SRC / "ui" / "shop.css"))
-    def late_css(name):
-        url = publish_asset(name + ".css", compact_css(read(SRC / "ui" / (name + ".css"))).encode())
+    def late_css(name, css=None):
+        if css is None:
+            css = read(SRC / "ui" / (name + ".css"))
+        url = publish_asset(name + ".css", compact_css(css).encode())
         key = name + "Skin"
         return (f"const {key}=document.createElement('link');{key}.rel='stylesheet';"
                 f"{key}.fetchPriority='low';{key}.href=" + json.dumps(url) + ";"
@@ -221,8 +223,8 @@ def fast_pages(page, rooms, hd):
                 + json.dumps(compact_css(css), ensure_ascii=False) + ";\n")
     head = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + compact_css(m[1]) + "</style>", head, flags=re.S)
     shell = head + tail
-    styles = (inline_css(first_css) + late_css("net") + inline_css(middle_css)
-              + late_css("shop") + inline_css(last_css))
+    styles = (inline_css(first_css) + late_css("net") + late_css("menus", middle_css)
+              + late_css("shop") + late_css("sports", last_css))
     # Only load the WebRTC client when a rider opts into a friend room.
     check_js(rooms)
     engine = body.replace("'use strict';", "'use strict';\n" + styles, 1)

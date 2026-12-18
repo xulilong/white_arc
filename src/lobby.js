@@ -60,19 +60,19 @@ const trailSeals=[
 ];
 function openBook(index=0){
  const dlg=$('journeyDesk'),book=fieldBook(index);
- const marks=book.cards.map(({id,name,own},j)=>{
+ const marks=book.cards.map(({id,name,own,detail,kit},j)=>{
   const badge=artSVG('0 0 24 24','<path d="M'+trailSeals[id]+'"/>');
-  return '<div class="imprint'+(own?' found':'')+'"><small>'+(own?'✓':'◇')+'　'+('0'+(8*index+j+1)).slice(-2)+'</small>'+badge+'<b>'+name+'</b></div>'
+  return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(byCode.get(kit),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
  });
  dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　雪道冒险</button>'+
-  '<div class="trailBook"><div class="bookTitle"><h2>冒险图鉴</h2><em>'+book.total+' / '+logLabels.length+'</em></div>'+
+  '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
   '<div class="stampField">'+marks.join('')+'</div>'+
-  '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / 3</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
- dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11][index]]+'")';
+  '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / '+bookPages+'</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
+ dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8][index]]+'")';
  if(!dlg.open)dlg.showModal();
  $('trekBack').onclick=()=>dlg.close();
- $('leafLeft').onclick=()=>openBook((index+2)%3);
- $('leafRight').onclick=()=>openBook((index+1)%3)
+ $('leafLeft').onclick=()=>openBook((index+bookPages-1)%bookPages);
+ $('leafRight').onclick=()=>openBook((index+1)%bookPages)
 }
 function openWeekly(){
  const dlg=$('journeyDesk'),w=snowWeek(),board=weeklyResults(w);

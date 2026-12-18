@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 // Validate the actual assets too. The routing test below uses lightweight buffers.
 const master=name=>fs.readFileSync('assets/music/'+name+'.mp3');
 assert(!master('summit').equals(master('descent')), 'Lobby and ride must have separate scores');
-for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze']){
+for(const name of ['summit','descent','valley','whistle','spindrift','rotor','bronze','howl','fracture','shutter','summitbell']){
  assert(master(name).equals(fs.readFileSync('docs/static/'+name+'.mp3')), 'Published track is stale: '+name);
 }
 const events={},downloads=[],started=[];
@@ -26,7 +26,7 @@ const env={
  abs:Math.abs,clamp:v=>Math.max(0,Math.min(v,1)),
  fetch:name=>new Promise(resolve=>downloads.push({name,finish:(ok=true)=>resolve({ok,arrayBuffer:async()=>name})}))
 };
-const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@','{"summit":"summit","descent":"descent","valley":"valley","whistle":"whistle","spindrift":"spindrift","rotor":"rotor","bronze":"bronze"}');
+const code=fs.readFileSync('src/audio.js','utf8').replace('@@TRACKS@@','{"summit":"summit","descent":"descent","valley":"valley","whistle":"whistle","spindrift":"spindrift","rotor":"rotor","bronze":"bronze","howl":"howl","fracture":"fracture","shutter":"shutter","summitbell":"summitbell"}');
 vm.runInNewContext(code+'\nthis.mix=()=>audio;',env);
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -64,9 +64,9 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  for(let i=0;i<60;i++)env.updateAudio(state);
  assert.equal(downloads.length,3);assert(!mix.track);assert(mix.snow.g.value>0);
  // Enter and leave the snow cloud, valley and railway on the real mixer.
- Object.assign(env,{matchType:'adventure',ridgePeriod:4320,journeyStage:()=>0,rotorGain:()=>0,stretch:()=>({place:-1}),eveningLight:d=>d>=1430&&d<=1655?1:0});
+ Object.assign(env,{matchType:'adventure',sunsetMetre:d=>d,journeyStage:()=>0,rotorGain:()=>0,stretch:()=>({place:-1}),eveningLight:d=>d>=1430&&d<=1655?1:0});
  state.d=900;env.updateAudio(state);
- assert.deepEqual(downloads.slice(3).map(t=>t.name),['spindrift','valley','whistle']);
+ assert.deepEqual(downloads.slice(3).map(t=>t.name),['spindrift','valley','whistle','howl','fracture','shutter','summitbell']);
  for(const t of downloads.slice(3))t.finish();
  await settle();
  Object.assign(state,{d:1200,hunt:'slide',gap:14,landing:0});

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),startID=0;
 initInventory();
 const ownedCount=()=>rackContents(-1).length;
 assert.equal(save.sport,'snowboard');
-assert.equal(gearCatalog.length,105);
+assert.equal(gearCatalog.length,116);
 assert.equal(byCode.size,gearCatalog.length);
 assert.equal(ownedCount(),12);
 assert.equal(gearCatalog.filter(g=>g.level>1).length,51);
@@ -24,7 +24,7 @@ assert.equal(ownedSet(getPiece('board',2)),null);
 assert.equal(ownedSet(getPiece('board',1)).length,5);
 assert.equal(rackContents(6).length,0);
 for(const g of gearCatalog){
- assert.equal(!!g.price,!g.level);
+ assert.equal(!!g.price,!g.level&&!g.trophy);
  assert.equal(getPiece(g.key,g.id),g);
  assert.equal(g.sport,g.key==='board'?'snowboard':'shared');
  if(g.key==='board')assert([0,1,2].includes(baseBoard(g.id)));
@@ -53,12 +53,36 @@ localStorage.setItem=()=>{throw Error('storage full')};
 assert(!buyGear(getPiece('ribbon',4)));assert.equal(save.coins,200);assert(!hasGear(getPiece('ribbon',4)));
 localStorage.setItem=write;
 save.xp=xpAt(50);
-assert.equal(ownedCount(),gearCatalog.length-shopContents(-1,false).length);
+assert.equal(ownedCount(),categoryItems(-1).length-shopContents(-1,false).length);
 assert(!hasGear(getPiece('cover',5)));
 separateCollections();assert.equal(shopContents(-1,true).length,0);
 save=oldSave;delete save.owned;initInventory();
 assert.equal(lockedParts(save).length,0);assert(hasGear(getPiece('worn',12)));
 assert(hasGear(getPiece('worn',3)));assert(!hasGear(getPiece('worn',4)));
 assert(hasGear(getPiece('pad',4)));
-assert.deepEqual(normalizeGear({legs:29,worn:-1,cover:6,board:20}),{legs:0,worn:0,board:0,helm:0,lensID:0,pad:0,ribbon:0,cover:0});
-console.log('105 items, 12 starter pieces, earning, level, unique purchase, rollback and legacy loadouts OK')
+assert.deepEqual(normalizeGear({legs:29,worn:-1,cover:7,board:20}),{legs:0,worn:0,board:0,helm:0,lensID:0,pad:0,ribbon:0,cover:0});
+console.log('116 items, 12 starter pieces, earning, level, unique purchase, rollback and legacy loadouts OK')
+
+save.owned=[];save.discoveries=save.stamps=save.bestAdventure=0;delete save.expedition;
+const kit=gearCatalog.filter(q=>q.trophy);
+assert.equal(kit.length,11);assert(kit.every(g=>!buyGear(g)&&!hasGear(g)));
+matchType='adventure';
+function crossFinish(slides,seen,chain,d){
+ settled=null;
+ const run=Object.assign(fresh(),{d,slideEscapes:slides,seen,tales:4095,bestChain:chain,finished:true});
+ const reward=settle(run);assert.equal(settle(run),reward);
+ return reward.earned.filter(code=>byCode.get(code).trophy)
+}
+assert.deepEqual(crossFinish(9,1|16|32,2,9999),['lensID-30','cover-6','ribbon-6']);
+assert.equal(save.expedition.slides,9);
+assert.equal(fieldBook(5).total,3);
+assert.equal(crossFinish(1,0xffffff,3,10000).length,8);
+assert.equal(crossFinish(0,0xffffff,4,10500).length,0);
+assert.equal(fieldBook(5).total,7);assert.equal(fieldBook(4).total,12);
+for(let i=0;i<bookPages;i++)assert.equal(fieldBook(i).cards.length,8);
+assert(kit.every(g=>rackContents(-1).includes(g)&&!shopContents(-1,false).includes(g)));
+assert.equal(ownedSet(getPiece('worn',30)),null);
+assert.equal(ownedSet(getPiece('worn',31)).length,5);
+const k=normalizeGear({worn:31,legs:31,board:30,lensID:30,cover:6,ribbon:6,pad:6});
+assert.equal(k.pad,6);assert.equal(k.helm,0);assert.equal(lockedParts(k).length,0);
+console.log('Seven expedition awards, 12 encounters, seven album pages, no duplicate grants or shop leaks OK')

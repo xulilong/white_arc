@@ -30,3 +30,20 @@ const before=poses.length;
 run('drawReview(.03)');assert.equal(poses.length,before);
 nodes.rewind.onclick();run('drawReview(.02)');assert.equal(poses.at(-1).d,start);
 console.log('3-minute replay ring, subframe motion at 30–144 Hz, three speeds, seek, pause and rewind OK')
+// An old star remains valid after many overwrites. Switching to it may not
+// steal the end of the ride, replace the seed, or corrupt a later recording.
+run(`let features=[{kind:'viaduct',d:72}],rebuilt=0,drawNow=false;
+function rebuild(){rebuilt++}
+clip=[];clipHead=0;
+for(let i=0;i<14400;i++)remember({t:i*DT,d:i/8,starAt:i>=720?6:0,starName:'雪浪追光'});
+features=[{kind:'guest',d:1800}];chooseHighlight(true)`);
+assert.equal(run('atPose(0).t'),1);
+assert.equal(run('atPose(clip.length-1).t'),8.5);
+assert.equal(run('features[0].kind'),'viaduct');
+run('chooseHighlight(false)');
+assert.equal(run('features[0].kind'),'guest');
+assert.equal(run('atPose(clip.length-1).d'),14399/8);
+run('chooseHighlight(true);chooseHighlight(false);clip=[];clipHead=0;remember({t:0,d:0})');
+assert.equal(run('focusReel'),null);
+assert.equal(run('rebuilt'),4);
+console.log('Protected highlight, two-minute wrap, scene restore, switching and new ride OK')

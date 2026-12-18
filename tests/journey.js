@@ -41,7 +41,7 @@ for(const seed of [0,1,2,3]){
   run(r,1,{boost:true});assert(r.boost>2&&r.energy===0&&r.hearts===3)
  }
  const opening=at(0,0,9);
- assert.deepEqual(features.filter(f=>f.d<sector).map(f=>f.type||f.kind),['spark','spark','spark','fox','bend','bend','bend','jump']);
+ assert.deepEqual(features.filter(f=>f.d<sector).map(f=>f.type||f.kind),['spark','spark','spark','fox','bend','bend','bend','parade','jump']);
  for(let i=0;i<4800&&opening.d<sector;i++){
   run(opening,1,{y:-1});
   assert(!opening.hunt&&!opening.glide&&!opening.rockD&&!opening.fall)
@@ -71,7 +71,7 @@ for(const seed of [0,1,2,3]){
  run(b,2,{x:journeySign(1)});
  assert.equal(b.hearts,2);assert.equal(b.why,'换刃未完成');
 }
-for(const [d,role] of [[375,'board'],[434,'selfie'],[1040,'spill'],[3200,'dash'],[2480,'duck']]){
+for(const [d,role] of [[375,'board'],[434,'selfie'],[1040,'spill'],[3200,'dash'],[3560,'torpedo'],[2480,'duck']]){
  const hit=at(d-54,0,16),f=features.find(f=>f.d===d);
  assert.equal(f.role,role);
  run(hit,1);assert(guestCue(hit).length);
@@ -81,7 +81,7 @@ for(const [d,role] of [[375,'board'],[434,'selfie'],[1040,'spill'],[3200,'dash']
  run(hit,300);assert.equal(hit.hearts,2);
  for(const speed of [10,16,22]){
   const safe=at(d-54,centerAt(d-54),speed);
-  if(role==='duck'||role==='dash'){
+  if(role==='duck'||role==='dash'||role==='torpedo'){
    run(safe,900,{y:1});assert(safe.stop);run(safe,180,{y:-1})
   }
   while(safe.d<d+36&&safe.t<20&&!safe.fall)run(safe,1,{x:clamp((-f.side*4.6-safe.x)*.3-safe.yaw*2,-1,1)});
@@ -137,10 +137,9 @@ gold.x=opt.x;run(gold,2);assert(gold.goldPass===1&&gold.boost>0);
 const wide=at(679.94);run(wide,2);assert(!wide.goldPass&&wide.hearts===3);
 const pole=at(679.94,opt.x+opt.r+.3);run(pole,2);assert.equal(pole.hearts,2);
 for(let lap=0;lap<24;lap++){
- const first=lap*6*sector;
  assert.equal(new Set(routePlan(lap).order).size,6);
  for(let j=0;j<6;j++){
-  const d=first+j*sector;
+  const d=legStart(lap*6+j);
   assert(Math.abs(wildElevation(d)-wildElevation(d-.001))<.001);
   assert(Math.abs(halfAt(d)-halfAt(d-.001))<.001);
   const before=(wildElevation(d)-wildElevation(d-.01))*100,after=(wildElevation(d+.01)-wildElevation(d))*100;
@@ -148,9 +147,9 @@ for(let lap=0;lap<24;lap++){
  }
 }
 for(const i of [1,2,3,4,5,7,8,11,12,68]){
- const d=i*sector;
+ const d=legStart(i);
  const s=at(d+(i===1?83:118));s.huntStage=i;
- while(s.d<d+261&&!s.finished&&s.t<21){
+ while(s.d<d+Math.max(261,...stretch(i).turns)+1&&!s.finished&&s.t<21){
   const bend=nextBend(s.d);run(s,1,{x:bend?.side||0,edge:true})
  }
  assert(s.bends===stretch(i).turns.length&&s.hearts===3,'controllable bends at '+i+' / '+s.bends+' / '+s.why)
@@ -160,7 +159,7 @@ for(let d=0;d<=100000;d+=80){
  extendJourney(d);assert(features.length<62);assert(features.at(-1).d>d+480);
  assert(features.every(f=>Math.abs(f.x-centerAt(f.d))+f.r<halfAt(f.d)),d);
  for(const f of features){
-  if(f.kind==='ice')assert(f.d%sector+18<116,'ice must end before the first required edge');
+  if(f.kind==='ice')assert(legAt(f.d)+18<116,'ice must end before the first required edge');
   kinds.add(f.type||f.kind)
  }
 }
@@ -267,7 +266,7 @@ for(const seed of [0,1,478,0xffffffff]){
   assert(n>=7&&!a.turns.length&&pursuitStart(n)===Infinity);
   // An optional detour cannot put the outside line in the snow bank.
   for(let z=58;z<=232;z+=5){
-   const d=n*sector+z;
+   const d=legStart(n)+z;
    assert(halfAt(d)-abs(centerAt(d)+6)>3.5);
   }
   places.push(a.place)
@@ -281,7 +280,7 @@ const visits=[];
 for(let i=7;i<60&&visits.length<12;i++)if(stretch(i).place>=0)visits.push([stretch(i).place,i]);
 assert.equal(visits.length,12);
 for(const [id,i] of visits)for(const skip of [false,true]){
- const base=i*sector,s=at(base+57.94,skip?-6:3.6,15);
+ const base=legStart(i),s=at(base+57.94,skip?-6:3.6,15);
  assert.equal(skyWeather(base+120).day,[6,8,11].includes(id)?1:0);
  assert.equal(rotorGain({d:base+25})>0,id===0||id===1);
  assert.equal(rotorGain({d:base+305}),0);
@@ -319,3 +318,52 @@ assert.deepEqual(full.earned,['helm-8','board-12','board-14']);
 assert.equal(fieldMask(),0xffffff);
 console.log('Three hearts, assisted and manual edges, sunset timing, 12 scenic challenges, bypasses and 24 discoveries OK')
 assert(readChallenge('#snow='+encodeURIComponent(JSON.stringify([w,'小雪',629,7,0])),w));
+
+// All twelve mid-ride encounters must have a clean line. Run the actual
+// steering and landing solver, with no edits after the initial conditions.
+{
+matchType='adventure';
+for(let k=0;k<8;k++){
+ journeySeed=(Math.imul(k,2654435761)+378)>>>0;setTrack(1);
+ const stages=[];
+ for(let i=12;i<100&&stages.length<12;i++)if(stretch(i).story>=0)stages.push(i);
+ assert.equal(new Set(stages.map(i=>stretch(i).story)).size,12);
+ for(const i of stages){
+  const h=stretch(i).story,base=legStart(i)+32;
+  for(const speed of [11,19]){
+   const lane=[1,5,1,0,1,2.25,-5,4,-3,-5.5,0,1][h];
+   const s=at(base+3,lane,speed);s.t=10;s.energy=100;
+   while(s.d<base+183&&s.t<38&&s.hearts===3){
+    const z=s.d-base,target=h===4&&z>128?-1.6:lane;
+    const steer=z<91||![0,2,4,7,11].includes(h)?.18*Math.sign(Math.sin(s.t*4)):0;
+    const x=s.air&&!s.thermal?0:clamp((target-s.x)*.33-s.yaw*2.4+steer,-1,1);
+    run(s,1,{x,y:h===10||h===8?-1:0,jump:[2,4,7,11].includes(h)&&z>101&&z<125,boost:h===8&&z>30&&z<32})
+   }
+   assert(s.tales&1<<h,trailActs[h]+' unavailable at seed '+k);
+   assert.equal(s.hearts,3,trailActs[h]+' '+s.why);
+   assert(s.d>=base+183)
+  }
+ }
+}
+}
+// Revisit a distant route without depending on the preceding simulation.
+{
+for(let k=1;k<=36;k++){
+ journeySeed=k*31;setTrack(1);
+ const seen=new Set();
+ for(let i=12;i<1800;i++){
+  const start=legStart(i),a=stretch(i);
+  assert.equal(journeyStage(start-1e-6),i-1);
+  assert.equal(journeyStage(start),i);
+  assert.equal(journeyStage(start+legSpan(i)-.001),i);
+  assert(legSpan(i)>=324&&legSpan(i)<=548);
+  if(a.place>=0)seen.add(a.place);
+  if(a.rest)assert(!a.turns.length&&pursuitStart(i)===Infinity&&a.place===-1&&a.story<0);
+  if(a.role===3)assert(!a.rest&&a.story<0);
+ }
+ assert.equal(seen.size,12);
+ const s=at(509207),q=JSON.stringify(features);assert(features.length<130);
+ at(509207);assert.equal(JSON.stringify(features),q)
+}
+}
+console.log('192 clean encounter routes, 36 long expeditions, deterministic seeking and quiet valleys OK')

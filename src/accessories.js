@@ -34,7 +34,16 @@ function charm(g){
   const m=new T.Mesh(geo,plushMat(color));
   m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.x=tilt;root.add(m);return m
  }
- if(g.key==='pad'){
+ if(g.key==='pad'&&g.id===6){
+  part(c,.072,.302,0,.123,.246,.177);
+  part(a,.151,.225,0,.065,.123,.149);
+  part(c,.171,.231,0,.057,.096,.134);
+  part(a,.083,.487,0,.107,.065,.169);
+  for(const side of [-1,1]){
+   part(a,.181,.332,side*.089,.017,.162,.017);
+   part('#fce7a1',.193,.356,side*.089,.016,.025,.02)
+  }
+ }else if(g.key==='pad'){
   const penguin=g.id===5;
   part(c,.021,-.035,0,.078,.167,.154);
   part(a,.071,-.037,0,.048,.132,.131);
@@ -60,8 +69,8 @@ function charm(g){
   if(g.id===5){
    for(let i=0;i<4;i++)part(a,-.069+i*.073,.19-i*i*.006,0,.041,.055,.033,0,charmPeak).rotation.z=-i*.21
   }else for(const side of [-1,1]){
-   const rabbit=g.id===2,cat=g.id===3,ear=g.id===4?a:c;
-   const h=rabbit?.125:cat?.062:.057;
+   const rabbit=g.id===2,cat=g.id===3||g.id===6,ear=g.id===4?a:c;
+   const h=rabbit?.125:g.id===6?.094:cat?.062:.057;
    part(ear,.014,.146+(rabbit?.052:0),side*.105,.04,h,.05,side*(rabbit?.33:.24),cat?charmPeak:charmBall);
    if(g.id!==4)part(a,-.02,.153+(rabbit?.052:0),side*.105,.012,h*.68,.026,side*.29,cat?charmPeak:charmBall)
   }
@@ -91,7 +100,7 @@ const attachments=new WeakMap();
 function dressExtras(body,look,coords,scale,speed){
  const last=attachments.get(body);
  if(!last&&!look.pad&&!look.ribbon&&!look.cover)return;
- const ids=(look.pad||0)*36+(look.ribbon||0)*6+(look.cover||0);
+ const ids=(look.pad||0)*49+(look.ribbon||0)*7+(look.cover||0);
  let parts=last?.parts;
  if(ids!==last?.ids){
   if(parts)for(const child of Object.values(parts))body.remove(child);
@@ -130,7 +139,9 @@ function accessoryArt({key,id,color:c,accent:a}){
  const ellipse=(x,y,w,h,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+f+'"/>';
  const ink='#11243b';
  let art='';
- if(key==='pad'){
+ if(key==='pad'&&id===6){
+  art='<rect x="28" y="10" width="44" height="61" rx="14" fill="'+c+'"/><path d="M31 24H69M39 10V68M61 10V68" stroke="'+a+'" stroke-width="5"/><rect x="34" y="38" width="32" height="25" rx="6" fill="'+a+'"/><path d="M41 54L48 44L53 50L56 47L61 54Z" fill="#fff"/>'
+ }else if(key==='pad'){
   for(const x of [23,77])art+=ellipse(x,37,12,8,c)+ellipse(50+(x-50)*.61,64,9,9,id===5?'#ffb442':c);
   art+=ellipse(50,44,27,27,c)+ellipse(50,44,22,23,a);
   if(id!==5){
@@ -143,7 +154,7 @@ function accessoryArt({key,id,color:c,accent:a}){
   art+=ellipse(18,20,8,8,a)
  }else{
   for(const x of [29,71]){
-   if(id===3)art+='<path d="M'+(x-11)+' 29l9 -24 14 22Z" fill="'+c+'" stroke="'+a+'" stroke-width="2"/>';
+   if(id===3||id===6)art+='<path d="M'+(x-11)+' 29l9 -24 14 22Z" fill="'+c+'" stroke="'+a+'" stroke-width="2"/>';
    else if(id!==5)art+=ellipse(x,19,10,id===2?18:11,id===4?a:c)+ellipse(x,18,5,id===2?12:6,a)
   }
   if(id===5)art+='<path d="M25 24L35 6L47 21L53 4L65 23L73 11L79 35Z" fill="'+a+'"/>';

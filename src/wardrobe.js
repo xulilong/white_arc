@@ -1,7 +1,7 @@
 // Vector kit illustrations. Each instance has its own paint and clipping IDs.
 function kitArt(item,slot=false){
  if(item.col>=5)return accessoryArt(item);
- const {col,id,color,accent}=item,uid=(slot==='shop'?'goods':slot?'slot':'tile')+col+'x'+id;
+ const {col,id,color,accent}=item,uid=(slot==='medal'?'medal':slot==='shop'?'goods':slot?'slot':'tile')+col+'x'+id;
  let body='',shape='',fill=color,trim=accent;
  const path=(d,c,extra='')=>'<path d="'+d+'" fill="'+c+'" '+extra+'/>';
  const line=(d,c='#0b1d32',w=1.45)=>path(d,'none','stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"');

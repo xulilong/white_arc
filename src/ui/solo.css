@@ -165,3 +165,9 @@ body #panel.soloMenu .head,body:has(#panel.soloMenu:not([hidden])) #menuBackdrop
  .imprint{height:14vh}
  .trailBook .bookFoot{gap:.44em}
 }
+
+.imprint.award{gap:.23em}
+.imprint.award .kitArt{stroke:none;width:52%;height:41%;filter:drop-shadow(0 .1em .3em #052243)}
+.imprint.award:not(.found) .kitArt{opacity:.87;filter:saturate(.63) drop-shadow(0 .1em .2em #052243)}
+.imprint.award em{font-size:.7em}
+.imprint.award b{font-size:.92em}

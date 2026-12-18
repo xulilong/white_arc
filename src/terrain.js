@@ -199,7 +199,8 @@ const groundFS=`
  vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
  vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.29*sin(d*.91)+h*6.;
  vec2 coat=(1.-smoothstep(vec2(16.),vec2(18.6),band))*(1.-smoothstep(vec2(3.9),vec2(4.45),edgeIce));
- ice=max(max(ice,-road.w),max(coat.x,coat.y));
+ float bank=road.z< -4.99?smoothstep(-5.7,-4.7,dx+.22*sin(d*.75)+h*3.):1.;
+ ice=max(max(ice,-road.w*bank),max(coat.x,coat.y));
  vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
  ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
  c=mix(c,ic,ice*.92);
@@ -384,7 +385,7 @@ function rockFace(b,trees,from,to,edge,side,open,emit){
  const rock=col(0x314968),ice=col(0xa4c9e9),dusk=col(0x233b5b);
  const profile=d=>{
   const x=edge(d),y=heightAt(d),v=1.7*Math.sin(.21*d)+.9*Math.cos(.39*d),h=18+6*Math.sin(d/18)+v;
-  const blend=courseStyle==='adventure'?smooth(0,54,Math.min(d%sector,sector-d%sector)):1;
+  const blend=courseStyle==='adventure'?smooth(0,54,abs(d-trailSeam(d))):1;
   const pt=(off,lift)=>[x+side*off,y+lift*blend,-d];
   if(!open)return [pt(-.05,-.04),pt(2.6+v*.4,5+v),pt(4+v*.32,6+v),pt(6+v*.5,h),pt(10,h+1.8),pt(24,28)];
   const az=side*(109+11*Math.sin(.032*d)),top=y-8+28*Math.sin(.017*d)+11*Math.sin(.052*d)+v;
@@ -588,7 +589,7 @@ function trailSky(d){
  const air=skyWeather(d);
  farPeaks.rotation.y=.055*Math.sin(d*.00067);
  mountainAir[0]=air.sunset;mountainAir[1]=air.dusk;mountainAir[2]=air.mist;mountainAir[3]=air.day;
- const u=sky.material.uniforms,seam=Math.round(d/sector)*sector;
+ const u=sky.material.uniforms,seam=trailSeam(d);
 
  const a=wildZone(seam-1),b=wildZone(seam),t=smooth(-106,92,d-seam);
  u.resort.value=wildSky[t>=1?b:a];u.dayNext.value=wildSky[b];
@@ -612,23 +613,24 @@ function makeSection(from,to){
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
   // Bake light into the snow in world space. The next slope is visible
   // ahead, and the old one keeps its colour when looking back.
-  const seam=Math.round(j/sector)*sector,t=smooth(-88,76,j-seam);
+  const seam=wild?trailSeam(j):0,t=smooth(-88,76,j-seam);
   const fromLight=wild?wildLight[wildZone(seam-1)]:wildLight[5],toLight=wild?wildLight[wildZone(seam)]:fromLight;
   const red=mix(fromLight[0],toLight[0],t),green=mix(fromLight[1],toLight[1],t),blue=mix(fromLight[2],toLight[2],t);
-  const z=j%sector,biome=wild?wildZone(j):0;
+  const z=wild?legAt(j):j%sector,biome=wild?wildZone(j):0;
   const weather=wild?stretch(journeyStage(j)).storm:0;
   const frosty=(biome===4||weather===5)&&!quietSlope(j)&&!event;
   const freshSnow=weather===4||wild&&stretch(journeyStage(j)).place===10;
-  const cover=frosty&&z<124?-smooth(weather===5&&biome!==4?16:0,42,z)*smooth(124,107,z):
+  const frozenLake=wild&&stretch(journeyStage(j)).story===8;
+  const cover=frozenLake?-smooth(46,62,z)*smooth(191,172,z):frosty&&z<124?-smooth(weather===5&&biome!==4?16:0,42,z)*smooth(124,107,z):
    freshSnow?hw*smooth(0,55,z)*smooth(340,268,z):
-   wild&&wildPowder(j)?hw*smooth(0,18,z-(biome===1?109:127))*smooth(sector,sector-23,z):drift?drift.r*smooth(36,33,abs(drift.d-j)):0;
+   wild&&wildPowder(j)?hw*smooth(0,18,z-(biome===1?109:127))*smooth(23,0,legStart(journeyStage(j)+1)-j):drift?drift.r*smooth(36,33,abs(drift.d-j)):0;
   for(let k=0;k<edges.length;k++){
     tints.push(red,green,blue);
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
     if(wild&&!u)x=river?-4.5:forking(j)?2:x;
     const voidBelow=ravine&&(!ravine.branch||k===2)||river&&event.p>29&&k===2;
     let a=pos.length/3,b=a-edges.length;
-    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,cover);
+    pos.push(x,y,-j);spec.push(ctr,hw,frozenLake?-5:drift?.off||0,cover);
     if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
   }
  }

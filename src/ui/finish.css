@@ -213,29 +213,6 @@
  .finishName .helmetArt{display:none}
  #finishReplay small{display:none}
 }
-/* Offer rescue over the frozen slope, with both decisions in thumb reach. */
-#finishScreen.rescuable{background:linear-gradient(90deg,#0619328c,transparent 38%,#04162edf 62%,#031225fa),linear-gradient(0deg,#021126fb 0%,#051632c7 30%,transparent 67%,#02122a94)}
-.rescuable .finishArt{display:none}
-.rescuable #finishLine{color:var(--aqua);font-weight:780}
-#finishRescue{gap:.85em;padding:0 1em;font-size:1.27em;line-height:1.1}
-#finishRescue small{display:block;font:700 .57em/1.25 sans-serif;letter-spacing:.02em;color:#30542c}
-#finishRescue b{font:italic 900 .94em Arial,sans-serif}
-#finishScreen #finishRescue:hover{color:#0a2430;filter:brightness(1.09)}
-.rescuable #finishNext{background:linear-gradient(110deg,#245578,#112f4e);color:white;box-shadow:inset 0 -3px #46879e;font-size:1.22em;min-width:8.4em;padding:0 1em}
-#finishScreen.rescuable #finishNext:hover{color:var(--aqua)}
-@media(max-width:790px) and (orientation:landscape){
- .rescuable #finishReplay{padding:0 .95em}
- .rescuable #finishNext svg{display:none}
- .rescuable .finishActions{gap:.3em}
-}
-@media(max-aspect-ratio:6/5){
- #finishScreen.rescuable{background:linear-gradient(0deg,#031328 0%,#03152afa 50%,#03142baf 73%,#03142b30 90%,#001025cb)}
- .rescuable .finishActions{animation:none;display:grid;grid-template-columns:1.13fr 1fr}
- .rescuable #finishReplay,.rescuable #finishBack{position:fixed;top:max(9vh,env(safe-area-inset-top));height:clamp(35px,5.7vh,58px)}
- .rescuable #finishBack{left:var(--left)}
- .rescuable #finishReplay{right:var(--right)}
- .rescuable #finishRescue,.rescuable #finishNext{min-width:0;padding:0 .57em;font-size:1.15em;gap:.35em}
-}
 @media(max-width:365px),(max-width:785px) and (orientation:landscape){
  .finishEntry .timePenalty{font-size:.85em}
  #finishDelta,#finishLine{font-size:.86em}
@@ -257,4 +234,106 @@
  @keyframes rowIn{from{translate:11% 0;opacity:0}}
  @keyframes finishUp{from{translate:0 10px;opacity:0}}
  @keyframes gainXP{from{transform:scaleX(0)}}
+}
+
+/* Endless runs have a distance record instead of a standings table. */
+#finishScreen.wildRecap{
+ --bar:clamp(44px,11.8vh,92px);--top:max(2.3vh,env(safe-area-inset-top));
+ --unit:min(1.6vw,2.85vh);
+ background:linear-gradient(0deg,#021125 0%,#031328ed 15%,#071e3980 36%,transparent 54%),
+  linear-gradient(105deg,#02142cf5,#061c39cd 30%,#0624463a 63%,#07204212),var(--recapPhoto) center 25%/cover no-repeat,#10385a
+}
+.wildRecap .finishArt{inset:0}
+.wildRecap :is(.finishSky,.finishGlow,.finishPlace,.finishEvent b,.finishEvent i){display:none}
+.wildRecap #finishRider{left:72%;top:41%;width:min(49cqw,73cqh)}
+.wildRecap .finishTrails,.wildRecap #finishSpray{left:24%;top:-3%;width:80%;mask-image:linear-gradient(90deg,transparent,#000 46%);opacity:.8}
+.wildRecap #finishSpray{left:37%;width:66%;height:84%;opacity:.58}
+.wildRecap .finishCaption,.wildRecap .finishBoard{display:contents}
+.wildRecap .finishEvent{top:14%;font-size:calc(var(--unit)*1.2);font-weight:800;font-style:italic;color:var(--aqua)}
+.wildRecap .finishEvent svg{width:1.58em}
+.wildRecap #finishMode{order:1;color:inherit;font-size:inherit;font-weight:inherit}
+.wildRecap #finishCourse{order:2;font-size:inherit;font-weight:inherit}
+.wildRecap #finishCourse:before{content:"/";margin:0 1.08em 0 .32em}
+.wildRecap .finishClock{position:absolute;left:var(--left);top:20%;align-items:flex-start;flex-direction:column;margin:0;gap:4.5vh}
+.wildRecap #finishTime{position:relative;line-height:.95;transform:rotate(-2deg) skewX(-3deg);transform-origin:left;
+ font-size:min(18.2vh,calc(69vw / var(--digits)));letter-spacing:-.035em;text-shadow:0 .042em #155477,0 .082em #061b35}
+.wildRecap #finishTime small{color:var(--aqua);font-size:.44em;letter-spacing:0;margin-left:-.24em}
+.wildRecap #finishTime:after{content:"";position:absolute;inset:auto -5% -.13em -1%;height:.12em;background:var(--lime);
+ clip-path:polygon(0 45%,100% 0,93% 53%,1% 100%)}
+.wildRecap #finishDelta{display:flex;align-items:center;gap:.54em;margin:0;color:#e1f6ff;font:italic 850 calc(var(--unit)*1.39)/1.2 Arial,'PingFang SC',sans-serif}
+.wildRecap #finishDelta svg{width:1.4em;height:1.4em;fill:none;stroke:var(--aqua);stroke-width:2.6;stroke-linejoin:round}
+.wildRecap #finishDelta.record{color:var(--lime)}
+.wildRecap #finishDelta.record svg{stroke:currentColor}
+#finishScreen.wildRecap #finishTitle{position:absolute;left:var(--left);top:52%;font-size:calc(var(--unit)*1.6)}
+.wildRecap #finishAdvice{position:absolute;left:var(--left);top:60%;width:46%;margin:0;font-size:calc(var(--unit)*1.14);color:#cfebff}
+.wildRecap #finishLine{position:absolute;right:var(--right);bottom:calc(var(--bottom) + var(--bar) + 3vh);color:var(--aqua);
+ font-size:calc(var(--unit)*1.13);font-weight:800;font-style:italic}
+.wildRecap #finishProgress{position:absolute;left:var(--left);top:70%;display:flex;gap:1.5em;align-items:center;
+ font:italic 800 calc(var(--unit)*1.14)/1.15 Arial,'PingFang SC',sans-serif}
+.wildXP{display:grid;grid-template-columns:auto auto;gap:.38em 1.4em;align-items:center;min-width:9.5em}
+.wildXP b{color:var(--aqua);font-size:1.15em}
+.wildXP strong{justify-self:end}
+.wildXP .finishTrack{grid-column:1/-1}
+.wildCoins{display:flex;align-items:center;gap:.4em;font-size:1.12em}
+.wildCoins:before{content:"S";display:grid;place-items:center;border-radius:50%;font:bold italic .82em/1 Arial;width:1.23em;height:1.23em;
+ background:#f7a72b;color:#fff5b6;border:.1em solid #ffdf70;box-shadow:inset 0 0 0 .08em #bc7320,0 0 .4em #ffb54e66}
+.wildLoot{color:#ffdb84;max-width:25vw}
+.wildRecap .finishActions{gap:.8em;animation:none;font-size:calc(var(--unit)*1.15)}
+.wildRecap #finishBack,.wildRecap .finishTabs{position:fixed;top:var(--top);height:clamp(36px,9vh,62px);gap:.5em}
+.wildRecap #finishBack{left:var(--left);color:white;font-style:italic;font-size:1.04em}
+.wildRecap .finishTabs{right:var(--right);box-shadow:none}
+.wildRecap .finishTabs button{padding:0 1.2em;clip-path:var(--slant);background:#0b2844ce;color:white;font-size:calc(var(--unit)*1.1)}
+.wildRecap .finishTabs svg{color:var(--aqua)}
+.wildRecap .finishTabs [aria-pressed=true],.wildRecap .finishContent{display:none}
+.wildRecap.showStats .finishContent{display:flex;position:absolute;inset:15% var(--right) calc(var(--bottom) + var(--bar) + 4vh) var(--left)}
+.wildRecap.showStats :is(.finishCaption,.finishEvent,#finishProgress){display:none}
+#finishScreen.showStats.wildRecap:before{background:#021025dc;opacity:1;mask-image:none;z-index:0;pointer-events:none}
+.wildRecap #detailView{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#6fe2e7 transparent}
+.rideReport{display:grid;grid-template-columns:repeat(3,1fr);gap:4.5vw;padding:.9em 2vw 0;
+ font-size:clamp(12px,min(1.45vw,2.95vh),22px);font-variant-numeric:tabular-nums;color:#cde7fa}
+.rideReport h3{color:var(--aqua);font-size:1.12em;font-style:italic;margin:0}
+.rideReport h3:before{content:'';display:inline-block;transform:skew(-21deg);width:.37em;height:.84em;background:currentColor;margin-right:.62em;box-shadow:.23em 0 #dfff41}
+.rideReport strong{display:block;font-size:2.23em;font-style:italic;color:#fff;margin:.13em 0 .34em;
+ padding-bottom:.12em;border-bottom:.08em solid #8bf5ff88;line-height:1.12}
+.rideReport section:first-child strong{color:var(--lime);border-color:var(--lime)}
+.rideReport section>div{display:flex;align-items:baseline;justify-content:space-between;gap:.8em;
+ padding:.36em 0;border-bottom:1px solid #aacdee2e}
+.rideReport b{color:#fff;text-align:right;font-style:italic}
+.wildRecap #finishReplay{align-self:end;height:84%;font-size:1em;padding:0 1.45em;box-shadow:inset 0 -2px #51899e}
+.wildRecap #finishReplay svg{color:var(--aqua)}
+.wildRecap #finishReplay span{text-align:left}
+.wildRecap #finishReplay #finishMoment{display:block;font-size:.81em;margin-top:.25em}
+.wildRecap #finishReplay:has(#finishMoment:not([hidden]))>small{display:none}
+.wildRecap #finishNext{margin-left:auto;order:1}
+.rescuable #finishNext{color:white;background:#0a2442ed;box-shadow:inset 0 -3px #46879e;font-size:1.22em;min-width:8.4em;padding:0 1em}
+#finishScreen.rescuable #finishNext:hover{color:var(--aqua)}
+#finishRescue{order:2;gap:.85em;padding:0 1.5em;font-size:1.29em;line-height:1.1}
+#finishRescue small{display:block;font:750 .62em/1.35 sans-serif;letter-spacing:.025em;color:#30542c}
+#finishRescue b{font:italic 900 .94em Arial,sans-serif}
+#finishScreen #finishRescue:hover{color:#0a2430;filter:brightness(1.09)}
+@media(max-aspect-ratio:6/5){
+ #finishScreen.wildRecap{--bar:clamp(47px,7.6vh,84px);--unit:min(3.38vw,2.1vh)}
+ .wildRecap #finishBack,.wildRecap .finishTabs{height:clamp(40px,6vh,62px)}
+ .wildRecap .finishArt:after{display:none}
+ .wildRecap #finishRider{left:70%;top:22.5%;width:min(68cqw,33cqh)}
+ .wildRecap .finishTrails,.wildRecap #finishSpray{left:9%;top:0;width:96%;height:58%}
+ .wildRecap .finishEvent{top:14%;font-size:var(--unit)}
+ .wildRecap .finishClock{top:36%;gap:3.6vh}
+ .wildRecap #finishTime{font-size:min(12vh,calc(105vw / var(--digits)))}
+ .wildRecap #finishDelta{font-size:calc(var(--unit)*1.23)}
+ #finishScreen.wildRecap #finishTitle{top:58%}
+ .wildRecap #finishAdvice{top:63%;width:90%;font-size:var(--unit)}
+ .wildRecap #finishProgress{top:71%;font-size:calc(var(--unit)*.9);gap:1em}
+ .wildRecap .wildLoot{max-width:34vw}
+ .wildRecap #finishLine{font-size:var(--unit)}
+ .wildRecap .finishActions{gap:.4em;font-size:var(--unit)}
+ .wildRecap #finishReplay,.wildRecap #finishNext,.wildRecap #finishRescue{min-width:0;padding:0 .5em;font-size:1em;gap:.34em;height:100%;flex:1}
+ .wildRecap #finishNext svg,.wildRecap #finishReplay:has(#finishMoment:not([hidden])) svg{display:none}
+ .wildRecap #finishReplay #finishMoment{font-size:.72em;max-width:23vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ .wildRecap #finishRescue{flex:1.42;font-size:1.04em}
+ .rideReport{grid-template-columns:repeat(2,1fr);font-size:clamp(12px,2.9vw,18px)}
+ .rideReport strong{font-size:1.72em}
+}
+@media (prefers-reduced-motion:no-preference){
+ .wildRecap .finishClock{animation:placeIn .4s cubic-bezier(.22,.85,.3,1.1) both}
 }

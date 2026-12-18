@@ -763,6 +763,16 @@ function markMoment(s,weight,label){
   s.starAt=s.t;s.starName=label;s.starValue=weight
  }
 }
+// Use the simulation clock so the class keeps crossing when a rider brakes.
+// Replays retain the entry time and approach speed, including after a seek.
+const classTravel=s=>(s.t-s.classAt)*s.classPace;
+const classCount=5,classDelay=8.8;
+function classPassing(s){
+ if(s.classOrigin==null||s.d<s.classOrigin||s.d>=s.classOrigin+162)return false;
+ // Resume as soon as the tail is safely left of our line.
+ const q=classTravel(s)-48-(classCount-1)*classDelay;
+ return q<122&&10-19*q/94>s.x-1.8
+}
 function episodePos(f,s,j=0){
  const short=f.origin===252,p=s.d-f.origin,t=s.t,h=f.act;
  const at=short?56:124;
@@ -780,8 +790,9 @@ function episodePos(f,s,j=0){
   return [dir*(1.1+(j%2)*1.36+5.8*rush),at+7+2*(j%2)+rush*3,0]
  }
  if(h===6){
-  const n=j*8.8,q=clamp(p-48-n,0,94);
-  return [10-19*q/94,76+.47*q+n*.64,0]
+  const travel=s.classOrigin===f.origin?classTravel(s):p;
+  const n=j*classDelay,q=Math.max(0,travel-48-n);
+  return [10-19*q/94,76+.47*q+n*.64,0,q>=122]
  }
  if(h===9)return [j%2?-1.5:4,66+48*j,7*smooth(65+48*j,46+48*j,p)];
  return [1,at,0]
@@ -800,9 +811,13 @@ function taleCue(s,jump){
  if(!f)return '';
  const p=s.d-f.origin,short=f.origin===252;
  if(p<(short?7:0)||p>(short?93:182))return '';
+ if(f.act===6){
+  if(p>=162||s.classOrigin===f.origin&&!classPassing(s))return '';
+  return s.stop?'双板教学队　·　等待队尾通过':'双板教学队　·　减速或绕过队尾'
+ }
  if(f.act===0&&s.towing)return '牵引中　·　'+jump+' 松绳';
  if(f.act===4&&s.thermal)return '左右穿云　·　'+jump+' 下降';
- return ['对准拖绳　·　借力起飞','恐龙滚过　·　轻转避让','循压雪痕上台','从中间穿过','向上气流　·　穿过金环','贴近右侧雪狐','从队尾绕过','靠右上屋顶','加速甩开裂纹','绕开闪光冰柱','收身钻树枝','过雪桥　·　按住'+jump][f.act]
+ return ['对准拖绳　·　借力起飞','恐龙滚过　·　轻转避让','循压雪痕上台','从中间穿过','向上气流　·　穿过金环','贴近右侧雪狐','','靠右上屋顶','加速甩开裂纹','绕开闪光冰柱','收身钻树枝','过雪桥　·　按住'+jump][f.act]
 }
 const swellHeight=(t,z)=>smooth(64,84,z)*smooth(224,202,z)*(1.36+.27*Math.sin(t*3.7));
 // The wind deposits a new snow apron after a squall. Both the rendered
@@ -874,11 +889,15 @@ function trekStep(s,prev,u){
    }
   }
  }else if(act===1||act===6){
-  for(let j=0;j<(act===1?1:5);j++){
-   const [x,d,h]=episodePos(f,s,j);
+  if(act===6&&s.classOrigin!==f.origin){
+   s.classOrigin=f.origin;s.classPace=clamp(s.speed*.75+1,9.5,13.5);s.classAt=s.t-p/s.classPace
+  }
+  for(let j=0;j<(act===1?1:classCount);j++){
+   const [x,d,h,out]=episodePos(f,s,j);
+   if(out)continue;
    if(abs(p-d)<1.65&&abs(x-s.x)<(act===1?1.84:1.08)&&s.loft<1.45&&h<1.6){
     if(short){s.stumble=.24;gain(s,3);s.tales|=2;break}
-    crash(s,act===1?'蹭到充气恐龙':'撞上双板队伍','收身减速，从队尾绕行');return
+    crash(s,act===1?'蹭到充气恐龙':'撞上双板队伍','刹车让行，或从队尾绕过');return
    }
   }
   if(pass(act===1?at+4:162))win()
@@ -1053,6 +1072,7 @@ const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
 function bestText(s){
  const gap=(s.previousBest||0)-Math.floor(s.d);
  if(s.pbFlash&&s.t-s.pbFlash<2.2&&!quietSlope(s.d))return '新纪录  '+distanceText(s.d);
+ if(s.previousBest&&gap<0)return (s.week!=null?'本周最佳':'历史最佳')+'  '+distanceText(s.d);
  if(s.previousBest&&gap>=0&&gap<100&&!quietSlope(s.d))return '距新纪录  '+distanceText(gap+1);
  return (s.week!=null?'本周最佳':'历史最佳')+'  '+(s.previousBest?distanceText(s.previousBest):'—')
 }
@@ -1174,6 +1194,27 @@ function nextBend(d){
  const z=legAt(d);
  if(z<60||z>345)return;
  return features.find(f=>f.kind==='bend'&&f.d>d&&f.d-d<=f.span)
+}
+// A sealed gate still needs a held edge to follow the line to the exit.
+const holdingBend=(s,f)=>s.carveSeal===f.d&&s.edge*f.side>.15;
+function bendCue(s,f,touch){
+ const left=f.side<0,dir=left?'左':'右';
+ const action=holdingBend(s,f)?'✓ 稳住'+dir+'弯':touch?'向'+dir+'推杆':'按住 '+(left?'A':'D');
+ return (left?'← ':'')+action+(left?'':' →')+'　'+Math.ceil(f.d-s.d)+' m'
+}
+// World-space directions stay the same with the left-handed control layout.
+function padSignal(s){
+ if(s.fall||s.finished||s.air||s.glide||s.foot||s.charging)return '';
+ if(s.rescueReady)return 'up';
+ if(s.rockD)return !s.stop?'down':s.wave?'':'up';
+ if(s.stop)return classPassing(s)?'':'up';
+ if(s.warning||s.impact||s.delay||quietSlope(s.d))return '';
+ const bend=nextBend(s.d);
+ if(!bend){
+  const turn=guestTurn(s);
+  return turn<0?'left':turn>0?'right':''
+ }
+ return (bend.side<0?'left':'right')+(holdingBend(s,bend)?'-held':'')
 }
 function bendGuide(s,f,steer,dt,manual){
  const left=f.d-s.d;
@@ -1430,7 +1471,7 @@ function chaseTick(s,u,dt){
 // Capture the entry speed once. Braking lets moving guests pass, and a
 // replay can reconstruct their positions without advancing a second clock.
 const guestLabels={
- board:['雪板滑落','被滑落的雪板绊倒','向两边绕，或点跳跨过去'],
+ board:['雪板滑落','被滑落的雪板绊倒','提前绕开，或按住跳，在雪板前松手'],
  selfie:['前方自拍','撞上自拍滑手','留出自拍杆的距离，提前绕行'],
  spill:['新手失衡','撞上摔倒的滑手','看准横过来的雪板，从侧面绕行'],
  torpedo:['单板直冲','与单板滑手相撞','看准滑手直冲的方向，提早绕开'],
@@ -1463,13 +1504,20 @@ function guestPose(f,s,i=0){
  return {x,d,fall,out,p}
 }
 function guestStep(s,f){
- if(s.visitor?.d!==f.d)s.visitor={d:f.d,t:s.t,pace:clamp(s.speed,11,24),role:f.role,side:f.side};
+ if(s.visitor?.d!==f.d)s.visitor={d:f.d,x:f.x,r:f.r,t:s.t,pace:clamp(s.speed,11,24),role:f.role,side:f.side};
  let clear=true;
  for(let i=0;i<(f.role==='dash'?2:1);i++){
   const a=guestPose(f,s,i),dz=a.d-s.d;
   if(a.out&&a.p>54||dz< -2.4)continue;
   clear=false;
-  if(a.out||abs(dz)>2||s.loft>(f.role==='board'?.16:f.role==='duck'?1.35:1.95-a.fall*.8))continue;
+  if(a.out||abs(dz)>2)continue;
+  if(f.role==='board'&&s.loft>.16){
+   if(abs(dz)<.24&&abs(s.x-a.x)<f.r&&!s.safe&&s.jumpedBoard!==f.d){
+    s.jumpedBoard=f.d;markMoment(s,4,'飞越雪板')
+   }
+   continue
+  }
+  if(s.loft>(f.role==='duck'?1.35:1.95-a.fall*.8))continue;
   if(((a.x-s.x)/f.r)**2+(dz/1.66)**2<1){
    const [,why,tip]=guestLabels[f.role];
    s.passedGuest=f.d;crash(s,why,tip,sg(s.x-a.x));return
@@ -1477,19 +1525,51 @@ function guestStep(s,f){
  }
  if(clear){
   s.passedGuest=f.d;
-  if(!s.safe){gain(s,8);note(s,'安全避让','能量 +8',.82)}
+  if(!s.safe){gain(s,8);note(s,s.jumpedBoard===f.d?'飞越雪板':'安全避让','能量 +8',.82)}
  }
 }
-function guestCue(s){
+// Predict the crossing using the same sliding board as collision detection.
+// A rider who already went around it need not jump. No automatic input.
+function boardCue(s){
+ const v=s.visitor;
+ if(v?.role!=='board'||s.passedGuest===v.d||s.stop||s.fall||s.air||s.speed<5)return '';
+ const board=guestPose(v,s),ahead=board.d-s.d;
+ if(ahead<=0||ahead>s.speed*1.55)return '';
+ const closing=s.speed*Math.cos(s.yaw)/Math.hypot(1,slopeAt(s.d))-(board.p<97?.18*v.pace:0);
+ if(closing<4)return '';
+ const seconds=ahead/closing;
+ if(seconds>1.32)return '';
+ const x=guestPose(v,{visitor:v,t:s.t+seconds}).x;
+ if(abs(x-s.x)>v.r+.65)return '';
+ if(s.charging>=.15&&seconds<=.48)return 'release';
+ return s.charging||seconds>.39?'hold':''
+}
+// The passing lane is relative to the obstacle, not the centre of the world.
+// Stop prompting once clear, allowing for the second skier on a double dash.
+function guestTurn(s){
+ const v=s.visitor;
+ if(!v||v.d===s.passedGuest||s.d>v.d+36||v.role==='duck'||v.role==='board')return 0;
+ const off=s.x-v.x,moving=v.role==='dash'||v.role==='torpedo';
+ const dir=moving?-v.side:abs(off)>.9?sg(off):-v.side;
+ return off*dir>=v.r+(v.role==='dash'?1.65:.8)?0:dir
+}
+function guestCue(s,touch=true){
  const v=s.visitor;
  if(!v||s.passedGuest===v.d||s.d>v.d+36)return '';
- const {role,d,side}=v,p=(s.t-v.t)*v.pace;
- if(role==='board')return '雪板滑落　·　绕开或轻跳';
+ const {role,d}=v,p=(s.t-v.t)*v.pace;
+ if(role==='board'){
+  if(s.air)return '';
+  const cue=boardCue(s),button=touch?'「跳」':'空格';
+  if(cue==='release')return '松开'+button+'　跃过雪板';
+  if(cue==='hold')return '按住'+button+'　准备起跳';
+  const left=guestPose(v,s).d-s.d;
+  return left>0?'滑落雪板　'+Math.ceil(left)+' m　可绕行':''
+ }
  if(role==='duck')return '雪圈横穿　·　减速让行';
  const label=role==='spill'&&p>=20?'前方有人摔倒':guestLabels[role][0];
  const left=d-s.d+(role==='torpedo'?p*.53-28.5:role==='dash'?p*.46-24:role==='spill'?-10*(1-smooth(-4,35,p)):0);
- const dir=role==='dash'||role==='torpedo'?-side:abs(s.x)>.9?sg(s.x):-side;
- return label+'　'+Math.max(1,Math.ceil(left))+' m　'+(dir<0?'← 左绕':'右绕 →')
+ const dir=guestTurn(s);
+ return label+'　'+Math.max(1,Math.ceil(left))+' m　'+(!dir?'保持路线':dir<0?'← 左绕':'右绕 →')
 }
 function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;

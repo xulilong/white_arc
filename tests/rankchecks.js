@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),startID=0;
 const followers=Array.from({length:3},()=>({root:{position:{set(){}},rotation:{}},body:{position:{set(){}},userData:{},rotation:{},scale:{}},dark:{rotation:{},position:{},material:{}},mat:{}}));
 const botGeos=[0,1,2,3],uniformLook=()=>({});
 const localBoard={},$=id=>localBoard[id]??={
- dataset:{},classList:{toggle(){}},querySelector(){return this},
+ dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{toggle(k,on){this[k]=on},remove(k){delete this[k]}},querySelector(){return this},
  setAttribute(name,value){this[name]=value}
 };
 const safeName=n=>String(n).replaceAll('<','&lt;'),helmetArt=()=>'',clip=[1,2,3,4,5,6,7],gateOffset=0;
@@ -128,3 +128,35 @@ for(const id of [...stations,'first']){
  if(intro)assert.equal(runs[1].rank,1)
 }
 console.log('First race and all courses: gate-aware runs beat straight-line boost OK')
+
+// A record, a short fall and the weekly challenge share the same screen.
+// Switching the stats must neither lose the rescue nor expose it twice.
+const document={baseURI:'https://example.test/snow/'},atlasPhotos=['static/peak-1.webp'],adventureVista=()=>0;
+let drawNow=false,focusReel={title:'山谷救援',d:1740.8};
+matchType='adventure';setTrack(1);
+const wild={...fresh(),finished:true,hearts:0,d:2926,why:'直板失稳',advice:'入陡坡前先减速'};
+settled={score:2926,old:2710,coins:328,xp:0,additions:[],earned:[]};
+showFinish(wild);
+assert.equal($('finishScreen').style['--recapPhoto'],'url("https://example.test/snow/static/peak-1.webp")');
+assert.match($('finishTime').innerHTML,/2,926/);
+assert.match($('finishDelta').innerHTML,/个人新纪录.*216 m/);
+assert.equal($('finishTitle').textContent,wild.why);
+assert.equal($('finishMoment').textContent,'山谷救援 · 1,740 m');
+assert.equal($('finishAdvice').textContent,wild.advice);
+assert.equal($('finishRescue').hidden,false);
+assert.equal($('finishScreen').classList.showStats,false);
+$('detailTab').onclick();
+assert.equal($('finishScreen').classList.showStats,true);
+assert.match($('detailView').innerHTML,/弧门.*新增图鉴.*成功脱险/);
+$('resultTab').onclick();
+assert.equal($('finishRescue').hidden,false);
+showFinish({...wild,rescueLedger:{}});
+assert.equal($('finishRescue').hidden,true);
+assert.equal($('finishRescue').onclick,null);
+showFinish({...wild,week:0});
+assert.equal($('finishRescue').hidden,true);
+assert.match($('finishDelta').innerHTML,/本周新纪录/);
+settled.score=217;showFinish({...wild,d:217});
+assert.match($('finishDelta').innerHTML,/历史最佳 2,710 m/);
+assert.equal($('finishRescue').hidden,true);
+console.log('Adventure record, result actions, stats, weekly and short runs OK');

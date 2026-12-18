@@ -37,12 +37,19 @@ function finishRows(r){
      '<span role="cell" aria-colspan="3" class="finishPending">'+(a.out?'未完赛':'滑行中…')+'</span>')+'</div>'
   }).join('')+'</div>'
 }
-function finishStats(s){
+function finishStats(s,unlock){
+ if(matchType==='adventure'){
+  const report=adventureReport(s,settled);
+  if(unlock)report[2][2].push(['升级奖励',unlock]);
+  return '<div class="rideReport">'+report.map(([title,value,rows])=>
+   '<section><h3>'+title+'</h3><strong>'+safeName(value)+'</strong>'+
+   rows.map(([label,n])=>'<div>'+label+'<b>'+safeName(n)+'</b></div>').join('')+'</section>'
+  ).join('')+'</div>'
+ }
  const values=[['技巧与旗门',(s.points+s.chain).toLocaleString('en-US')],['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['最高连门','×'+s.bestStreak],
   ['干净换刃',s.turns],['最长刻滑',s.bestArc.toFixed(1)+' m'],s.carveGates?['紫门提速',s.carveGates]:['出弯回弹',s.bonus],
   ['花式完成',s.tricks],['花式金门',s.goldCount],['冲刺次数',s.boosts],
   ['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],['摔倒次数',s.fails],['滑行距离',Math.round(s.snowMeters)+' m']];
- if(matchType==='adventure')values.splice(1,2,['飞行穿环',s.rings],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['手动压刃',s.manualBends],['穿过林场',s.forestRuns]);
  if(s.chases)values.push(['连门追击',s.chases]);
  if(s.jumps)values.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
  if(s.contacts||s.savedHits)values.push(['滑手接触',s.contacts],['碰撞救回',s.savedHits]);
@@ -61,16 +68,22 @@ function showLastHit(s){
 function finishSolo(s){
  const story=matchType==='career',school=matchType==='school',z=settled;
  if(matchType==='adventure'){
-  const weekly=s.week!=null;
-  const won=z.won?prizeCodes.filter((_,i)=>z.won&(1<<i)).map(code=>getPiece(...code.split('-')).name).join(' / '):'';
-  ui('finishCourse',journeyZone(s.d));ui('resultLabel','冒险纪录');ui('finishMode',weekly?'每周挑战':'雪道冒险');
-  ui('finishTitle',s.why||'本次冒险');ui('finishTime',distanceText(z.score));
-  ui('finishDelta',(weekly?'本周最佳 ':'历史最佳 ')+distanceText(Math.max(z.old,z.score)));
+  const weekly=s.week!=null,pb=z.score>z.old;
+  // The stylesheet lives in static/, while the atlas URLs are relative to the game.
+  const photo=new URL(atlasPhotos[adventureVista(s.d)],document.baseURI).href;
+  $('finishScreen').style.setProperty('--recapPhoto','url("'+photo+'")');
+  ui('finishCourse',journeyZone(s.d));ui('resultLabel','返回成绩');ui('finishMode',weekly?'每周挑战':'雪道冒险');
+  ui('finishTitle',s.why||'本次冒险');
+  const digits=z.score.toLocaleString('en-US');
+  $('finishTime').innerHTML=digits+' <small>m</small>';
+  $('finishTime').style.setProperty('--digits',Math.max(5,digits.length));
+  const best=pb?(z.old?(weekly?'本周新纪录':'个人新纪录')+'　+'+distanceText(z.score-z.old):'首次纪录'):(weekly?'本周最佳 ':'历史最佳 ')+distanceText(z.old);
+  $('finishDelta').classList.toggle('record',pb);
+  $('finishDelta').innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v9a8 8 0 0 1-16 0ZM8 7H2q0 10 7 10M24 7h6q0 10-7 10M16 21v7m-7 0h14"/></svg>'+best;
   ui('finishAdvice',s.advice||'');
-  const result=canRescue(s)?rescueHint(s,z):resultChase(z);
-  ui('finishLine',canRescue(s)?result:result+'　·　'+(won?'获得 '+won:discoveryText(z)||strtime(s.t)));
-  $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
-  $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>新增图鉴</span><b>'+z.additions.length+' 项</b></div><div><span>成功脱险</span><b>'+s.escapes+' 次</b></div></div>';
+  const target=canRescue(s)?rescueHint(s,z):resultChase(z);
+  ui('finishLine',pb&&target===resultChase(z)?'':target);
+  $('finishPlace').innerHTML='';$('resultView').innerHTML='';
   return
  }
  const title=story?'生涯挑战':school?'新手课程':'自由滑行';
@@ -93,13 +106,17 @@ function finishSolo(s){
  $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
 }
 function selectFinishTab(details){
+ const moveFocus=matchType==='adventure'&&document.activeElement===$(details?'detailTab':'resultTab');
+ $('finishScreen').classList.toggle('showStats',details);
  $('resultTab').setAttribute('aria-pressed',String(!details));$('detailTab').setAttribute('aria-pressed',String(details));
- vis('resultView',!details);vis('detailView',details)
+ vis('resultView',!details);vis('detailView',details);
+ if(moveFocus)$(details?'resultTab':'detailTab').focus({preventScroll:true})
 }
 function showFinish(s,room=null,updating=false){
  const race=(room||matchType==='race')?finishRace(s,room):null;
  const complete=!race||race.complete,awarded=complete&&(!race||race.done);
- const screen=$('finishScreen'),rescue=!room&&canRescue(s);
+ const screen=$('finishScreen'),rescue=!room&&canRescue(s),wild=!room&&matchType==='adventure';
+ screen.classList.toggle('wildRecap',wild);
  screen.classList.toggle('rescuable',rescue);
  vis('finishRescue',rescue);if(rescue)drawNow=true;
  $('finishRescue').onclick=rescue?()=>requestRescue(()=>{
@@ -112,7 +129,7 @@ function showFinish(s,room=null,updating=false){
  if(!updating){
   selectFinishTab(false);vis('finishError',false);
   screen.dataset.course=mapID;
-  if(!rescue)drawFinishArt();
+  drawFinishArt();
  }
  ui('finishCourse',course.name);
  if(race){
@@ -136,20 +153,29 @@ function showFinish(s,room=null,updating=false){
   $('resultView').innerHTML=finishRows(r);
   screen.classList.toggle('fullGrid',r.rows.length>4)
  }else{screen.classList.remove('fullGrid');finishSolo(s)}
- $('detailView').innerHTML=finishStats(s);
  const xp=awarded?settled.xp:0,progress=level()===50?100:xpPercent();
  const previousLevel=level(save.xp-xp);
  const opened=stations.filter(i=>canRide(i)&&MAPS[i].unlock>previousLevel&&!(i<3&&save.legacyTracks));
  if(!room&&matchType==='race'&&s.introRace&&opened.length)s.nextTrack=opened[0];
- const earned=opened.length?'解锁 '+MAPS[opened[0]].name+(opened.length>1?' 等 '+opened.length+' 条':'')+' · ':level()>previousLevel?'升级 · ':'';
- $('finishProgress').innerHTML=awarded?
-  '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+earned+'+'+xp+' XP　+'+(settled.coins||0)+' 雪币</b></div>'+
+ const unlock=opened.length?'解锁 '+MAPS[opened[0]].name+(opened.length>1?' 等 '+opened.length+' 条':''):level()>previousLevel?'升级':'';
+ $('detailView').innerHTML=finishStats(s,unlock);
+ if(wild){
+  $('detailView').scrollTop=0;
+  const reward=discoveryText(settled);
+  $('finishProgress').innerHTML='<div class="wildXP"><b>Lv.'+level()+'</b><strong>+'+xp+' XP</strong><div class="finishTrack"><i style="width:'+progress+'%"></i></div></div>'+
+   '<strong class="wildCoins" aria-label="雪币增加'+settled.coins+'">+'+settled.coins+'</strong><b class="wildLoot"></b>';
+  $('finishProgress').querySelector('.wildLoot').textContent=stored?(reward||unlock):'进度未保存';
+ }else $('finishProgress').innerHTML=awarded?
+  '<div class="xpLabel"><strong>LV.'+level()+'</strong> '+grade()+'<b>'+(unlock?unlock+' · ':'')+'+'+xp+' XP　+'+(settled.coins||0)+' 雪币</b></div>'+
   '<div class="finishTrack"><i style="width:'+progress+'%"></i></div><span>'+(stored?(level()===50?'MAX':xpText()):'未能保存进度')+'</span>':
   '<div class="finishWait">'+(complete?'本局未获得经验':'等待其余滑手冲线')+'</div>';
  const next=$('finishNext'),back=$('finishBack');
  back.querySelector('span').textContent=room?'退出房间':returnLabels[runDestination(s)];
  back.onclick=room?()=>exitRoom():()=>leaveRun();
  vis('finishReplay',!room&&clip.length>6);
+ const moment=wild&&focusReel;
+ vis('finishMoment',!!moment);
+ if(moment)ui('finishMoment',moment.title+' · '+distanceText(moment.d));
  $('finishReplay').onclick=watch;
  next.disabled=!!room&&(!complete||!room.ranked&&!isHost(room));
  next.querySelector('span').textContent=matchType==='adventure'?'再来一局':room?(!complete?'等待结算':room.ranked?'返回联机竞技':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':s.transfer!=null?'跨区接滑':'再滑一趟';
@@ -157,12 +183,14 @@ function showFinish(s,room=null,updating=false){
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }
 
-// A single offscreen portrait using the equipped mesh, the actual grab pose and
+// A single offscreen portrait using the equipped mesh, the chosen pose and
 // the same dye shader. Keep the live race geometry and replay camera untouched.
-let finishOutfit='';
+let finishOutfit='',finishPose=null;
 function drawFinishArt(){
- const outfit=JSON.stringify([save.avatar,save.lead,...Object.values(savedLook(save))]);
- if(finishOutfit===outfit)return;
+ const wild=matchType==='adventure';
+ const outfit=JSON.stringify([wild,save.avatar,save.lead,...Object.values(savedLook(save))]);
+ const pose=wild?recapPose()||fresh():null;
+ if(finishOutfit===outfit&&pose===finishPose)return;
  const art=$('finishRider'),size=smallDevice?740:1080;
  const frame=keyframes[12],geo=new T.BufferGeometry();
  const portraitStage=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,8);
@@ -170,8 +198,8 @@ function drawFinishArt(){
  const rt=new T.WebGLRenderTarget(size,size,{samples:smallDevice?0:4});
  const old=renderer.getRenderTarget(),color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
  try{
-  geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(frame.p,x=>x/14000),3));
-  geo.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));
+  geo.setAttribute('position',new T.BufferAttribute(wild?new Float32Array(xyz.length):Float32Array.from(frame.p,x=>x/14000),3));
+  geo.setAttribute('shade',new T.BufferAttribute(wild?new Uint8Array(clrs.length):frame.c,3,true));
   geo.setAttribute('regionID',new T.BufferAttribute(gearBytes,1));
   geo.setAttribute('restPose',new T.BufferAttribute(keyframes[4].original,3));
   geo.setIndex(new T.BufferAttribute(riderGeo.index.array,1));geo.setDrawRange(0,riderGeo.drawRange.count);
@@ -181,17 +209,20 @@ function drawFinishArt(){
    z+=vec3(.15,.36,.54)*pow(rim,.7)*(.46+.54*abs(n.y));
    gl_FragColor=vec4(z,1.);`);
   const hero=new T.Mesh(geo,mat);hero.scale.x=leadSign;portraitStage.add(hero);
-  dressExtras(hero,save,frame.p,1/14000,12);
-  const angle=leadSign===1?-2.34:-1.23;
-  camera.position.set(leadSign*Math.sin(angle)*2.47,.05,Math.cos(angle)*2.47);
-  camera.lookAt(0,.65,0);camera.rotateZ(.47);
+  if(wild)posePortrait(hero,camera,pose);
+  else{
+   dressExtras(hero,save,frame.p,1/14000,12);
+   const angle=leadSign===1?-2.34:-1.23;
+   camera.position.set(leadSign*Math.sin(angle)*2.47,.05,Math.cos(angle)*2.47);
+   camera.lookAt(0,.65,0);camera.rotateZ(.47)
+  }
   renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.render(portraitStage,camera);
   renderer.setRenderTarget(old);
   const pixels=new Uint8Array(size*size*4);
   renderer.readRenderTargetPixels(rt,0,0,size,size,pixels);
   art.width=art.height=size;
   art.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),size,size),0,0);
-  finishOutfit=outfit;
+  finishOutfit=outfit;finishPose=pose;
  }catch(e){console.warn('未能绘制结算滑手',e)}
  finally{
   renderer.setRenderTarget(old);renderer.setClearColor(color,alpha);

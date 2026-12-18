@@ -45,6 +45,35 @@ function endBalance(k){
   tapBalance={dir:k.dir,until:state.t+.81-active};
  }
 }
+// Decide once per contact. Vertical presses can still be steered sideways
+// after planting. A horizontal flick commits exactly one directed half-turn.
+function startStyle(k){
+ tapBalance=null;k.began=state.t;k.aerial=state.air>0
+}
+function steerStyle(k){
+ if(k.turn||k.dir||k.grab||state.fall)return;
+ const x=abs(k.x),y=abs(k.y);
+ if(Math.max(x,y)<.17)return;
+ if(x>y){
+  k.turn=sg(k.x);trickTap=k.turn
+ }else if(k.aerial||state.air)k.grab=true;
+ else Object.assign(k,beginBalance(k.y<0?1:-1))
+}
+function styleGrab(k){
+ return state.air>0&&!k.turn&&!k.dir&&(k.grab||k.aerial&&state.t-k.began>=.12)
+}
+function finishStyle(k){
+ if(k.dir){endBalance(k);return}
+ if(k.turn||k.grab||mode!=='run'||state.fall||!!state.air!==k.aerial)return;
+ if(state.t-k.began<(k.aerial?.12:.42))trickTap=sg([...hands.values()].find(h=>h.id==='pad')?.x||1)
+}
+function styleLabel(s,held){
+ const turn=held?.turn||s.autoTurn;
+ if(turn)return turn<0?'左转':'右转';
+ if(s.air)return '抓板';
+ const foot=held?.dir||s.foot;
+ return foot>0?'板头':foot<0?'板尾':'花式'
+}
 function input(){
  let u=blank();u.boost=rushTap;u.trick=trickTap;
  u.x=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'));
@@ -60,9 +89,9 @@ function input(){
   if(k.id==='pad'){u.x=abs(k.x)>.12?k.x:0;u.y=k.y}
   // Sliding the edge thumb onto the charged button releases the edge for one tick.
   if(k.id==='edge')u.edge=!(rushTap&&k.boostSent&&state.releaseTime>0);
-  if(k.id==='load'){
-   if(k.grab)u.grab=true;
-   else {u.load=k.dir*.72;if(abs(k.x)>.51)swipe=sg(k.x)}
+  if(k.id==='butter'){
+   if(styleGrab(k))u.grab=true;
+   else if(k.dir&&!k.warning){u.load=k.dir*.72;if(abs(k.x)>.42)swipe=sg(k.x)}
   }
   if(k.id==='jump'){u.jump=true;u.spin=spinSnap(k.x);u.invert=abs(k.y)>.68?sg(k.y):0}
  }
@@ -79,8 +108,8 @@ function finger(e){
  e.preventDefault();if([...hands.values()].some(k=>k.id===id))return;
  if(id==='edge')tapBalance=null;
  let b=e.currentTarget.getBoundingClientRect(),r=b.width*(id==='pad'?.38:.85);
- let k={id,split:b.top+b.height/2,grab:id==='load'&&state.air>0,x0:id==='pad'?b.x+b.width/2:e.clientX,y0:id==='pad'?b.y+b.height/2:e.clientY,r,x:0,y:0};
- if(id==='load'&&!k.grab)Object.assign(k,beginBalance(e.clientY<=b.top+b.height/2?1:-1));
+ let k={id,x0:id==='pad'?b.x+b.width/2:e.clientX,y0:id==='pad'?b.y+b.height/2:e.clientY,r,x:0,y:0};
+ if(id==='butter')startStyle(k);
  hands.set(e.pointerId,k);
  if(e.currentTarget.setPointerCapture)e.currentTarget.setPointerCapture(e.pointerId);
  drag(e)
@@ -95,29 +124,22 @@ function drag(e){
    requestBoost();k.boostSent=rushTap
   }
  }
- if(k.id==='load'&&!k.grab){
-  const dx=abs(e.clientX-k.x0),dy=abs(e.clientY-k.y0);
-  if(dx>12&&dx>dy*1.2)k.turning=true;
-  if(!k.turning&&dy>=8&&abs(e.clientY-k.split)>5)k.dir=e.clientY<k.split?1:-1
- }
+ if(k.id==='butter')steerStyle(k)
 }
 function release(e){
  if(e.type==='lostpointercapture'&&e.target!==e.currentTarget)return;
  let k=hands.get(e.pointerId);if(!k)return;
  if(e.type==='pointercancel'||e.type==='lostpointercapture'){
   if(k.id==='jump')state.charging=0;
-  if(k.id==='load'){tapBalance=null;state.foot=0;state.plant=0;state.pivot=0;state.flipHold=false}
+  if(k.id==='butter'){tapBalance=null;if(k.turn)trickTap=0;state.foot=0;state.plant=0;state.pivot=0;state.flipHold=false}
  }else{
   drag(e);
   if(k.id==='jump'&&state.charging>0)state.spin=spinSnap(k.x);
-  if(k.id==='load')endBalance(k)
+  if(k.id==='butter')finishStyle(k)
  }
  hands.delete(e.pointerId)
 }
-for(let id of ['pad','edge','jump','load']){let e=$(id);e.onpointerdown=finger;e.onpointermove=drag;e.onpointerup=release;e.onpointercancel=release;e.onlostpointercapture=release;e.oncontextmenu=()=>false}
-for(let id of ['lh','lt'])$(id).onclick=e=>{
- if(e.detail===0&&mode==='run'&&!state.air)endBalance(beginBalance(id==='lh'?1:-1))
-};
+for(let id of ['pad','edge','jump','butter']){let e=$(id);e.onpointerdown=finger;e.onpointermove=drag;e.onpointerup=release;e.onpointercancel=release;e.onlostpointercapture=release;e.oncontextmenu=()=>false}
 function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
 function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
@@ -136,7 +158,7 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
 // Last eight seconds, one pose per physics tick. Reuse the ring on long runs.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
+const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 // A marked pose stays immutable while the ring wraps. Only one winning
 // sequence and its local course features survive, even on an endless ride.
 let focusReel=null,tailReel=null;
@@ -145,7 +167,7 @@ function keepHighlight(s,f){
   const count=Math.min(clip.length,Math.round(5/DT)+1);
   const frames=Array.from({length:count},(_,i)=>atPose(clip.length-count+i));
   for(const pose of frames)pose.protectedAt=s.starAt;
-  focusReel={at:s.starAt,title:s.starName,frames,terrain:features.slice()};
+  focusReel={at:s.starAt,d:s.d,title:s.starName,frames,terrain:features.slice()};
  }else if(s.t-s.starAt<=2.5){
   f.protectedAt=s.starAt;focusReel.frames.push(f)
  }
@@ -451,25 +473,20 @@ function coachHUD(s){
  ui('liveHint',won?'✓  动作完成　'+(matchType==='clinic'?'准备下次试跳':'继续自由滑行'):cue.label);
  box.style.setProperty('--part',won?1:cue.progress)
 }
-$('butter').onpointerdown=e=>{
- if(mode!=='run'||e.button>0)return;
- e.preventDefault();trickTap=sg([...hands.values()].find(k=>k.id==='pad')?.x||1)
-};
 function escapeCue(s){
  if(s.rockD){
   if(!s.stop)return '落石　'+Math.max(0,Math.ceil(s.rockD-s.d-9))+' m　'+(touchUI?'↓ 下拉刹停':'按住 S 刹停');
   if(s.wave)return '落石通过中　'+s.wave.toFixed(1)+' s';
   return '可以通行　'+(touchUI?'↑ 上推起滑':'按 W 起滑')
  }
+ if(s.stop&&classPassing(s))return '双板教学队　·　等待队尾通过';
+ if(s.stop)return touchUI?'↑ 上推摇杆起滑':'按 W 起滑';
  const placeCue=sightCue(s,touchUI?'跳':'空格');
  if(placeCue)return placeCue;
  if(s.d>285&&s.d<304&&!s.towing)return '对准雪坡　·　自动起跳';
  const bend=nextBend(s.d);
- if(bend){
-  const dir=bend.side<0?'← 左':'右 →',key=touchUI?'顺箭头推杆':bend.side<0?'A':'D';
-  return (s.carveSeal===bend.d?'✓ 保持':key)+'　'+dir+'　'+Math.ceil(bend.d-s.d)+' m'
- }
- const guest=guestCue(s);
+ if(bend)return bendCue(s,bend,touchUI);
+ const guest=guestCue(s,touchUI);
  if(guest)return guest;
  const tale=taleCue(s,touchUI?'跳':'空格');if(tale)return tale;
  if(s.d<23)return touchUI?'左右推杆　·　3 颗雪星蓄满冲刺':'A / D　·　3 颗雪星蓄满冲刺';
@@ -533,7 +550,7 @@ function trailCue(s){
  }
  if(s.onBox)return '平衡　'+(s.railBalance>.34?'← 左修':s.railBalance<-.34?'右修 →':'◆　回中');
  if(s.powder&&matchType!=='adventure')return '粉雪　·　走刃蓄能';
- if(s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32)return touchUI?'点花转体':'Q / E　空中转体';
+ if(s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32)return touchUI?'点花式转体':'Q / E　空中转体';
  if(matchType==='school')return '';
  for(const f of features){
   const left=f.d-s.d;
@@ -580,9 +597,10 @@ function update(s,u){
  ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.tactic);
  let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
  $('run').classList.toggle('quietGlide',!!(adventure&&quietSlope(s.d)&&!danger&&!s.stop&&!s.air));
- vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air&&!(adventure&&quietSlope(s.d)));
+ vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air&&!(adventure&&(quietSlope(s.d)||s.rockD||s.rescueReady)));
  if(danger){
-  ui('risk',s.fall?s.why:s.impact?'松刃回中 · 救回平衡':s.warning||(s.delay?'松刃回中':s.angle>0?'向左修角':'向右修角'));
+  const warning=adventure&&s.hazard==='flat'?(touchUI?'直板不稳 · 轻转或下拉刹车':'直板不稳 · 轻转或按 S 刹车'):s.warning;
+  ui('risk',s.fall?s.why:s.impact?'松刃回中 · 救回平衡':warning||(s.delay?'松刃回中':s.angle>0?'向左修角':'向右修角'));
   ui('avoid',s.fall?s.rescue:s.impact?s.impactName:s.air?'落地偏差 '+Math.round(abs(s.angle))+'°':'');
   $('riskbar').style.width=100*(s.fall?s.fall/1.38:s.impact?s.impact/HIT_WINDOW:s.delay?s.delay/.24:s.air?abs(s.angle)/90:s.danger)+'%';
  }
@@ -598,7 +616,7 @@ function update(s,u){
   if(mapID===0&&startID===2&&s.t<6)txt=touchUI?'轻推方向杆，避免冰面满舵':'按住 X 再转弯，冰面别满舵';
   else if(s.stop)txt=touchUI?'上推方向杆重新起滑':'按 W 重新起滑';
   else if(s.t<6&&s.turns<1)txt=touchUI?'按住「刃」，左右推杆连弯':'按住 Shift，A / D 交替刻滑';
-  else if(s.t>7&&s.t<13&&!s.tricks)txt=touchUI?'点「花」转半圈，连点转一圈':'K / L 压转，连按两次转一圈';
+  else if(s.t>7&&s.t<13&&!s.tricks)txt=touchUI?'花式左右滑转半圈，连点转一圈':'K / L 压转，连按两次转一圈';
   else if(s.t>16&&s.t<21&&!s.airs)txt=touchUI?'「跳」蓄满后横拖，松手转体':'空格蓄满，按住 E 再松空格转 180°';
   else if(s.t>24&&s.t<28)txt=touchUI?'点右上角相机切换视角':'Tab 切换镜头　·　H 查看操作';
  }
@@ -612,7 +630,7 @@ function update(s,u){
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
  const cue=s.rescueReady?(touchUI?'↑ 上推摇杆起滑':'↑ 或 W 起滑')+'　·　保护 5 秒':trailCue(s);
- const accent=adventure?!!cue&&!s.fall&&(!gauge||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
+ const accent=adventure?!!cue&&!s.fall&&(!(danger||gauge)||!!s.rockD):!!cue&&!danger&&!gauge&&!practiceDrill&&!s.windReady&&!s.pumpTime&&!s.chaseWindow;
  if(adventure&&s.rockD)vis('guideMeter',false);
  $('hint').classList.toggle('routeAlert',accent);
  const meter=$('arcLine');
@@ -622,7 +640,7 @@ function update(s,u){
   meter.style.setProperty('--arc',clamp(s.releaseTime>0?s.releaseTime/1.18:s.arcLen/4.4))
  }
  if(accent)txt=cue;
- if(adventure&&quietSlope(s.d)&&!danger&&!s.stop)txt='';
+ if(adventure&&!s.rockD&&(danger||quietSlope(s.d)&&!s.stop))txt='';
  vis('hint',!!txt);if(txt)ui('hint',txt);
  const chaseHint=s.chaseWindow>0&&!danger&&!gauge&&!(s.linkTime>0&&s.energy===100);
  $('hint').classList.toggle('chasing',chaseHint);
@@ -631,12 +649,13 @@ function update(s,u){
  if(practiceDrill||matchType==='school'||s.drillWon!=null&&(s.t-s.wonAt<1.9||!$('coachLive').hidden))coachHUD(s)
 }
 function drawHands(s,u,swipe=false){
+  const pad=$('pad'),signal=matchType==='adventure'?padSignal(s):'';
+  if(pad.dataset.signal!==signal){pad.dataset.signal=signal;ui('padLift',signal==='up'?'起滑':'收身')}
+  const jump=$('jump'),cue=matchType==='adventure'&&!s.warning?boardCue(s):'';
+  if(jump.dataset.cue!==cue)jump.dataset.cue=cue;
   $('knob').style.transform='translate('+(-50+(swipe?0:u.x*82))+'%,'+(-50+u.y*82)+'%)';
-  $('edge').classList.toggle('on',u.edge);$('load').classList.toggle('on',!!(u.load||u.grab));$('jump').classList.toggle('on',u.jump);
-  $('load').classList.toggle('inAir',!!s.air);
-  $('lh').classList.toggle('held',s.air?u.grab:s.foot>0);
-  $('lt').classList.toggle('held',!s.air&&s.foot<0);
-  ui('lh',s.air?'抓板':'↑ 板头');vis('lt',!s.air)
+  $('edge').classList.toggle('on',u.edge);$('butter').classList.toggle('on',!!(u.load||u.grab||s.autoTurn));$('jump').classList.toggle('on',u.jump);
+  ui('styleName',styleLabel(s,[...hands.values()].find(k=>k.id==='butter')))
 }
 let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){
@@ -789,9 +808,9 @@ function raceHUD(s,danger,gauge,u){
   return '首战　'+arrow(next.x)+'　穿过蓝门　'+Math.min(s.pass,3)+' / 3'
  }
  if(outer&&d<65)return d>21?'蓝门抄近道　紫门刻滑提速':(next.inward<0?'紫门 ← 向左刻滑':'紫门 → 向右刻滑');
- if(hasGold&&d>10)return next.d-s.cleanAt<=28?'金门已点亮':(touchUI?'点花':'K / L')+'  »  180° 点亮金门';
+ if(hasGold&&d>10)return next.d-s.cleanAt<=28?'金门已点亮':(touchUI?'点花式':'K / L')+'  »  180° 点亮金门';
  if(isRace()&&!s.air&&!s.boost&&s.d-s.lastStyle>=85&&d>20&&abs(s.edge)<.28&&s.speed>9)
-  return (touchUI?'点花':'K / L')+'  »  平花提速';
+  return (touchUI?'点花式':'K / L')+'  »  平花提速';
  if(can)return touchUI?(u.edge?'向上滑到「冲」即可加速':'能量已满，点「冲」加速'):'能量已满，按 J 冲刺';
  if(s.releaseTime>0&&!s.boost)return '松刃回中，出弯提速';
 

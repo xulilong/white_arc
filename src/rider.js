@@ -68,14 +68,9 @@ function invertBody(mesh,angle,yaw){
  mesh.position.sub(hip);mesh.position.y+=.69
 }
 let pivotX=0,pivotZ=0,lean=0,fallPos=0;
-function animatePlayer(s,dt,ready){
- animateCrossings(s);animateEscape(s,ready);
- // Play the get-up portion visually, without starting a second physics fall.
- if(s.rescueReady&&s.rescueAge<.9)s={...s,fall:.99*smooth(.9,.22,s.rescueAge)};
+function blendRiderPose(s,ready,xyz,clrs){
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
- let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
- let home=ready&&screenMode==='home';
  let e=ready?-.025:effEdge;
  let weight=clamp(4-e*4*direction,0,8),a=Math.floor(weight),b=Math.min(8,a+1),k=weight-a;
  let c=0,amt=0;
@@ -105,6 +100,57 @@ function animatePlayer(s,dt,ready){
   xyz[j]=(ka.p[j]*w0+kb.p[j]*w1+kc.p[j]*w2+kd.p[j]*w3)/14000;
   clrs[j]=ka.c[j]*w0+kb.c[j]*w1+kc.c[j]*w2+kd.c[j]*w3;
  }
+}
+// Choose a real moment near the event. Do not seek, rotate the ring or advance physics.
+function recapPose(){
+ const frames=focusReel?.frames||clip;
+ let pose=null,best=-Infinity;
+ for(const f of frames){
+  if(!f||f.fall||f.impact||f.danger>.4||f.stumble>.25||f.speed<1)continue;
+  const away=focusReel?abs(f.t-focusReel.at):0;
+  if(away>2.5)continue;
+  const air=f.air&&f.airtime?Math.sin(PI*f.air/f.airtime):0;
+  const score=air>0?1.8+2*air+f.grab*.72+(f.somersault?.3:0):
+   Math.max(abs(f.edge),abs(f.press)*1.25,f.tuck*.7)+f.turnLoad*.12;
+  const rank=score-.15*away+Math.min(25,f.speed)*.004;
+  if(rank>best){best=rank;pose=f}
+ }
+ return pose
+}
+// Re-light the recorded stance in its own scene. Fit the visible silhouette
+// (including the board) once, even for inverted, switch and deep carve poses.
+function posePortrait(hero,camera,pose){
+ const {position,shade}=hero.geometry.attributes;
+ blendRiderPose(pose,false,position.array,shade.array);
+ position.needsUpdate=shade.needsUpdate=true;
+ hero.scale.x=leadSign;
+ hero.position.set(0,0,0);
+ hero.rotation.set(pose.air?.13*Math.sin(TWO*pose.air/pose.airtime):Math.atan(pose.rampPitch),0,0);
+ invertBody(hero,flipAngle(pose),0);
+ dressExtras(hero,save,position.array,1,pose.speed);
+ const angle=leadSign===1?-2.34:-1.23;
+ camera.position.set(leadSign*Math.sin(angle)*2.6,pose.air?-.44:.48,Math.cos(angle)*2.6);
+ camera.lookAt(0,.75,0);camera.rotateZ(pose.air?.47:.22+.12*pose.edge);
+ camera.zoom=1;camera.updateProjectionMatrix();camera.updateMatrixWorld();hero.updateMatrixWorld();
+ const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(hero.matrixWorld);
+ const v=new V(),min=new V(Infinity,Infinity,Infinity),max=new V(-Infinity,-Infinity,-Infinity);
+ for(let i=0;i<position.count;i++){
+  if(gearBytes[i]===6&&riderGeo.drawRange.count===hairLimit)continue;
+  v.fromBufferAttribute(position,i).applyMatrix4(matrix);min.min(v);max.max(v)
+ }
+ camera.zoom=1.56/Math.max(max.x-min.x,max.y-min.y);
+ camera.updateProjectionMatrix();
+ camera.projectionMatrix.elements[8]=(min.x+max.x)*.5*camera.zoom;
+ camera.projectionMatrix.elements[9]=(min.y+max.y)*.5*camera.zoom
+}
+function animatePlayer(s,dt,ready){
+ animateCrossings(s);animateEscape(s,ready);
+ // Play the get-up portion visually, without starting a second physics fall.
+ if(s.rescueReady&&s.rescueAge<.9)s={...s,fall:.99*smooth(.9,.22,s.rescueAge)};
+ const direction=abs(s.stance%2)?-1:1,fl=s.fall?1.658-s.fall:0;
+ let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
+ let home=ready&&screenMode==='home';
+ blendRiderPose(s,ready,xyz,clrs);
  vertBuf.needsUpdate=colorBuf.needsUpdate=true;
  if(ready&&screenMode==='shop')return;
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
@@ -192,6 +238,10 @@ function snowFX(s,dt,ready){
  snowSh.uniforms.pixel.value=glowMat.uniforms.pixel.value=pxh;
 }
 const aim=new V(),eye=new V(),spot=new V();let followHeading=0,viewRoll=0,lens=0;
+function adventureVista(d){
+ const ahead=d+54,e=expedition(ahead);
+ return e?[1,5,10][e.type]:[11,8,2,7,5,10][wildZone(ahead)]
+}
 function cameraFollow(s,dt,mode,instant){
  let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft+s.lipLift,far=lens===1,low=lens===2;
  let f=instant?1:1-Math.exp(-dt*5.4);
@@ -211,7 +261,19 @@ function cameraFollow(s,dt,mode,instant){
  // Let the rider sit lower in the frame when the valley opens. Leave
  // first-person, trick, race and dressing-room cameras alone.
  const vistaView=!ready&&!end&&!low&&!far&&matchType==='adventure'?eveningLight(s.d):0;
- l+=.94*vistaView+10.7*liftView;height+=.29*vistaView+5.7*liftView;
+ // See over the helmet on the approach to other skiers. Blend neighboring
+ // encounters into a single camera move and keep the manual lenses untouched.
+ let lookout=0;
+ if(matchType==='adventure'&&!ready&&!end&&!low&&!far){
+  for(const f of features){
+   if(f.d>s.d+60)break;
+   if(f.kind!=='guest'||f.d<s.d-31)continue;
+   lookout+=smooth(60,29,f.d-s.d)*smooth(-31,0,f.d-s.d)
+  }
+  lookout=clamp(lookout)
+ }
+ l+=.94*vistaView+10.7*liftView+.52*lookout;
+ height+=.29*vistaView+5.7*liftView+1.16*lookout;
  let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
  let cy=y-p*l*.94+height-.25*abs(s.edge)+ (s.glide?1.02:.54)*air+.016*Math.sin(clockT*13)*(ready?0:.33);
@@ -236,7 +298,7 @@ function cameraFollow(s,dt,mode,instant){
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
  let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
  if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
- aimY+=.49*vistaView+5.21*liftView;
+ aimY+=.49*vistaView+5.21*liftView+.76*lookout;
  aimY+=flyby*(far?1.52:low?.86:1.08);
  if(s.rockD&&s.stop)aimY+=.86;
  aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
@@ -263,9 +325,6 @@ function cameraFollow(s,dt,mode,instant){
   cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
  }
  viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
- if(matchType==='adventure'){
-  const ahead=s.d+54,e=expedition(ahead);
-  changeHorizon(e?[1,5,10][e.type]:[11,8,2,7,5,10][wildZone(ahead)],true)
- }
+ if(matchType==='adventure')changeHorizon(adventureVista(s.d),true);
  showTerrain(s.d);
 }

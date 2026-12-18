@@ -1395,7 +1395,7 @@ function buildEpisode(b,group,f,emit){
   }
   oval(a,1.45,-.46,0,1.29,.47,.51,.11,lime);prop(a,'dino')
  }else if(h===3||h===6){
-  for(let j=0;j<(h===6?5:4);j++){
+  for(let j=0;j<(h===6?classCount:4);j++){
    const a=new Batch(),c=[fire,gold,violet,mint,col(0x64fa9c)][j];
    for(const k of sides){
     a.box(k*.205,.037,0,.139,.067,1.79,c);
@@ -1407,6 +1407,11 @@ function buildEpisode(b,group,f,emit){
    }
    oval(a,0,1.13,0,.37,.48,.31,0,c);oval(a,0,1.76,0,.277,.306,.272,0,navy);
    oval(a,0,1.96,0,.29,.18,.28,0,c);oval(a,0,1.76,.18,.258,.111,.13,0,mint);
+   // The instructor carries a high, two-sided pennant above the helmets.
+   if(h===6&&j===0){
+    a.tube([0,1.18,.31],[0,2.88,.39],.034,steel,true);
+    for(const dir of sides)a.q([0,2.88,.39],[0,2.67+dir*.21,.39],[.11,2.59,1.31],[0,2.67-dir*.21,.39],fire)
+   }
    prop(a,'crowd',j)
   }
  }else if(h===4){
@@ -1532,7 +1537,8 @@ function moveEpisode({f,base,parts},s){
    pos([11,-18,24][j]+1.7*Math.sin(t*.43+j),at+8+j*29,[8,14,21][j]+.8*Math.sin(t*1.12+j));
    root.rotation.set(0,t*.15,.036*Math.sin(t+j))
   }else{
-   const [x,z,y]=episodePos(f,s,j);
+   const [x,z,y,out]=episodePos(f,s,j);
+   if(out||f.act===6&&x<centerAt(base+z)-halfAt(base+z)-1){root.visible=false;continue}
    if(k==='tow'){
     root.visible=p<at-15;
     pos(x,z-1,.52);
@@ -1547,6 +1553,7 @@ function moveEpisode({f,base,parts},s){
      root.rotation.y=.4;root.scale.y=1-.09*abs(Math.cos(t*4))
     }else if(k==='crowd'){
      root.rotation.y=f.act===3?(j<2?-.36:.36):1.14;
+     if(f.act===6)root.scale.setScalar(smooth(-14.65,-12.3,x))
      root.rotation.z=.12*Math.sin(t*4+j)
     }else if(k==='vehicle')root.rotation.y=-.46*smooth(at-25,at,p);
     else if(k==='shard')root.rotation.z=.055*Math.sin(11*t+j)

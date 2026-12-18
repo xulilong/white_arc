@@ -105,18 +105,18 @@ const cues={
  brake:['↓','下拉摇杆直到停稳','S','按住直到停稳'],
  start:['↑','上推摇杆重新起滑','W','按住重新起滑'],
  center:['摇杆','松手回中，等板滑正','A','松开，等板滑正'],
- nose:['板头','按住 0.4 秒','V'],
- pivot:['板头','不松手，向右拖住','V D','保持 V，再按住 D'],
- letGo:['板头','转满 180° 后松手','V D','转满 180° 后全松'],
- butter:['花','点一次转 180°','K','按一次转 180°'],
- waitButter:['花','等转完再做下一步','K'],
- tail:['板尾','按住至少 0.4 秒','B'],
- ollie:['跳','按住跳，再松板尾','空格','按住空格，再松 B'],
+ nose:['花式','上滑压板头，保持 0.4 秒','V','压板头，保持 0.4 秒'],
+ pivot:['花式','不松手，向右拖住','V D','保持 V，再按住 D'],
+ letGo:['花式','转满 180° 后松手','V D','转满 180° 后全松'],
+ butter:['花式','轻点或左右滑转 180°','K','按一次转 180°'],
+ waitButter:['花式','等转完再做下一步','K'],
+ tail:['花式','下滑压板尾，保持 0.4 秒','B','压板尾，保持 0.4 秒'],
+ ollie:['跳','按住跳，再松花式','空格','按住空格，再松 B'],
  hold:['跳','按住蓄力 0.6 秒','空格'],
  pop:['跳','松开起跳，方向回中','空格','松开起跳，松方向键'],
  spin:['跳','按住右拖至 360°，蓄满松手','空格 C','按住 0.6 秒后全松'],
- grab:['抓板','松跳后按住抓板','G','松开空格和 C，按 G'],
- ungrab:['抓板','落地前松手','G','落地前松开 G'],
+ grab:['花式','起跳后按住抓板','G','松开空格和 C，按 G'],
+ ungrab:['花式','落地前松手','G','落地前松开 G'],
  follow:['相机','跟随视角','Tab'],
  camera:['相机','点一下切远景','Tab','按一下切远景'],
  againCam:['相机','再点切低机位','Tab','再按切低机位'],
@@ -245,7 +245,7 @@ function showHands(touch){
 }
 // Highlight the real controls, including the active half of the split press button.
 // Both the demonstration and the live hint use these same physical targets.
-const handTargets={'刃':'edge','花':'butter','冲':'charge','跳':'jump','板头':'lh','板尾':'lt','抓板':'lh','相机':'view','摇杆':'pad','↑':'pad','↓':'pad','←':'pad','→':'pad'};
+const handTargets={'刃':'edge','花式':'butter','冲':'charge','跳':'jump','相机':'view','摇杆':'pad','↑':'pad','↓':'pad','←':'pad','→':'pad'};
 function pointHands(cue){
  const id=cue?.id||'',signature=mode+id;
  if(coach.pointing===signature)return;
@@ -255,7 +255,7 @@ function pointHands(cue){
  for(const b of describeCue(id,true).buttons){
   const key=handTargets[b];
   const el=$(key==='view'&&mode==='help'?'coachCam':key);
-  el.dataset.gesture=isRelease(id)?'松':key==='pad'?b:['pivot','spin','kicker'].includes(id)?'→':id==='flip'?'↓':''
+  el.dataset.gesture=isRelease(id)?'松':key==='pad'?b:['pivot','spin','kicker'].includes(id)?'→':id==='nose'?'↑':id==='flip'||id==='tail'?'↓':''
  }
 }
 function setGuideDevice(touch){

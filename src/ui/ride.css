@@ -7,7 +7,7 @@
 #arcLine.release i{background:#e4ff41}
 #run #hint.routeAlert{color:#fff4cf;border-left:3px solid #ffcc58;background:linear-gradient(112deg,#122744fa,#163c56e0);font-weight:850;box-shadow:0 .22em .5em #00203550}
 #run #hint.chasing{background:linear-gradient(to right,#08736f var(--chase),transparent var(--chase)) bottom/100% 3px no-repeat,#dfff51;color:#08213b;border-color:#fafeda;box-shadow:0 0 13px #defe5254}
-#runMetrics,body.hunting #race>.timebar,body.hunting #race>.meter,#wildName:empty{display:none}
+#runMetrics,body.hunting #scorebox,body.hunting #race>.timebar,body.hunting #race>.meter,#wildName:empty{display:none}
 body.hunting #runMetrics{display:flex;align-items:baseline;justify-content:center;gap:.65em;white-space:nowrap;font-size:clamp(11px,1.17vw,17px);font-weight:800;font-variant-numeric:tabular-nums}
 #runDistance{font:italic 950 1.6em/1.1 Arial,sans-serif}
 #runBest{color:var(--aqua);border-left:1px solid #cef5ff77;padding-left:.75em}
@@ -35,3 +35,40 @@ body.hunting #run.gliding #guideMeter{bottom:9%;width:min(62vw,350px);font-size:
 /* Leave distance, lives and controls in place during the valley glide. */
 #run #tech,#run #scorebox,#run #arcLine{transition:opacity .58s ease}
 #run.quietGlide #tech,#run.quietGlide #scorebox,#run.quietGlide #arcLine{opacity:0}
+/* Point along the actual thumb gesture, including with swapped controls. */
+body.hunting #pad[data-signal]:not([data-signal=""]):before{
+ content:'';position:absolute;pointer-events:none;inset:0;border-radius:50%;
+ background:conic-gradient(from 244deg,var(--cue,#78ffed) 52deg,transparent 52deg);
+ mask:radial-gradient(closest-side,transparent 88%,black 89%);transform:rotate(var(--dir,0deg)) scale(1.075);
+ animation:edgeCue .76s ease-in-out infinite alternate
+}
+#pad[data-signal^=right]{--dir:180deg;--cue:#ffb25c}
+#pad[data-signal=up]{--dir:90deg;--cue:#dcff35}
+#pad[data-signal=down]{--dir:-90deg;--cue:#ff816d}
+body.hunting #run #pad[data-signal$="-held"]:before{--cue:#dcff35;animation:none}
+body.hunting #pad:is([data-signal^=left],[data-signal^=right]):after{
+ content:'';position:absolute;width:9%;height:9%;top:45%;left:45%;pointer-events:none;
+ border:solid var(--cue,#78ffed);border-width:3px 0 0 3px;
+ transform:rotate(var(--dir,0deg)) translateX(calc(var(--d)*-.365)) rotate(-45deg)
+}
+body.hunting #pad[data-signal$="-held"]{--cue:#dcff35}
+body.hunting #jump:is([data-cue=hold],[data-cue=release]){
+ background:#123a58;box-shadow:0 0 0 3px var(--aqua),0 0 1.3em #56ebff
+}
+body.hunting #run #jump[data-cue=release]{background:var(--lime);color:#092640;box-shadow:0 0 0 3px white,0 0 1.3em #e2ff4f}
+@media(orientation:landscape){
+ /* Centre in the actual gap between the stick and the butter button. */
+ body.touch.hunting #run{
+  --stickSpace:calc(max(5.2vw,env(safe-area-inset-left) + 10px) + var(--d) + 12px);
+  --keySpace:calc(var(--inset) + 2.65*var(--unit) + 12px)
+ }
+ body.touch.hunting #run:not(.gliding):not(.rockStop) :is(#hint,#guideMeter){
+  left:var(--stickSpace);right:var(--keySpace);transform:none;margin-inline:auto;
+  max-width:calc(100% - var(--stickSpace) - var(--keySpace))
+ }
+ body.touch.hunting #run #hint{width:max-content}
+ body.touch.hunting.flip #run{--stickSpace:calc(max(5.2vw,env(safe-area-inset-right) + 10px) + var(--d) + 12px)}
+ body.touch.hunting.flip #run:not(.gliding):not(.rockStop) :is(#hint,#guideMeter){left:var(--keySpace);right:var(--stickSpace)}
+}
+@keyframes edgeCue{from{opacity:.64}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){body.hunting #pad[data-signal]:not([data-signal=""]):before{animation:none}}

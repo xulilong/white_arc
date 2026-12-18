@@ -246,9 +246,31 @@ function saveDiscoveries(s){
  }
  return {additions,earned}
 }
+// The same three readouts on the end screen in either client. Omit
+// encounters the rider never reached, but always show the route and time.
+function adventureReport(s,result){
+ const ride=[['到达',journeyZone(s.d)],['滑行时间',strtime(s.t)],['最高时速',(s.peak*3.6).toFixed(1)+' km/h'],
+  ['摔倒次数',s.fails],['等级进度',xpText()]];
+ const skill=[['弧门 / 落稳',s.bends+' / '+(s.cleanAir||0)],['干净换刃',s.turns]];
+ if(s.bestArc>.05)skill.push(['最长刻滑',s.bestArc.toFixed(1)+' m']);
+ if(s.jumps)skill.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
+ const finds=[['收集雪星',s.sparks],['成功脱险',s.escapes]];
+ if(Number.isFinite(s.rescueLedger?.at))ride.push(['雪山救援',distanceText(s.rescueLedger.at)]);
+ const add=(rows,pairs)=>{for(const pair of pairs)if(pair[1]>0)rows.push(pair)};
+ add(ride,[['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
+ add(skill,[['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
+ add(finds,[['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
+ return [
+  ['滑行距离',distanceText(result.score),ride],
+  ['技巧得分',(s.points+s.chain).toLocaleString('en-US'),skill],
+  ['新增图鉴',result.additions.length+' 项',finds]
+ ]
+}
 function resultChase(result){
  const gap=result.score-result.old;
  if(!result.old)return '首次留下雪迹';
+ if(gap===0)return '追平纪录　再滑 1 m 刷新';
+ if(gap<0&&gap>=-100)return '差 '+distanceText(-gap)+' 追平　'+distanceText(1-gap)+' 刷新';
  return gap>0?'新纪录　+'+distanceText(gap):'再滑 '+distanceText(1-gap)+' 破纪录'
 }
 function canRescue(s){

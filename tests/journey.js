@@ -65,7 +65,20 @@ for(const seed of [0,1,2,3]){
   while(a.d<261&&!a.finished&&a.t<20){
    run(a,1,{x:(nextBend(a.d)?.side||0)*frac,edge:true})
   }
-  assert.equal(a.bends,3);assert.equal(a.hearts,3)
+  assert.equal(a.bends,3);assert.equal(a.hearts,3);
+  const turn=at(118),gate=nextBend(turn.d),direction=gate.side<0?'left':'right';
+  assert.equal(padSignal(turn),direction);
+  assert(bendCue(turn,gate,true).includes(gate.side<0?'向左推杆':'向右推杆'));
+  assert(bendCue(turn,gate,false).includes(gate.side<0?'按住 A':'按住 D'));
+  run(turn,72,{x:gate.side*frac});
+  assert.equal(padSignal(turn),direction+'-held');
+  assert.equal(padSignal({...turn,edge:0}),direction);
+  assert.equal(padSignal({...turn,warning:'失衡'}),'');
+  assert.equal(padSignal({...turn,rockD:171,wave:2}),'down');
+  assert.equal(padSignal({...turn,rockD:171,wave:2,stop:true}),'');
+  assert.equal(padSignal({...turn,rockD:171,wave:0,stop:true}),'up');
+  assert.equal(padSignal({...turn,d:1450}),'');
+  assert.equal(padSignal({...turn,d:1450,rescueReady:true}),'up')
  }
  const b=at(sector+163.94,journeySign(1)*6.8);
  run(b,2,{x:journeySign(1)});
@@ -75,6 +88,12 @@ for(const [d,role] of [[375,'board'],[434,'selfie'],[1040,'spill'],[3200,'dash']
  const hit=at(d-54,0,16),f=features.find(f=>f.d===d);
  assert.equal(f.role,role);
  run(hit,1);assert(guestCue(hit).length);
+ if(role!=='board'&&role!=='duck'){
+  const centre={...hit,x:f.x},clear={...hit,x:f.x-f.side*5};
+  assert.equal(guestTurn(centre),-f.side);assert.equal(guestTurn(clear),0);
+  assert.match(guestCue(clear),/保持路线/);
+  if(!nextBend(hit.d))assert.equal(padSignal(centre),f.side>0?'left':'right')
+ }
  for(let i=0;i<900&&!hit.fall;i++)run(hit,1);
  assert.equal(hit.hearts,2,role);assert.equal(hit.why,guestLabels[role][1]);
  assert(hit.t>1.75,'ample reaction time');
@@ -88,6 +107,23 @@ for(const [d,role] of [[375,'board'],[434,'selfie'],[1040,'spill'],[3200,'dash']
   assert(safe.hearts===3&&safe.d>=d+36,role+' avoid at '+speed);
   assert.equal(safe.passedGuest,d);if(role==='board')assert(guestCue(safe).includes('自拍'));else assert.equal(guestCue(safe),'')
  }
+}
+// A first-time rider can follow the displayed hold / release instructions,
+// including a short human reaction delay. Straight coasting still hits it.
+for(const speed of [10,16,22,26]){
+ const s=at(321,0,speed);
+ while(s.t<10&&s.d<376&&boardCue(s)!=='hold')run(s,1);
+ assert.match(guestCue(s),/按住「跳」/);
+ assert.match(guestCue(s,false),/按住空格/);
+ assert.equal(boardCue({...s,x:7}),'');
+ run(s,24);
+ while(s.t<10&&s.d<376&&boardCue(s)!=='release')run(s,1,{jump:true});
+ assert.match(guestCue(s),/松开「跳」/);
+ run(s,18,{jump:true});run(s,1);
+ assert(s.air>0);
+ run(s,110);
+ assert(!s.fall&&s.hearts===3&&s.d>377,'board jump '+speed);
+ assert.equal(s.starName,'飞越雪板')
 }
 for(const d of [0,120,415,482,833,1160,1550,2196]){
  const s=at(d);run(s,2);assert.equal(s.hunt,'','unexpected hunt at '+d)
@@ -169,6 +205,7 @@ assert(far.d>100000&&!far.finished&&Number.isFinite(far.snowMeters));
 setTrack(1);
 const auto=run(fresh(),120*300);
 assert(auto.finished&&auto.hearts===0&&auto.fails===3&&auto.bends===0);
+assert(auto.t>=25&&auto.t<60&&auto.d>300&&auto.starAt>0&&auto.why&&auto.advice);
 const stars=allStars(),points=save.summit,total=save.coins;
 const receipt=settle(auto);assert.equal(receipt.score,Math.floor(auto.d));
 assert.equal(receipt,settle(auto));assert.equal(save.bestAdventure,receipt.score);
@@ -231,6 +268,10 @@ settled=null;
 const again=settle({...result,week:null,previousBest:oldBest,d:oldBest-1});
 assert.equal(again.old,oldBest);assert.equal(save.bestAdventure,oldBest);
 assert.equal(bestText({previousBest:1846}),'历史最佳  1,846 m');
+assert.equal(bestText({d:1888,previousBest:1846,t:14,pbFlash:10}),'历史最佳  1,888 m');
+assert.equal(bestText({d:1470,previousBest:1466,t:2,pbFlash:1,week:w}),'本周最佳  1,470 m');
+assert.equal(resultChase({score:987,old:1000}),'差 13 m 追平　14 m 刷新');
+assert.equal(resultChase({score:1000,old:1000}),'追平纪录　再滑 1 m 刷新');
 assert.equal(bestText({week:w,previousBest:1700}),'本周最佳  1,700 m');
 setTrack(1);journeyFlag=17345;
 for(let d=0;d<=17320;d+=125)extendJourney(d);
@@ -330,6 +371,15 @@ for(let k=0;k<8;k++){
  assert.equal(new Set(stages.map(i=>stretch(i).story)).size,12);
  for(const i of stages){
   const h=stretch(i).story,base=legStart(i)+32;
+  if(h===6){
+   const wait=at(base+42,0,15),f=activeStory(wait);
+   run(wait,360,{y:1});assert(wait.stop&&classPassing(wait));assert.equal(padSignal(wait),'');
+   const d=wait.d,lead=episodePos(f,wait)[0];
+   run(wait,210,{y:1});assert.equal(wait.d,d);assert(episodePos(f,wait)[0]<lead);
+   run(wait,1950,{y:1});assert(!classPassing(wait));assert.equal(padSignal(wait),'up');
+   assert.equal(taleCue(wait,'跳'),'');run(wait,180,{y:-1});
+   assert(!wait.stop&&wait.d>d&&wait.hearts===3)
+  }
   for(const speed of [11,19]){
    const lane=[1,5,1,0,1,2.25,-5,4,-3,-5.5,0,1][h];
    const s=at(base+3,lane,speed);s.t=10;s.energy=100;

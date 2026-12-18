@@ -50,7 +50,7 @@ for(const touch of [true,false]){
  const solo=ctx.racePages(touch,false),net=ctx.racePages(touch,true);
  assert.deepEqual(Array.from(solo,r=>r[0]),['gate','line','chase','butter','air']);
  assert.deepEqual(net.slice(0,-1),solo);assert.equal(net.at(-1)[0],'rank');
- assert.match(solo[3][5],touch?/「花」/:/K 或 L/);assert.match(solo[4][5],touch?/「跳」/:/空格/);
+ assert.match(solo[3][5],touch?/左右滑「花式」/:/K 或 L/);assert.match(solo[4][5],touch?/「跳」/:/空格/);
  for(const [id] of solo)assert.doesNotMatch(ctx.raceDiagram(id),/undefined|NaN/);
 }
 ctx.swipeScene(screen,d=>turns.push(d));

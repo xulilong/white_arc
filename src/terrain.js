@@ -655,7 +655,7 @@ function showTerrain(d,scouting=false){
  buildThrough(far+(scouting||d>0?80:0));
  for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
 }
-function rebuild(whole=false){
+function rebuild(whole=false,opening=false){
  for(const ch of chunks)releaseSection(ch)
  wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
  for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
@@ -663,5 +663,8 @@ function rebuild(whole=false){
  chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
  if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
- buildThrough(whole&&Number.isFinite(TOTAL)?TOTAL+140:sectionStart+305)
+ // The stationary mobile camera sees only up to 155 m. Build the spare
+ // section with the first movement, keeping the same seeded sequence.
+ const ahead=opening&&lowQuality?235:305;
+ buildThrough(whole&&Number.isFinite(TOTAL)?TOTAL+140:sectionStart+ahead)
 }

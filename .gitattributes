@@ -5,4 +5,5 @@
 *.mp3 binary
 docs/index.html -diff linguist-generated=true
 vendor/* linguist-vendored=true
+vendor/*.arc.min.js -diff linguist-generated=true
 docs/static/* -diff linguist-generated=true

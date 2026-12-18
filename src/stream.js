@@ -2,7 +2,9 @@
 // explores the menus. The compatibility pack still works without gzip.
 const arcFiles=@@MANIFEST@@;
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
-function loadMotion(file,progress,prefix){
+// Warm just the public lobby bytes during the ticket. Decoding and game
+// initialization wait for entry. Use the same request even on a fast tap.
+function requestMotion(file,progress){
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();let quiet;
   const ping=()=>{clearTimeout(quiet);quiet=setTimeout(()=>xhr.abort(),20000)};
@@ -10,65 +12,47 @@ function loadMotion(file,progress,prefix){
   xhr.onprogress=e=>{ping();if(progress)progress(Math.min(e.loaded,file.size),file.size)};
   xhr.onloadend=()=>clearTimeout(quiet);
   xhr.onabort=xhr.onerror=()=>reject(Error('雪场资源连接中断，请重试'));
-  xhr.onload=async()=>{
+  xhr.onload=()=>{
    if(xhr.status!==200||xhr.response?.byteLength!==file.size)return reject(Error('动作资源下载不完整，请重试'));
-   try{
-    let data=xhr.response;
-    if(file.gzip){
-     const decoded=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
-     data=await new Response(decoded).arrayBuffer()
-    }
-    if(data.byteLength!==file.raw)throw Error();
-    if(file===arcFiles.moves){
-     const packed=new Uint8Array(prefix.byteLength+data.byteLength);
-     packed.set(new Uint8Array(prefix));packed.set(new Uint8Array(data),prefix.byteLength);
-     resolve(readMotion(packed.buffer,arcFiles.first))
-    }else if(file===arcFiles.lobby||file===arcFiles.plainLobby){
-     const preview=readMotion(data,arcFiles.first,true);
-     preview.plain=!file.gzip;
-     resolve(preview)
-    }else resolve(readMotion(data))
-   }catch{reject(Error('动作资源解码失败，请重试'))}
+   resolve(xhr.response)
   };
   ping();xhr.send()
  })
 }
-// Positions use a reversible difference along vertices and then along poses.
-// Planar bytes let gzip compress nearby vertices even in the full precision rig.
-function readMotion(data,first=[],preview=false){
- const [count,indices,frames,step]=new Uint32Array(data,0,4);
- const order=first.concat(Array.from({length:36},(_,i)=>i).filter(i=>!first.includes(i)));
- const rows=preview?first.length:frames;
- if(!rows||order.length!==36||count>65535||!count||frames!==36||![1,16].includes(step)||
-  16+2*indices+count+rows*12*count!==data.byteLength)throw Error('模型数据异常');
- const packed=new Uint8Array(data);
- const rig=new ArrayBuffer(12+indices*2+(9*count+(count%2))*frames);
- new Uint32Array(rig,0,3).set([count,indices,frames/2]);
- new Uint16Array(rig,12,indices).set(new Uint16Array(data,16,indices));
- const gear=new Uint8Array(data,16+indices*2,count).slice();
- const shape=new Int8Array(frames*count*3),prior=new Int16Array(count*3);
- let src=16+indices*2+count;
- for(let row=0;row<rows;row++){
-  const i=order[row];
-  let dst=12+indices*2+i*(9*count+count%2);
-  const points=new Int16Array(rig,dst,count*3);dst+=count*6;
-  for(let axis=0;axis<3;axis++){
-   let p=0;
-   for(let j=0,k=axis;j<count;j++,k+=3){
-    prior[k]+=packed[src+j]|(packed[src+count+j]<<8);
-    p+=prior[k];points[k]=p*step
-   }
-   src+=count*2;
-  }
-  new Uint8Array(rig,dst,count*3).set(packed.subarray(src,src+count*3));
-  src+=count*3;
-  for(let axis=0;axis<3;axis++){
-   for(let j=0,k=i*count*3+axis;j<count;j++,k+=3)shape[k]=packed[src+j];
-   src+=count
-  }
- }
- return {rig,gear,shape,prefix:preview?data:null}
+const lobbyFile=canUnzip?arcFiles.lobby:arcFiles.plainLobby;
+let pendingLobby,lobbyProgress;
+if(location.protocol!=='file:'&&window.WebGL2RenderingContext){
+ pendingLobby=requestMotion(lobbyFile,n=>lobbyProgress?.(n));
+ // A failed speculative request should be retried normally on entry.
+ pendingLobby.catch(()=>{pendingLobby=null})
 }
+async function loadMotion(file,progress,prefix){
+ let data;
+ if(file===lobbyFile&&pendingLobby){
+  lobbyProgress=progress;
+  try{data=await pendingLobby}finally{pendingLobby=lobbyProgress=null}
+  progress?.(data.byteLength,file.size)
+ }else data=await requestMotion(file,progress);
+ try{
+  if(file.gzip){
+   const decoded=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+   data=await new Response(decoded).arrayBuffer()
+  }
+  if(data.byteLength!==file.raw)throw Error();
+  if(file===arcFiles.moves){
+   const packed=new Uint8Array(prefix.byteLength+data.byteLength);
+   packed.set(new Uint8Array(prefix));packed.set(new Uint8Array(data),prefix.byteLength);
+   return readMotion(packed.buffer,arcFiles.first)
+  }
+  if(file===arcFiles.lobby||file===arcFiles.plainLobby){
+   const preview=readMotion(data,arcFiles.first,true);
+   preview.plain=!file.gzip;
+   return preview
+  }
+  return readMotion(data)
+ }catch{throw Error('动作资源解码失败，请重试')}
+}
+@@UNPACK@@
 async function startArc(){
  if(location.protocol==='file:')return bootFailure('请通过网站访问，离线请打开单文件版');
  if(!window.WebGL2RenderingContext)return bootFailure('浏览器未开启 WebGL 2，请用系统浏览器打开');
@@ -103,6 +87,18 @@ async function startArc(){
  runWhiteArc(rig)
 }
 care.enter(()=>startArc().catch(e=>bootFailure(/webgl/i.test(e.message)?'无法启动 WebGL 2，请切换系统浏览器后重试':e.message||'雪场启动失败，请重试')));
-// Reserve the full poster for the ticket. A slow connection needs the
-// available bandwidth for the game the most, even on a long startup.
-if(document.getElementById('snowCare').open)revealPoster();
+// A low priority alone doesn't stop the poster competing with the game on 4G.
+// Wait for the script preloads, including any that finished before this script.
+if(document.getElementById('snowCare').open){
+ const scripts=[...document.querySelectorAll('link[rel="preload"][as="script"]')];
+ const ready=scripts.map(link=>new Promise(resolve=>{
+  if(performance.getEntriesByName?.(link.href).length)return resolve();
+  link.addEventListener('load',resolve,{once:true});
+  link.addEventListener('error',resolve,{once:true})
+ }));
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ // Browsers without preload events should still get the sharp ticket.
+ Promise.race([Promise.all([...ready,pendingLobby,wait(650)]),wait(5000)]).then(()=>{
+  if(document.getElementById('snowCare').open)revealPoster()
+ }).catch(()=>{})
+}

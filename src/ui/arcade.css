@@ -1,5 +1,4 @@
 /* White Arc / competition livery */
-body{--lime:#daff45;--aqua:#76fff2;--ice:#e7f8ff;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);--corner:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .iconArt{width:32px;height:32px;display:block}
 
 #fitting:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(116deg,transparent 0 13px,#b2f5ff0c 13px 14px);mask-image:linear-gradient(90deg,black,transparent 30%,transparent 77%,black)}

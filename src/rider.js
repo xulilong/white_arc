@@ -26,7 +26,7 @@ function installRider({rig,gear,shape,prefix}){
  if(hairLimit<0)hairLimit=idxN;
  riderGeo.setDrawRange(0,hairLimit)
 }
-installRider(@@INITIAL_RIG@@);
+installRider(initialRig);
 let rideMat=shader(`attribute vec3 shade;varying vec3 c;varying vec3 vpos;uniform float lumi;
 void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
  c=(shade*vec3(.96,.998,1.05))*lumi;

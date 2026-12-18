@@ -188,9 +188,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 - 修改滑手模型时，先用 `python3 scripts/rider/bake.py` 生成首屏和高清动作网格（需要 C++17 编译器），再照常构建。日常构建直接使用仓库里的模型文件。
 - `server/` 提供可选的 Node.js 房间服务，与好友直连版共用竞速逻辑。
 - `docs/` 是 GitHub Pages 发布目录。重新构建后请将 `docs/index.html` 和 `docs/static/` 一起提交到 `main`。直接打开本地文件试玩可用 `build/白弧-单文件.html`。
-- 网页版先显示通行证，已同意的玩家直接进入加载流程。大厅只需 3 个待机姿势和起点附近的雪道。其余 33 个姿势在后台补齐，开滑、教学和联机等待动作就绪后才开始。旧浏览器使用未压缩的待机模型和兼容包。高清模型与贴图只在菜单中切换，流畅或省流量模式跳过自动高清下载。
-- `scripts/motion_pack.py` 对网格顶点和动作帧做差分编码。测试会核对高清数据无损还原、轻量版顶点误差、资源版本和启动包大小。
-- `vendor/` 包含 [Three.js](vendor/THREE-LICENSE) 和 [PeerJS](vendor/peerjs-LICENSE) 及其许可证。
+- Pages 在通行证显示期间预取同源脚本和 3 个待机姿势的静态数据。进入后才执行游戏程序、读取滑手存档和解码模型。快速入场会跳过高清封面。其余 33 个姿势在后台补齐，开滑、教学和联机等待动作就绪后才开始。旧浏览器使用未压缩的待机模型和兼容包。高清模型与贴图只在菜单中切换，流畅或省流量模式跳过自动高清下载。
+- `scripts/motion_pack.py` 对网格顶点和动作帧做差分编码。单文件版内嵌同一份无损高清包，优先使用浏览器解压，不支持时使用内置的 fflate。测试会核对高清数据逐字节还原、轻量版顶点误差、预取重试、资源版本和启动包大小。
+- `vendor/` 包含 [Three.js](vendor/THREE-LICENSE)、[PeerJS](vendor/peerjs-LICENSE) 和 [fflate](vendor/fflate-LICENSE) 及其许可证。日常构建直接读取精简版依赖。更新 Three.js 或新增 `T.*` 接口时，在项目目录运行 `npm install --no-save --no-package-lock esbuild@0.25.12 fflate@0.8.3` 和 `node scripts/vendor.cjs`，再重新构建。
 
 ## 可选的独立房间服务
 

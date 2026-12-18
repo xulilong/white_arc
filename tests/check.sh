@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 scripts/build.py
 node tests/stream-checks.cjs
+node tests/startup.cjs
 node tests/boot.cjs
 node tests/audio.cjs
 node tests/launch.cjs

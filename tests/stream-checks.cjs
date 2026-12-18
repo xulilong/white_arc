@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),zlib=require('node:zlib'),crypto=require('node:crypto');
 const page=fs.readFileSync('docs/index.html','utf8');
-assert(page.length<150000);
+assert(Buffer.byteLength(page)<100000);
 // Splash, UI and tab icon share the same paths without waiting for an image request.
 const badge=fs.readFileSync('assets/white-arc.svg','utf8').trim();
 const turns=badge.match(/<svg[^>]*>([\s\S]+)<\/svg>/)[1].trim();
@@ -62,7 +62,9 @@ for(const name of ['carve.webp','carve-tall.webp']){
  assert(art.includes(fs.readFileSync('assets/quick/'+name).toString('base64')))
 }
 assert(art.includes('fetchpriority="low"'));
-const decode=vm.runInNewContext('('+page.slice(page.indexOf('function readMotion('),page.indexOf('async function startArc('))+')');
+const reader=fs.readFileSync('src/unpack.js','utf8');
+assert(page.includes(reader)&&standalone.includes(reader));
+const decode=vm.runInNewContext('('+reader+')');
 function rawFile(file){
  const packed=resource(file.url);
  assert.equal(packed.length,file.size);
@@ -134,7 +136,10 @@ for(const file of programs)assert(page.includes('rel="preload" as="script" href=
 assert(page.includes('care.enter(()=>startArc()'));
 assert(!page.includes('whitearc-save-1:'),'game save should stay behind the ticket');
 const startup=zlib.gzipSync(page).length+programs.reduce((sum,file)=>sum+zlib.gzipSync(resource(file)).length,0)+manifest.lobby.size;
-assert(startup<600000);
+assert(startup<540000);
+assert(standalone.includes("motionBytes('"+resource(manifest.hd.url).toString('base64')+"')"));
+assert(!standalone.includes('Array.from(atob('));
+assert(standalone.indexOf('care.enter(')<standalone.indexOf('var THREE='));
 assert(manifest.lobby.size+manifest.moves.size<manifest.quick.size*1.03,'no full rig duplication');
 resource(manifest.sky);resource(manifest.pine);
 console.log('Exact lobby poses, 36-pose continuation, compatibility and HD OK, startup gzip estimate:',startup);

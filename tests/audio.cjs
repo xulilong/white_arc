@@ -1,5 +1,11 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+// Validate the actual assets too. The routing test below uses lightweight buffers.
+const master=name=>fs.readFileSync('assets/music/'+name+'.mp3');
+assert(!master('summit').equals(master('descent')), 'Lobby and ride must have separate scores');
+for(const name of ['summit','descent']){
+ assert(master(name).equals(fs.readFileSync('docs/static/'+name+'.mp3')), 'Published track is stale: '+name);
+}
 const events={},downloads=[],started=[];
 const listen=(type,handler)=>events[type]=handler;
 const param=()=>({value:0,setTargetAtTime(n){assert(Number.isFinite(n));this.value=n}});

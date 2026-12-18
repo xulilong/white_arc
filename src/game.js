@@ -158,19 +158,10 @@ function awardJourney(s){
  prizeCodes.forEach((code,i)=>{if(won&(1<<i)&&!save.owned.includes(code))save.owned.push(code)});
  return won
 }
-function trainingRoute(s){
- const stop=s.knockAt??s.d,lap=Math.floor(stop/(6*sector)),z=stop%sector;
- const e=expedition(stop);
- if(e)return {start:expeditionAt(lap)-19,end:expeditionAt(lap)+165,seed:journeySeed,name:events[e.type]};
- if(forking(stop))return {start:lap*6*sector+624,end:lap*6*sector+818,seed:journeySeed,name:'山口岔路'};
- if(s.why.includes('落石'))return {start:stop-z+264,end:stop-z+344,seed:journeySeed,name:'落石刹停'};
- if(z>=140&&z<=264)return {start:stop-z+116,end:stop-z+265,seed:journeySeed,name:'连续换刃'};
- return {start:Math.max(0,stop-46),end:stop+22,seed:journeySeed,name:'险段重试'}
-}
 let adventureChoice={};
 
 function flushSnow(){
- if(matchType==='adventure'&&typeof state!=='undefined'&&state.hearts!=null&&!state.trial&&state.week==null&&state.d>(save.bestAdventure||0)){
+ if(matchType==='adventure'&&typeof state!=='undefined'&&state.hearts!=null&&state.week==null&&state.d>(save.bestAdventure||0)){
   save.bestAdventure=Math.floor(state.d);commit()
  }else if(unflushedTicks)commit()
 }
@@ -202,7 +193,6 @@ function trainingStep(s){
 function settle(s,official=null){
  if(settled)return settled;
  if(matchType==='adventure'){
-  if(s.trial)return settled={score:Math.floor(Math.min(s.d,s.trial.end)-s.trial.start),old:0,coins:0,xp:0};
   const score=Math.floor(s.d),old=s.previousBest??(save.bestAdventure||0),coins=Math.floor(score/100)*8+s.bends*2+s.triples*12+s.foxWins*15+s.clears*15+s.goldPass*12+s.eventWins*25;
   if(s.week!=null)weeklyEntry(s.week,{name:save.nick,d:score,bends:s.bends,air:s.cleanAir||0},true);
   else save.bestAdventure=Math.max(save.bestAdventure||0,old,score);

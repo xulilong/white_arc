@@ -1,3 +1,128 @@
+// Each group is owned and disposed by its terrain section. Steering,
+// animation, replays and contact all sample the same guest trajectory.
+function buildGuest(group,f){
+ const photo=f.role==='selfie',dash=f.role==='dash',duck=f.role==='duck';
+ const pink=col(0xff649d),lemon=col(0xffdf31),blue=col(0x14bef9),orange=col(0xff5925);
+ for(let i=0;i<(dash?2:1);i++){
+  const root=new T.Group(),pivot=new T.Group(),body=new Batch(),base=new Batch();
+  group.add(root);root.add(pivot);root.visible=false;
+  const lightSuit=photo&&f.side>0;
+  const coat=photo?(lightSuit?snowWhite:pink):dash?(i?blue:orange):lemon;
+  const shadow=col(0x6381a1);
+  let flash,spray,legs;
+  if(duck){
+   // Striped inflatable with an open centre and a raised duck head.
+   const pt=(j,k)=>{
+    const a=j*PI/14,b=k*PI/5,r=.82+.39*Math.cos(b);
+    return [r*Math.cos(a),.38+.36*Math.sin(b),r*Math.sin(a)]
+   };
+   for(let j=0;j<28;j++)for(let k=0;k<10;k++)
+    body.q(pt(j,k),pt(j+1,k),pt(j+1,k+1),pt(j,k+1),dim(j%7===0?white:lemon,.8+.23*Math.sin(k*PI/5)));
+   oval(body,0,.9,-.79,.35,.54,.33,0,lemon);
+   oval(body,0,1.32,-.86,.48,.44,.45,0,lemon);
+   oval(body,0,1.21,-1.29,.31,.11,.26,0,orange);
+   for(const k of [-1,1]){
+    oval(body,k*.34,1.4,-1.13,.073,.089,.07,0,navy);
+    oval(body,k*.351,1.43,-1.16,.027,.027,.027,0,white)
+   }
+  }else{
+   // Padded, tapered limbs, fitted boots, poles, helmet and mirrored lens.
+   const pants=photo||dash?body:new Batch();
+   const limb=(a,b,r,c,part=body)=>{
+    const [x,y,z]=a,[u,v,w]=b;
+    for(let j=0;j<3;j++){
+     const t=(j+.5)/3;
+     oval(part,mix(x,u,t),mix(y,v,t),mix(z,w,t),r,r*1.23,r,0,dim(c,1-j*.064))
+    }
+   };
+   for(const k of [-1,1]){
+    const x=k*.205;
+    if(!photo){
+     base.box(x,.024,0,.139,.054,1.87,navy);
+     base.box(x,.079,0,.14,.016,1.86,coat);
+     base.tube([x,.056,-.93],[x,.14,-1.08],.14,coat,true)
+    }
+    base.box(x,.092,-.04,.196,.15,.36,steel);
+    oval(pants,x,.24,0,.123,.18,.15,0,navy);
+    limb([x,.32,0],[x,.54,-.15],.135,photo?(lightSuit?navy:white):steel,pants);
+    limb([x,.57,-.16],[k*.14,.91,.07],.15,photo&&!lightSuit?snowWhite:navy,pants);
+    const hand=photo?(k>0?[.61,1.48,.27]:[-.56,1.84,.12]):[k*(dash?.52:.67),dash?.98:1.39,dash?-.14:.07];
+    const elbow=[k*.436,photo?1.37:1.09,.068];
+    limb([k*.24,1.36,0],elbow,.113,coat);
+    limb(elbow,hand,.092,photo?white:coat);
+    oval(body,...hand,.11,.129,.11,0,navy);
+    if(!photo){
+     const tip=[k*.86,.1,.91];
+     body.tube(hand,tip,.033,steel,true);
+     oval(body,...tip,.095,.026,.087,0,coat)
+    }
+   }
+   if(pants!==body)legs=pants.build(geoMat,root);
+   oval(body,0,1.16,.018,.338,.444,.272,0,coat);
+   oval(body,0,1.04,.014,.344,.091,.284,0,photo?(lightSuit?navy:white):white);
+   oval(body,0,1.44,0,.318,.138,.268,0,navy);
+   oval(body,0,1.695,0,.257,.286,.26,0,photo?white:navy);
+   oval(body,0,1.766,0,.271,.234,.27,0,photo?(lightSuit?navy:pink):coat);
+   oval(body,0,1.69,0,.277,.071,.279,0,white);
+   oval(body,0,1.705,-.206,.26,.127,.109,0,navy);
+   oval(body,0,1.71,-.237,.235,.093,.1,0,photo?col(0x53dcff):blue);
+   if(photo){
+    base.box(0,.025,0,1.71,.075,.33,navy);
+    base.box(0,.101,0,1.73,.014,.34,pink);
+    for(const k of [-1,1]){
+     oval(base,k*.836,.105,0,.118,.06,.177,0,pink);
+     limb([k*.213,1.61,-.096],[k*.256,1.18,-.242],.062,col(0x352438));
+     oval(body,k*.155,2.092,0,.093,.247,.08,-k*.23,white);
+     oval(body,k*.155,2.098,-.062,.054,.17,.031,-k*.23,pink)
+    }
+    body.tube([.55,1.42,.26],[1.22,2.03,-.48],.062,navy,true);
+    body.box(1.22,1.94,-.48,.26,.43,.062,navy);
+    body.box(1.22,1.97,-.446,.21,.37,.01,blue);
+    const light=new Batch();
+    for(let j=0;j<4;j++){
+     const a=j*PI/4,dx=Math.cos(a)*.34,dy=Math.sin(a)*.34;
+     light.tube([-dx,-dy,0],[dx,dy,0],.051,white,true)
+    }
+    flash=light.build(geoMat,pivot);flash.position.set(1.22,2.19,-.534)
+   }else{
+    const dust=new Batch();
+    for(let k=0;k<12;k++)oval(dust,Math.sin(k*67)*.79,.14+(k%4)*.106,.43+k*.121,.17,.1,.23,0,k%2?white:snowWhite);
+    spray=dust.build(geoMat,root)
+   }
+  }
+  oval(base,0,.022,.04,duck?1.17:photo?.91:.49,.014,photo?.32:1,0,shadow);
+  base.build(geoMat,root);body.build(geoMat,pivot);
+  wildlife.push({f,i,root,pivot,flash,spray,legs})
+ }
+}
+function moveGuest({f,i,root,pivot,flash,spray,legs},s){
+ const {d,x,p,fall,out}=guestPose(f,s,i),left=d-s.d;
+ root.visible=!out&&left> -6&&left<110;
+ if(!root.visible)return;
+ root.position.set(x,heightAt(d)+.02,-d);
+ root.rotation.x=Math.atan(slopeAt(d));
+ const wobble=Math.sin(s.t*5+i);
+ if(f.role==='duck'){
+  pivot.rotation.y=f.side*1.22;
+  pivot.rotation.z=.12*wobble;pivot.position.y=.065*(1+wobble)
+ }else if(flash){
+  root.rotation.y=2.68;
+  pivot.rotation.z=.064*Math.sin(s.t*2.9);
+  flash.visible=left>4&&left<33&&s.t%1.36<.14
+ }else{
+  const dash=f.role==='dash';
+  root.rotation.y=f.side*(dash?.47*smooth(48,13,p)-.57*smooth(63,88,p):.24+fall*1.09);
+  pivot.rotation.z=(dash?.095:.24)*wobble*(1-fall);
+  if(legs){
+   legs.rotation.x=fall*1.3;legs.position.y=.086*fall;
+   const tilt=fall*(1.3-1.03*smooth(25,42,p));
+   pivot.rotation.x=tilt;
+   pivot.position.set(0,.086*fall+.87*(Math.cos(legs.rotation.x)-Math.cos(tilt)),.87*(Math.sin(legs.rotation.x)-Math.sin(tilt)))
+  }else pivot.rotation.x=-.23;
+  spray.visible=dash||fall>0&&fall<1;
+  spray.scale.setScalar(dash?.58+.14*wobble:Math.sin(PI*fall)*1.4)
+ }
+}
 // Avalanche country. All distances and openings use the collision features.
 function wildArt(b,group,f,emit,trees){
  if(f.kind==='paw'||f.kind==='lake')return wildTrack(b,group,f);
@@ -34,7 +159,7 @@ function wildArt(b,group,f,emit,trees){
   const gate=kind==='bend',tone=!gate?cyan:side<0?cyan:orange;
   for(const dir of [-1,1]){
    const m=x+dir*r,end=centerAt(d)+dir*(w+.9);
-   for(let i=0;i<abs(end-m);i+=1.65){
+   for(let i=0;!f.warmup&&i<abs(end-m);i+=1.65){
     const a=m+i*dir,h=(gate?1.58:4.92)+.54*Math.sin(i*4+d),t=a+dir*1.64;
     const tip=[a+dir*.22,y+h,z-.32],base=[a,y-.22,z],front=[t,y-.22,z],edge=[t,y+h*.55,z-.02];
     b.q(base,tip,edge,front,col(0x315977));b.q(base,tip,edge,edge,col(0x518ab2));
@@ -128,11 +253,64 @@ function moveWild(entry,s){
  }
 }
 
+// Fine windblown powder at the lens and a sloped, three-dimensional
+// moving front of spindrift share the same clock, pressure and fade.
+function makeSlide(){
+ const geo=new T.BufferGeometry();
+ attr(geo,'position',[-1,-1,0,3,-1,0,-1,3,0],3);
+ const sheet=shader(`varying vec2 q;
+ void main(){q=position.xy;gl_Position=vec4(q,0.,1.);}`,`
+ varying vec2 q; uniform sampler2D grain;
+ uniform float tm,nearby,hit,width,opacity;
+ float n(vec2 p){return texture2D(grain,p/1024.).r-.5;}
+ void main(){
+  float edge=abs(q.x);
+  float front=max(.84*edge-.32*q.y,-.78*q.y+.25*edge*edge);
+  float depth=front-.96+.42*nearby+1.32*hit;
+  if(depth<-.43)discard;
+  vec2 p=q*vec2(6.*width,3.6);
+  p*=1.+.22*sin(tm*1.3+edge*3.);
+  p.y+=.52*cos(p.x*1.65+tm*1.48)-tm*1.73;
+  p.x+=.46*sin(p.y*1.45+tm*.9)+tm*1.13;
+  float bank=n(p*.98)+.55*n(p*2.14-tm*.42);
+  vec2 flow=p+vec2(bank*.44,bank*.53);
+  float plume=bank+.32*n(flow*4.6)+.21*n(flow*10.3+tm)+.13*n(flow*24.1)+.08*n(flow*56.);
+  float mass=depth+.29*plume;
+  float a=.76*smoothstep(-.12,.25,mass)+.23*smoothstep(-.34,.18,depth);
+  float light=clamp(.67-.26*depth+plume*.49-.16*sin(p.y*2.4+bank*4.-tm*1.2),0.,1.);
+  vec3 c=mix(vec3(.47,.66,.82),vec3(1.),light);
+  gl_FragColor=vec4(c,a*opacity);
+ }`,{grain:dust},{transparent:true,depthWrite:false,depthTest:false});
+ const snow=new T.Mesh(geo,sheet);snow.frustumCulled=false;snow.renderOrder=3;
+ const bits=new T.BufferGeometry(),spray=[];
+ for(let i=0;i<(smallDevice?610:1030);i++)spray.push(i*.618034%1,i*.732051%1,i*.414214%1);
+ attr(bits,'position',spray,3);
+ const flakes=shader(`
+ uniform float tm,nearby,hit,width,opacity,pixels;
+ varying float alpha;
+ void main(){
+  float life=fract(position.y+tm*(.56+position.z*.74));
+  float x=position.x*14.-7.;
+  float side=smoothstep(.34,4.1,abs(x));
+  float crest=.3+side*(.9+1.66*nearby)+hit*1.9;
+  float z=2.33-1.69*nearby-side*4.5-hit*1.9;
+  float y=crest*(position.z*.62+life*(2.6-2.72*life));
+  vec3 p=vec3((x+life*sin(x*9.)*.9)*width,y,z-life*(1.1+position.z*3.5));
+  vec4 v=modelViewMatrix*vec4(p,1.);
+  gl_Position=projectionMatrix*v;
+  gl_PointSize=clamp(pixels*(.013+.065*position.z)/max(1.,-v.z),1.,16.);
+  alpha=opacity*sin(life*3.14159);
+ }`,`varying float alpha;void main(){gl_FragColor=vec4(.93,.98,1.,alpha*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));}`,
+ {pixels:1},{transparent:true,depthWrite:false});
+ for(const k of ['tm','nearby','hit','width','opacity'])sheet.uniforms[k]=flakes.uniforms[k]={value:0};
+ const sprayCloud=new T.Points(bits,flakes);sprayCloud.frustumCulled=false;sprayCloud.renderOrder=4;snow.add(sprayCloud);
+ scene.add(snow);return snow
+}
 // One pack and one pair of wings per scene, shared across runs.
 let escapeRig;
 function makeEscape(){
- const pack=[],wings=new T.Group(),snow=new T.Group();
- scene.add(wings,snow);
+ const pack=[],wings=new T.Group(),snow=makeSlide();
+ scene.add(wings);
  for(const side of [-1,1]){
   const group=new T.Group(),legs=[],body=new Batch(),tail=new Batch(),wing=new Batch();
   scene.add(group);
@@ -176,14 +354,16 @@ function makeEscape(){
   wing.tube([side*.16,1,.24],[side*1.21,1.63,-.41],.149,navy,true);
   wing.tube([side*1.21,1.63,-.41],[side*3.39,2.34,-.15],.098,ice,true);
   wing.build(geoMat,wings);
-  const cloud=new Batch();
-  for(let j=0;j<15;j++){
-   const size=.84+1.52*Math.sin(j*.69)**2;
-   oval(cloud,side*(3.4+1.44*j),.51+.57*Math.cos(j*4),1-j*1.06,size*1.36,size,size,0,dim(snowWhite,1+j%4*.054))
-  }
-  cloud.build(geoMat,snow)
+
  }
  return {pack,wings,snow}
+}
+// A short visual coda only. The simulation, distance and replay stop on impact.
+const lastHitSeconds=1.55;
+function lastHitPose(s,elapsed){
+ const phase=Math.min(elapsed,.52);
+ return {...s,t:s.t+elapsed,fall:1.38-phase*.72,speed:s.speed*Math.exp(-6*phase),
+  jolt:Math.max(0,1-5*phase),boostFX:0}
 }
 function animateEscape(s,ready){
  const active=!ready&&matchType==='adventure'&&s.gap!=null&&mode!=='help'&&mode!=='finish';
@@ -197,10 +377,14 @@ function animateEscape(s,ready){
   wings.scale.x=(portrait?.58:1)*(.2+.8*smooth(0,.36,Math.min(4.4-s.glide,s.glide)))
  }
  if(snow.visible){
-  const lift=1-exit;
-  snow.position.set(s.x,heightAt(s.d)+.16+Math.sin(s.t*6)*.24,-s.d+.37+s.gap*.021+9*exit);
-  snow.rotation.y=.07*Math.sin(s.t*2);
-  snow.scale.set((portrait?.54:1)*(.86+.011*s.gap+exit),lift*(1.58-s.gap*.024),1)
+  const u=snow.material.uniforms,hit=s.fall&&s.gap<=0?1:0;
+  snow.position.set(s.x,heightAt(s.d),-s.d);
+  snow.rotation.x=Math.atan(slopeAt(s.d));
+  u.tm.value=s.t%512;u.nearby.value=1-clamp(s.gap/36);
+  u.hit.value=hit*(1-smooth(.07,.72,exit));
+  u.width.value=clamp(cam.aspect/1.54,.36,1);
+  u.opacity.value=(1-smooth(hit?.24:0,1,exit))*(s.hunt?smooth(0,.36,10.5-s.huntTime):1);
+  snow.children[0].material.uniforms.pixels.value=pxh
  }
  for(const {group,legs,plume,side,shadow} of pack){
   shadow.visible=group.visible=hunt==='wolf';if(!group.visible)continue;
@@ -218,9 +402,13 @@ function animateEscape(s,ready){
 
 // Terrain is continuous at sector boundaries. Only the exposed side drops
 // away on the ridge. The lake and the forest use different shore profiles.
+function shoreWeight(d,zone){
+ const seam=Math.round(d/sector)*sector;
+ return mix(+(wildZone(seam-1)===zone),+(wildZone(seam)===zone),smooth(-52,52,d-seam))
+}
 function wildBanks(b,trees,from,to,emit){
  for(let n=from;n<to;n+=20){
-  const zone=wildZone(n),forest=zone===3,lake=zone===4;
+  const zone=wildZone(n),forest=shoreWeight(n+10,3),lake=shoreWeight(n+10,4);
   for(const side of [-1,1]){
    const edge=d=>centerAt(d)+side*halfAt(d);
    if(zone===2||zone===5){
@@ -234,11 +422,11 @@ function wildBanks(b,trees,from,to,emit){
      }
     }
    }else{
-    const pt=(k,h)=>[edge(k)+side*h,heightAt(k)+(lake?0:h*.24),-k];
-    b.q(pt(n,0),pt(n+20,0),pt(n+20,95),pt(n,95),lake?col(0x6693be):col(0x88aace));
-    for(let i=0;i<(lake?3:forest?17:9);i++){
-     const d=n+20*rand(),x=edge(d)+side*((lake?38:0)+rand()**1.85*31),y=heightAt(d)-.69;
-     const h=6+rand()*13+(forest?5:0),w=h*.22,k=Math.floor(rand()*4);
+    const pt=(k,h)=>[edge(k)+side*h,heightAt(k)+h*.24*(1-shoreWeight(k,4))*smooth(0,48,Math.min(k%sector,sector-k%sector)),-k];
+    b.q(pt(n,0),pt(n+20,0),pt(n+20,95),pt(n,95),dim(col(0x88aace),1-.16*lake));
+    for(let i=0;i<Math.round(9+8*forest-6*lake);i++){
+     const d=n+20*rand(),x=edge(d)+side*(38*lake+rand()**1.85*31),y=heightAt(d)-.69;
+     const h=6+rand()*13+5*forest,w=h*.22,k=Math.floor(rand()*4);
      for(const v of [-1,1]){
       trees.q([x-w,y,-d+w*v*.65],[x+w,y,-d-w*v*.65],[x+w,y+h,-d-w*v*.65],[x-w,y+h,-d+w*v*.65],dim(snowWhite,.68+.33*rand()),k*.25+.002,k*.25+.248)
      }

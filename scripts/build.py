@@ -192,6 +192,10 @@ def fast_pages(page, rooms, hd):
     # Deliver post-boot menus with the engine, keeping the first paint self-contained.
     head, rest = shell.split('<style id="playStyles">', 1)
     style_text, tail = rest.split("</style>", 1)
+    # These styles are transferred as a JS string. Avoid shipping comments
+    # and escaping thousands of otherwise redundant line breaks.
+    style_text = re.sub(r'/\*.*?\*/', '', style_text, flags=re.S)
+    style_text = re.sub(r'\s*([{};])\s*', r'\1', style_text)
     shell = head + tail
     styles = ("document.head.appendChild(document.createElement('style')).textContent="
               + json.dumps(style_text, ensure_ascii=False) + ";\n")

@@ -31,31 +31,21 @@ function weeklyLink(week,{name,d,bends,air}){
  const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://xulilong.github.io/white_arc/';
  return base+'#snow='+encodeURIComponent(JSON.stringify([week,name,d,bends,air]))
 }
-function openExpeditions(weekly=false){
+function openWeekly(){
  const dlg=$('journeyDesk'),w=snowWeek(),board=weeklyResults(w);
  const visitor=readChallenge(location.hash,w),canAdd=visitor&&!board.guests.some(g=>g.name===visitor.name&&byAdventure(g,visitor)<=0);
  const ranks=[...(board.best?[{...board.best,me:true}]:[]),...board.guests].sort(byAdventure);
  const date=new Date(w*604800000+4*86400000),period=(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日 起';
- const mark=(i)=>save.stamps&(1<<i)?'✦ '+getPiece(...prizeCodes[i].split('-')).name:'◇ '+getPiece(...prizeCodes[i].split('-')).name;
- dlg.dataset.week=weekly?'on':'off';
  dlg.innerHTML='<button id="trekBack" aria-label="返回雪道冒险">‹　雪道冒险</button>'+
- '<div id="trekTabs"><button aria-pressed="'+!weekly+'">奇遇练习</button><button aria-pressed="'+weekly+'">每周挑战</button></div>'+
- (weekly?'<div id="weekTrack"><div><em>WEEK　'+period+'</em><h2>本周同线</h2><p>周一更新　·　距离 / 弧门 / 落稳</p>'+
+ '<div id="weekTrack"><div><em>WEEK　'+period+'</em><h2>本周同线</h2><p>周一更新　·　距离 / 弧门 / 落稳</p>'+
  (canAdd?'<button id="acceptRival">加入好友　'+safeName(visitor.name)+'　'+visitor.d+' m</button>':'')+
  '<button id="weekPlay">开始挑战　»</button></div><div><h3>好友榜　<small>本机 · 分享链接比成绩</small></h3>'+
  '<div class="weekRanks">'+(ranks.map((v,i)=>'<p class="'+(v.me?'own':'')+'"><i>'+(i+1)+'</i><b>'+safeName(v.name)+(v.me?' · 我':'')+'</b><strong>'+v.d+' m</strong><span>'+v.bends+' / '+v.air+'</span></p>').join('')||'<p>完成本周首滑，留下成绩</p>')+'</div>'+
- (board.best?'<button id="shareBest">复制我的挑战链接　↗</button>':'')+'</div></div>':
- '<div id="trekGrid">'+[3,0,1,2].map((i,k)=>'<button data-trial="'+i+'" style="--plate:url('+atlasPhotos[[2,1,5,10][k]]+')"><small>0'+(k+1)+'　/　'+mark(i)+'</small><b>'+[...events,'山口岔路'][i]+'</b><span>'+['选线过山口','登车连跳','踏冰过河','循烟接应'][k]+'　»</span></button>').join('')+'</div><p class="stampNote">练习不计成绩　·　在正式冒险中收集纪念章，领取装备</p>');
+ (board.best?'<button id="shareBest">复制我的挑战链接　↗</button>':'')+'</div></div>';
  if(!dlg.open)dlg.showModal();
  $('trekBack').onclick=()=>dlg.close();
- all('#trekTabs button',(b,i)=>b.onclick=()=>openExpeditions(!!i));
- all('#trekGrid button',b=>b.onclick=()=>{
-  const i=+b.dataset.trial;
-  dlg.close();startAdventure({trial:i===3?{start:624,end:818,seed:7,name:'山口岔路'}:{start:expeditionAt(0)-19,end:expeditionAt(0)+165,seed:i,name:events[i]}})
- });
- if(!weekly)return;
  $('weekPlay').onclick=()=>{dlg.close();startAdventure({weekly:true})};
- if(canAdd)$('acceptRival').onclick=()=>{weeklyEntry(w,visitor);commit();openExpeditions(true)};
+ if(canAdd)$('acceptRival').onclick=()=>{weeklyEntry(w,visitor);commit();openWeekly()};
  if(board.best)$('shareBest').onclick=async()=>{
   const url=weeklyLink(w,board.best);
   try{await navigator.clipboard.writeText(url);ui('shareBest','已复制　✓')}
@@ -76,7 +66,7 @@ function menuSolo(){
  const options=[
   ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
   ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'最远纪录　'+best.toLocaleString('en-US')+' m':'3 颗心　/　穿越六大雪域','开始冒险',()=>startAdventure()]
+  ['hubAdventure','雪道冒险','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure()]
  ];
  const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
  const arrow=menuArrow;
@@ -85,7 +75,7 @@ function menuSolo(){
   '<div class="sceneShade"></div><div class="snowDust"></div>'+
   '<button id="soloBack" aria-label="返回主大厅">'+arrow+'单机模式</button>'+
   raceEntry('soloRules')+
-  '<div id="journeyLinks"><button id="trekTrain">奇遇练习</button><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
+  '<div id="journeyLinks"><button id="trekWeek">每周挑战'+(readChallenge(location.hash,snowWeek())?' •':'')+'</button></div>'+
   '<div id="soloFocus" aria-live="polite" aria-atomic="true"></div>'+
   '<div id="soloStrip" role="group" aria-label="选择单机玩法">'+options.map(([id,name,en,icon],i)=>
    '<button id="'+id+'" aria-pressed="false"><span style="background-image:'+images[i]+'"></span><b>'+name+'</b></button>'
@@ -104,8 +94,7 @@ function menuSolo(){
   $('soloGo').firstElementChild.textContent=action;
   $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('journeyLinks',soloIndex===2)
  }
- $('trekTrain').onclick=()=>openExpeditions();
- $('trekWeek').onclick=()=>openExpeditions(true);
+ $('trekWeek').onclick=()=>openWeekly();
  focusMode(soloIndex);
  all('#soloStrip button',(b,i)=>b.onclick=()=>{
   if(i===soloIndex)options[i][6]();

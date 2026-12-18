@@ -24,10 +24,8 @@ function shader(vertexShader,fragmentShader,vals={},options={}){return new T.Sha
 const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,`
  varying vec3 ray;uniform sampler2D pano;uniform sampler2D vista;uniform float horizon;uniform float resort;uniform float canyon;
- void main(){vec3 dir=normalize(ray);float az=atan(dir.x,-dir.z)-.48;float alt=asin(dir.y)+.116;
- vec3 co=texture2D(pano,vec2(.5+az/6.283185,.39+alt*.82905)).rgb;
- co=mix(co,vec3(.012,.033,.091),smoothstep(.64,1.20,alt));
- float low=1.-smoothstep(-.16,.38,alt);
+ uniform sampler2D previousVista;uniform float vistaMix,dayMix,dayNext;
+ vec3 skyLight(vec3 co,float resort,float low,float az,float alt){
  if(resort>.5&&resort<1.5){co=mix(co,co*vec3(2.1,1.14,.93)+vec3(.45,.134,.028)*low*low,.83);co+=vec3(.17,.075,.04)*exp(-abs(alt-.11)*5.);}
  if(resort>1.5&&resort<2.5){co=co*vec3(.9,.55,.52)+vec3(.41,.075,.01)*low*low;}
  if(resort>2.5&&resort<3.5)co=mix(co*vec3(.74,1.24,1.12),vec3(.63,.86,.89),.38*low+.06);
@@ -45,6 +43,15 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
    co+=vec3(.24,.12,.27)*exp(-abs(fract((alt-.35*az)*6.)-.4)*160.)*pow(.5+.5*sin(az*24.),12.)*smoothstep(.12,.21,alt);
   }
  }
+ return co;
+ }
+ void main(){vec3 dir=normalize(ray);float az=atan(dir.x,-dir.z)-.48;float alt=asin(dir.y)+.116;
+ vec3 co=texture2D(pano,vec2(.5+az/6.283185,.39+alt*.82905)).rgb;
+ co=mix(co,vec3(.012,.033,.091),smoothstep(.64,1.20,alt));
+ float low=1.-smoothstep(-.16,.38,alt);
+ vec3 lit=skyLight(co,resort,low,az,alt);
+ if(dayMix>0.)lit=mix(lit,skyLight(co,dayNext,low,az,alt),dayMix);
+ co=lit;
  if(canyon>.5){
   float valley=alt+.126+.032*sin(az*9.)+.008*sin(az*62.);
   float bank=smoothstep(-.23,.01,valley);
@@ -56,17 +63,18 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
   vec2 uv=vec2(.50+yaw*.29,.703+alt*.75);
   float fade=(1.-smoothstep(1.28,1.72,abs(yaw)))*(1.-smoothstep(.82,.995,uv.y))*smoothstep(.0,.26,uv.y);
   vec3 vistaRGB=texture2D(vista,uv).rgb;
+  if(vistaMix<1.)vistaRGB=mix(texture2D(previousVista,uv).rgb,vistaRGB,vistaMix);
   co=mix(co,vistaRGB*.84+vec3(.045,.088,.143),horizon*fade);
  }
- gl_FragColor=vec4(co,1.);}`,{pano:skyImg,vista:skyImg,horizon:0,resort:0,canyon:0},{depthWrite:false,side:T.BackSide}));
+ gl_FragColor=vec4(co,1.);}`,{pano:skyImg,vista:skyImg,previousVista:skyImg,vistaMix:1,horizon:0,resort:0,dayMix:0,dayNext:0,canyon:0},{depthWrite:false,side:T.BackSide}));
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
 const dust=new T.DataTexture(noiseBytes,1024,1024,T.RedFormat);dust.wrapS=dust.wrapT=T.RepeatWrapping;dust.magFilter=T.LinearFilter;dust.minFilter=T.LinearMipMapLinearFilter;dust.generateMipmaps=true;dust.needsUpdate=true;dust.anisotropy=4;
 const groundVS=`
- attribute vec4 specs;varying vec3 wp;varying vec4 road;varying float dist;
- void main(){wp=position;road=specs;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
+ attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec4 road;varying float dist;
+ void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
- varying vec3 wp;varying vec4 road;varying float dist;
+ varying vec3 wp,albedo;varying vec4 road;varying float dist;
  uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis;
  float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
  void main(){
@@ -113,7 +121,7 @@ const groundFS=`
  if(palette>5.5&&palette<6.5)c=c*vec3(.75,.92,.95)+vec3(.06,.21,.16)*pool;
  if(palette>6.5)c=c*vec3(.95,.77,1.)+vec3(.23,.028,.21)*pool;
  if(palette>1.5&&palette<2.5){c=c*vec3(.93,.814,.82)+vec3(.295,.062,0.)*pool;c*=.86+.14*smoothstep(.0,1.45,abs(mod(d+24.,48.)-24.));}
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c*albedo,1.);
  }`;
 const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
@@ -352,24 +360,51 @@ function districtArt(b,from,to,emit){
  }
 }
 
-// One live horizon, never block boot or the start signal on a photo.
-let horizonID=-1,viewVersion=0;
-function changeHorizon(id){
- if(id===horizonID)return;
- const u=sky.material.uniforms,version=++viewVersion;
+// Leave the current ridge in view while the next image is decoding.
+// Only two panoramas are resident during the dissolve, including on replay.
+let horizonID=-1,viewVersion=0,vistaSince=null;
+function settleVista(u){
+ if(u.previousVista.value!==skyImg)u.previousVista.value.dispose();
+ u.previousVista.value=skyImg;u.vistaMix.value=1;vistaSince=null;
+ u.horizon.value=u.vista.value===skyImg?0:.88
+}
+function changeHorizon(id,trail=false){
+ const u=sky.material.uniforms;
+ if(id===horizonID){if(!trail&&vistaSince!=null)settleVista(u);return}
+ const version=++viewVersion;
  horizonID=id;
- if(u.vista.value!==skyImg)u.vista.value.dispose();
- u.vista.value=skyImg;u.horizon.value=0;
+ if(!trail||id<0){
+  settleVista(u);
+  if(u.vista.value!==skyImg)u.vista.value.dispose();
+  u.vista.value=skyImg;u.horizon.value=0
+ }
  if(id<0)return;
  loader.load(atlasPhotos[id],tex=>{
   if(version!==viewVersion){tex.dispose();return}
-  u.vista.value=tex;u.horizon.value=.88;drawNow=true
+  settleVista(u);
+  if(trail){
+   u.previousVista.value=u.vista.value;vistaSince=clockT;
+   u.vistaMix.value=u.vista.value===skyImg?1:0
+  }else{u.horizon.value=.88;drawNow=true}
+  u.vista.value=tex
  },undefined,()=>{if(version===viewVersion)horizonID=-1})
+}
+const wildSky=[6,5,7,4,3,0],wildLight=[[.84,1.02,1.04],[1.06,1.06,1.04],[.97,.9,1.08],[1.1,.98,1.02],[.94,1.09,1.04],[1,1,1]];
+function trailSky(d){
+ const u=sky.material.uniforms,seam=Math.round(d/sector)*sector;
+ const a=wildZone(seam-1),b=wildZone(seam),t=smooth(-106,92,d-seam);
+ u.resort.value=wildSky[t>=1?b:a];u.dayNext.value=wildSky[b];
+ u.dayMix.value=t>=1||a===b?0:t;
+ if(vistaSince==null)return;
+ const first=u.previousVista.value===skyImg;
+ const fade=smooth(0,first?.75:4.2,clockT-vistaSince);
+ if(first)u.horizon.value=.88*fade;else u.vistaMix.value=fade;
+ if(fade>=1)settleVista(u)
 }
 function makeSection(from,to){
  let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
  let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
- let grid=new T.BufferGeometry(),pos=[],spec=[],idx=[];
+ let grid=new T.BufferGeometry(),pos=[],spec=[],tints=[],idx=[];
  const wild=courseStyle==='adventure';
  const edges=(wild||course.ridge)?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
  for(let j=from;j<=to;j++){
@@ -377,16 +412,24 @@ function makeSection(from,to){
   const ravine=wild&&features.find(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
   const event=wild&&expedition(j),river=event?.type===1&&event.p>=29&&event.p<=135;
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
+  // Bake light into the snow in world space. The next slope is visible
+  // ahead, and the old one keeps its colour when looking back.
+  const seam=Math.round(j/sector)*sector,t=smooth(-88,76,j-seam);
+  const fromLight=wild?wildLight[wildZone(seam-1)]:wildLight[5],toLight=wild?wildLight[wildZone(seam)]:fromLight;
+  const red=mix(fromLight[0],toLight[0],t),green=mix(fromLight[1],toLight[1],t),blue=mix(fromLight[2],toLight[2],t);
+  const z=j%sector,biome=wild?wildZone(j):0;
+  const cover=biome===4?-smooth(0,13,z)*smooth(124,107,z):wild&&wildPowder(j)?hw*smooth(0,18,z-(biome===1?109:127))*smooth(sector,sector-23,z):drift?drift.r*smooth(36,33,abs(drift.d-j)):0;
   for(let k=0;k<edges.length;k++){
+    tints.push(red,green,blue);
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
     if(wild&&!u)x=river?-4.5:forking(j)?2:x;
     const voidBelow=ravine&&(!ravine.branch||k===2)||river&&event.p>29&&k===2;
     let a=pos.length/3,b=a-edges.length;
-    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,wild&&wildZone(j)===4?-1:wild&&wildPowder(j)?hw:drift?drift.r*smooth(36,33,abs(drift.d-j)):0);
+    pos.push(x,y,-j);spec.push(ctr,hw,drift?.off||0,cover);
     if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
   }
  }
- attr(grid,'position',pos,3);attr(grid,'specs',spec,4);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
+ attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
  if(wild)wildBanks(main,trees,from,to,emit);
  else buildResort();
  function buildResort(){
@@ -639,7 +682,7 @@ function releaseSection(ch){
 }
 function showTerrain(d,scouting=false){
  if(courseStyle==='adventure'){
-  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=[6,5,7,4,3,0][wildZone(d)];
+  trailSky(d);
   while(chunks[0]?.to<d-430)releaseSection(chunks.shift());
   while(wildlife[0]?.f.d<d-540)wildlife.shift();
   let i=0;
@@ -659,9 +702,10 @@ function rebuild(whole=false,opening=false){
  for(const ch of chunks)releaseSection(ch)
  wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
  for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
+ sky.material.uniforms.dayMix.value=0;
  sky.material.uniforms.canyon.value=course.ridge?1:0;
  chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
- sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
+ sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=courseStyle==='adventure'?0:skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
  if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
  // The stationary mobile camera sees only up to 155 m. Build the spare
  // section with the first movement, keeping the same seeded sequence.

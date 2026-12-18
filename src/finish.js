@@ -49,22 +49,26 @@ function finishStats(s){
  if(matchType==='race'||matchType==='lan')values.push(['回弹连冲',s.links],['借风超越',s.windPasses+' / '+s.slings],['落地加速',s.pumps],['花式提速',s.styleCount]);
  return '<div class="finishMetrics">'+values.map(([n,v])=>'<div>'+n+'<b>'+safeName(v)+'</b></div>').join('')+'</div>'
 }
+let hitElapsed=0;
+function showLastHit(s){
+ hitElapsed=0;
+ ui('hitStatus','♡ ♡ ♡　冒险结束');
+ ui('hitReason',s.why);
+ ui('hitAdvice',s.advice);
+ clearKeys();mode='lastHit';heads()
+}
 function finishSolo(s){
  const story=matchType==='career',school=matchType==='school',z=settled;
  if(matchType==='adventure'){
-  const trial=s.trial,weekly=s.week!=null,lesson=trial||trainingRoute(s);
+  const weekly=s.week!=null;
   const won=z.won?prizeCodes.filter((_,i)=>z.won&(1<<i)).map(code=>getPiece(...code.split('-')).name).join(' / '):'';
-  const complete=trial&&!s.why&&(!events.includes(trial.name)||s.eventWins);
-  ui('finishCourse',trial?trial.name:journeyTitle(s.d));ui('resultLabel',trial?'专项练习':'冒险纪录');ui('finishMode',weekly?'每周挑战':'雪道冒险');
-  ui('finishTitle',trial?(complete?'练习完成':'再试一次'):z.score>z.old?'刷新纪录':'本次冒险');ui('finishTime',z.score.toLocaleString('en-US')+' m');
-  ui('finishDelta',trial?'不计纪录':(weekly?'本周 ':'最远 ')+Math.max(z.old,z.score)+' m');
-  ui('finishLine',won?'获得　'+won:(s.why||(!complete?'未完成奇遇':'顺利滑出'))+'　·　'+strtime(s.t));
+  ui('finishCourse',journeyZone(s.d));ui('resultLabel','冒险纪录');ui('finishMode',weekly?'每周挑战':'雪道冒险');
+  ui('finishTitle',s.why||'本次冒险');ui('finishTime',distanceText(z.score));
+  ui('finishDelta',(weekly?'本周最佳 ':'历史最佳 ')+distanceText(Math.max(z.old,z.score)));
+  const result=z.score>z.old?'刷新纪录':'冒险结束';
+  ui('finishLine',result+'　·　'+(won?'获得 '+won:strtime(s.t)));
   $('finishPlace').innerHTML='<span class="finishWord">WILD<br>RUN</span>';
-  $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>山谷奇遇</span><b>'+s.eventWins+' 次</b></div><button id="retryPass">'+(trial?'返回奇遇练习':'练习 · '+lesson.name)+'　»</button></div>';
-  $('retryPass').onclick=()=>{
-   if(trial){leaveRun();openExpeditions();return}
-   adventureChoice={trial:lesson};play(true)
-  };
+  $('resultView').innerHTML='<div class="finishGoals"><div><span>弧门 / 落稳</span><b>'+s.bends+' / '+(s.cleanAir||0)+'</b></div><div><span>山谷奇遇</span><b>'+s.eventWins+' 次</b></div><div><span>成功脱险</span><b>'+s.escapes+' 次</b></div></div>';
   return
  }
  const title=story?'生涯挑战':school?'新手课程':'自由滑行';
@@ -94,6 +98,7 @@ function showFinish(s,room=null,updating=false){
  const race=(room||matchType==='race')?finishRace(s,room):null;
  const complete=!race||race.complete,awarded=complete&&(!race||race.done);
  const screen=$('finishScreen');
+ screen.classList.toggle('hitResult',matchType==='adventure'&&!!s.why);
  screen.classList.toggle('officialTime',!!race&&awarded);
  if(!updating){
   selectFinishTab(false);vis('finishError',false);

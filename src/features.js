@@ -17,23 +17,30 @@ function buildCourseArt(b,group,from,to,emit,trees){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
   const y=heightAt(d),z=-d;
+  if(kind==='guest'){buildGuest(group,f);continue}
   if(kind==='expedition'){expeditionArt(b,group,f,emit);continue}
   if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
   if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
    if(f.drop||f.type==='eagle')airDelivery(group,f);
-   const tint=f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
-   const vertex=([u,v],front=0)=>[x+u,y+1.4+v,z+front];
+   const tint=f.type==='spark'?mint:f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
+   const marker=new Batch(),vertex=([u,v],front=0)=>[u,v,front];
    const diamond=[[0,1.19],[-1.04,0],[0,-1.19],[1.04,0]];
-   b.q(...diamond.map(a=>vertex(a)),tint);
-   b.q(...diamond.map(([u,v])=>vertex([u*.81,v*.81],.04)),ink);
+   marker.q(...diamond.map(a=>vertex(a)),tint);
+   marker.q(...diamond.map(([u,v])=>vertex([u*.81,v*.81],.04)),ink);
    const shapes={
+    spark:[[0,.72],[-.17,.18],[-.62,0],[-.17,-.18],[0,-.72],[.17,-.18],[.62,0],[.17,.18]],
     wing:[[-.74,.43],[-.25,.31],[0,.04],[.25,.31],[.74,.43],[.48,.02],[.25,-.09],[.39,-.11],[0,-.52],[-.39,-.11],[-.25,-.09],[-.48,.02]],
     freeze:[[0,.69],[.44,.1],[.28,-.39],[0,-.62],[-.28,-.39],[-.44,.1]],
     rush:[[-.36,-.07],[.03,.62],[.35,.62],[.12,.14],[.4,.14],[-.23,-.62],[-.06,-.07]]
    };
    const glyph=shapes[f.type==='eagle'?'wing':f.type];
-   glyph.forEach((pt,i)=>b.q(vertex([0,0],.08),vertex(pt,.08),vertex(glyph[(i+1)%glyph.length],.08),vertex([0,0],.08),tint));
-   for(const side of [-1,1])emit(x+side*.98,y+1.4,z,2.1,tint)
+   glyph.forEach((pt,i)=>marker.q(vertex([0,0],.08),vertex(pt,.08),vertex(glyph[(i+1)%glyph.length],.08),vertex([0,0],.08),tint));
+   // The pickup and its glow leave the camera together, even during replay.
+   const root=marker.build(geoMat,group),glow=new T.BufferGeometry();
+   attr(glow,'position',[-.98,0,0,.98,0,0],3);
+   attr(glow,'tint',[...tint,...tint],3);attr(glow,'scale',[2.1,2.1],1);
+   root.add(new T.Points(glow,glowMat));root.position.set(x,y+1.4,z);
+   wildlife.push({f,root,pickup:true})
   }else if(kind==='tree'){
    for(const x of f.trunks){
    const h=8.7+3*Math.sin(x*.74)+d%5,k=d%4;
@@ -162,7 +169,14 @@ function buildCourseArt(b,group,from,to,emit,trees){
 function animateCrossings(s){
  for(const entry of wildlife){
   const {f,root,feet,shade}=entry;
+  if(entry.pickup){
+   const ahead=f.d-s.d;
+   root.visible=ahead>0&&ahead<134;
+   if(root.visible)root.scale.setScalar(.24+.76*smooth(0,5,ahead));
+   continue
+  }
   if(abs(s.d-f.d)>134)continue;
+  if(f.kind==='guest'){moveGuest(entry,s);continue}
   if(entry.parts){moveExpedition(entry,s);continue}
   if(!f.animal){moveWild(entry,s);continue}
   let x=crossingX(f,s.t,s.heat);

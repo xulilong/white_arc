@@ -22,6 +22,11 @@ body.training #jump:not(.lessonKey),body.training #load:not(.lessonKey),body.tra
  body.training #lessonCard{font-size:10.5px}
 }
 #run #hint.chasing{background:linear-gradient(to right,#08736f var(--chase),transparent var(--chase)) bottom/100% 3px no-repeat,#dfff51;color:#08213b;border-color:#fafeda;box-shadow:0 0 13px #defe5254}
+#runMetrics,body.hunting #race>.timebar,body.hunting #race>.meter,#wildName:empty{display:none}
+body.hunting #runMetrics{display:flex;align-items:baseline;justify-content:center;gap:.65em;white-space:nowrap;font-size:clamp(11px,1.17vw,17px);font-weight:800;font-variant-numeric:tabular-nums}
+#runDistance{font:italic 950 1.6em/1.1 Arial,sans-serif}
+#runBest{color:var(--aqua);border-left:1px solid #cef5ff77;padding-left:.75em}
+@media(orientation:landscape) and (max-width:675px){body.hunting #runMetrics>span:first-child{display:none}}
 body.hunting #objective{display:flex;align-items:center;gap:.8em;border-radius:0;clip-path:var(--slant);padding:.33em 1.26em;background:linear-gradient(105deg,#081a35ed,#103150df);line-height:1.1;font-weight:850;color:white;font-variant-numeric:tabular-nums}
 #huntLife{color:#ff6775;font-size:1.42em;letter-spacing:.09em;text-shadow:0 0 .37em #ff586960}
 #pursuit{width:4.8em;height:.46em;transform:skew(-23deg);background:#254660;overflow:hidden}

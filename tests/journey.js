@@ -30,14 +30,36 @@ function at(d,x=0,speed=14){
 }
 for(const seed of [0,1,2,3]){
  journeySeed=seed;
- const rider=at(29.96);run(rider,1);
+ for(const speed of [9,16,23]){
+  const r=at(0,0,speed),stars=features.filter(f=>f.type==='spark');
+  while(r.d<85&&r.t<13){
+   const next=stars.find(f=>f.d>r.d);
+   run(r,1,{x:next?clamp((next.x-r.x)*.18-r.yaw*2.5,-1,1):0})
+  }
+  assert.equal(r.sparks,3);assert.equal(r.energy,100);assert.equal(r.boost,0);
+  assert.equal(boostBlock(r,blank()),'');
+  run(r,1,{boost:true});assert(r.boost>2&&r.energy===0&&r.hearts===3)
+ }
+ const opening=at(0,0,9);
+ assert.deepEqual(features.filter(f=>f.d<sector).map(f=>f.type||f.kind),['spark','spark','spark','bend','bend','bend']);
+ for(let i=0;i<4800&&opening.d<sector;i++){
+  run(opening,1,{y:-1});
+  assert(!opening.hunt&&!opening.glide&&!opening.rockD&&!opening.fall)
+ }
+ assert(opening.d>=sector&&opening.hearts===3&&opening.supplies===1&&!opening.bends);
+ assert.equal(opening.sparks,1);assert(opening.energy>=25&&opening.energy<100&&!opening.boost);
+ assert(features.filter(f=>f.d<3*sector).every(f=>!['wing','eagle','freeze','rush'].includes(f.type)));
+ const firstFlight=6*sector+30,rider=at(firstFlight-.04);
+ const supply=features.find(f=>f.d===firstFlight);
+ assert(Math.abs(supply.x)>supply.r);
+ rider.x=supply.x;run(rider,1);
  assert.equal(rider.supplies,1);assert.equal(rider.eagle,!!(seed&2));
  for(let i=0;i<600&&rider.glide;i++){
   const ring=features.find(f=>f.kind==='ring'&&f.d>rider.d);
   run(rider,1,{x:ring?clamp((ring.x-rider.x)*.65,-1,1):0})
  }
  assert.equal(rider.rings,3);assert.equal(rider.triples,1);
- assert(!rider.air&&rider.loft===0&&rider.boost>0);
+ assert(!rider.air&&rider.loft===0&&rider.boost>0&&!rider.hunt);
  for(const frac of [1,.68]){
   const a=at(117);
   while(a.d<261&&!a.finished&&a.t<20){
@@ -45,29 +67,61 @@ for(const seed of [0,1,2,3]){
   }
   assert.equal(a.bends,3);assert.equal(a.hearts,3)
  }
- const b=at(163.94,journeySign(0)*6.8);
- run(b,2,{x:journeySign(0)});
+ const b=at(sector+163.94,journeySign(1)*6.8);
+ run(b,2,{x:journeySign(1)});
  assert.equal(b.hearts,2);assert.equal(b.why,'换刃未完成');
 }
-const wolf=at(0,0,9);run(wolf,1);assert.equal(wolf.hunt,'wolf');
-run(wolf,1110);assert(!wolf.hunt&&wolf.escapes===1&&wolf.hearts===3);
-const slide=at(415,0,16);run(slide,1);assert.equal(slide.hunt,'slide');
+for(const [d,role] of [[434,'selfie'],[1040,'spill'],[1400,'dash'],[2480,'duck']]){
+ const hit=at(d-54,0,16),f=features.find(f=>f.d===d);
+ assert.equal(f.role,role);
+ run(hit,1);assert(guestCue(hit).length);
+ for(let i=0;i<900&&!hit.fall;i++)run(hit,1);
+ assert.equal(hit.hearts,2,role);assert.equal(hit.why,guestLabels[role][1]);
+ assert(hit.t>1.75,'ample reaction time');
+ run(hit,300);assert.equal(hit.hearts,2);
+ for(const speed of [10,16,22]){
+  const safe=at(d-54,centerAt(d-54),speed);
+  if(role==='duck'||role==='dash'){
+   run(safe,900,{y:1});assert(safe.stop);run(safe,180,{y:-1})
+  }
+  while(safe.d<d+36&&safe.t<20&&!safe.fall)run(safe,1,{x:clamp((-f.side*4.6-safe.x)*.3-safe.yaw*2,-1,1)});
+  assert(safe.hearts===3&&safe.d>=d+36,role+' avoid at '+speed);
+  assert.equal(safe.passedGuest,d);assert.equal(guestCue(safe),'')
+ }
+}
+for(const d of [0,120,415,482,833,1160,1550,2196]){
+ const s=at(d);run(s,2);assert.equal(s.hunt,'','unexpected hunt at '+d)
+}
+const wolf=at(1552,0,16);run(wolf,1);assert.equal(wolf.hunt,'wolf');
+wolf.gap=36;run(wolf,4);assert(!wolf.hunt&&wolf.escapes===1&&wolf.hearts===3);
+const slide=at(1192,0,16);run(slide,1);assert.equal(slide.hunt,'slide');
 collectSupply(slide,'freeze');const gap=slide.gap;run(slide,52);assert(slide.gap>gap);
 run(slide,220);assert(!slide.hunt&&slide.escapes===1);
-const melt=at(415);run(melt,1);melt.huntTime=.05;run(melt,10);
+const melt=at(1192);run(melt,1);melt.huntTime=.05;run(melt,10);
 assert(!melt.hunt&&melt.escapes===1);run(melt,40);assert(!melt.hunt);
-const caught=at(0);run(caught,421,{y:1});assert.equal(caught.hearts,2);assert(!caught.hunt);
+for(const [d,reason] of [[1192,'被雪崩卷入'],[1552,'被狼群追上']]){
+ const caught=at(d);run(caught,380,{y:1});
+ assert.equal(caught.hearts,2);assert(!caught.hunt&&!caught.finished&&caught.fall);
+ assert.equal(caught.why,reason);assert.equal(caught.escapes,0);
+ run(caught,180);assert(!caught.fall&&!caught.hunt&&caught.hearts===2);
+ const last=at(d);last.hearts=1;run(last,420,{y:1});
+ assert(last.finished&&last.fall&&last.hearts===0&&last.fails===1&&last.advice);
+ assert.equal(last.why,reason);assert(!last.hunt&&!last.escapes);
+ const frozen=[last.d,last.t,last.fails];step(last,blank());
+ assert.deepEqual([last.d,last.t,last.fails],frozen);
+}
+const rock=5*sector+320;
 for(const speed of [9,16,21,26]){
- const s=at(268.1,0,speed);run(s,72);assert.equal(s.rockD,320);
- run(s,350,{y:1});assert(s.stop&&s.d<311&&s.wave>0,'full stop at '+speed);
+ const s=at(rock-51.9,0,speed);run(s,72);assert.equal(s.rockD,rock);
+ run(s,350,{y:1});assert(s.stop&&s.d<rock-9&&s.wave>0,'full stop at '+speed);
  const wait=s.d,t=s.snowTicks;run(s,65,{y:-1});assert.equal(s.d,wait);assert.equal(s.snowTicks,t);
  run(s,560);assert(s.stop&&s.wave===0&&s.hearts===3&&!s.hunt);
- run(s,140,{y:-1});assert(s.d>wait&&s.rockDone===320);
+ run(s,140,{y:-1});assert(s.d>wait&&s.rockDone===rock);
  run(s,380);assert(!s.rockD&&s.hearts===3)
 }
-const red=at(305);
+const red=at(rock-15);
 run(red,600);assert.equal(red.hearts,2);assert.equal(red.why,'闯入落石区');
-assert(red.stop&&red.d<=311);run(red,480,{y:-1});assert(red.d>311&&red.hearts===2);
+assert(red.stop&&red.d<=rock-9);run(red,480,{y:-1});assert(red.d>rock-9&&red.hearts===2);
 const ramp=at(744,6);run(ramp,480,{jump:true});assert.equal(ramp.clears,1);assert.equal(ramp.hearts,3);
 const loss=at(743,6);run(loss,480);assert.equal(loss.clears,0);assert.equal(loss.hearts,2);
 assert(loss.d>782&&loss.why==='没越过断崖');
@@ -88,7 +142,9 @@ for(let lap=0;lap<24;lap++){
  for(let j=0;j<6;j++){
   const d=first+j*sector;
   assert(Math.abs(wildElevation(d)-wildElevation(d-.001))<.001);
-  assert(Math.abs(halfAt(d)-halfAt(d-.001))<.001)
+  assert(Math.abs(halfAt(d)-halfAt(d-.001))<.001);
+  const before=(wildElevation(d)-wildElevation(d-.01))*100,after=(wildElevation(d+.01)-wildElevation(d))*100;
+  assert(Math.abs(before-after)<.0002,'continuous pitch at '+d)
  }
 }
 for(const i of [1,2,3,4,5,7,8,11,12,68]){
@@ -172,10 +228,12 @@ assert.equal(save.bestAdventure,oldBest);assert.equal(save.snowWeek.best.d,1700)
 for(const b of [3,2,4,1])weeklyEntry(w,{name:'小雪',d:1700,bends:b,air:0});
 assert.equal(save.snowWeek.guests.length,1);assert.equal(save.snowWeek.guests[0].bends,4);
 assert(byAdventure({d:1,bends:1,air:2},{d:1,bends:1,air:1})<0);
-const saved=JSON.stringify(save);
-settled=null;assert.equal(settle({...result,trial:{start:1500,end:1700}}).coins,0);
-assert.equal(JSON.stringify(save),saved);
+settled=null;
+const again=settle({...result,week:null,previousBest:oldBest,d:oldBest-1});
+assert.equal(again.old,oldBest);assert.equal(save.bestAdventure,oldBest);
+assert.equal(bestText({previousBest:1846}),'历史最佳  1,846 m');
+assert.equal(bestText({week:w,previousBest:1700}),'本周最佳  1,700 m');
 setTrack(1);journeyFlag=17345;
 for(let d=0;d<=17320;d+=125)extendJourney(d);
 assert.equal(features.filter(f=>f.kind==='personal').length,1);
-console.log('Both mountain passes, train and ice jumps, timed rescue, practice isolation, flags, weekly ties and prizes OK')
+console.log('Both mountain passes, train and ice jumps, timed rescue, record isolation, flags, weekly ties and prizes OK')

@@ -229,8 +229,8 @@ function cameraFollow(s,dt,mode,instant){
  }
  viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
  if(matchType==='adventure'){
-  const e=expedition(s.d);
-  changeHorizon(e?[1,5,10][e.type]:[11,8,2,7,5,10][wildZone(s.d)])
+  const ahead=s.d+54,e=expedition(ahead);
+  changeHorizon(e?[1,5,10][e.type]:[11,8,2,7,5,10][wildZone(ahead)],true)
  }
  showTerrain(s.d);
 }

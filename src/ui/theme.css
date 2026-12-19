@@ -43,16 +43,19 @@ body.touch #gateCue{top:calc(max(14px,env(safe-area-inset-top)) + 186px);left:50
 .racing #hint{font-size:12px;width:auto;max-width:82%;white-space:nowrap}.racing #guideMeter{font-size:11px}
 }
 @media(orientation:portrait) and (max-height:720px){.racing #call,.racing #panic{top:calc(max(14px,env(safe-area-inset-top)) + 178px)}body.touch #gateCue{top:auto;bottom:calc(var(--floor) + 2.5*var(--b) + 47px);font-size:11px}.racing #hint{font-size:10px}.racing #panic{min-width:140px}body.touch.large{--b:min(16vw,60px);--d:31vw}}
-/* One thumb holds the large lower key and slides up to sprint. The other
-   column keeps the two freestyle gestures outside that path. */
+/* Keep both drag controls on one thumb arc. In classic mode the outer
+   column still has an unobstructed path from edge to sprint. */
 body.touch{
  --unit:min(var(--b),9.6vw,18vh);
  --inset:max(5.2vw,calc(env(safe-area-inset-right) + 10px));
  --lift:max(7.4vh,calc(env(safe-area-inset-bottom) + 12px));
- --boostInset:calc(var(--inset) + var(--unit)*.24);
+ --boostInset:calc(var(--inset) + var(--unit)*.13);
+ --trickSize:calc(1.3*var(--unit));
+ --trickInset:calc(var(--inset) + 1.5*var(--unit));
  --pressH:max(84px,calc(var(--unit)*1.44));
- --pressBase:calc(var(--lift) + var(--unit)*1.26);
+ --pressBase:calc(var(--lift) + var(--unit)*1.47);
 }
+body.touch.arcStick{--boostInset:var(--inset);--trickInset:calc(var(--inset) + 1.33*var(--unit))}
 body.touch.flip{--inset:max(5.2vw,calc(env(safe-area-inset-left) + 10px))}
 body.touch #pad{bottom:var(--lift);left:max(5.2vw,calc(env(safe-area-inset-left) + 10px))}
 body.touch.flip #pad{left:max(5.2vw,calc(env(safe-area-inset-right) + 10px))}
@@ -67,13 +70,15 @@ body.touch #edge{
  font-size:clamp(21px,calc(var(--unit)*.42),34px);line-height:1.2;gap:2px
 }
 body.touch #edge small{font-size:clamp(10px,calc(var(--unit)*.17),14px);letter-spacing:.1px;font-weight:650;color:#c1fff6}
-body.touch #edge.on,body.touch #jump.on{background:var(--sea);color:#06243e;box-shadow:0 0 0 5px #91fff045,0 0 23px #65ffe771}
+body.touch #edge.on{background:var(--sea);color:#06243e;box-shadow:0 0 0 5px #91fff045,0 0 23px #65ffe771}
 body.touch #edge.on small{color:inherit}
 body.touch #charge{left:auto;right:var(--boostInset);bottom:calc(var(--lift) + 1.56*var(--unit));width:calc(1.08*var(--unit));height:calc(1.08*var(--unit))}
+body.touch.arcStick #charge{bottom:calc(var(--lift) + .8*var(--unit));width:calc(1.16*var(--unit));height:calc(1.16*var(--unit))}
 body.touch.flip #charge{left:var(--boostInset);right:auto}
 #charge.filling{color:var(--sea);box-shadow:0 0 14px #7affe852;border-color:#98fff3}
 body.touch #charge.ready #spark{font-size:clamp(20px,calc(.39*var(--unit)),32px);font-style:normal}
-body.touch #jump{width:var(--unit);height:var(--unit);bottom:calc(var(--lift) + .025*var(--unit));right:calc(var(--inset) + 1.57*var(--unit))}
+body.touch #charge:not(.ready) #spark{font-size:clamp(13px,calc(.26*var(--unit)),23px);font-style:normal}
+body.touch #charge #boostName{font-size:clamp(10px,calc(.175*var(--unit)),15px);margin-top:2px}
 @media(orientation:landscape){
  body.touch #hint,body.touch #guideMeter{max-width:calc(100vw - 2*var(--inset) - 5.7*var(--unit));text-align:center;justify-content:center;white-space:normal}
 }
@@ -112,15 +117,24 @@ body #charge.linked #spark{font-size:1.16em;line-height:1.4}
 #run #hint.wake{background:linear-gradient(to right,#72fff5 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#051e38da;box-shadow:none;min-width:9em;justify-content:center;color:#adfff5;font-style:italic;font-weight:850;letter-spacing:.1em}
 #run #hint.wake.peel{color:#edff56;background:linear-gradient(to right,#e8ff55 var(--wake),transparent var(--wake)) bottom/100% 3px no-repeat,#081d37e6}
 
-body.touch #butter{
- bottom:var(--pressBase);right:calc(var(--inset) + 1.49*var(--unit));
- width:calc(1.16*var(--unit));height:calc(1.16*var(--unit));
- color:#fff1a2;border-color:#ffe68b;background:#192643d9;
- font-size:clamp(13px,calc(var(--unit)*.255),20px);font-weight:900;
- box-shadow:0 3px 12px #02152d55,inset 0 0 0 3px #ffffff12
+body.touch .trickStick{
+ --rim:#c1faff;--cap:#89d9e9;--lit:#68ffeb;
+ bottom:var(--lift);right:var(--trickInset);width:var(--trickSize);height:var(--trickSize);
+ background:#071e39af;color:var(--rim);border:1.5px solid currentColor;
+ box-shadow:0 3px 9px #02152d42,inset 0 0 0 3px #061c3266,inset 0 0 1em #05243f88;
+ font-size:clamp(12px,calc(var(--unit)*.245),22px);font-weight:900;line-height:1
 }
-body.touch #butter i{
- position:absolute;inset:8%;background:currentColor;pointer-events:none;
- clip-path:polygon(41% 10%,50% 0,59% 10%,41% 10%,9% 42%,9% 58%,0 50%,9% 42%,41% 10%,41% 90%,59% 90%,50% 100%,41% 90%,41% 10%,91% 42%,100% 50%,91% 58%,91% 42%,41% 10%)
+body.touch #butter{bottom:var(--pressBase);--rim:#fff0b5;--cap:#ffc958;--lit:#ffdc63}
+body.touch .trickStick:active{transform:none}
+body.touch.flip .trickStick:active{transform:scaleX(-1)}
+.trickStick>*{position:absolute;pointer-events:none}
+.trickStick svg{inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:4.4;stroke-linejoin:round;stroke-linecap:round}
+#jumpFill{stroke:var(--lime);stroke-linecap:butt}
+.trickStick span{
+ inset:22%;display:grid;place-items:center;white-space:nowrap;border-radius:50%;border:1.5px solid var(--rim);
+ color:#062442;background:radial-gradient(circle at 46% 24%,#faffff,var(--cap) 92%);
+ box-shadow:0 3px 7px #03182ecd
 }
-body.touch #butter:is(:active,.on){background:#ffea83;color:#10213d}
+#jump:not(.on):not([data-cue="hold"]):not([data-cue="release"]) span{font-size:1.42em}
+body.touch .trickStick.on{color:var(--lit);background:#082641dd;box-shadow:0 0 0 1px currentColor,inset 0 0 .65em #56b9d955}
+.trickStick.on span{background:linear-gradient(145deg,#fff,var(--lit));border-color:white}

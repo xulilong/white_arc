@@ -142,7 +142,7 @@ function startTheme(){
  if(!buffer||audio.track||audio.counting)return;
  const source=c.createBufferSource(),level=c.createGain();
  source.buffer=buffer;source.loop=true;
- level.gain.value=0;level.gain.setTargetAtTime(1,c.currentTime,choice==='descent'?.025:.16);
+ level.gain.value=0;level.gain.setTargetAtTime(1,c.currentTime,choice==='descent'?.012:.03);
  source.connect(level);level.connect(music);source.start();
  audio.track={source,level}
 }
@@ -197,9 +197,9 @@ function updateAudio(s){
  const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
  const scoreGain=mountainMix(a,s,riding,board,focus);
  const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
- const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.095*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));
+ const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.094*clamp((s.speed-8)/12)+.05*(s.boostFX||0)+.075*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));
  if(a.level!==level){
-  a.music.gain.setTargetAtTime(level,t,level<a.level?.022:.16);
+  a.music.gain.setTargetAtTime(level,t,a.level===0?.019:level<a.level?.022:.16);
   a.level=level
  }
 }

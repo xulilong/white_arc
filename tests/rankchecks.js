@@ -134,6 +134,8 @@ console.log('First race and all courses: gate-aware runs beat straight-line boos
 const document={baseURI:'https://example.test/snow/'},atlasPhotos=['static/peak-1.webp'],adventureVista=()=>0;
 let drawNow=false,focusReel={title:'山谷救援',d:1740.8};
 matchType='adventure';setTrack(1);
+const offers=[];
+const rideStats={offer:s=>offers.push(s)};
 const wild={...fresh(),finished:true,hearts:0,d:2926,why:'直板失稳',advice:'入陡坡前先减速'};
 settled={score:2926,old:2710,coins:328,xp:0,additions:[],earned:[]};
 showFinish(wild);
@@ -159,4 +161,5 @@ assert.match($('finishDelta').innerHTML,/本周新纪录/);
 settled.score=217;showFinish({...wild,d:217});
 assert.match($('finishDelta').innerHTML,/历史最佳 2,710 m/);
 assert.equal($('finishRescue').hidden,true);
+assert.deepEqual(offers,[wild]);
 console.log('Adventure record, result actions, stats, weekly and short runs OK');

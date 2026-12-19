@@ -55,12 +55,13 @@ body.hunting #pad[data-signal$="-held"]{--cue:#dcff35}
 body.hunting #jump:is([data-cue=hold],[data-cue=release]){
  background:#123a58;box-shadow:0 0 0 3px var(--aqua),0 0 1.3em #56ebff
 }
-body.hunting #run #jump[data-cue=release]{background:var(--lime);color:#092640;box-shadow:0 0 0 3px white,0 0 1.3em #e2ff4f}
+body.hunting #run #jump[data-cue=release]{background:#092640;color:var(--lime);box-shadow:0 0 0 3px white,0 0 1.3em #e2ff4f}
+body.hunting #jump[data-cue=release] span{background:var(--lime)}
 @media(orientation:landscape){
  /* Centre in the actual gap between the stick and the butter button. */
  body.touch.hunting #run{
   --stickSpace:calc(max(5.2vw,env(safe-area-inset-left) + 10px) + var(--d) + 12px);
-  --keySpace:calc(var(--inset) + 2.65*var(--unit) + 12px)
+  --keySpace:calc(var(--trickInset) + var(--trickSize) + 12px)
  }
  body.touch.hunting #run:not(.gliding):not(.rockStop) :is(#hint,#guideMeter){
   left:var(--stickSpace);right:var(--keySpace);transform:none;margin-inline:auto;
@@ -72,3 +73,10 @@ body.hunting #run #jump[data-cue=release]{background:var(--lime);color:#092640;b
 }
 @keyframes edgeCue{from{opacity:.64}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){body.hunting #pad[data-signal]:not([data-signal=""]):before{animation:none}}
+
+/* Keep a free path from jump to grab. The swapped layout mirrors positions only. */
+body.touch.arcStick #touch #edge{display:none}
+body.touch #pad.engaged{border-color:var(--aqua);box-shadow:inset 0 0 1.8em #49f6f767,0 0 0 2px #b7fffca6}
+body.touch #pad.engaged #knob{background:linear-gradient(145deg,#d8ffeb,#5bfde8)}
+body.touch #pad.scrub{border-color:#ffd077;box-shadow:inset 0 0 1.4em #ffab444f,0 0 0 1px #ffeac1}
+body.touch #run #guideMeter{font-variant-numeric:tabular-nums;background:#061d38e3;clip-path:var(--slant);border-radius:0}

@@ -14,7 +14,7 @@ function bodyPins(){
  }
  pins={geometry:riderGeo,hip:[pick(1,.33,.84,.042),pick(1,.24,1.20,.04),pick(1,.25,.88,-.19),pick(1,.24,.88,.19)],
   // Shell poles define up. Lens and rear strap centres follow the head turn.
-  head:[pick(4,-.0165,1.809,-.0814),pick(4,-.0031,1.544,-.0589),pick(5,-.069,1.644,-.232),pick(5,.043,1.687,.072)]};
+  head:[pick(4,-.0165,1.809,-.0814),pick(4,-.0031,1.544,-.0589),pick(8,-.069,1.644,-.232),pick(5,.043,1.687,.072)]};
  return pins
 }
 const charmBall=new T.SphereGeometry(1,14,10),charmPeak=new T.ConeGeometry(1,2,12),charmCache=new Map(),clothMats=new Map();

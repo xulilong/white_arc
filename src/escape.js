@@ -564,16 +564,23 @@ function wildBanks(b,trees,from,to,emit){
     // edges of sharp S turns. An old 20 m chord left black cracks here.
     const pt=(k,h)=>{
      const shore=shoreWeight(k,4),u=Math.min(1,h/10);
-     const drift=u*(.68*Math.sin(.16*k+side)+.32*Math.cos(.115*k+.76*h));
+     const drift=u*(.92*Math.sin(.16*k+side)+.46*Math.cos(.115*k+.76*h))
+      +smooth(0,3,h)*(.38+.31*Math.sin(.71*k+side)+.16*Math.cos(.82*k-.51*h));
      const hill=(h*.23+drift)*smooth(0,35,abs(k-trailSeam(k)));
      const roll=u*shore*(.54+.36*Math.sin(.086*k+side)+.19*Math.cos(.196*k+.45*h))*smooth(46,10,h);
-     return [edge(k)+side*h,heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll,-k]
+     const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll;
+     const shelf=side>0&&k>25&&k<55?smooth(0,3,h)*smooth(20,12,h)*smooth(25,35,k)*smooth(55,46,k):0;
+     return [edge(k)+side*h,shelf?mix(base,heightAt(42)+.88,shelf):base,-k]
     };
     for(let j=n;j<n+20;j++){
      const near=pt(j,0),next=pt(j+1,0);
      near[1]+=.051;next[1]+=.051;
-     const tone=dim(col(0x9dbddd),.86+.071*Math.sin(.18*j+side));
-     b.q(near,next,pt(j+1,3),pt(j,3),tone,-2,-2)
+     const tone=dim(col(0xa8c6e3),.94+.046*Math.sin(.18*j+side));
+     // Connect every one-metre sample to the same four-metre strip.
+     // Two independent edge curves used to expose slivers of the sky.
+     const k=n+4*Math.floor((j-n)/4),a=pt(k,3),c=pt(k+4,3);
+     const at=d=>[mix(a[0],c[0],(d-k)/4),mix(a[1],c[1],(d-k)/4),-d];
+     b.q(near,next,at(j+1),at(j),tone,-2,-2)
     }
     for(let j=n;j<n+20;j+=4){
      const tint=.92;
@@ -583,11 +590,24 @@ function wildBanks(b,trees,from,to,emit){
       b.q(pt(j,a),pt(j+4,a),pt(j+4,c),pt(j,c),land.map((v,i)=>mix(v*tint,ice[i],water)),-2,-2)
      }
     }
+    if(lake<.34&&!quietSlope(n)&&!(n>=20&&n<=40&&side>0)){
+     for(let j=0;j<2;j++){
+      const d=n+5+j*10+3.35*Math.sin(n+j*16.16+side),u=2.42+1.11*Math.cos(.82*d);
+      const [x,y]=pt(d,u);
+      treeLine(b,trees,x,y,d,side,(n+7*j)*side)
+     }
+    }
     for(let i=0;i<Math.round(9+8*forest-6*lake);i++){
-     const d=n+20*rand(),x=edge(d)+side*(38*lake+rand()**1.85*31),y=heightAt(d)-.69;
-     const h=6+rand()*13+5*forest,w=h*.22,k=Math.floor(rand()*4);
-     for(const v of [-1,1]){
-      trees.q([x-w,y,-d+w*v*.65],[x+w,y,-d-w*v*.65],[x+w,y+h,-d-w*v*.65],[x-w,y+h,-d+w*v*.65],dim(snowWhite,.68+.33*rand()),k*.25+.002,k*.25+.248)
+     const d=n+20*rand(),u=rand(),clearing=side>0&&d>28&&d<51;
+     const away=38*lake+(clearing?16:1.1)+u**1.88*30;
+     const [x,ground]=pt(d,away),y=ground-.82;
+     const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away));
+     const k=Math.floor(rand()*4),w=h*(.225+.051*Math.sin(d*.91+k));
+     const slant=.024*h*Math.sin(.31*d),az=d*.45+k;
+     for(const v of [0,1]){
+      const a=az+v*PI/2,r=w*Math.cos(a),t=w*Math.sin(a);
+      const tint=dim(snowWhite,.71+.32*rand());
+      trees.q([x-r,y,-d-t],[x+r,y,-d+t],[x+r+slant,y+h,-d+t],[x-r+slant,y+h,-d-t],tint,k*.25+.002,k*.25+.248)
      }
     }
    }

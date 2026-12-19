@@ -18,7 +18,7 @@ function makePlayClock(record,day){
 
 function makeSnowCare(){
  const el=id=>document.getElementById(id),dialog=el('snowCare'),boot=el('boot');
- const version='2026-12-17.1',key='wa-care:'+location.pathname.replace(/index\.html$/,'');
+ const version='2026-12-19.2',key='wa-care:'+location.pathname.replace(/index\.html$/,'');
  const today=()=>new Date().toDateString();
  const timeKey=key+':time';
  let saved=null,usage=null,canSave=true;
@@ -28,7 +28,7 @@ function makeSnowCare(){
  }catch{canSave=false}
  let agreed=saved?.version===version,guard=saved?.guard===true;
  const clock=makePlayClock(usage,today());
- let screen='',returnButton,choice,launch,inspect;
+ let screen='',returnButton,choice,launch,inspect,onRestrict;
  let sheets=[],leaf=0,swipe=null;
  let lastWrite=0,hideTimer,roomOK=false,duelOK=false,leaving=false;
  const minutes=()=>guard?15:30;
@@ -133,7 +133,7 @@ function makeSnowCare(){
  });
  el('careNo').onclick=()=>choice(false);el('careYes').onclick=()=>choice(true);
  el('careGuard').onclick=()=>{
-  guard=!guard;duelOK=roomOK=false;
+  guard=!guard;duelOK=roomOK=false;if(guard)onRestrict?.();
   if(agreed){clock.advance(performance.now(),today(),false,minutes());persist(true)}
   showPrefs()
  };
@@ -147,7 +147,7 @@ function makeSnowCare(){
  el('careDone').onclick=close;
  el('careWithdraw').onclick=()=>prompt('撤回同意','将退出游戏并返回雪票。本机滑手存档会保留。','取消','撤回并退出',yes=>{
   if(!yes)return home();
-  agreed=false;duelOK=roomOK=false;persist(true);location.reload()
+  agreed=false;duelOK=roomOK=false;onRestrict?.();persist(true);location.reload()
  });
  return {
   enter(start){
@@ -155,7 +155,8 @@ function makeSnowCare(){
    if(agreed)return launch();
    clearTimeout(bootTimer);home()
   },
-  watch(read){
+  watch(read,restrict){
+   onRestrict=restrict;
    inspect=read;
    window.addEventListener('storage',e=>{
     if(e.key===timeKey&&e.newValue&&document.hidden){
@@ -176,6 +177,7 @@ function makeSnowCare(){
   },
   settings(){home();tick(true);showPrefs()},
   get guarded(){return guard},
+  get canRecord(){return agreed&&!guard},
   async allowRoom(direct,duel=false){
    if(!agreed||guard)return false;
    if(duel?duelOK:roomOK)return true;

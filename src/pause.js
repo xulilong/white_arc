@@ -1,5 +1,10 @@
 let pausedPose=null;
 // Pause is a frozen snapshot. Use the existing camera and meshes, without stepping the race.
+function setEdgeChoice(manual){
+ save.manualEdge=manual;commit();showHands(touchUI);
+}
+$('arcSide').onclick=()=>setEdgeChoice(false);
+$('arcKey').onclick=()=>setEdgeChoice(true);
 function showPause(s){
  const adventure=matchType==='adventure',clinic=matchType==='clinic';
  ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');

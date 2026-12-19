@@ -118,10 +118,10 @@ function showFinish(s,room=null,updating=false){
  const screen=$('finishScreen'),rescue=!room&&canRescue(s),wild=!room&&matchType==='adventure';
  screen.classList.toggle('wildRecap',wild);
  screen.classList.toggle('rescuable',rescue);
- vis('finishRescue',rescue);if(rescue)drawNow=true;
+ vis('finishRescue',rescue);if(rescue){drawNow=true;rideStats.offer(s)}
  $('finishRescue').onclick=rescue?()=>requestRescue(()=>{
   if(mode!=='finish'||s!==state||!resumeAdventure(s))return;
-  clearKeys();clearParticles();clip=[];clipHead=0;
+  rideStats.rescue(s);clearKeys();clearParticles();clip=[];clipHead=0;
   mode='run';drawNow=true;acc=0;prior=performance.now();heads();initAudio()
  }):null;
  screen.classList.toggle('hitResult',matchType==='adventure'&&!!s.why);

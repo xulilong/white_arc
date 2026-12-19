@@ -1,4 +1,5 @@
 let count,idxN,gearBytes,hairLimit,keyframes,riderGeo,xyz,clrs,vertBuf,colorBuf,regionID;
+let headBegin,headEnd;
 function installRider({rig,gear,shape,prefix}){
  const [vertices,indices,nposes]=new Uint32Array(rig,0,3);
  if(gear.length!==vertices||shape.length!==nposes*6*vertices)throw Error('装备网格不匹配');
@@ -22,6 +23,9 @@ function installRider({rig,gear,shape,prefix}){
  regionID=new T.BufferAttribute(gearBytes,1);
  riderGeo.setAttribute('position',vertBuf);riderGeo.setAttribute('shade',colorBuf);riderGeo.setAttribute('regionID',regionID);
  riderGeo.setAttribute('restPose',new T.BufferAttribute(keyframes[4].original,3));
+ // The helmet pole is the neck pivot. Include the frame, seal, face and lens
+ // in one contiguous span, excluding the cords attached to the jacket.
+ headBegin=gear.indexOf(4)*3;headEnd=(gear.lastIndexOf(8)+1)*3;
  hairLimit=riderGeo.index.array.findIndex(i=>gearBytes[i]===6);
  if(hairLimit<0)hairLimit=idxN;
  riderGeo.setDrawRange(0,hairLimit)
@@ -38,9 +42,12 @@ void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
  float key=clamp(dot(n,vec3(.50,.65,-.57)),0.,1.);
  z*=vec3(.98,.993,1.)+.085*key;
  z+=rim*(.34+.66*key)*mix(vec3(.078,.145,.19),vec3(.66,.31,.106),arcAir.x);
- z+=c*vec3(.21,.054,-.069)*arcAir.x*key;
+ z+=z*vec3(.21,.054,-.069)*arcAir.x*key;
  z*=1.-arcAir.y*.076;
- z+=arcAir.w*(c*.083+rim*key*.22);
+ float sunlit=max(0.,dot(n,vec3(-.52,.63,-.57)));
+ z+=arcAir.w*(z*vec3(.235,.186,.113)*sunlit+rim*sunlit*vec3(.34,.296,.21));
+ z+=vec3(.061,.089,.142)*max(0.,-n.y)*(.43+.57*arcAir.w);
+ z+=vec3(.264,.132,.046)*arcAir.x*rim*key;
  // Keep bright seams in a white jacket readable against the lit slope.
  vec3 shoulder=max(z-.814,vec3(0.));
  z+=shoulder/(1.+3.45*shoulder)-shoulder;
@@ -48,8 +55,8 @@ void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
 const mount=new T.Group(),actor=new T.Mesh(riderGeo,rideMat);
 actor.rotation.order='YXZ';actor.frustumCulled=false;mount.add(actor);scene.add(mount);
 const shTarget=new T.WebGLRenderTarget(smallDevice?192:320,smallDevice?192:320,{depthBuffer:false}),shScene=new T.Scene(),shCam=new T.Camera();
-const shActor=new T.Mesh(riderGeo,shader(`uniform vec3 root;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz-root;
- gl_Position=vec4((d.xz+vec2(.89,.52)*d.y)*.38,0.,1.);}`,`
+const shActor=new T.Mesh(riderGeo,shader(`uniform vec3 root;uniform vec4 arcAir;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz-root;
+ gl_Position=vec4((d.xz+mix(vec2(.89,.52),vec2(-1.2,.96),arcAir.x)*d.y)*.38,0.,1.);}`,`
  void main(){gl_FragColor=vec4(1.);}`,{root:new V()},{depthTest:false,depthWrite:false}));
 shActor.frustumCulled=false;shActor.matrixAutoUpdate=false;shScene.add(shActor);
 snowMat.uniforms.mask={value:shTarget.texture};
@@ -70,7 +77,7 @@ function invertBody(mesh,angle,yaw){
  hip.set(0,.69,0).applyQuaternion(flipRotation);
  mesh.position.sub(hip);mesh.position.y+=.69
 }
-let pivotX=0,pivotZ=0,lean=0,fallPos=0;
+let pivotX=0,pivotZ=0,fallPos=0;
 function blendRiderPose(s,ready,xyz,clrs){
  let direction=abs(s.stance%2)?-1:1,effEdge=s.edge*leadSign,crouch=s.tuck,fl=s.fall?1.658-s.fall:0;
  let falling=s.fall?smooth(0,.44,fl)*(1-smooth(.78,1.38,fl)):0;
@@ -79,21 +86,32 @@ function blendRiderPose(s,ready,xyz,clrs){
  let c=0,amt=0;
  if(s.fall){c=s.fallDir*direction<0?16:17;amt=clamp(falling*1.38+.24*(1-fl/1.38))}
  else if(s.air){
-  const p=1-s.air/s.airtime;
-  a=11;b=12;k=clamp(s.grab+(s.somersault?.78*Math.sin(PI*p):0));c=10;
-  amt=.42*(1-smooth(0,.16,p))+.48*smooth(.76,1,p)
+  // Extend off the lip, pull up the knees, then open to spot the landing.
+  // Fractional flight time keeps short hops and large kickers in sync on replay.
+  const p=clamp(1-s.air/Math.max(.001,s.airtime));
+  const gather=smooth(.055,.29,p),open=smooth(.67,.94,p);
+  a=11;b=12;c=10;
+  k=gather*Math.max(smooth(.03,.91,s.grab),s.somersault?.74*(1-open):0);
+  amt=.72*(1-smooth(0,.16,p))+.23*open*(1-k)+.14*gather*(1-open)*(1-k)
  }
  else if(s.onBox){
   c=10;amt=.51+.07*Math.sin(s.d*1.4)
  }
  else if(abs(s.press)>.033){c=s.press>0?13:14;amt=clamp(abs(s.press))*(1-.12*Math.sin(abs(s.pivot)))}
- else if(s.charging||s.landing>.16||s.low>.15||s.lipLift){
-  c=10;amt=clamp(Math.max(s.charging/.60,s.landing*.88,s.low*.87,s.lipLift*.48))
+ else if(s.charging||s.landing>.03||s.low>.15||s.lipLift){
+  // The board touches first. Knees absorb the impact over the following 110 ms.
+  const absorb=smooth(.02,.76,s.landing)*(1-.77*smooth(.78,1,s.landing));
+  c=10;amt=clamp(Math.max(smooth(0,.60,s.charging),absorb,s.low*.87,s.lipLift*.48))
  }
  else if(s.impact||s.stumble>.11||s.danger>.06){c=15;amt=clamp(Math.max(s.stumble,s.danger,s.impact/HIT_WINDOW))}
  else if(crouch>.07){c=9;amt=crouch}
- else if(s.rollOver||s.turnLoad>.45){c=10;amt=.11*s.turnLoad+.19*Math.sin(PI*s.rollOver/.26)}
- else if(!s.edge||abs(s.edge)<.2){c=10;amt=ready?.07+.037*Math.sin(clockT*2):.06+.028*Math.sin(s.d*1.1)}
+ else{
+  // Unweight at edge release. Keep the low hand planted through the apex.
+  const flat=1-smooth(.08,.95,abs(e));
+  c=10;amt=ready?.035+.022*Math.sin(clockT*1.76):
+    flat*(.083+.103*s.turnLoad+.24*Math.sin(PI*s.rollOver/.26)*smooth(.06,.63,abs(s.drive))+.018*Math.sin(s.d*.57)
+     +.33*smooth(.12,.72,abs(s.slip)))
+ }
  let alt=clamp(s.switchF);
  if(s.foot||s.air)alt=abs(Math.round(s.spinStart/PI)%2);
  let set=alt>.5?18:0,other=18-set,tip=Math.min(alt,1-alt);
@@ -102,6 +120,31 @@ function blendRiderPose(s,ready,xyz,clrs){
  for(let j=0;j<xyz.length;j++){
   xyz[j]=(ka.p[j]*w0+kb.p[j]*w1+kc.p[j]*w2+kd.p[j]*w3)/14000;
   clrs[j]=ka.c[j]*w0+kb.c[j]*w1+kc.c[j]*w2+kd.c[j]*w3;
+ }
+}
+// Let the legs steer underneath a quieter torso on brushed short turns.
+// Apply in board space before the helmet and live accessories are attached.
+function separateTurns(s,v){
+ if(s.fall||s.air||s.foot||s.onBox||s.low>.5||abs(s.slip)<.045)return;
+ const a=-leadSign*s.slip*.56*smooth(.045,.36,abs(s.slip))*(1-smooth(.12,.5,s.low));
+ const co=Math.cos(a)-1,si=Math.sin(a);
+ for(let i=0;i<v.length;i+=3){
+  const k=smooth(.55,1.09,v[i+1]);if(!k)continue;
+  const x=v[i],z=v[i+2];
+  v[i]+=k*(co*x-si*z);v[i+2]+=k*(si*x+co*z)
+ }
+}
+// Orient the gaze towards the next arc before the board finishes rolling.
+// All moving cues use recorded state, so a scrub and a live run agree.
+function leadGaze(s,ready,v){
+ if(headBegin<0||headEnd<=headBegin||s.fall)return;
+ const angle=ready?.082*Math.sin(clockT*.91)+.025*Math.sin(clockT*1.71):
+  leadSign*(s.stance%2?-1:1)*(.13*s.drive-.069*s.edge);
+ if(!(abs(angle)>.001))return;
+ const x=v[headBegin],z=v[headBegin+2],co=Math.cos(angle),si=Math.sin(angle);
+ for(let i=headBegin;i<headEnd;i+=3){
+  const a=v[i]-x,b=v[i+2]-z;
+  v[i]=x+co*a-si*b;v[i+2]=z+si*a+co*b
  }
 }
 // Choose a real moment near the event. Do not seek, rotate the ring or advance physics.
@@ -124,7 +167,7 @@ function recapPose(){
 // (including the board) once, even for inverted, switch and deep carve poses.
 function posePortrait(hero,camera,pose){
  const {position,shade}=hero.geometry.attributes;
- blendRiderPose(pose,false,position.array,shade.array);
+ blendRiderPose(pose,false,position.array,shade.array);leadGaze(pose,false,position.array);
  position.needsUpdate=shade.needsUpdate=true;
  hero.scale.x=leadSign;
  hero.position.set(0,0,0);
@@ -153,28 +196,39 @@ function animatePlayer(s,dt,ready){
  const direction=abs(s.stance%2)?-1:1,fl=s.fall?1.658-s.fall:0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
  let home=ready&&screenMode==='home';
- blendRiderPose(s,ready,xyz,clrs);
+ blendRiderPose(s,ready,xyz,clrs);if(!ready)separateTurns(s,xyz);leadGaze(s,ready,xyz);
  vertBuf.needsUpdate=colorBuf.needsUpdate=true;
  if(ready&&screenMode==='shop')return;
  dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
  const sweep=s.foot?-.094*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
  let yaw=ready?-((home?2.41:2.29)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
- let tilt=(s.air?(.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4):Math.atan(s.rampPitch))+.012*Math.sin(clockT*1.92)*(ready?1:0);
+ const slope=slopeAt(s.d);
+ const tilt=s.air?.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4:
+  Math.atan(slope+s.rampPitch)-Math.atan(slope);
  let roll=prone*(1.548+.068*Math.sin((fl-.37)*12)*Math.exp(-4.7*Math.max(0,fl-.37)))*s.fallDir*direction;
  if(s.onBox)roll+=s.railBalance*.18;
  actor.rotation.set(tilt,-yaw,roll,'YXZ');
  let pivot=s.foot?s.foot*.51*clamp(abs(s.press)):0;
  let px=pivot*(Math.sin(s.yaw)-Math.sin(s.yaw+s.pivot+sweep)),pz=pivot*(Math.cos(s.yaw+s.pivot+sweep)-Math.cos(s.yaw));
  pivotX=approach(pivotX,px,s.foot?30:8,dt);pivotZ=approach(pivotZ,pz,s.foot?30:8,dt);
- actor.position.set(pivotX,Math.max(.002,s.loft+s.lipLift)+prone*.114,pivotZ);
+ // Lift is measured vertically, never along the pitched mount's normal.
+ // A few millimetres of clearance account for the raised paint on takeoff.
+ const lift=s.loft+s.lipLift;
+ actor.position.set(pivotX,.002+.015*smooth(0,.035,s.lipLift)+prone*.114,pivotZ);
+ // Retract the board towards the centre of mass, easing back onto the
+ // solver trajectory at contact. Never lift the collision or scoring point.
+ if(s.air&&s.airtime&&!s.glide&&!s.thermal){
+  const phase=1-s.air/s.airtime;
+  actor.position.y+=(.08+.16*s.grab)*smooth(.035,.30,phase)*(1-smooth(.69,.98,phase))
+ }
  invertBody(actor,flipAngle(s),s.yaw);
  if(prone>0){let min=0;
   let m=new T.Matrix4().makeRotationFromEuler(actor.rotation).elements;
   for(let i=0;i<xyz.length;i+=3)min=Math.min(min,xyz[i]*m[1]+xyz[i+1]*m[5]+xyz[i+2]*m[9]);
   actor.position.y=Math.max(.002,-min+.007);
  }
- mount.rotation.x=Math.atan(slopeAt(s.d));mount.position.set(s.x,heightAt(s.d),-s.d);
+ mount.rotation.x=Math.atan(slope);mount.position.set(s.x,heightAt(s.d)+lift,-s.d);
  mount.updateMatrixWorld(true);
  rideMat.uniforms.lumi.value=1.05+.051*Math.sin(s.d*.224+s.x*.06)+.015*Math.sin(.67*s.d);
  shActor.matrix.copy(actor.matrixWorld);shActor.matrixWorldNeedsUpdate=true;shActor.material.uniforms.root.value.copy(mount.position);
@@ -217,32 +271,41 @@ let markMat=shader(`attribute float lip;varying vec3 world;varying float edge;
   float q=abs(edge),lip=smoothstep(.39,.72,q);
   float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
   vec3 c=mix(vec3(.052,.192,.349),vec3(.94,.977,1.),lip);
-  gl_FragColor=vec4(c,fade*(.38-.08*lip)*(1.-smoothstep(.78,1.,q)));
+  gl_FragColor=vec4(c,fade*(.255+.09*lip)*(1.-smoothstep(.78,1.,q)));
  }`,{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
 let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
 function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
 function snowFX(s,dt,ready){
- let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+.26*abs(s.edge)+.22*s.rollOver+.47*s.landing+.22*abs(s.press),0,1.2),side=-sg(s.slip||s.edge||s.yaw||1);
+ // Throw the accumulated crest towards the outside of the turn. The
+ // direction is taken from the loaded edge, even with a trace of old slip.
+ const bite=abs(s.edge)*(.22+.19*s.turnLoad);
+ const unload=.19*Math.sin(PI*s.rollOver/.26);
+ let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+bite+unload+.47*s.landing+.22*abs(s.press),0,1.2);
+ const side=-sg((abs(s.slip)>.15?s.slip:s.edge)||s.slip||s.yaw||1);
  const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*Math.tanh(4*s.edge),d=s.d-.46*Math.cos(dir);
  if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
   let width=(.023+.032*abs(s.edge)+.165*abs(s.slip)+s.boostFX*.038)*(s.powder?1.48:s.ice?.66:1);
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
+   const ex=width*Math.cos(dir),ez=width*Math.sin(dir);
+   const left=heightAt(d+ez)+.014,right=heightAt(d-ez)+.014;
    if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
-    let [xx,dd,ww]=oldTrack,zz=heightAt(dd)+.014,yy=heightAt(d)+.014;
-    ribbon.set([xx-ww,zz,-dd,xx+ww,zz,-dd,x-width,yy,-d,x+width,yy,-d],(trackN++%ns)*12);streakGeom.attributes.position.needsUpdate=true;
-   }oldTrack=[x,d,width]
+    const [xx,dd,wx,wz,yl,yr]=oldTrack;
+    ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
+    streakGeom.attributes.position.needsUpdate=true;
+   }
+   oldTrack=[x,d,ex,ez,left,right]
   }
   const plume=clamp(factor*(s.powder?1.19:s.ice?.59:1)+.32*s.landing);
   emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
   while(emitAcc>=1){
    emitAcc--;let i=(pIndex++%snowN),j=i*3;
    snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
-   const mist=rand()<(s.powder?.29:s.ice?.044:.156);
+   const mist=rand()<(s.powder?.34:s.ice?.044:.17+.093*bite);
    const bank=s.landing>.16&&i%2?-side:side;
    const kick=bank*(.23+plume*(rand()*4.1+.48))+(rand()-.5)*1.22;
    snowVers[j]=kick*Math.cos(dir);
-   snowVers[j+1]=rand()*(.86+3.34*plume);
+   snowVers[j+1]=rand()*(.86+3.34*plume)*(mist?.76:1);
    snowVers[j+2]=kick*Math.sin(dir)+rand()*1.27-.76;
    life[i]=.26+rand()*.41;sSize[i]=mist?.056+rand()*(.091+.104*plume):.003+rand()*.019
   }
@@ -289,7 +352,9 @@ function cameraFollow(s,dt,mode,instant){
  // Track the sling and the landing target together at full extension.
  const liftView=s.rideLift&&!ready&&!end?clamp(s.loft/8.2):0;
  heading+=.73*liftView;
- followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*4.4));
+ const tracking=!ready&&!end&&!review&&mode!=='help';
+ const catchUp=tracking?5.25+1.9*smooth(.08,.46,abs(heading-followHeading)):4.4;
+ followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*catchUp));
  let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
  // Pull back just enough to keep both the board and the rescue aircraft in shot.
  const flyby=s.rescueAge<3?smooth(0,.55,s.rescueAge)*smooth(2.8,1.65,s.rescueAge):0;
@@ -312,9 +377,13 @@ function cameraFollow(s,dt,mode,instant){
  l+=.94*vistaView+10.7*liftView+.52*lookout;
  height+=.29*vistaView+5.7*liftView+1.16*lookout;
  height+=(review?.29*(1-arc):.115*flow);
- let targetX=s.x+.41*s.edge+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
+ const lean=tracking?s.edge*(.42+.58*abs(s.edge)):s.edge;
+ let targetX=s.x+.41*lean+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
- let cy=y-p*l*.94+height-.25*abs(s.edge)+ (s.glide?1.02:.54)*air+.016*Math.sin(clockT*13)*(ready?0:.33);
+ // Sample the actual grade under the trailing camera on convex lips. Keep
+ // a steady horizon during quick linked turns instead of bobbing at neutral.
+ const ground=tracking?mix(y-p*l*.94,heightAt(Math.max(0,-cz)),.7):y-p*l*.94;
+ let cy=ground+height-(tracking?.16:.25)*abs(lean)+(s.glide?1.02:.54)*air;
  if(course.ridge&&!ready){
   const gap=halfAt(-cz)-.6;
   cx=centerAt(-cz)+clamp(cx-centerAt(-cz),-gap,gap);
@@ -334,7 +403,7 @@ function cameraFollow(s,dt,mode,instant){
  spot.set(cx,cy,cz);
  eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
- let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-.17*abs(s.edge)-.11*(s.fall?1:0);
+ let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-(tracking?.11:.17)*abs(lean)-.11*(s.fall?1:0);
  if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
  aimY+=.49*vistaView+5.21*liftView+.76*lookout;
  aimY+=.16*flow;

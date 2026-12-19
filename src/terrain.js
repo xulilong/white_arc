@@ -34,7 +34,7 @@ function shader(vertexShader,fragmentShader,vals={},options={}){return new T.Sha
 const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,`
  varying vec3 ray;uniform sampler2D pano;uniform sampler2D vista;uniform float horizon;uniform float resort;uniform float canyon;
- uniform vec4 arcAir;uniform sampler2D previousVista;uniform float vistaMix,dayMix,dayNext,sunYaw;
+ uniform vec4 arcAir;uniform sampler2D grain,previousVista;uniform float vistaMix,dayMix,dayNext,sunYaw;
  vec3 skyLight(vec3 co,float resort,float low,float az,float alt){
  if(resort>.5&&resort<1.5){co=mix(co,co*vec3(2.1,1.14,.93)+vec3(.45,.134,.028)*low*low,.83);co+=vec3(.17,.075,.04)*exp(-abs(alt-.11)*5.);}
  if(resort>1.5&&resort<2.5){co=co*vec3(.9,.55,.52)+vec3(.41,.075,.01)*low*low;}
@@ -80,14 +80,24 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  float yaw=az+.48;
  float aureole=exp(-5.*abs(alt-.045));
  co+=vec3(.065,.049,.052)*aureole*(1.-smoothstep(.55,1.45,abs(yaw)));
+ // Three scales of wind-stretched cirrus. Sampling the direction vector
+ // keeps the atmosphere continuous on the yaw seam and in replay.
+ float fleece=0.;
+ if(arcAir.x+arcAir.w>.001){
+  vec2 uv=vec2(dir.x+.42*dir.z,dir.y*3.8+.28*dir.x-.16*dir.z);
+  float vapor=texture2D(grain,uv*.0041).r;
+  uv.y+=vapor*.077;
+  float wisps=texture2D(grain,uv*.014).r+.54*texture2D(grain,uv*.041).r;
+  fleece=smoothstep(.65,1.32,vapor*.79+wisps*.62)*smoothstep(.055,.26,alt);
+ }
  if(arcAir.x>.001){
   float h=alt-.167;
   vec2 delta=vec2(yaw-sunYaw,h);
   float r=length(delta);
   vec3 burn=mix(vec3(1.,.622,.368),vec3(.326,.37,.648),smoothstep(.0,.43,h+.13));
   burn=mix(burn,vec3(.076,.148,.367),smoothstep(.29,.82,alt));
-  float wisp=sin(49.*alt+1.7*sin(yaw*7.))+sin(92.*alt+3.5*yaw);
-  burn+=vec3(.14,.082,.06)*smoothstep(.26,1.66,wisp)*exp(-abs(h-.105)*9.);
+  burn=mix(burn,vec3(1.,.66,.465),fleece*.76*exp(-abs(h-.105)*3.));
+  burn+=vec3(.24,.081,.023)*exp(-abs(h)*9.);
   burn+=vec3(1.,.705,.302)*(.46*exp(-r*10.)+1.-smoothstep(.030,.033,r));
   // Preserve the painted peaks below the skyline, including their shadows.
   float ridge=.059+.051*sin(yaw*9.)+.022*sin(yaw*23.+1.)+.006*sin(yaw*89.);
@@ -101,11 +111,10 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
   co+=arcAir.y*vec3(.065,.42,.335)*exp(-abs(bow)*13.)*(.78+.12*sin(az*147.)+.10*sin(az*71.));
  }
  if(arcAir.w>.001){
-  vec3 blue=mix(vec3(.902,.932,.976),vec3(.097,.42,.772),smoothstep(-.07,.59,alt));
-  float sun=length(vec2(yaw+sunYaw,alt-.251));
-  float cloud=sin(alt*38.+sin(yaw*6.))+sin(alt*83.+3.*cos(yaw*4.));
-  blue+=vec3(.147,.125,.105)*smoothstep(.53,1.76,cloud);
-  blue+=vec3(1.,.94,.83)*(.62*exp(-sun*8.)+1.-smoothstep(.022,.025,sun));
+  vec3 blue=mix(vec3(.901,.943,.996),vec3(.046,.313,.653),smoothstep(-.08,.51,alt));
+  float sun=length(vec2(yaw+sunYaw,alt-.277));
+  blue=mix(blue,vec3(1.,.973,.938),fleece*.78);
+  blue+=vec3(1.,.894,.729)*(.79*exp(-sun*9.)+.12*exp(-sun*2.9)+1.-smoothstep(.02,.024,sun));
   co=mix(co,blue,arcAir.w*smoothstep(-.14,.09,alt));
  }
  co=mix(co,vec3(.651,.768,.871),arcAir.z*.75*low);
@@ -113,61 +122,80 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
 const dust=new T.DataTexture(noiseBytes,1024,1024,T.RedFormat);dust.wrapS=dust.wrapT=T.RepeatWrapping;dust.magFilter=T.LinearFilter;dust.minFilter=T.LinearMipMapLinearFilter;dust.generateMipmaps=true;dust.needsUpdate=true;dust.anisotropy=4;
+sky.material.uniforms.grain={value:dust};
 // Two deliberately offset ridges. The upper edge, snow gullies and rock
 // faces are actual triangles. One indexed mesh, no extra image at startup.
 function makeRange(){
  const grid=new T.BufferGeometry(),v=[],attrs=[],idx=[];
- const columns=smallDevice?270:440,rows=smallDevice?12:17;
+ const columns=smallDevice?320:488,rows=smallDevice?10:15;
+ // A broken horn, a hanging cirque and the lower spur. The spurs fan
+ // out downhill, with long fluted gullies following the direction of fall.
  for(let layer=0;layer<2;layer++){
   const offset=v.length/3;
   for(let i=0;i<=columns;i++){
-   const a=i*TWO/columns,ca=Math.cos(a),sa=Math.sin(a);
-   const crag=(k,phase)=>1-abs(Math.sin(a*k+phase));
-   const notch=Math.max(0,Math.cos(a-.25))**18;
-   const ridge=.053+.102*crag(4,layer)+.07*crag(9,layer*2.9)+.024*crag(39,layer)+.009*Math.sin(117*a);
-   const h=ridge-.164*notch-layer*.117;
+   const a=i*TWO/columns,w=a+layer*.73;
+   const crag=(k,phase)=>1-abs(Math.sin(w*k+phase));
+   const pass=Math.max(0,Math.cos(a-.288))**36;
+   const sun=Math.max(0,Math.cos(a+.285))**68;
+   const spine=.083+.101*crag(2,.18)+.064*crag(5,.36)+.031*crag(15,1.22)+.028*crag(28,.44)+.013*crag(58,.6);
+   const gap=Math.max(0,Math.cos(a+2.36))**16;
+   const h=spine+.007*Math.sin(86*w)+.004*Math.cos(151*w)-.167*pass-.116*sun-.161*gap-layer*.129;
    for(let j=0;j<=rows;j++){
-    const q=j/rows,r=318-layer*78-q*70+(9*Math.sin(22*a+layer)+5*Math.sin(59*a-q*2))*Math.sin(q*PI);
-    const seam=Math.sin(34*a+q*6+layer)+.64*Math.sin(87*a+q*9);
-    const ravine=.051*Math.sin(17*a+3*q)+.031*Math.sin(51*a-11*q)+.014*Math.cos(89*a+21*q);
-    const y=h*(1-.87*q)-q*(.52+.08*crag(4,layer))+Math.sin(PI*q)*(.022*seam+ravine);
-    v.push(r*sa,y*r,-r*ca);
-    attrs.push(q,layer,.5+.25*seam);
+    const t=j/rows,q=t*(.45+.55*t),flare=Math.sin(q*PI);
+    const fork=w+.036*Math.sin(12*w+2*q)*q+.009*Math.cos(24*w+q*13);
+    const flute=Math.sin(23*fork+3*q)+.52*Math.cos(51*fork-5*q)+.22*Math.sin(93*fork+4*q);
+    const spur=flute*flare;
+    const r=327-layer*87-q*126+5*Math.cos(8*w)+3*Math.sin(19*w)-spur*9;
+    const y=h*(1-q)-q*.51+flare*.029*Math.sin(11*w+2*q)+spur*.024;
+    // Displace the projected flank as it descends without stretching
+    // the skyline or moving the summit when the camera changes slope.
+    const sweep=.076*q*Math.sin(7*w)+.021*flare*Math.sin(13*w+3*q);
+    v.push(r*Math.sin(a+sweep),y*r,-r*Math.cos(a+sweep));
+    attrs.push(q,layer,.5+.29*flute);
     if(i&&j){const k=offset+i*(rows+1)+j;idx.push(k-rows-2,k-rows-1,k,k-rows-2,k,k-1)}
    }
   }
  }
- attr(grid,'position',v,3);attr(grid,'terrain',attrs,3);grid.setIndex(idx);
+ attr(grid,'position',v,3);attr(grid,'terrain',attrs,3);grid.setIndex(idx);grid.computeVertexNormals();
  const mat=shader(`
-  attribute vec3 terrain;varying vec3 u,local;
-  void main(){u=terrain;local=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
-  varying vec3 u,local;uniform sampler2D grain;uniform vec4 arcAir;
+  attribute vec3 terrain;varying vec3 u,local,rockN;
+  void main(){u=terrain;local=position;rockN=normal*sign(dot(normal,-position));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+  varying vec3 u,local,rockN;uniform sampler2D grain;uniform vec4 arcAir;
   void main(){
-   vec3 n=normalize(cross(dFdx(local),dFdy(local)));
-   vec2 p=vec2(local.x*.8+local.z*.61,local.y+.16*local.x+.13*local.z);
-   p.y+=1.23*sin(p.x*.8)+.57*sin(p.x*1.7+p.y*.25);
-   float gravel=texture2D(grain,p*vec2(.0048,.0033)).r-.5;
-   float rock=texture2D(grain,p*vec2(.00086,.00067)).r-.5;
-   // Wind-scoured rock and snow chutes follow the actual ridge normals.
-   float slope=abs(n.y)+gravel*.29+rock*.48+.17*u.z;
-   slope+=.047*sin(.21*p.x+.039*p.y+rock*3.)-.04*u.y;
-   float snow=smoothstep(.36,.69,slope-.15*u.x);
-   float key=.55+.42*dot(n,normalize(vec3(.76,.45,-.17)));
-   float rim=(1.-smoothstep(.0,.32,u.x))*key;
-   vec3 face=mix(vec3(.067,.122,.226),vec3(.38,.55,.73),snow)*(.55+.6*key+gravel*.12);
-   face=mix(face,face*vec3(1.19,.85,.76)+vec3(.15,.075,.084)+rim*vec3(.38,.167,.037),arcAir.x);
-   vec3 haze=mix(vec3(.268,.427,.618),vec3(.984,.645,.507),arcAir.x);
-   face+=arcAir.w*(vec3(.13,.17,.188)+key*snow*.24);
-   haze=mix(haze,vec3(.71,.83,.96),arcAir.w);
-   face+=rim*(.22+.78*snow)*mix(vec3(.065,.088,.111),vec3(.34,.182,.08),arcAir.x);
+   vec3 plane=normalize(cross(dFdx(local),dFdy(local)));
+   vec3 n=normalize(mix(plane,rockN,.63));
+   float az=atan(local.x,-local.z),elev=local.y/length(local.xz);
+   vec2 p=vec2(az*272.+23.*u.y,elev*252.);
+   p.y+=.23*p.x+1.42*sin(p.x*.47+p.y*.26)+.72*sin(p.y*.81-.73*p.x);
+   float shoulder=texture2D(grain,p*.00034).r-.5;
+   p.x+=local.y*.18+shoulder*1.62;
+   p.y+=shoulder*2.2;
+   float bed=texture2D(grain,p*vec2(.00072,.0021)).r-.5;
+   float crags=texture2D(grain,p*vec2(.0024,.00085)).r-.5;
+   float flint=texture2D(grain,p*.007).r-.5;
+   float slope=.73*abs(n.y)+.235*shoulder+.25*bed+.33*crags+.165*flint;
+   float snow=smoothstep(.255,.443,slope+.165*(1.-u.z)-.045*u.x+.113*(1.-smoothstep(.02,.26,u.x)));
+   float sun=dot(n,normalize(vec3(-.92,.52,.08)))+.32*bed+.18*crags;
+   float key=smoothstep(-.235,.71,sun);
+   float rim=1.-smoothstep(.015,.42,u.x);
+   vec3 stone=mix(vec3(.036,.079,.154),vec3(.193,.282,.37),key);
+   vec3 coat=mix(vec3(.248,.403,.612),vec3(.62,.765,.925),key);
+   coat+=arcAir.w*mix(vec3(.115,.116,.144),vec3(.341,.269,.141),key);
+   stone+=arcAir.w*vec3(.119,.143,.148);
+   vec3 face=mix(stone,coat,snow)*(.83+.21*u.z+.29*flint+.16*bed);
+   float fire=smoothstep(-.12,.39,sun-.58+.59*rim);
+   vec3 alpine=mix(vec3(.181,.165,.292),vec3(.71,.343,.187),fire);
+   alpine+=mix(vec3(.305,.273,.334),vec3(.492,.425,.332),fire)*snow;
+   face=mix(face,alpine*(.74+.31*u.z+.16*bed+.13*flint),arcAir.x);
+   vec3 haze=mix(vec3(.203,.341,.54),vec3(.98,.593,.455),arcAir.x);
+   haze=mix(haze,vec3(.745,.848,.961),arcAir.w);
    // A softer second ridge and low, broken cloud between the two ridges.
    // Use world angles, so a turn or a camera cut never moves the cloud.
-   float az=atan(local.x,-local.z),elev=local.y/length(local.xz);
    vec2 uv=vec2(az*.013,elev*.029);
    float wisp=texture2D(grain,uv).r+.37*texture2D(grain,uv*3.57).r;
    float shelf=elev+.036*sin(az*6.4)+.018*cos(az*13.)-.039*wisp;
    float bank=(1.-smoothstep(-.17,.022,shelf))*(1.-.76*u.y);
-   float foggy=clamp(.44-.24*u.y+.69*smoothstep(.03,.61,u.x)+arcAir.z*.51+.24*bank,0.,1.);
+   float foggy=clamp(.349-.198*u.y+.73*smoothstep(.025,.49,u.x)+arcAir.z*.51+.24*bank,0.,1.);
    vec3 lit=mix(face,haze,foggy)*(1.-.24*arcAir.y);
    vec3 vapor=mix(vec3(.38,.525,.72),vec3(.93,.96,1.),arcAir.w);
    vapor=mix(vapor,vec3(1.,.82,.719),arcAir.x);
@@ -191,20 +219,25 @@ const groundFS=`
  float off=mix(left,14.-left,smoothstep(-6.,6.,dx));
  float pool=exp(-.0039*(off*off+pow(abs(ex+3.),2.)))+.29*exp(-.0014*(off*off+ex*ex));
  float f=sin(.047*d)+.25*sin(.61*x+d*.18);
- vec3 c=vec3(.469,.656,.819)+vec3(.237,.204,.135)*pool+f*vec3(.015,.014,.009);
+ vec3 c=vec3(.493,.64,.817)+vec3(.228,.185,.115)*pool+f*vec3(.015,.014,.009);
  c+=.039*exp(-abs(dx)*.15);
  // Lay grooves along the centre line, even where it winds across the hill.
  float vv=dx+.011*sin(d*.74)+.026*sin(.3*d);
  float h=noise2(vec2(vv*2.7,d*.72))*.042+noise2(vec2(vv*8.3+d*.37,d*2.8))*.053;
  float n1=noise2(vec2(vv*42.5,d*7.)),n2=noise2(vec2(x*117.,d*57.));
- float tooth=fract(vv*13.4);
- float comb=(.063*smoothstep(.48,.93,tooth)-.031)*(1.-smoothstep(.17,.74,fwidth(vv)*13.4));
+ float rake=vv*15.2;
+ float tooth=fract(rake);
+ float comb=(.038*sin(6.283185*tooth)-.008*cos(12.56637*tooth))*(1.-smoothstep(.23,.62,fwidth(rake)));
+ float lane=abs(fract((dx+.18*sin(d*.075))*.203)-.5);
+ comb+=.018*exp(-lane*67.)-.022*exp(-abs(lane-.019)*79.);
  float relief=noise2(vec2(x*.64+d*.29,d*.41))+.45*noise2(vec2(x*1.8,d*.67));
  h+=.041*relief;
  float marks=0.;
  for(int i=0;i<3;i++){float k=float(i);float v=x+2.4*sin(d*(.037+k*.018)+k*44.)+(k-1.)*d*.14+1.9*k;
   float t=abs(fract(v*.16)-.5)*6.25;
-  marks+=(1.-smoothstep(.005,.027,abs(t-.03)))*-.09+(1.-smoothstep(.003,.026,abs(t-.074)))*.069;}
+  float spread=max(.007,.53*fwidth(v));
+  float bite=(1.-smoothstep(.018,.145,spread))*(.53+.47*sin(k*5.+d*.094));
+  marks+=bite*(.095*exp(-abs(t-.071)/(.01+spread))-.116*exp(-abs(t-.032)/(.013+spread)));}
  c+=(h+(n1*.089+n2*.078+comb+marks)*near)*(1.-smoothstep(40.,105.,dist));
  if(road.w>.0){
   float softEdge=abs(dx-road.z)+.33*sin(d*1.2)+h*12.;
@@ -233,9 +266,12 @@ const groundFS=`
   ic+=vec3(.14,.20,.23)*fracture*(.54+relief)+vec3(.068,.087,.101)*near*n2;
   c=mix(c,ic,ice*.97);
  }
- c=mix(c,vec3(.213,.482,.676)+h*1.4,smoothstep(-.5,.28,ex)*.82);
- c+=.11*(1.-smoothstep(.02,.11,abs(ex+.65)))*(1.-smoothstep(36.,100.,dist));
- c*=1.-.53*smoothstep(.6,10.,ex);
+ float windrow=ex+.47*sin(.81*d)+.28*sin(.47*x+.26*d)+1.23*relief;
+ float piled=smoothstep(-2.65,.64,windrow);
+ vec3 bankLight=vec3(.57,.69,.846)+.132*pool+relief*.094+h*1.15;
+ c=mix(c,bankLight,piled);
+ c+=.055*exp(-abs(windrow+1.15)*3.6)*near;
+ c*=1.-.27*smoothstep(.6,13.,ex);
  vec2 rel=wp.xz-rider.xz;float proj=dot(rel,shadowAxis.xy);vec2 vv2=vec2(proj,dot(rel,vec2(-shadowAxis.y,shadowAxis.x)));
  c*=1.-.36*exp(-dot(vv2*vec2(3.5,1.55),vv2*vec2(3.5,1.55)))*rider.y;
  c=mix(c,vec3(.29,.52,.736),smoothstep(14.,211.,dist)*.9);
@@ -279,10 +315,14 @@ const groundFS=`
   snow+=dark*vec3(.135,.147,.146)*beam*(.74+.85*arcAir.y+crystals*.58);
  }
  if(arcAir.w>.001){
-  float penumbra=smoothstep(.45,.84,sin(d*.16+dx*.29)+.37*sin(d*.53+dx));
-  vec3 light=snow*vec3(.81,.799,.762)+vec3(.116,.136,.167);
-  light+=vec3(.043,.041,.035)*relief*near;
-  light*=1.-vec3(.105,.062,.014)*penumbra*near;
+  float penumbra=smoothstep(.025,.35,noise2(vec2(.032*x+.027*d,.019*d))+.1*relief);
+  float lee=smoothstep(-8.,.48,ex+1.19*relief+.63*sin(.28*d));
+  penumbra=max(penumbra,.78*lee);
+  vec3 light=snow*vec3(.916,.889,.843)+vec3(.183,.158,.156);
+  light+=vec3(.055,.053,.051)*relief*near;
+  light-=vec3(.155,.093,.021)*penumbra;
+  light+=vec3(.152,.091,.022)*exp(-abs(rel.x+.29*dist)/max(2.,.21*dist))*(.38+crystals);
+  light=mix(light,vec3(.702,.812,.953),smoothstep(31.,190.,dist)*.5);
   snow=mix(snow,light,arcAir.w);
  }
  snow=mix(snow,vec3(.658,.785,.89),arcAir.z*smoothstep(21.,122.,dist));
@@ -321,23 +361,62 @@ const geoMat=shader('varying vec3 cliff;'+sceneryVS.replace('c=tint;', 'cliff=po
  varying vec3 c,cliff;varying float dist;varying vec2 tc;uniform sampler2D grain;`+fog+`
  void main(){
   vec3 albedo=c;
-  if(tc.x< -1.5){
-   vec2 line=cliff.xz*vec2(.63,.11);
-   float curl=texture2D(grain,line*.00084).r;
-   float flake=texture2D(grain,cliff.xz*.006).r;
-   albedo+=.095*(curl-.5)+.044*(flake-.5)+.03*sin(cliff.z*.29+curl*4.);
+  if(tc.x< -6.5){
+   // Smoked cabin glass reflects the snow line and the sky above it.
+   float line=smoothstep(.33,.4,tc.y+.045*sin(cliff.x*9.+cliff.z*.69));
+   albedo=mix(vec3(.05,.108,.176),c*(.55+.57*tc.y),line);
+   albedo+=.15*smoothstep(.83,.98,tc.y);
+  }else if(tc.x< -5.5){
+   vec2 p=vec2(cliff.x+cliff.z,cliff.y)*vec2(1.23,3.04);
+   p.x+=.39*floor(p.y);
+   float grit=texture2D(grain,p*.0049).r;
+   vec2 edge=abs(fract(p)-.5);
+   albedo*=.76+.21*grit+.18*texture2D(grain,(floor(p)+.5)/1024.).r;
+   albedo*=1.-.41*smoothstep(.388,.49,max(edge.x,edge.y))*(1.-smoothstep(12.,48.,dist));
+  }else if(tc.x< -4.5){
+   float curl=texture2D(grain,cliff.xz*vec2(.0008,.0021)).r;
+   albedo*=.93+.121*curl;
+  }else if(tc.x< -3.5){
+   vec2 pane=vec2((tc.x+4.4)*1.25,tc.y);
+   vec2 bar=abs(pane-.5);
+   float brace=min(bar.x,abs(pane.y-.65));
+   float frame=max(.92*smoothstep(.405,.487,max(bar.x,bar.y)),.77*(1.-smoothstep(.015,.046,brace)));
+   vec3 glass=c*(.74+.38*pane.y+.17*sin(10.*pane.x+2.*pane.y));
+   glass+=vec3(.32,.209,.058)*smoothstep(.08,.42,pane.y)*step(.8,c.r);
+   albedo=mix(glass,vec3(.12,.099,.115),frame*(1.-smoothstep(18.,66.,dist)));
+  }else if(tc.x< -2.5){
+   vec2 p=vec2(cliff.x+.81*cliff.z,cliff.y);
+   float planks=p.y*4.1;
+   float grainLine=texture2D(grain,p*vec2(.0013,.016)).r;
+   float bark=texture2D(grain,vec2(floor(p.x*.3),floor(planks))/1024.).r;
+   float joint=smoothstep(.41,.492,abs(fract(planks)-.5));
+   albedo*=.786+.24*grainLine+.18*bark;
+   albedo*=1.-.46*joint*(1.-smoothstep(16.,47.,dist));
+  }else if(tc.x< -1.5){
+   vec2 line=cliff.xz*vec2(.57,.21);
+   float curl=texture2D(grain,line*.00117).r;
+   float flake=texture2D(grain,cliff.xz*.0036).r;
+   vec3 n=normalize(cross(dFdx(cliff),dFdy(cliff)));
+   float slope=clamp(.71*n.y-.52*n.x+.15*n.z,0.,1.);
+   albedo*=.85+.18*slope+.12*arcAir.w;
+   albedo+=.134*(curl-.5)+.057*(flake-.5)+.035*sin(cliff.z*.31+curl*4.);
+   albedo+=vec3(.102,.079,.049)*arcAir.w*slope;
   }else if(tc.x<0.){
-   vec2 p=vec2(cliff.z+.62*cliff.x,cliff.y+.31*cliff.x-.16*cliff.z);
-   float seam=texture2D(grain,p*vec2(.00068,.0024)).r;
-   float grit=texture2D(grain,p*.0073).r;
-   float schist=texture2D(grain,(p+seam)*vec2(.002,.011)).r;
-   albedo*=.65+.4*seam+.28*schist+.15*(grit-.5);
+   vec2 p=vec2(cliff.z+.38*cliff.x,cliff.y+.24*cliff.x-.14*cliff.z);
+   float vein=texture2D(grain,p*.00054).r;
+   p+=vec2(1.7*vein+.14*p.y,vein+.31*sin(p.x*.93+.27*p.y));
+   float seam=texture2D(grain,p*vec2(.0011,.0037)).r;
+   float grit=texture2D(grain,p*.014).r;
+   float schist=texture2D(grain,(p+seam*.26)*vec2(.003,.0084)).r;
+   float dark=smoothstep(.33,.66,.53*vein+.32*seam+.15*schist);
+   albedo*=.46+.17*seam+.48*dark+.23*schist+.18*(grit-.5);
    vec3 normal=normalize(cross(dFdx(cliff),dFdy(cliff)));
-   float ledge=smoothstep(.12,.84,normal.y);
-   float fissure=smoothstep(.61,.93,seam*.69+schist*.35+grit*.18);
-   float frost=clamp(fissure*(.25+.5*ledge)+ledge*(.38+.44*schist),0.,1.);
-   albedo*=.86+.23*abs(dot(normal,vec3(.53,.69,-.48)));
-   albedo=mix(albedo,vec3(.62,.733,.855)+.085*(grit-.5),frost);
+   float ledge=max(0.,normal.y);
+   float fissure=(seam-.5)*.46+(vein-.5)*.74+(schist-.5)*.27+(grit-.5)*.16;
+   float frost=smoothstep(.44,.73,ledge+fissure+.13*dark);
+   albedo*=.76+.41*abs(dot(normal,vec3(.53,.69,-.48)));
+   vec3 coat=mix(vec3(.426,.568,.734),vec3(.749,.824,.945),ledge);
+   albedo=mix(albedo,coat+.087*fissure,frost);
   }
   gl_FragColor=vec4(mist(albedo,dist),1.);
  }`,{grain:dust});
@@ -348,10 +427,18 @@ function surface(tex,tree=false){
  // Texture atlas holds four spruce silhouettes. Ground the lower boughs
  // and light the edge facing the sun without tinting signs or lodges.
  float side=fract(tc.x*4.)-.5;
- float cap=smoothstep(.14,.73,tt.g);
- float rim=smoothstep(.11,.48,abs(side))*smoothstep(.05,.6,tc.y+.26);
- tint*=.71+.32*smoothstep(.03,.58,tc.y)+.22*cap;
- tint+=mix(vec3(.04,.083,.121),vec3(.33,.186,.088),arcAir.x)*rim*(.4+.6*cap)*(1.-1.36*side);
+ float cap=smoothstep(.255,.54,tt.g+.095*(c.b-.7)+.049*tc.y);
+ float sideLight=smoothstep(-.33,.37,-side);
+ float top=smoothstep(.012,.79,tc.y);
+ float rim=smoothstep(.11,.47,abs(side))*smoothstep(.05,.6,tc.y+.26);
+ vec3 needles=mix(vec3(.017,.048,.063),vec3(.133,.293,.26),smoothstep(.074,.4,tt.g));
+ vec3 frost=mix(vec3(.32,.466,.61),vec3(.931,.969,.976),sideLight*.56+.44*top);
+ vec3 spruce=mix(needles*(.56+.49*sideLight),frost,cap);
+ tint=mix(tint,spruce*(.61+.43*c.b),arcAir.w+.37*arcAir.x);
+ tint*=.57+.47*top+.18*cap;
+ tint+=mix(vec3(.03,.063,.107),vec3(.45,.201,.057),arcAir.x)*rim*(.4+.6*cap)*(1.-1.36*side);
+ tint+=vec3(1.,.864,.578)*arcAir.w*sideLight*rim*(.056+.20*cap);
+
  `:'')+`
  gl_FragColor=vec4(mist(tint,dist),1.);}`,{pic:tex})
 }
@@ -362,7 +449,7 @@ const pineMat=surface(pineImg,true);
 const boughMat=shader(sceneryVS,`
  varying float dist;varying vec2 tc;uniform vec4 arcAir;uniform sampler2D pic;
  void main(){
-  float light=.055+.18*arcAir.w+.19*arcAir.x;
+  float light=.082+.191*arcAir.w+.175*arcAir.x;
   float a=texture2D(pic,tc).a*light*(1.-smoothstep(23.,83.,dist))*(1.-.63*arcAir.z);
   gl_FragColor=vec4(.09,.18,.345,a);
  }`,{pic:pineImg},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
@@ -445,10 +532,11 @@ class Batch{
   let off=this.pos.length/3;this.pos.push(...a,...b,...c,...d);this.uv.push(u,bottom,k,bottom,k,top,u,top);this.rgb.push(...t,...t,...t,...t);
   this.idx.push(off,off+1,off+2,off,off+2,off+3);
  }
- box(x,y,z,w,h,b,c){
+ box(x,y,z,w,h,b,c,material=0){
   const l=x-w/2,r=x+w/2,n=z+b/2,f=z-b/2,t=y+h;
   let a=[l,y,n],j=[r,y,n],k=[r,t,n],m=[l,t,n],a2=[l,y,f],j2=[r,y,f],k2=[r,t,f],m2=[l,t,f];
-  this.q(a,j,k,m,c);this.q(j,j2,k2,k,dim(c,.77));this.q(a,a2,m2,m,dim(c,.85));this.q(m,k,k2,m2,dim(c,1.21));this.q(a2,j2,k2,m2,c);this.q(a,j,j2,a2,dim(c,.64))
+  this.q(a,j,k,m,c);this.q(j,j2,k2,k,dim(c,.77));this.q(a,a2,m2,m,dim(c,.85));this.q(m,k,k2,m2,dim(c,1.21));this.q(a2,j2,k2,m2,c);this.q(a,j,j2,a2,dim(c,.64));
+  if(material)for(let i=this.uv.length-48;i<this.uv.length;i+=2)this.uv[i]=material
  }
  tube(a,b,w,c,depth=0){
   let v=b.map((u,i)=>u-a[i]),n=Math.hypot(...v)||1;
@@ -466,6 +554,180 @@ class Batch{
  }
 }
 const chunks=[],snowWhite=col(0xd5e9ff),white=[1,1,1],navy=col(0x0b2437),steel=col(0x33516c),amber=col(0xffaf60);let mint=col(0x68faff);
+// Fill the gap between groomed snow and the tall canopy. Each clump has
+// a stable location and shape, independent of camera, quality and particles.
+function treeLine(b,trees,x,y,d,side,key){
+ const tag=Math.imul(key+101,0x45d9f3b)>>>0;
+ const lean=((tag>>>7)%23-11)*.008,variant=tag>>>30;
+ if((tag&7)<5){
+  // Pairs of young firs grow in the shelter of a taller one. Deeper
+  // branches are slightly darker than the tips facing the open piste.
+  const count=1+((tag>>>26)%3);
+  for(let j=0;j<count;j++){
+   const h=1.24+((tag>>>(3*j))%25)*.181,r=h*(.28+.027*j);
+   const X=x+.86*side*j,z=-d+(j===1?-1.34:j*1.15),Y=y-.29+.14*j;
+   const u=((j+variant)%4)*.25;
+   for(let n=0;n<2;n++){
+    const a=.21*key+n*1.57,l=r*Math.cos(a),v=r*Math.sin(a);
+    trees.q([X-l,Y,z+v],[X+l,Y,z-v],[X+l+lean*h,Y+h,z-v],[X-l+lean*h,Y+h,z+v],
+     n?[.75,.927,.96]:[.65,.776,.84],u+.002,u+.248)
+   }
+  }
+ }
+ if(tag%3===0||variant===2){
+  // A partly buried, snow-capped granite outcrop.
+  const r=.68+(tag%18)*.063,H=r*(.63+variant*.12),stone=col(0x344960);
+  const point=(i,f,v)=>{
+   const a=i*TWO/6+.037*key,h=1+.16*Math.cos(2*a+key);
+   return [x+side*(.57+f*h*r*Math.sin(a)),y+H*(v+.11*Math.sin(a*3+key)),-d+1.63+f*r*Math.cos(a)]
+  };
+  for(let i=0;i<6;i++){
+   const a=point(i,.71,.57),m=point(i+1,.71,.57);
+   b.q(point(i,1,-.73),point(i+1,1,-.73),m,a,stone,-1,-1);
+   b.q(a,m,point(i+1,.41,.93),point(i,.41,.93),dim(snowWhite,.85+.07*Math.sin(i)),-2,-2)
+  }
+  b.q(point(0,.41,.93),point(1,.41,.93),point(2,.41,.93),point(3,.41,.93),snowWhite,-2,-2);
+  b.q(point(3,.41,.93),point(4,.41,.93),point(5,.41,.93),point(0,.41,.93),snowWhite,-2,-2)
+ }else if(variant!==3){
+  // A few exposed twigs above the wind crust, never on the riding line.
+  for(let i=-2;i<=2;i++){
+   const t=i*.21+.04*variant,X=x+side*.25,Z=-d+t*.4;
+   const mid=[X+t,y+.33+.09*variant,Z+t],tip=[X+t*1.43,y+.62+.126*variant-.24*abs(i),Z+1.21*t];
+   b.tube([X,y-.23,Z],mid,.046,steel,true);
+   b.tube(mid,tip,.026,col(0x674948));
+   b.tube(mid,[X+t+.22,mid[1]+.11,Z+t],.028,snowWhite)
+  }
+ }
+}
+// Built once per streamed section. A single batch carries timber, window
+// panes, snow lips, masonry and the rest of the local scenery.
+function chalet(main,emit,x,y,z,w,side,h,lit){
+ const half=w*.5,top=y+h,peak=top+1.47+.1*w,door=x-side*w*.366;
+ const wood=col(0x643d30),timber=col(0x352836),trim=col(0x915942),stone=col(0x46536a);
+ const cap=col(0xe4efff),under=col(0x29374c);
+ const frame=(a,b,width=.13,c=timber)=>main.tube(a,b,width,c,true);
+ const beam=(off,lift,deep)=>[x+off,y+lift,z+deep];
+ // A deep stone foundation follows the fall of the hill.
+ main.box(x,y-2.45,z,w+.19,3.06,7.15,stone,-6);
+ main.box(x,y+.57,z,w,h-.58,7,wood,-3);
+ main.box(x,y+2.43,z,w+.12,.15,7.14,timber);
+ main.box(x,top-.3,z,w+.48,.27,7.63,under);
+ const chim=x+side*w*.295;
+ main.box(chim,top+.2,z-1.7,.72,peak-top+1.06,.69,stone,-6);
+ main.box(chim,peak+1.16,z-1.7,.92,.14,.94,under);
+ main.box(chim,peak+1.3,z-1.7,.88,.13,.88,cap);
+ for(const s of [-1,1]){
+  const edge=x+s*(half+1),front=z+4.5,back=z-4.5;
+  const roof=(dy,co,tx=0)=>main.q([edge,top-.17+dy,front],[edge,top-.17+dy,back],[x,peak+dy,back],[x,peak+dy,front],co,tx,tx);
+  roof(-.22,timber);roof(.12,dim(cap,s>0?.77:.98),-5);
+  main.box(edge,top-.39,z,.13,.24,9.03,trim);
+  main.box(edge,top-.16,z,.18,.135,9.05,snowWhite);
+  for(const j of [-1,1]){
+   const depth=z+j*3.51;
+   main.q([x+s*half,top-.19,depth],[x,peak-.23,depth],[x,top-.27,depth],[x+s*half,top-.27,depth],wood,-3,-3);
+   frame([edge,top-.31,z+j*4.5],[x,peak-.11,z+j*4.5],.28,trim);
+   frame([edge,top-.08,z+j*4.51],[x,peak+.11,z+j*4.51],.19,snowWhite);
+   main.box(x+s*(half-.09),y+.48,z+j*3.55,.19,h-.45,.29,timber);
+  }
+  const loft=z+3.54;
+  main.q([x+s*w*.234,top+.06,loft],[x+s*.1,top+.06,loft],[x+s*.1,peak-.63,loft],[x+s*w*.234,top+.29,loft],col(0xffb353),-4.4,-3.6);
+  frame([x+s*half,top-.25,z+3.59],[x,peak-.25,z+3.59],.155,timber);
+  frame(beam(s*half,h-1.31,3.66),beam(s*(half+.82),h-.26,3.66),.15,trim);
+ }
+ // Recessed warm glazing, drawn in one quad per opening. The mullions
+ // disappear at a distance to keep the chalet lights from shimmering.
+ for(let floor=0;floor<2;floor++)for(let i=-2;i<=2;i++){
+  const on=lit[floor*5+i+2],g=on?col(i%2?0xffc174:0xffdb8f):col(0x527194);
+  const xx=x+w*.183*i,yy=y+.79+floor*1.99,ww=w*.063,zh=z+1.29*i,X=x-side*(half+.025);
+  const high=yy+1.24;
+  if(floor||i!==-side*2){
+   main.q([xx-ww,yy,z+3.53],[xx+ww,yy,z+3.53],[xx+ww,high,z+3.53],[xx-ww,high,z+3.53],g,-4.4,-3.6);
+   main.q([xx-ww-.07,yy-.055,z+3.51],[xx+ww+.07,yy-.055,z+3.51],[xx+ww+.07,yy-.044,z+3.74],[xx-ww-.07,yy-.044,z+3.74],snowWhite)
+  }
+  main.q([X,yy,zh-.47],[X,yy,zh+.47],[X,high,zh+.47],[X,high,zh-.47],dim(g,.93),-4.4,-3.6);
+  if(on){
+   emit(xx,yy+.57,z+3.6,2.58,[.56,.22,.059]);
+   if(i%2===0)emit(X-side*.05,yy+.59,zh,2.12,[.55,.224,.056])
+  }
+ }
+ // Recess the entrance under the gallery and join it to the bank.
+ main.box(door,y+.08,z+3.56,1.32,2.25,.145,timber);
+ main.box(door,y+.1,z+3.65,1.08,2.08,.08,trim,-3);
+ main.q([door-.41,y+.95,z+3.71],[door+.41,y+.95,z+3.71],[door+.41,y+2.1,z+3.71],[door-.41,y+2.1,z+3.71],amber,-4.4,-3.6);
+ main.box(door+.41,y+.77,z+3.73,.078,.22,.095,amber);
+ main.box(door,y-.45,z+4.07,1.89,.61,1.3,timber);
+ main.box(door,y+.12,z+4.07,1.89,.087,1.3,snowWhite);
+ for(const j of [-1,1]){
+  const xx=door+j*.87;
+  frame([xx,y-.22,z+4.54],[xx,y+1.14,z+4.54],.09,trim);
+  frame([xx,y+1.14,z+4.54],[xx,y+.27,z+6.41],.089,timber)
+ }
+ for(let i=0;i<5;i++){
+  const zz=z+4.81+i*.376;
+  main.box(door,y-1.56,zz,1.82,1.55-.201*i,.4,timber);
+  main.box(door,y-.055-.201*i,zz,1.88,.086,.415,cap)
+ }
+ // Wraparound deck. Open rails let the interior show through in parallax.
+ for(const run of [false,true]){
+  const len=run?8:w+.52,axis=run?half+1.15:4.64;
+  const point=(t,up,extra=0)=>run?[x-side*(axis+extra),y+up,z+t]:[x+t,y+up,z+axis+extra];
+  const r=len*.5;
+  frame(point(-r,2.42,-.55),point(r,2.42,-.55),.12,trim);
+  main.q(point(-r,2.48),point(r,2.48),point(r,2.48,-1.18),point(-r,2.48,-1.18),wood,-3,-3);
+  for(const up of [2.43,2.77,3.27,3.34])frame(point(-r,up),point(r,up),up===2.43?.2:.067,up===3.34?cap:timber);
+  for(let j=0;j<=8;j++)frame(point(-r+j*len/8,j%4?2.46:-1.35),point(-r+j*len/8,3.32),j%4?.062:.149,trim);
+ }
+}
+// Faceted circular gallery with a tapered shaft and an enclosed lantern.
+function harbourLight(b,emit,x,y,z){
+ const n=14,paint=col(0xc93926),rail=col(0x25354a);
+ const at=(r,v,i)=>[x+r*Math.sin(TWO*i/n),y+v,z+r*Math.cos(TWO*i/n)];
+ const ring=(lo,hi,r1,r2,c,tex=0)=>{
+  for(let i=0;i<n;i++){
+   const light=.69+.32*Math.cos(TWO*(i+.5)/n+.83);
+   b.q(at(r1,lo,i),at(r1,lo,i+1),at(r2,hi,i+1),at(r2,hi,i),dim(c,tex===-4.4?1:light),tex,tex===-4.4?-3.6:tex)
+  }
+ };
+ ring(-2,1,2.94,2.56,steel,-6);
+ for(let j=0;j<5;j++)ring(1+j*2.6,3.6+j*2.6,2.51-j*.211,2.30-j*.211,j%2?paint:snowWhite);
+ ring(13.5,14,1.43,2.14,rail);ring(14,14.16,2.19,2.19,snowWhite);
+ ring(14.16,14.58,1.34,1.31,rail);
+ ring(14.58,16.6,1.29,1.29,col(0xffcf69),-4.4);
+ for(let i=0;i<n;i++){
+  b.tube(at(2.07,14.16,i),at(2.07,15.17,i),.072,rail,true);
+  b.tube(at(2.07,15.17,i),at(2.07,15.17,i+1),.086,rail,true);
+  b.tube(at(1.32,14.44,i),at(1.32,16.71,i),.098,rail,true)
+ }
+ ring(16.59,16.81,1.67,1.67,rail);
+ ring(16.8,17.93,1.77,.16,paint);ring(17.64,18.03,.61,.12,snowWhite);
+ b.tube(at(0,17.92,0),at(0,18.88,0),.116,rail,true);
+ for(let i=0;i<4;i++){
+  const r=2.38-i*.426,a=2+i*2.63;
+  b.q([x-.28,y+a,z+r],[x+.28,y+a,z+r],[x+.28,y+a+1.1,z+r-.056],[x-.28,y+a+1.1,z+r-.056],rail)
+ }
+ emit(x,y+15.51,z+1.46,12,[1,.75,.26])
+}
+function cableCar(b,x,y,z){
+ const claret=col(0xbb303a),rim=col(0x152437),glass=col(0x6a94a6);
+ const hull=[[-.94,1],[.94,1],[1.38,.58],[1.38,-.58],[.94,-1],[-.94,-1],[-1.38,-.58],[-1.38,.58]];
+ const p=(i,h,k=1)=>[x+hull[i%8][0]*k,y+h,z+hull[i%8][1]*k];
+ for(let i=0;i<8;i++){
+  const shell=(a,k,c,r,t,tx=0)=>b.q(p(i,a,k),p(i+1,a,k),p(i+1,c,r),p(i,c,r),dim(t,.82+.16*Math.cos(i*.78)),tx,tx);
+  shell(-3.38,.8,-3.26,.96,rim);shell(-3.26,.96,-2.77,1,claret);
+  shell(-2.77,1,-2.71,1,snowWhite);shell(-2.71,1,-1.34,.91,glass,-7);
+  shell(-1.34,.91,-1.19,.93,claret);shell(-1.19,.93,-1.07,.84,snowWhite);
+  b.tube(p(i,-2.8,1.007),p(i,-1.32,.92),.079,rim,true);
+  if(i%2===0){
+   const x1=p(i,-2.71),x2=p(i+1,-2.71);
+   b.tube([(x1[0]+x2[0])*.5,y-2.71,(x1[2]+x2[2])*.5],[x+(x1[0]+x2[0]-2*x)*.455,y-1.32,z+(x1[2]+x2[2]-2*z)*.455],.041,rim,true)
+  }
+  b.q(p(i,-3.38,.8),p(i+1,-3.38,.8),[x,y-3.38,z],[x,y-3.38,z],rim);
+  b.q(p(i,-1.07,.84),p(i+1,-1.07,.84),[x,y-1.07,z],[x,y-1.07,z],snowWhite);
+ }
+ b.box(x,y-1.15,z,.126,1.15,.13,steel);
+ b.box(x,y-.14,z,.24,.31,1.03,rim)
+}
+
 // Continuous striated rock on the uphill side. On the exposed side the snow
 // drops into a second valley, with a distant broken ridgeline and village lights.
 function rockFace(b,trees,from,to,edge,side,open,emit){
@@ -474,24 +736,32 @@ function rockFace(b,trees,from,to,edge,side,open,emit){
   const x=edge(d),y=heightAt(d),v=1.7*Math.sin(.21*d)+.9*Math.cos(.39*d),h=18+6*Math.sin(d/18)+v;
   const blend=courseStyle==='adventure'?smooth(0,54,abs(d-trailSeam(d))):1;
   const pt=(off,lift)=>[x+side*off,y+lift*blend,-d];
-  if(!open)return [pt(-.05,-.04),pt(2.6+v*.4,5+v),pt(4+v*.32,6+v),pt(6+v*.5,h),pt(10,h+1.8),pt(24,28)];
+  if(!open){
+   const fiss=.57*Math.sin(.63*d)+.45*Math.sin(.86*d+side),drift=Math.sin(d*.082+3*side);
+   const shelf=4+1.24*v+fiss+1.64*drift;
+   return [pt(-.05,-.04),pt(2.7+.58*fiss,2+.61*fiss),pt(3.23+.4*v+.32*fiss,Math.max(2.5,shelf)),
+    pt(4.75+.57*v,.63*h+1.06*fiss),pt(6.3+.66*fiss,.63*h+.58+fiss),
+    pt(7.59+.84*v+.7*fiss,h+fiss),pt(10.6+drift,h+2.38+fiss),pt(24,28)]
+  }
   const az=side*(109+11*Math.sin(.032*d)),top=y-8+28*Math.sin(.017*d)+11*Math.sin(.052*d)+v;
   return [pt(-.03,-.02),pt(6+v,-32),pt(21,-78),pt(52,-106),[az-side*12,top-17+v,-d],[az,top,-d],[az+side*58,top-36,-d]]
  };
  let a=profile(from);
- for(let d=from+4;d<=to;d+=4){
+ const interval=open?4:2;
+ for(let d=from+interval;d<=to;d+=interval){
   const c=profile(d);
   for(let i=1;i<c.length;i++){
-   const snow=open?i===5||i===6:i===2||i>3;
-   const tone=snow?ice:open?dusk:rock,w=.72+.28*rand();
-   b.q(a[i-1],a[i],c[i],c[i],dim(tone,w),-1,-1);
-   b.q(a[i-1],c[i],c[i-1],c[i-1],dim(tone,w*.83),-1,-1)
+   const snow=open?i===5||i===6:i===1||i===7;
+   const tone=snow?ice:open?dusk:rock;
+   // Preserve the old random stream for all subsequent landmarks.
+   const w=(open||d%4===0&&i<=5)?.82+.18*rand():.86+.08*Math.sin(i*31+d*1.7);
+   b.q(a[i-1],a[i],c[i],c[i-1],dim(tone,w),-1,-1)
   }
   if(open){
    const x=edge(d)+side*(37+8*Math.sin(d/38));
    if(rand()<.78)emit(x,heightAt(d)-77,-d,3,[1,.58,.26])
   }else if(d%8===0){
-   const [x,y,z]=c[4],k=Math.floor(rand()*4),h=5+rand()*9,r=h*.24;
+   const [x,y,z]=c[6],k=Math.floor(rand()*4),h=5+rand()*9,r=h*.24;
    trees.q([x-r,y-1,z],[x+r,y-1,z],[x+r,y+h,z],[x-r,y+h,z],dim(white,.77),k*.25+.002,k*.25+.248)
   }
   a=c
@@ -545,10 +815,7 @@ function districtArt(b,from,to,emit){
   const p=o+k*(r+7);
   if(id===0){
    if(mapID===2)continue;
-   // Striped harbour beacon and glazed lantern.
-   for(let j=0;j<5;j++)b.box(p,y-1+j*3,z,4-j*.38,3,4-j*.38,j%2?coral:snowWhite);
-   b.box(p,y+14,z,4,.45,4,navy);b.box(p,y+14.45,z,2.6,2.6,2.6,gold);
-   b.box(p,y+17,z,3.7,.55,3.7,coral);emit(p,y+15.4,z+1.5,11,[1,.79,.32])
+   harbourLight(b,emit,p,y,z)
   }else if(id===1||id===7||id===10||id===13){
    const high=id===10?17:id===7?8:11,truss=id===13,H=y+high,base=id===1?col(0x594d49):truss?col(0xa74628):steel;
    const w=r+6;
@@ -671,7 +938,7 @@ function changeHorizon(id,trail=false){
   u.vista.value=tex
  },undefined,()=>{if(version===viewVersion)horizonID=-1})
 }
-const wildSky=[6,5,7,4,3,0],wildLight=[[.84,1.02,1.04],[1.06,1.06,1.04],[.97,.9,1.08],[1.1,.98,1.02],[.94,1.09,1.04],[1,1,1]];
+const wildSky=[6,5,7,4,3,0],wildLight=[[.984,1.,1.028],[1.06,1.06,1.04],[.97,.9,1.08],[1.1,.98,1.02],[.94,1.09,1.04],[1,1,1]];
 function trailSky(d){
  const air=skyWeather(d);
  farPeaks.rotation.y=.055*Math.sin(d*.00067);
@@ -722,7 +989,20 @@ function makeSection(from,to){
   }
  }
  attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
- if(wild)wildBanks(main,trees,from,to,emit);
+ if(wild){
+  wildBanks(main,trees,from,to,emit);
+  // A familiar departure point before the valley turns wild. No objects
+  // or collisions inside the skiable width and no calls to course RNG.
+  if(from===0){
+   const d=42,x=centerAt(d)+halfAt(d)+7.1,y=heightAt(d)+1.46;
+   chalet(main,emit,x,y,-d,9.22,1,5.4,[true,true,false,true,false,false,true,true,true,true]);
+   const p=x-5.82;
+   main.box(p,y-.8,-d+6,.135,4.16,.135,steel);
+   main.box(p,y+2.64,-d+6,.39,.65,.39,amber);
+   main.box(p,y+3.29,-d+6,.57,.19,.57,navy);
+   emit(p,y+2.95,-d+6,4.25,[1,.57,.18])
+  }
+ }
  else buildResort();
  function buildResort(){
  const region=sectorOf(mapID),backcountry=course.zone===2;
@@ -751,6 +1031,14 @@ function makeSection(from,to){
    if((d+800)%40===0)brand.q([x-side*.03,y+.14,-d],[x2-side*.03,y2+.14,-d-4],[x2-side*.03,y2+1.23,-d-4],[x-side*.03,y+1.23,-d],white,side>0?1:0,side>0?0:1);
   }
   if(cliff||backcountry)continue;
+  if(!course.ridge&&![3,6,9,12,15].includes(region)){
+   for(let j=from+9;j<to;j+=16){
+    const d=j+4*Math.sin(j*.93+side),u=3.76+.83*Math.cos(j*.65);
+    if(!region&&side>0&&d>course.len*.55||region===7&&side<0)continue;
+    const y=heightAt(d)+smooth(0,5,u)*(.86+.28*Math.sin(d*.19));
+    treeLine(main,trees,edgeX(d)+side*u,y,d,side,j*side+mapID)
+   }
+  }
   for(let d=Math.ceil((from-(side>0?14:0))/28)*28+(side>0?14:0);d<to;d+=28){
    let x=edgeX(d)+side*.61,y=heightAt(d),z=-d,h=8.2,lx=x-side*1.46;
    main.box(x,y,-d,.19,h,.2,steel);main.box(x,y,-d,.41,1.87,.4,navy);
@@ -775,34 +1063,8 @@ function makeSection(from,to){
   }
  }
  function lodge(x,y,z,w,side){
-  let h=4+rand()*2,b=7,mid=y+h,wood=col(0x263141);
-  main.box(x,y,z,w,h,b,wood);
-  // Pine frames, snow-capped rafters and balcony rails on the valley side.
-  const pine=col(0x704839),cedar=col(0x433748);
-  main.box(x,y+.46,z,w+.18,.3,b+.15,cedar);
-  main.box(x,mid-.37,z,w+.79,.29,b+1.13,cedar);
-  main.box(x,mid-.24,z,w+1.95,.19,b+1.56,snowWhite);
-  main.box(x+side*w*.24,mid+.51,z-1.64,.87,2.07,.83,steel);
-  main.box(x+side*w*.24,mid+2.55,z-1.64,1.05,.2,1.06,snowWhite);
-  main.box(x,y+2.34,z+4,w+.53,.18,1.33,pine);
-  main.box(x,y+3.11,z+4.64,w+.47,.087,.085,snowWhite);
-  for(let j=-4;j<=4;j++)main.box(x+j*w*.122,y+2.36,z+4.62,.086,.78,.07,cedar);
-  for(const k of [-1,1]){
-   main.box(x+k*(w*.5-.08),y,z+3.58,.2,h,.32,pine);
-   main.tube([x+k*w*.47,mid-.11,z+3.75],[x,mid+1.79,z+3.75],.189,pine,true)
-  }
-  for(let sg of [-1,1]){
-   let x1=x+sg*(w*.5+.9);main.q([x1,mid-.15,z+4.3],[x1,mid-.15,z-4.3],[x,mid+1.86,z-4.3],[x,mid+1.86,z+4.3],dim(snowWhite,sg>0?.77:.98));
-   main.q([x1,mid-.15,z+3.5],[x,mid+1.85,z+3.5],[x,mid,z+3.5],[x1,mid-.16,z+3.5],wood);
-  }
-  for(let k=0;k<2;k++)for(let n=-2;n<=2;n++){
-   let tx=x+n*1.32,ty=y+.72+k*2;
-   let tint=rand()>.24?col(0xffcc80):col(0x577896);
-   main.box(tx,ty,z+3.55,.79,1.11,.04,tint);
-   main.box(tx,ty,z+3.59,.07,1.11,.04,wood);
-   main.box(x-side*(w*.5+.05),ty,z+n*1.28,.05,1,.84,tint);
-   if(tint[0]>.9)emit(tx,ty+.58,z+3.62,2.5,[.52,.22,.08])
-  }
+  const height=4.82+rand()*1.24,lit=Array.from({length:10},()=>rand()>.24);
+  chalet(main,emit,x,y,z,w,side,height,lit)
  }
  if(mapID>=3&&course.zone!==1&&!course.ridge&&!backcountry){
   for(let d=Math.ceil(from/32)*32;d<to;d+=32){
@@ -850,14 +1112,7 @@ function makeSection(from,to){
    for(let phase of [.23,.69]){
     let [a,b,c]=cable(phase);
     if(e===1&&phase===.23){
-     // An enclosed cabin on the return line.
-     main.box(a,b-1.31,c,.12,1.3,.12,steel);
-     main.box(a,b-3.3,c,2.75,2.22,1.86,col(0xaf3f47));
-     main.box(a,b-2.78,c,2.81,1.38,1.94,navy);
-     main.box(a,b-2.71,c+1,2.49,1.18,.04,col(0x5f8eaa));
-     main.box(a,b-2.78,c+1.03,.11,1.42,.04,navy);
-     main.box(a,b-1.12,c,2.92,.24,2.03,snowWhite);
-     for(const k of [-1,1])main.box(a+k*1.29,b-2.78,c+.97,.1,1.42,.17,navy);
+     cableCar(main,a,b,c);
      continue
     }
     main.box(a,b-1.93,c,.077,1.98,.071,navy);main.box(a,b-2.3,c,2.5,.19,.87,navy);

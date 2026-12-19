@@ -85,9 +85,16 @@ kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #da
 <div id="call" hidden><b id="award"></b><span id="reason"></span></div>
 <div id="panic" hidden><div id="risk"></div><small id="avoid"></small><div class="meter"><em id="riskbar"></em></div></div>
 <div id="objective" hidden></div><div id="hint" hidden></div><div id="guideMeter" hidden><span id="gText"></span><div class="meter"><em id="gLength"></em></div></div>
-<div id="rushFX" hidden></div><button id="charge" hidden aria-label="冲刺"><span id="spark">冲</span><strong id="fuel"></strong><span id="boostName"></span></button><div id="gateCue" hidden></div><div id="touch" hidden><div id="pad"><span id="padLift">收身</span><i id="knob"></i><span>制动</span></div>
+<div id="rushFX" hidden></div><button id="charge" hidden aria-label="冲刺"><span id="spark">冲</span><strong id="fuel"></strong><span id="boostName"></span></button><div id="gateCue" hidden></div><div id="touch" hidden><div id="pad"><span id="padLift">收身</span><i id="knob"></i><span>刹停</span></div>
 <button id="edge" class="action">刃<small id="edgeTip">按住蓄能</small></button>
-<button id="butter" class="action" type="button" aria-label="花式，左右滑转体，上滑压板头，下滑压板尾，空中按住抓板"><span id="styleName">花式</span><i aria-hidden="true"></i></button><button id="jump" class="action">跳<small>松手跳</small></button></div></div>
+<button id="butter" class="action trickStick" type="button" aria-label="花式摇杆，左右滑转体，上滑压板头，下滑压板尾，空中按住抓板">
+ <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M43 15l7-6 7 6M43 85l7 6 7-6M15 43l-6 7 6 7M85 43l6 7-6 7"/></svg>
+ <span id="styleName">花式</span>
+</button>
+<button id="jump" class="action trickStick" type="button" aria-label="起跳摇杆，轻点小跳，按住蓄力松手跳，左右拖转体，大跳台上下拖空翻">
+ <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M43 15l7-6 7 6M43 85l7 6 7-6M15 43l-6 7 6 7M85 43l6 7-6 7"/><circle id="jumpFill" cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="0 101" transform="rotate(-90 50 50)"/></svg>
+ <span id="jumpTip">跳</span>
+</button></div></div>
 </div>
 <div id="review" hidden><div class="replaytop"><b id="ordinaryReview">动作回看</b><button id="bestMoment" hidden></button><button id="lastPart" hidden>最后片段</button><span id="revStatus"></span><button id="saveClip" hidden>保存视频</button></div><div class="revrow"><button id="rewind">重播</button><button id="playback">暂停</button><button id="reviewRate" aria-label="回放速度">1×</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="回看进度"><span id="revTime">0.0 s</span><button id="live">退出回看</button></div></div>
 @@FINISH_HTML@@@@GUIDE_HTML@@
@@ -129,6 +136,9 @@ bootProgress(79,'正在装配滑手');
 @@ACCESSORIES@@
 @@RACE@@
 @@GAME@@
+@@METRICS@@
+@@TRANSPORT@@
+@@WEBSTATS@@
 @@FINISH@@
 @@GUIDE@@
 @@INPUT@@
@@ -145,7 +155,8 @@ bootProgress(79,'正在装配滑手');
 @@ONLINE_JS@@
 @@UPGRADE_JS@@
 initGuide();initLobby();initPlayer();initOnline();heads();
-care.watch(()=>({paused:mode==='pause',defer:trailMap.open||mode==='run'&&isRace()}));
+care.watch(()=>({paused:mode==='pause',defer:trailMap.open||mode==='run'&&isRace()}),webStats.stopSharing);
+rideStats.open();
 requestAnimationFrame(frame)
 }
 </script></body></html>

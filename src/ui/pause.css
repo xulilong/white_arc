@@ -116,3 +116,11 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
 #revStatus{overflow:hidden;text-overflow:ellipsis}
 #review.recording :is(.revrow button:not(#live),input,#bestMoment,#lastPart){pointer-events:none;opacity:.5}
 @media(max-width:710px){#review .replaytop{font-size:12px;gap:.3em}.replaytop button{font-size:12px;padding:.6em .7em}}
+
+#arcChoice{position:absolute;top:var(--pt);right:calc(var(--pr) + 5em);display:none;transform:skew(-9deg);gap:3px;z-index:5}
+.touch #veil:not(.showData) #arcChoice{display:flex}
+#veil #arcChoice button{font:italic 900 1.06em/1.3 'PingFang SC',sans-serif;min-height:max(38px,2.8em);padding:.28em 1.05em;
+ box-shadow:none;border:0;border-radius:0;background:#0b253fe6;color:#dbf5ff}
+#veil #arcChoice [aria-pressed=true]{background:var(--lime);color:#062536;box-shadow:inset 0 -.15em #95b728}
+#arcTip{position:absolute;right:0;top:calc(100% + .35em);font-size:.94em;font-weight:750;white-space:nowrap;color:#cbfffa;background:#06203fdb;padding:.4em .8em}
+@media(max-aspect-ratio:1.04){#veil #arcChoice{left:var(--px);right:auto}#arcTip{left:0;right:auto}}

@@ -1746,6 +1746,23 @@ function setTrack(id){
  placeFeatures()
 }
 setTrack(0);
+// Physical thumb travel is continuous. Gate sideways drift more firmly during
+// a tuck, and latch braking only until the thumb deliberately comes back up.
+function steerPad(u,k,now=null){
+ const a=abs(k.x),dead=.068+.073*smooth(.46,.92,abs(k.y));
+ const travel=clamp((a-dead)/(1-dead));
+ u.x=sg(k.x)*travel*(1+.155*(1-travel));
+ let threshold=k.braking?.51:.60+.12*smooth(.48,.96,a);
+ if(now!==null){
+  // Let a diagonal sweep pass through the centre without latching the
+  // brake. A deep pull still stops immediately, even in mid-transition.
+  if(a>.52&&k.y>.36&&k.y<.81)k.brushUntil=now+.10;
+  const sweep=now<k.brushUntil;
+  threshold=k.braking?(a>.52?.76:.51):sweep?.82:.60+.24*smooth(.32,.81,a)
+ }
+ k.braking=k.y>=threshold;
+ u.y=k.braking?Math.max(.6,k.y):Math.min(.59,k.y);
+}
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
  ...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
@@ -1755,7 +1772,7 @@ function fresh(){return {
  windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
  boostTotal:2.35,slings:0,links:0,pumps:0,snowTicks:0,snowMeters:0,carveGates:0,lineBoost:0,t:0,x:0,d:0,energy:0,boost:0,boosts:0,burst:0,boostFX:0,streak:0,bestStreak:0,bonus:0,goldCount:0,flowRate:0,energyRemainder:0,releaseTime:0,cleanAt:-100,
  speed:8.7,yaw:0,slip:0,edge:0,drive:0,stance:0,switchF:0,
-    points:0,arc:0,turns:0,bestArc:0,arcSide:0,arcLen:0,arcHelp:0,turnGate:0,turnTime:-9,
+    points:0,arc:0,turns:0,bestArc:0,arcSide:0,arcLen:0,arcHelp:0,turnGate:0,turnTime:-9,beats:0,beatAt:-9,rhythm:0,
     fall:0,fallDir:0,fallSide:1,fails:0,why:'',rescue:'',safe:0,jolt:0,delay:0,
     air:0,airtime:0,loft:0,yawSpin:0,rate:0,spinStart:0,airGoal:0,angle:0,grab:0,grabTime:0,
     charging:0,spin:0,landing:0,press:0,pressT:0,foot:0,rebound:0,stash:0,pivot:0,pivotV:0,half:0,plant:0,
@@ -1823,7 +1840,7 @@ function crash(s,why,advice,sign=1){
  resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
  s.lastButter=-10;s.autoTurn=s.onBox=s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
  s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
- s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
+ s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.beats=s.pendingArc=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
  s.chain=s.combo=s.ttl=0;
 }
 function rescueRamp(s){
@@ -1986,6 +2003,28 @@ function styleRush(s,ramp,degree){
  gain(s,charge);
  note(s,ramp?'跳台喷射':degree+'° 平花提速','能量 +'+charge+'　·　'+s.styleTime.toFixed(1)+' s',1.12)
 }
+// Count short arcs from the board's measured pressure/slip and travel.
+// A direction flick, a long traverse, and the two halves of one arc are
+// not three turns. No energy, career gates or race time are awarded here.
+function readTurns(s,ground,hard,dt){
+ const tilt=abs(s.edge),slip=abs(s.slip);
+ // A full carve passes through the same angle briefly. Its continuing
+ // pressure must not count as a shallow roll on the way to a deep edge.
+ if(!ground||s.t-s.beatAt>1.05||tilt>.79)s.beats=0;
+ const type=!ground?0:hard&&abs(s.drive)<.76&&tilt>.205&&tilt<.76&&slip<.105?1:
+  !hard&&tilt<.16&&slip>.285&&slip<.95?2:0;
+ const side=sg(type===1?s.edge:s.slip);
+ if(!type||type!==s.pendingArc||side!==s.pendingSide){
+  s.pendingArc=type;s.pendingSide=side;s.settledArc=0;s.arcTravel=0;s.countedArc=false
+ }
+ if(!type)return;
+ s.settledArc+=dt;s.arcTravel+=s.speed*dt;
+ if(s.settledArc<.115||s.arcTravel<.85||s.countedArc)return;
+ s.countedArc=true;
+ if(s.beats&&type===s.rhythm&&s.beatSide===side)return;
+ s.beats=s.beats&&type===s.rhythm&&s.t-s.beatAt>=.235?s.beats+1:1;
+ s.beatAt=s.t;s.rhythm=type;s.beatSide=side
+}
 function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
@@ -2078,7 +2117,12 @@ function step(s,u,dt=DT,pack=null){
  if(mapID===0&&s.d>=810&&s.d<870&&abs(contact(s))<7&&!s.prevIce){note(s,'前方冰带','减小转向，或走两侧压雪道',2.3);s.prevIce=true}
  if(s.ttl<=0&&s.combo&&!s.air&&!s.foot&&!s.charging)bank(s);
  if(brake){s.charging=0;s.rebound=0}
- s.drive=approach(s.drive,brake?0:x,abs(x)>.08?9.3*feel:12.2,dt);
+ // Unweight as soon as the rider pushes back. A change of edge should
+ // not wait for both the input filter and the board to cross zero.
+ const planted=!s.air&&!s.foot&&!s.charging&&!s.delay&&!load&&!jump;
+ const counter=x*s.drive<-.001||x*s.edge<-.002;
+ const steerRate=planted?(brake||ax<.055?17.6:(counter?22:12.2)*feel):(ax>.08?9.3*feel:12.2);
+ s.drive=approach(s.drive,brake?0:x,steerRate,dt);
  let go=s.drive;
  if(!s.air&&s.delay<=0){
   if(!s.impact&&!s.foot&&abs(load)>.32&&s.speed>1.8){
@@ -2169,23 +2213,33 @@ function step(s,u,dt=DT,pack=null){
  // Edge assist follows deliberate input only. It cannot turn a straight board,
  // lift a rider over an obstacle or rescue a wrong-side approach.
  const bend=matchType==='adventure'&&engaged?nextBend(s.d):null;
- if(bend&&s.d<1090&&!edge&&!brake&&!s.blocked&&!s.stop){
+ // A diagonal skid is an explicit request to shed speed, even at a bend.
+ if(bend&&y>.25)s.tapEnd=0;
+ const guideBend=bend&&!edge&&!brake&&!s.blocked&&!s.stop&&y<=.25;
+ if(guideBend&&s.d<1090){
   if(x*bend.side>.22){s.tapGate=bend.d;s.tapEnd=s.t+.32}
   else if(ax>.1)s.tapEnd=0;
   else if(s.tapGate===bend.d&&s.t<s.tapEnd){x=bend.side*.64;go=x;ax=.64}
  }
- const assisted=bend&&!edge&&!brake&&!s.blocked&&!s.stop&&x*bend.side>.16;
+ const assisted=guideBend&&x*bend.side>.16;
  if(assisted){edge=true;go=sg(x)*Math.max(.58,abs(go))}
- let hard=edge&&engaged&&ax>.09;let desired=hard?go:0;
- const roll=hard&&s.edge*go<-.034;
- if(roll)s.rollOver=.26;
- s.turnLoad=approach(s.turnLoad,hard?clamp(abs(s.edge)*s.speed/14):0,roll?13:6.8,dt);
+ const hard=edge&&engaged&&ax>.075;
+ const roll=hard&&s.edge*x<-.001;
+ const desired=hard?(roll?mix(go,x,.47):go):0;
+ if(roll&&abs(s.edge)>.075)s.rollOver=.26;
+ s.turnLoad=approach(s.turnLoad,hard&&!roll?clamp(abs(s.edge)*s.speed/14):0,roll?15:6.8,dt);
  const speedRatio=clamp(s.speed/7.2);
  if(hard&&!assisted&&ax>.45&&s.speed>3.33&&s.slip*x<0&&abs(s.slip)>18*rad)s.bank=sg(x);
  if(!hard||x*s.bank<.45)s.bank=0;
  if(s.bank)flag('catch','松刃 · 方向回中',.24,'换刃卡雪','先松开旧刃，收住横滑再反向压刃',s.bank);
- if(!s.bank)s.slip=approach(s.slip,!engaged?0:brake?(sg(s.slip||s.yaw||1)*1.23):hard?go*.026:go*.61,brake?7.3:9,dt);
- s.edge=approach(s.edge,desired*speedRatio,roll?11.2:hard?8.65-.85*s.turnLoad:10.2,dt);
+ // Releasing a carve must not turn the residual steering into a skid.
+ const feather=smooth(.02,.16,ax);
+ // Feather the tail across the fall line without forcing the board to stop.
+ // The board pivots more than the line of travel; release pressure to regrip.
+ const skid=engaged&&!brake&&!hard&&!s.onBox?smooth(.25,.57,y)*smooth(.12,.61,ax):0;
+ if(!s.bank)s.slip=approach(s.slip,!engaged?0:brake?(sg(s.slip||s.yaw||1)*1.23):hard?go*.026:go*(.61+.29*skid)*feather,brake?7.3:9+6*skid,dt);
+ const edgeRate=roll?14.6:hard?10.65-1.3*s.turnLoad:12.8;
+ s.edge=approach(s.edge,desired*speedRatio,edgeRate,dt);
  let gripSpeed=s.speed;
  {
   if(hard&&s.speed>16.8)s.speed=approach(s.speed,16.8,3.25*abs(s.edge),dt);
@@ -2200,6 +2254,7 @@ function step(s,u,dt=DT,pack=null){
  // Time on edge is independent of gate positions and the render frame rate.
  const flowing=edge&&engaged&&!jump&&!s.boost&&!s.stop&&s.speed>1.8&&!s.bank&&strain<1.07&&abs(s.slip)<.18;
  if(flowing)edgeCharge(s,assisted?CHARGE.glide:carving?CHARGE.carve+(s.powder?10:0):CHARGE.glide,dt);
+ readTurns(s,engaged&&!s.impact&&!s.onBox&&!s.stop&&!s.bank&&!brake&&!assisted&&strain<=1&&s.speed>1.8,hard,dt);
  if(carving&&s.powder)s.powderLine+=s.speed*dt;
  if(carving&&abs(s.edge)>.4){
   if(sign!==s.arcSide){s.arcSide=sign;s.arcLen=0;s.arcHelp=0}
@@ -2217,13 +2272,17 @@ function step(s,u,dt=DT,pack=null){
  if(racing&&!brake)raceMoves(s,u,dt,pack,engaged);
  if(engaged){
   const pushSpeed=s.speed;
-  let turn=(hard?s.edge:go*.72)*speedRatio;
+  let turn=(hard?s.edge:go*(.25+.47*feather)*(1-.27*skid))*speedRatio;
   if(s.powder){
    turn*=.81;
    // The event corridor has been tracked out. Keep deeper drag in the open powder.
    if(!carving)s.speed*=Math.exp(-dt*(matchType==='adventure'&&s.sight===1&&s.sightStage===journeyStage(s.d)?.052:.19))
   }
-  let damp=brake?2.25:abs(turn)<.1?1.39:hard?.87:1.6;
+  // Dissipate sideways momentum progressively while crossing the fall line.
+  // Retain a longer tail on ice and the original radius on a sustained edge.
+  const oppose=smooth(.002,.105,-s.yaw*x);
+  const release=mix(1.39,s.ice?1.57:1.96,(1-feather)*smooth(8,13,s.speed));
+  const damp=brake?2.25:mix(release,hard?.87:1.6,smooth(.04,.16,abs(turn)))+oppose*(s.ice?.36:.92)+.63*skid;
   if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
   let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
   // Ease the board back into a curving run after a trick. Only nudge a
@@ -2241,7 +2300,9 @@ function step(s,u,dt=DT,pack=null){
   const glideBlend=matchType==='adventure'&&!brake&&quietSlope(s.d)?eveningLight(s.d):0;
   const arcCarry=glideBlend?clamp(abs(s.edge)*4+abs(s.yaw)*7):0;
   const drag=(.01305-.0056*s.tuck)*(1-glideBlend*(.18+.32*arcCarry)*(1-.68*s.tuck));
-  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-drag*s.speed*s.speed-(brake?(s.rockD?13.5:10.4)+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*4.85)-abs(s.edge)*.36),0,26);
+  // Feather a brushed turn at low speed so it can be linked without a full stop.
+  const scrub=4.85+skid*mix(-2.65,s.ice?.52:1.78,smooth(3.6,8.6,s.speed));
+  s.speed=clamp(s.speed+dt*((2.67+(-slopeAt(s.d)-.125)*9.81)*Math.cos(s.yaw)-drag*s.speed*s.speed-(brake?(s.rockD?13.5:10.4)+Math.max(0,-slopeAt(s.d)-.32)*12:abs(s.slip)*scrub)-abs(s.edge)*.36),0,26);
   if((s.boost||s.burst||s.lineBoost||s.surge||s.styleTime)&&!brake){
    const target=Math.max(s.styleTime?s.styleCap:0,s.boost?24.3:0,s.surge?s.surgeCap:0,s.lineBoost?22.8:0,s.burst?20.9:0);
    const max=mix(target,Math.min(16.6,target),clamp(abs(s.edge)*1.18));
@@ -2254,7 +2315,7 @@ function step(s,u,dt=DT,pack=null){
    s.speed=Math.min(5,Math.max(s.speed,pushSpeed+dt*3.6));
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&(s.rockD||!(y<-.3||ax>.12)))s.speed=0;else s.stop=false;
-  s.tactic=s.onBox?'道具平衡':s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';
+  s.tactic=s.onBox?'道具平衡':s.beats>=3&&s.t-s.beatAt<.76?(s.rhythm===1?'连续滚刃':'搓雪小回转'):s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';
  }else{
   if(!s.air)s.yaw=approach(s.yaw,0,.8,dt);
   s.edge=approach(s.edge,0,10,dt);if(s.charging)s.tactic='蓄力起跳';
@@ -2295,7 +2356,10 @@ function step(s,u,dt=DT,pack=null){
  if(space<.32){
   s.x=centerAt(s.d)+sg(offset)*(halfAt(s.d)-.33);
   if(s.speed>5&&!s.safe){crash(s,'撞上护栏','提早刹车，沿亮蓝色标记回到雪道',sg(offset));return}
-  s.yaw=-sg(offset)*.33;s.speed*=.72;
+  // Deflect along the guardrail. A fixed world-space angle can pin a
+  // slow rider to the outside of a narrowing hairpin on every tick.
+  const rail=d=>centerAt(d)+sg(offset)*halfAt(d);
+  s.yaw=clamp(Math.atan((rail(s.d+3)-rail(s.d))/3)-sg(offset)*.36,-1.04,1.04);s.wallLock=.9;s.speed*=.72;
  }
  if(risk){
   if(s.hazard!==risk&&risk!=='wall')s.danger=0;

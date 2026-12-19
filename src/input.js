@@ -19,9 +19,72 @@ const vis=(id,show)=>{if($(id).hidden===!!show)$(id).hidden=!show};
 let tapBalance=null,trickTap=0;
 const pressKeys=new Map();
 function clearKeys(){
- rushTap=false;trickTap=0;pressed.clear();hands.clear();pressKeys.clear();tapBalance=null;holdSpin=null
+ rushTap=false;trickTap=0;pressed.clear();hands.clear();pressKeys.clear();tapBalance=popTap=null;holdSpin=null
 }
-const spinSnap=x=>abs(x)<.22?0:sg(x)*(abs(x)<.73?.5:abs(x)<1.19?1:abs(x)<1.62?1.5:abs(x)<2.28?2:3);
+// Only infer edges from the steering thumb. Keyboard and classic controls
+// keep independent steering and edge inputs, including simultaneous touches.
+function steerThumb(u,k,s){
+ steerPad(u,k,save.manualEdge?null:s.t);
+ if(save.manualEdge)return;
+ const side=sg(u.x),a=abs(u.x);
+ k.skid=k.y>(k.skid?.25:.36+.07*a);
+ k.side=!k.braking&&!k.skid&&a>(k.side===side?.135:.265)?side:0;
+ if(s.air&&!s.glide){
+  // An approach turn is not a second spin command. Re-centering, crossing
+  // over or deliberately changing pressure gives the thumb control again.
+  if(k.approachX && (u.x*k.approachX<=0||a<.12||abs(u.x-k.approachX)>.25))k.approachX=0;
+  if(k.approachX)u.x=0;
+ }else k.approachX=a>.14?u.x:0;
+ if(k.side&&!s.air&&!s.foot&&!s.onBox&&!s.delay&&!s.impact&&!s.fall&&!s.blocked&&!s.stop&&!s.autoTurn)u.edge=true
+}
+// The same thumb travel selects a trick regardless of the displayed button size.
+// Crossing a notch deliberately sets the rotation. Small tremors cannot undo it.
+const spinStops=[.22,.73,1.19,1.62,2.28],spinTurns=[0,.5,1,1.5,2,3];
+function aimJump(k){
+ const a=abs(k.x);
+ let i=k.notch||0;
+ while(i<5&&a>=spinStops[i])i++;
+ while(i&&a<spinStops[i-1]-.07)i--;
+ k.notch=i;k.spin=spinTurns[i]*sg(k.x);
+ k.flip=abs(k.y)>(k.flip?.55:.68)?sg(k.y):0
+}
+let popTap=null;
+function releaseJump(k){
+ if(state.air||state.fall||state.stop||state.blocked||state.jumpLatch||state.impact||state.onBox||state.delay||state.speed<=1.7)return;
+ // Keep a down/up pair between two frames. A tap only gets minimum pop,
+ // never a full charge. Holding and releasing stays frame accurate.
+ popTap=k
+}
+function readJump(u,s){
+ if(!popTap)return;
+ if(u.jump||u.load||u.y>=.6||s.fall||s.air||s.stop||s.blocked||s.impact||s.jumpLatch||s.onBox||s.delay||s.speed<=1.7){
+  popTap=null;return
+ }
+ u.spin=popTap.spin;u.invert=popTap.flip;
+ u.jump=s.charging<.15||s.spin!==u.spin
+}
+function ridingCue(s,u){
+ if(s.air||s.foot||s.charging||s.fall||s.impact||s.onBox||s.stop||s.glide)return '';
+ if(u.y>=.6)return '刹停';
+ if(s.beats>=3&&s.t-s.beatAt<.79)return (s.rhythm===1?'滚刃':'搓雪小回转')+' ×'+s.beats;
+ if(u.edge&&abs(s.edge)>.12)return (s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°';
+ return !u.edge&&abs(s.slip)>.27?'搓雪':''
+}
+function jumpReadout(s,u){
+ if(s.air){
+  const miss=abs(s.angle);
+  if(miss>15)return (s.angle>0?'← 左修 ':'右修 → ')+Math.round(miss)+'°';
+  if(u.grab)return s.air<=.32?'松开抓板':s.grabTime>.23?'抓板完成':'抓板中';
+  if(s.air<.29)return '对准落点';
+  const target=Math.round(abs(s.yawSpin+s.rate*s.air-s.spinStart)/PI)*180;
+  return (s.somersault?flipName(s.somersault)+' ':'')+(target?target+'°':s.somersault?'':'按住花式抓板')
+ }
+ const spin=abs(u.spin),dir=u.spin<0?'←':'→';
+ const type=u.invert?flipName(u.invert):'';
+ const turn=spin?dir+spin*360+'°':'';
+ if(type||turn)return type+turn+((type||spin>1.5)&&s.lipLift<=1.4?' · 大跳台':spin>1&&!s.lipLift?' · 跳台':'');
+ return s.charging>=.599?'蓄满 · 松手跳':'蓄力 '+Math.round(s.charging/.6*100)+'%'
+}
 function pressUnavailable(s,u){
  if(s.fall)return '起身后再压板';
  if(s.air)return '落稳后再压板';
@@ -74,6 +137,23 @@ function styleLabel(s,held){
  const foot=held?.dir||s.foot;
  return foot>0?'板头':foot<0?'板尾':'花式'
 }
+// Clamp the visible cap only. The finger can keep travelling past the rim
+// for multi-turn jumps or cross over a neighbour without transferring input.
+function trickCap(held,demo,jump){
+ let x=0,y=0;
+ if(held){x=held.x;y=held.y}
+ else if(demo){
+  if(jump&&demo.jump){x=demo.spin;y=demo.invert}
+  if(!jump&&demo.load){x=demo.x;y=x?0:-demo.load}
+ }
+ const reach=.4/Math.max(jump?.74:.43,Math.hypot(x,y));
+ return {x:x*reach,y:y*reach}
+}
+function jumpLabel(s,down,cue){
+ if(cue==='release')return '松手';
+ if(!s.air&&(down||cue==='hold'))return s.charging>=.599?'蓄满':'蓄力';
+ return '跳'
+}
 function input(){
  let u=blank();u.boost=rushTap;u.trick=trickTap;
  u.x=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'));
@@ -86,28 +166,31 @@ function input(){
  u.invert=key('KeyO')-key('KeyI');
  let swipe=0;
  for(let k of hands.values()){
-  if(k.id==='pad'){u.x=abs(k.x)>.12?k.x:0;u.y=k.y}
+  if(k.id==='pad')steerThumb(u,k,state);
   // Sliding the edge thumb onto the charged button releases the edge for one tick.
   if(k.id==='edge')u.edge=!(rushTap&&k.boostSent&&state.releaseTime>0);
   if(k.id==='butter'){
    if(styleGrab(k))u.grab=true;
    else if(k.dir&&!k.warning){u.load=k.dir*.72;if(abs(k.x)>.42)swipe=sg(k.x)}
   }
-  if(k.id==='jump'){u.jump=true;u.spin=spinSnap(k.x);u.invert=abs(k.y)>.68?sg(k.y):0}
+  if(k.id==='jump'){u.jump=true;u.spin=k.spin||0;u.invert=k.flip||0}
  }
  if(swipe&&!u.x)u.x=swipe;
  if(tapBalance){
   if(state.t>=tapBalance.until||u.load||u.jump||u.boost||pressUnavailable(state,u))tapBalance=null;
   else{u.load=tapBalance.dir*.72;u.balanceOnly=true}
  }
- if(u.jump||u.load)u.edge=false;
+ readJump(u,state);
+ if(u.jump||u.load||u.trick||u.grab||u.y>=.6)u.edge=false;
  return u;
 }
 function finger(e){
  let id=e.currentTarget.id;if(mode!=='run'||e.button>0)return;
  e.preventDefault();if([...hands.values()].some(k=>k.id===id))return;
  if(id==='edge')tapBalance=null;
- let b=e.currentTarget.getBoundingClientRect(),r=b.width*(id==='pad'?.38:.85);
+ // Preserve the original swipe lengths as the two caps now share a base size.
+ const b=e.currentTarget.getBoundingClientRect();
+ const r=b.width*(id==='pad'?.38:id==='jump'?(save.manualEdge?.655:.553):id==='butter'?.76:.85);
  let k={id,x0:id==='pad'?b.x+b.width/2:e.clientX,y0:id==='pad'?b.y+b.height/2:e.clientY,r,x:0,y:0};
  if(id==='butter')startStyle(k);
  hands.set(e.pointerId,k);
@@ -124,17 +207,18 @@ function drag(e){
    requestBoost();k.boostSent=rushTap
   }
  }
+ if(k.id==='jump')aimJump(k);
  if(k.id==='butter')steerStyle(k)
 }
 function release(e){
  if(e.type==='lostpointercapture'&&e.target!==e.currentTarget)return;
  let k=hands.get(e.pointerId);if(!k)return;
  if(e.type==='pointercancel'||e.type==='lostpointercapture'){
-  if(k.id==='jump')state.charging=0;
+  if(k.id==='jump'){state.charging=0;popTap=null}
   if(k.id==='butter'){tapBalance=null;if(k.turn)trickTap=0;state.foot=0;state.plant=0;state.pivot=0;state.flipHold=false}
  }else{
   drag(e);
-  if(k.id==='jump'&&state.charging>0)state.spin=spinSnap(k.x);
+  if(k.id==='jump')releaseJump(k);
   if(k.id==='butter')finishStyle(k)
  }
  hands.delete(e.pointerId)
@@ -158,7 +242,7 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
 // Keep one pose per physics tick, including both ends of the 20 s interval.
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const clipCapacity=Math.round(20/DT)+1;
-const poseKeys='t d x yaw yawSpin slip edge speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
+const poseKeys='t d x yaw yawSpin slip edge drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
 const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 // A marked pose stays immutable while the ring wraps. Only one winning
 // sequence and its local course features survive, even on an endless ride.
@@ -211,6 +295,9 @@ function replayPose(pos){
  const i=Math.floor(pos),a=atPose(i),b=atPose(Math.min(i+1,clip.length-1)),f=pos-i;
  const s={...(f<.5?a:b)};
  for(const k of poseKeys)s[k]=mix(a[k],b[k],f);
+ // A fresh edge starts a countdown. Interpolating up to its start
+ // would play a whole compression in the gap between two ticks.
+ if(b.rollOver>a.rollOver)s.rollOver=a.rollOver;
  if(a.air&&b.air)s.air=mix(a.air,b.air,f);
  if(a.fall&&b.fall)s.fall=mix(a.fall,b.fall,f);
  return s
@@ -353,9 +440,11 @@ function play(computer=false,introRace=false,drillIndex=null){
  }
  if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
  if(matchType!=='adventure')changeHorizon(sectorOf(mapID));
+ rideStats.start(state,matchType,mapID);
  clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');pulse(450,.18,.056)}
 function leaveRun(target=runDestination(),id=mapID){
  if(online())return;
+ rideStats.leave();
  if(target==='clinic'&&state?.practiceIndex!=null)coach.index=state.practiceIndex;
  flushSnow();hideOpponents();clearKeys();clearParticles();
  clip=[];clipHead=0;practiceDrill=null;pausedPose=null;rivals=[];
@@ -616,7 +705,7 @@ function update(s,u){
   $('progress').style.width=(clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%'
  }
  ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'弧门':clinic?'落稳':'旗门');ui('gate',adventure?s.bends:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
- ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.tactic);
+ ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.beats>=3&&s.t-s.beatAt<.76?ridingCue(s,u)||s.tactic:s.tactic);
  let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
  $('run').classList.toggle('quietGlide',!!(adventure&&quietSlope(s.d)&&!danger&&!s.stop&&!s.air));
  vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air&&!(adventure&&(quietSlope(s.d)||s.rockD||s.rescueReady)));
@@ -630,14 +719,14 @@ function update(s,u){
  let gauge=s.air||s.charging||s.foot;
  vis('guideMeter',gauge&&!s.fall);if(gauge){
   let width=s.air?abs(s.angle)/90:s.charging?s.charging/.6:s.flipHold?abs(s.pivot)/PI:clamp(s.pressT/.72);
-  ui('gText',s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
+  ui('gText',touchUI&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
   $('gLength').style.width=(clamp(width/(s.flipHold?s.pivotGoal:1))*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
  }
  let txt='';
  if(!danger&&!gauge){
   if(mapID===0&&startID===2&&s.t<6)txt=touchUI?'轻推方向杆，避免冰面满舵':'按住 X 再转弯，冰面别满舵';
   else if(s.stop)txt=touchUI?'上推方向杆重新起滑':'按 W 重新起滑';
-  else if(s.t<6&&s.turns<1)txt=touchUI?'按住「刃」，左右推杆连弯':'按住 Shift，A / D 交替刻滑';
+  else if(s.t<6&&s.turns<1)txt=touchUI?(save.manualEdge?'按住「刃」，左右推杆连弯':'横推刻滑 · 回中松刃 · 斜后搓雪'):'按住 Shift，A / D 交替刻滑';
   else if(s.t>7&&s.t<13&&!s.tricks)txt=touchUI?'花式左右滑转半圈，连点转一圈':'K / L 压转，连按两次转一圈';
   else if(s.t>16&&s.t<21&&!s.airs)txt=touchUI?'「跳」蓄满后横拖，松手转体':'空格蓄满，按住 E 再松空格转 180°';
   else if(s.t>24&&s.t<28)txt=touchUI?'点右上角相机切换视角':'Tab 切换镜头　·　H 查看操作';
@@ -647,7 +736,7 @@ function update(s,u){
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story||adventure);
  if(adventure){
   escapeHUD(s);txt=s.stop&&!s.rockD?(touchUI?'上推起滑':'按 W 起滑'):s.powder&&!gauge&&!danger?'粉雪　·　走刃蓄能':'';
-  if(!s.glide&&s.charging&&!s.air&&escapeCue(s))ui('gText',escapeCue(s))
+  if(!s.glide&&s.charging&&!s.air&&!u.spin&&!u.invert&&escapeCue(s))ui('gText',escapeCue(s))
  }
  if(duel){ui('objective',liveRaceText());drawPlaces();txt=flowHint}
  if(story)ui('objective',objectives(s).map((a,i)=>a.done?'★ '+['旗门','换刃',challengeLabels[goalType(mapID)]][i]:i===2&&goalType(mapID)==='time'?'剩余 '+Math.max(0,Math.ceil(a.req-a.value))+'s':['门','换刃',challengeLabels[goalType(mapID)]][i]+' '+a.value+'/'+a.req).join('　'));
@@ -670,14 +759,39 @@ function update(s,u){
  if(touchUI)drawHands(s,u);
  if(practiceDrill||matchType==='school'||s.drillWon!=null&&(s.t-s.wonAt<1.9||!$('coachLive').hidden))coachHUD(s)
 }
+function moveTrickCap(id,cap){
+ const el=$(id);
+ // Caps are 56% of the base diameter. Use the base radius for travel.
+ const position=cap.x||cap.y?'translate('+(cap.x*50/.56)+'%, '+(cap.y*50/.56)+'%)':'';
+ if(el.style.transform!==position)el.style.transform=position
+}
 function drawHands(s,u,swipe=false){
   const pad=$('pad'),signal=matchType==='adventure'?padSignal(s):'';
   if(pad.dataset.signal!==signal){pad.dataset.signal=signal;ui('padLift',signal==='up'?'起滑':'收身')}
   const jump=$('jump'),cue=matchType==='adventure'&&!s.warning?boardCue(s):'';
+  pad.classList.toggle('engaged',!!u.edge);
+  pad.classList.toggle('scrub',!u.edge&&!s.air&&!s.fall&&(u.y>=.6||abs(s.slip)>.20));
   if(jump.dataset.cue!==cue)jump.dataset.cue=cue;
-  $('knob').style.transform='translate('+(-50+(swipe?0:u.x*82))+'%,'+(-50+u.y*82)+'%)';
-  $('edge').classList.toggle('on',u.edge);$('butter').classList.toggle('on',!!(u.load||u.grab||s.autoTurn));$('jump').classList.toggle('on',u.jump);
-  ui('styleName',styleLabel(s,[...hands.values()].find(k=>k.id==='butter')))
+  let knob,style,leap;
+  const demo=mode==='help'?u:null;
+  if(!demo)for(const k of hands.values()){
+   if(k.id==='pad')knob=k;
+   if(k.id==='butter')style=k;
+   if(k.id==='jump')leap=k
+  }
+  // A sideways press on the style stick must not move the steering cap.
+  if(!knob)knob=u.load?{x:0,y:0}:u;
+  const reach=82/Math.max(1,Math.hypot(knob.x,knob.y));
+  $('knob').style.transform='translate('+(-50+(swipe?0:knob.x*reach))+'%,'+(-50+knob.y*reach)+'%)';
+  $('edge').classList.toggle('on',u.edge);
+  $('butter').classList.toggle('on',!!(style||u.load||u.grab||s.autoTurn));
+  jump.classList.toggle('on',!!leap||u.jump);
+  ui('styleName',styleLabel(s,style));
+  ui('jumpTip',jumpLabel(s,!!leap||u.jump,cue));
+  const fill=$('jumpFill'),charge=Math.round(clamp(s.charging/.6)*100)+' 101';
+  if(fill.getAttribute('stroke-dasharray')!==charge)fill.setAttribute('stroke-dasharray',charge);
+  moveTrickCap('styleName',trickCap(style,demo,false));
+  moveTrickCap('jumpTip',trickCap(leap,demo,true))
 }
 let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){
@@ -718,7 +832,16 @@ function frame(now){
    if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
    const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave,sparks=s.sparks;
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
-   while(acc>=DT&&!s.finished){if(online())queueInput(s,u);stepRace(s,u);if(practiceDrill)checkPractice(s,u);rushTap=false;u.boost=false;trickTap=u.trick=0;trainingStep(s);remember(s);acc-=DT}
+   while(acc>=DT&&!s.finished){
+    if(online())queueInput(s,u);
+    stepRace(s,u);
+    if(practiceDrill)checkPractice(s,u);
+    if(!u.jump)popTap=null;
+    rushTap=false;u.boost=false;trickTap=u.trick=0;
+    trainingStep(s);remember(s);acc-=DT;
+    // A single display frame can contain both the lip and the first air tick.
+    if(acc>=DT&&(hands.size||popTap))u=input()
+   }
    if(matchType==='clinic'&&((s.d>96&&!s.air)||s.t>9||s.fall&&s.fall<.5)){
     play(true);
     requestAnimationFrame(frame);return
@@ -728,6 +851,7 @@ function frame(now){
    if(s.slings+s.links+s.pumps+s.chases>oldMoves){pulse(292,.27,.077,1170);pulse(112,.43,.083,432)}
    else if(s.boosts>oldRush)pulse(126,.55,.105,820);else if(s.energy===100&&lastEnergy<100)pulse(670,.22,.053,1350);
    if(matchType==='adventure'){
+    rideStats.sample(s);
     if(!hunt&&s.hunt){if(s.hunt==='wolf'){pulse(352,1.32,.051,640);pulse(378,1.1,.033,601)}else pulse(114,2.6,.17,39)}
     if(sparks<s.sparks)pulse(560+s.sparks*162,.17,.044,810+s.sparks*180);
     if(rings<s.rings)pulse(520+s.ringRun*144,.33,.065,1650);
@@ -772,7 +896,7 @@ function frame(now){
   }else renderer.render(scene,cam);
   tagOpponents();drawNow=false;endBoot();
   if(s.finished&&mode==='run'&&!online()){
-   settle(s);
+   settle(s);rideStats.finish(s);
    if(matchType==='adventure'&&s.fall)showLastHit(s);
    else{pulse(540,.5,.12,1080);overlay('finish')}
   }
@@ -787,7 +911,7 @@ function requestBoost(){
  if(mode!=='run'||state.finished)return;
  const reason=boostBlock(state,input());
  if(reason){
-  if(reason==='蓄能')note(state,'能量 '+state.energy+' / 100',(touchUI?'按住「刃」，刻滑蓄能更快':'按住 Shift，刻滑蓄能更快'),.95);
+  if(reason==='蓄能')note(state,'能量 '+state.energy+' / 100',(touchUI?(save.manualEdge?'按住「刃」，刻滑蓄能更快':'左右换刃，刻滑蓄能更快'):'按住 Shift，刻滑蓄能更快'),.95);
   else if(reason!=='冲刺中'&&!state.fall)note(state,'暂时无法冲刺',{'先稳住':'松刃回中，稳住后再冲','落地后':'落稳后再点冲刺','松刹车':'先松开刹车','松压板':'先松开压板','先起滑':'先向前起滑'}[reason],.9);
   return;
  }
@@ -803,8 +927,9 @@ function drawCharge(s,u){
  const link=can&&s.linkTime>0;
  $('charge').classList.toggle('linked',link);
  $('charge').style.setProperty('--link',s.linkTime/.65*360+'deg');
- ui('spark',s.boost?s.boost.toFixed(1):link?'连冲':can?'冲':s.energy);
- ui('boostName',s.boost?(s.boostLinked?'连冲中':'冲刺中'):link?'+0.45 s':can?(touchUI?'点击':'J 冲刺'):s.flowRate?'+'+s.flowRate+'/秒':reason==='蓄能'?'冲刺蓄能':reason);
+ const mobile=touchUI||mode==='help'&&coach.touch;
+ ui('spark',s.boost?s.boost.toFixed(1):link?'连冲':can?'冲':mobile?'冲刺':s.energy);
+ ui('boostName',s.boost?(s.boostLinked?'连冲中':'冲刺中'):link?'+0.45 s':can?(mobile?'点击':'J 冲刺'):mobile&&reason==='蓄能'?s.energy+'%':s.flowRate?'+'+s.flowRate+'/秒':reason==='蓄能'?'冲刺蓄能':reason);
  if(touchUI||mode==='help')ui('edgeTip',can?'↑ 上滑冲刺':s.boost?'转向减速':'按住蓄能');
  return {can,link}
 }
@@ -824,7 +949,7 @@ function raceHUD(s,danger,gauge,u){
  if(s.chaseWindow>0)return u.y<-.62?(touchUI?'回中再上推　↑　追击':'松开再按 W　↑　追击'):(touchUI?'上推收身　↑　连门追击':'点按 W　↑　连门追击');
  if(s.pumpTime>0)return touchUI?'上推一次  ↑  落地加速':'点按 W  ↑  落地加速';
  if(wake)return s.windReady?'‹‹   变线超车   ››':'跟滑蓄势';
- if(s.releaseTime>0&&!s.boost&&can)return touchUI?'回中  »  刃上滑连冲':'松刃回中  »  接冲刺';
+ if(s.releaseTime>0&&!s.boost&&can)return touchUI?(save.manualEdge?'回中  »  刃上滑连冲':'回中提速  »  点冲'):'松刃回中  »  接冲刺';
  if(s.stop)return touchUI?'上推方向杆重新起滑':'按 W 重新起滑';
  if(s.introRace&&s.pass<3&&next&&!can&&!s.boost){
   return '首战　'+arrow(next.x)+'　穿过蓝门　'+Math.min(s.pass,3)+' / 3'
@@ -833,13 +958,13 @@ function raceHUD(s,danger,gauge,u){
  if(hasGold&&d>10)return next.d-s.cleanAt<=28?'金门已点亮':(touchUI?'点花式':'K / L')+'  »  180° 点亮金门';
  if(isRace()&&!s.air&&!s.boost&&s.d-s.lastStyle>=85&&d>20&&abs(s.edge)<.28&&s.speed>9)
   return (touchUI?'点花式':'K / L')+'  »  平花提速';
- if(can)return touchUI?(u.edge?'向上滑到「冲」即可加速':'能量已满，点「冲」加速'):'能量已满，按 J 冲刺';
+ if(can)return touchUI?(u.edge?(save.manualEdge?'向上滑到「冲」即可加速':'点「冲」即可加速'):'能量已满，点「冲」加速'):'能量已满，按 J 冲刺';
  if(s.releaseTime>0&&!s.boost)return '松刃回中，出弯提速';
 
  if(s.surge||s.boost)return '';
  if(s.chaseHits&&!s.boost)return '再过一门　›　追击加速';
  if(s.pbUntil>s.t)return '个人最佳　'+(s.gapPB<=0?'快 ':'慢 ')+abs(s.gapPB).toFixed(2)+' s';
- if(isRace()&&s.t<4)return touchUI?'按住刃  ›  换刃  ›  冲':'Shift  ›  换刃  ›  J';
+ if(isRace()&&s.t<4)return touchUI?(save.manualEdge?'按住刃  ›  换刃  ›  冲':'横推  ›  回中  ›  点冲'):'Shift  ›  换刃  ›  J';
  if(isRace()&&s.t>=4&&s.t<7&&ranking>1&&!s.boost)return '跟住前方滑手  ›  变线超车';
  return ''
 }

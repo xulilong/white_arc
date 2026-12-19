@@ -93,7 +93,7 @@ void Scene::makeRider(){
  auto region=[&](int tag){gearMarks.push_back({int(mesh.size()*3),tag});};
  region(3);
  V ex=p.ex,ey=p.ey,ez=p.ez;
- V dark(13,18,24),dark2(34,44,57),sole(30,37,43),g(14,112,79),deep(9,74,55),mint(82,224,197),cream(243,218,183),white(242,244,240),seam(158,177,185),coal(19,25,37);
+ V dark(13,18,24),dark2(34,44,57),sole(30,37,43),g(17,112,94),deep(11,65,61),mint(82,224,197),cream(68,81,91),white(242,244,240),seam(158,177,185),coal(19,25,37);
  auto width=[](float x){return (.122f+.0165f*sq(min(abs(x)/.65f,1.f)))*sqrtf(max(.0001f,1-sq(max(0.f,(abs(x)-.675f)/.123f))));};
  // A single double-kick snowboard. Two beveled layers and a continuous polished edge.
  for(int k:{-1,1}){
@@ -120,28 +120,29 @@ void Scene::makeRider(){
  }
   region(0);
  float e=abs(p.edge);
- float landing=0;
  float load=_load;
- float lift=0;
  float s=1-2*p.switching;
  float scale=sm(0,1,e);
  float heelDepth=sm(.53f,1.1f,-p.edge);
  float fit=secondBody?1.f:0.f;
- // Stand taller through linked turns. Compress over the binding on a
- // deep edge so the low glove can still meet the fixed snow plane.
- float extension=(1-sm(.24f,1.06f,e))*(1-.73f*sat(load))*(1-.87f*p.air)*(1-.66f*p.press);
- float dip=.738f+.151f*extension-fit*.033f-.110f*heelDepth-.103f*scale-.205f*load-.166f*p.air-.089f*_grab-.091f*abs(_fall);
- float move=.035f*s+.298f*_press-.054f*landing;
- V pelvis=p.b+ex*move+ez*dip-ey*(.117f+.057f*(load+p.air)+.024f*scale);
+ // Ankles roll with the edge, the hips angulate independently of the ribs.
+ // In the air bring the board up to the hand, keeping the head above the knees.
+ const float toe=sm(.10f,1.05f,p.edge),heel=sm(.10f,1.05f,-p.edge);
+ float extension=(1-sm(.18f,1.06f,e))*(1-.73f*sat(load))*(1-.87f*p.air)*(1-.66f*p.press);
+ float dip=.736f+.152f*extension-fit*.033f-.121f*heelDepth-.103f*scale-.23f*load-.173f*p.air-(.213f-.021f*fit)*_grab-.091f*abs(_fall);
+ float move=s*(.034f+.037f*scale-.046f*_grab)+.298f*_press;
+ V pelvis=p.b+ex*move+ez*dip-ey*(.115f+.081f*load+.065f*p.air+.055f*heel-.022f*toe);
  if(_fall!=0)pelvis=p.b+ez*(_fall>0?.66f:.605f)+ex*(.027f*s)-ey*(_fall>0?.018f:.091f);
- float twist=(_fall!=0?.096f:.37f+.20f*heelDepth)*s-.24f*s*_open+.18f*_reach;
- V U=unit(mix(ez,Z,.074f+.144f*scale+.56f*p.press)+ey*(.23f-.098f*extension-.156f*heelDepth+.25f*load+.13f*p.air+.29f*_grab+.42f*_fall)+ex*(.032f*s+.031f*_press+.46f*s*_duck));
+ float twist=(_fall!=0?.096f:.345f+.24f*heel+.13f*toe)*s-.19f*s*_open+.18f*_reach;
+ // A quieter upper body over flexed knees, with a shoulder dip on the grab.
+ V U=unit(mix(ez,Z,.10f+.315f*scale-.169f*toe+.52f*p.press)+ey*(.216f-.064f*extension-.116f*toe+.048f*heel+.40f*load+.109f*p.air+.575f*_grab)+ex*(s*(.050f+.047f*scale+.46f*_duck-.074f*_grab)+.031f*_press));
  if(_fall!=0)U=unit(ez+ey*(_fall>0?.105f:.012f)+ex*.043f*s);
  V R=unit(slide(ex*cosf(twist)-ey*sinf(twist),U)),A=cross(U,R);
+ R=rot(R,A,-s*.21f*_grab);U=cross(R,A);
  V chest=pelvis+U*(.508f-.025f*fit);
  // Tailored cloth, with asymmetric creasing around the knees and elbows.
  auto cloth=[&](V a,V b,V axis,float ru,float rv,float r0,float r1,V col,float seed,int style){
-  const float width=.826f-.105f*fit;ru*=width;rv*=width;
+  const float width=.842f-.092f*fit;ru*=width;rv*=width;
   V l=unit(b-a);V m=unit(slide(axis,l)),n=cross(l,m);float L=len(b-a);
   auto pos=[&](float h,float k){
    float c=cosf(h),s=sinf(h),fold=sin(k*pi);
@@ -150,14 +151,20 @@ void Scene::makeRider(){
    float a1=k*15+fan*4+seed+4*h,a2=k*29-fan*4+seed+2*h;
    float wrinkles= .0048f*sinf(a1)+.0036f*sinf(a2)+.0022f*sinf(h*7.f+seed+3*k)+.0019f*sinf(h*12+k*4.8f);
    if(style==2)wrinkles+=.003f*sinf(h*5-2*k)+.005f*sinf(2*h+21*k+fan)*sq(1-k);
-   r+=wrinkles*(.44f+.34f*fold+.34f*sin(h*2.0f));
+   float joint=style==1?k:1-k;
+   float tension=sm(.33f,.98f,joint);
+   // Fabric stacks on the inside of a flexed elbow or knee.
+   r+=wrinkles*(.36f+.36f*fold+.26f*sin(h*2.0f))+.006f*tension*sinf(k*29+1.4f*sinf(h)+seed);
+   // Turn the cut edge into the next panel at the joints.
+   r*=1.f-(.105f+.11f*(style>=2))*(1-sm(.0f,.11f,min(k,1-k)));
    return a+l*(k*L)+(m*(c*ru)+n*(s*rv))*r;
   };
   sheet(quick?11:22,quick?9:17,[&](float u,float k){
    float h=T*u;V q=pos(h,k);V normal=unit(cross(pos(h+.021f,k)-pos(h-.021f,k),pos(h,k+.004f)-pos(h,k-.004f)));
    V c=col;
-   if(style==1&&k<.26f)c=V(27,38,43);
-   if(style==1&&k<.34f)c=deep;
+   if(style==1)c=mix(mix(deep,g,sm(.08f,.23f,k)),V(13,73,70),sm(.74f,.95f,k+.05f*sinf(h)));
+   if(style==2)c=mix(V(166,184,195),white,sm(.20f,.41f,k+.045f*sinf(h)));
+   if(style==3)c=mix(white,V(72,93,108),sm(.63f,.84f,k+.07f*cosf(h)));
    float occ=.85f+.15f*sm(.0f,.24f,k);
    if(style==2)occ=.935f+.065f*sinf(k*pi);
    return Vertex{q,shade(c,normal,q,.018f,occ)};
@@ -173,7 +180,7 @@ void Scene::makeRider(){
   V f=unit(ey+ex*(side*.27f+.085f)),r=cross(f,ez);
   V ank=foot+ez*.112f-f*.032f;
   V hip=pelvis+ex*(side*(.104f+fit*.006f))-ey*.006f;
-  V knee=bend(ank,hip,f+ex*side*(.12f+load*.16f)+ex*.12f*s,.409f-fit*.014f,.425f-fit*.012f);
+  V knee=bend(ank,hip,f+ex*side*(.085f+load*.12f+.12f*_grab)+ex*s*(.096f+.15f*scale),.409f-fit*.014f,.425f-fit*.012f);
   hips[(side+1)/2]=hip;knees[(side+1)/2]=knee;
   V calf=unit(knee-ank),thigh=unit(hip-knee);
  region(0);
@@ -200,10 +207,10 @@ void Scene::makeRider(){
   }
    region(2);
  V lo=ank+calf*.063f;
-  cloth(lo,knee+calf*.044f,ex*side,1,1.055,.103,.1,g,3*side+.28f,1);
+  cloth(lo,knee+calf*.015f,ex*side,1,1.055,.103,.1,g,3*side+.28f,1);
   ball(lo,ex*(.089f-.009f*fit),ey*(.093f-.009f*fit),calf*.024f,dark);
-  ball(knee,ex*(.087f-.010f*fit),ey*(.093f-.01f*fit),ez*.095f,g);
-  cloth(knee-thigh*.032f,hip+thigh*.038f,ex*side,1,1.08,.106,.129,g,7*side,0);
+  ball(knee,ex*(.094f-.010f*fit),ey*(.098f-.01f*fit),ez*.098f,V(15,95,81),30,20);
+  cloth(knee-thigh*.015f,hip+thigh*.038f,ex*side,1,1.08,.106,.129,g,7*side,0);
   V se=unit(slide(ex*side,thigh)),pe=cross(thigh,se);
   auto patch=[&](float u,float v){float h=(u-.5f)*1.48f;V n=se*cosf(h)+pe*sinf(h);V q=mix(knee,hip,.124f+.365f*v)+n*(.105f+.009f*v-.012f*fit);return Vertex{q,shade(side==1?V(11,87,74):deep,n,q)};};
   sheet(quick?5:12,quick?3:8,patch);
@@ -214,9 +221,9 @@ void Scene::makeRider(){
  auto jacket=[&](float h,float v){
   float c=cosf(h),d=sinf(h);float f=.006f*sinf(h*6+v*3)+.0033f*sinf(h*13-v*5+sin(h*3))+.0052f*sinf(h*3+23*v+1.6f*sinf(h*2))+.003f*sinf(41*v+2.9f*c+4*h)*sm(.9,.36,v);
   float waist=bell((v-.40f)/.23f);
-  float radius=.233f-.026f*sinf(v*pi)-.012f*sm(.00,.50,v)-.070f*sm(.86,1,v)+.024f*sm(.42,.77,v)+.81f*f;
-  radius-=fit*(.014f+.022f*sm(.25f,.66f,v)+.022f*waist);
-  float hgt=-.116f+v*.717f+.052f*(1-v)*d+.008f*sinf(h*3+1.7f)*(1-v)+.012f*sm(.7,1,v)*c;
+  float radius=.221f-.024f*sinf(v*pi)-.016f*sm(.00,.50,v)-.061f*sm(.86,1,v)+.026f*sm(.42,.77,v)+.75f*f;
+  radius-=fit*(.009f+.021f*sm(.25f,.66f,v)+.016f*waist);
+  float hgt=-.101f+v*.691f+.043f*(1-v)*d+.008f*sinf(h*3+1.7f)*(1-v)+.012f*sm(.7,1,v)*c;
   hgt+=fit*(.029f-.054f*v);
   V rad=R*c+A*d;
   V q=pelvis+U*hgt+R*(radius*c)+A*((.858f*radius+.014f*sinf(v*pi))*d-.011f*(1-v));
@@ -250,29 +257,29 @@ void Scene::makeRider(){
   V a=jacket(T*i/hem,0),b=jacket(T*(i+1)/hem,0);
   mtri({a,V(80,105,119)},{b,V(80,105,119)},{pelvis+U*.07f,ink});
  }
- int seams=quick?5:18;
- auto seamline=[&](float h,float v,float h1,float v1,float w,V color){for(int i=0;i<seams;i++){
-  auto a=[&](float t){float u=mix(h,h1,t);return jacket(u,mix(v,v1,t))+(A*sinf(u)+R*cosf(u))*.0019f;};stitch(a(float(i)/seams),a(float(i+1)/seams),w,color);
- }};
- seamline(pi/2,.03,pi/2,.99,.0048f,V(69,84,94));
- seamline(pi/2+.04f,.035,pi/2+.04f,.98f,.0035f,V(205,215,214));
- for(int s:{-1,1}){
-  seamline(pi/2+s*.86f,.19f,pi/2+s*.47f,.454f,.004f,V(91,113,117));
-  seamline(pi/2+s*.88f,.19f,pi/2+s*.49f,.454f,.0095f,V(211,221,222));
-  seamline(pi/2+s*.11f,.76f,pi/2+s*1.14f,.79f,.0025f,V(202,215,219));
-  seamline(1.5f*pi, .67f,1.5f*pi+s*1.43f,.76f,.0022f,seam);
- }
- for(int i=0;i<2;i++)seamline(i*pi,.022f,(i+1)*pi,.022f,.0039f,seam);
+ // Raised storm flap. The remaining seam work is in the fabric shader.
+ const int segments=quick?9:32;
+ sheet(2,segments,[&](float u,float v){
+  float h=pi*.5f+(u-.5f)*.125f;
+  V q=jacket(h,.014f+v*.95f)+A*(.006f+.003f*sinf(pi*u));
+  return Vertex{q,u<.5f?seam:ink};
+ });
  // Hood gathered against upper back.
  V hood=chest-A*.122f+U*.013f;
  ball(hood,R*(.201f-.028f*fit),A*.117f,U*.121f,V(210,219,222));
  ball(hood-A*.028f-U*.026f,R*(.164f-.018f*fit),A*.11f,U*.103f,V(227,233,232));
  int rim=quick?10:32;
  for(int i=0;i<rim;i++){
-  auto hoodEdge=[&](float k){float a=k*pi/rim;return chest+R*((.192f-.029f*fit)*cosf(a))-A*(.115f+.118f*sinf(a))+U*(.099f-.161f*sinf(a));};
+  auto hoodEdge=[&](float k){float a=k*pi/rim;return chest+R*((.169f-.023f*fit)*cosf(a))-A*(.115f+.118f*sinf(a))+U*(.064f-.126f*sinf(a));};
   tube(hoodEdge(i),hoodEdge(i+1),.017,.017,V(236,240,237),10);
  }
- ball(chest+U*.076f,R*(.167f-.019f*fit),A*.134f,U*.084f,white);
+ // Stand collar with a dark fleece lining, cut away below the chin.
+ sheet(quick?12:32,3,[&](float u,float v){
+  V radial=R*cosf(T*u)+A*sinf(T*u);
+  V q=chest+radial*(.168f-.016f*fit-.035f*v)+U*(.028f+v*(.108f-.035f*sinf(T*u)));
+  return Vertex{q,shade(v<.66f?white:V(43,59,72),radial,q)};
+ });
+ ball(chest+U*.064f,R*(.158f-.019f*fit),A*.14f,U*.062f,V(64,82,94));
  // On toeside the rear glove skims the snow, on heelside the leading glove.
  // Change shoulders with the leading foot. The free elbow stays balanced above the slope.
  for(int k:{-1,1}){
@@ -280,36 +287,46 @@ void Scene::makeRider(){
   float inside=p.edge>=0?tail:1.f-tail,open=_open;
   float deepTurn=sm(.59f,1.093f,e);
   float brush=inside*deepTurn;
-  V shoulder=chest+R*((.201f-.038f*fit)*k)+U*(.002f+.048f*(1-2*inside)*deepTurn)-Z*(brush*.044f);
-  V stretch=R*(k*(.232f-(.11f+.017f*fit)*extension+.106f*scale+.212f*open))+A*(.079f+.135f*(1-tail)+.092f*sinf(3*t+k)+.092f*open*k)+U*(-.485f-.040f*extension+.193f*scale+.293f*open+.046f*k*cosf(3*t));
-  V wrist=shoulder+stretch*(1.f-.056f*fit)+Z*((1-inside)*deepTurn*.167f);
-  V touch=shoulder+ex*(k*(p.edge>0?.208f:.185f))+p.tn*(p.edge>0?.226f:-.235f);
-  touch.z=p.edge>0?.105f+fit*.0045f:.080f+fit*.0006f;
+  V shoulder=chest+R*((.196f-.029f*fit)*k)+U*(.002f+.048f*(1-2*inside)*deepTurn)-Z*(brush*(.044f+.023f*toe));
+  V stretch=R*(k*(.242f-(.115f+.017f*fit)*extension+.091f*scale+.19f*open))+
+    A*(.115f+.107f*(1-tail)+.12f*heel-.076f*toe+.061f*open*k)+
+    U*(-.463f-.055f*extension+.149f*scale+.316f*open+.049f*(1-2*tail));
+  V wrist=shoulder+stretch*(1.f-.056f*fit)+Z*((1-inside)*deepTurn*.108f);
+  if(_grab>.5f&&!tail)wrist=shoulder+ex*(.51f*k)-ey*.176f+ez*.056f;
+  V touch=shoulder+ex*(k*(p.edge>0?.144f:.185f))+p.tn*(p.edge>0?.135f:-.235f);
+  touch.z=p.edge>0?.114f+fit*.001f:.080f+fit*.0006f;
   wrist=mix(wrist,touch,brush);
-  if(_grab>.1f&&tail>.5f)wrist=p.b+ex*(k*.21f)+ey*.132f+ez*.07f;
+  bool grabbing=_grab>.5f&&tail>.5f;
+  if(grabbing)wrist=p.board(k*.098f,.139f,.125f);
   if(_fall!=0)wrist=shoulder+ex*(k*(_fall>0?.366f:.411f))+ey*(_fall>0?.19f:-.06f)+ez*(_fall>0?.225f+.1f*k:-.21f*k);
   if(_duck!=0)wrist=shoulder-R*.22f*s+R*.12f*k-U*.39f;
   wrist.z=max(.065f,wrist.z);
   wrist=shoulder+unit(wrist-shoulder)*min(.605f,len(wrist-shoulder));
-  V elbow=bend(shoulder,wrist,_fall!=0?(R*(k*.38f)-U*.77f+ey*.18f):-A*.74f+R*(k*.46f)-U*.50f,.309f-.016f*fit,.284f-.015f*fit);
+  V elbow=bend(shoulder,wrist,grabbing?ey+ex*(.22f*k):_fall!=0?(R*(k*.38f)-U*.77f+ey*.18f):-A*.74f+R*(k*.46f)-U*.50f,.309f-.016f*fit,.284f-.015f*fit);
   V arm=unit(elbow-shoulder),fore=unit(wrist-elbow);
   V rr=unit(slide(R,fore)),ff=cross(fore,rr);
  region(1);
-   ball(shoulder,R*(.091f-.012f*fit),A*(.10f-.015f*fit),U*(.093f-.011f*fit),white);
-  cloth(shoulder-arm*.049f,elbow+arm*.030f,A,1,1.02,.108f,.091f,white,1.2f*k,0);
+   ball(shoulder,R*(.101f-.012f*fit),A*(.11f-.015f*fit),U*(.095f-.012f*fit),V(194,208,213),32,19);
+  cloth(shoulder-arm*.017f,elbow+arm*.024f,A,1,1.02,.108f,.091f,white,1.2f*k,2);
   ball(elbow,R*(.079f-.011f*fit),A*(.079f-.011f*fit),U*(.08f-.01f*fit),white);
-  cloth(elbow-fore*.041f,wrist-fore*.017f,A,1,1.035,.096f,.076f,white,2.2f*k,0);
+  cloth(elbow-fore*.041f,wrist-fore*.017f,A,1,1.035,.096f,.076f,white,2.2f*k,3);
   tube(wrist-fore*.035f,wrist-fore*.013f,.065f-.007f*fit,.062f-.007f*fit,V(207,216,218));
  region(0);
    tube(wrist-fore*.014f,wrist+fore*.014f,.062,.052,dark2);
   V glove=unit(mix(fore,unit(slide(fore,Z)-Z*.26f),brush));
-  V hand=wrist+glove*.070f;
+  if(grabbing)glove=unit(-ez+ey*.21f-ex*(k*.1f));
+  V hand=wrist+glove*(grabbing?.056f:.070f);
   if(brush>.97f)fprintf(stderr,"switch %.0f edge %+.3f arm %d shoulder %.3f wrist %.3f snow gap %.3f\n",p.switching,p.edge,k,shoulder.z,wrist.z,hand.z-.056f);
   rr=unit(slide(rr,glove));ff=cross(glove,rr);
   int handBegin=mesh.size();
-  ball(hand,rr*.049f,ff*.042f,glove*.093f,cream,19,12);
-  ball(hand+rr*(k*.022f)+glove*.03f,rr*.033f,ff*.043f,glove*.078f,dark,19,12);
-  ball(hand+ff*.038f-glove*.006f,rr*.027f,ff*.029f,(glove+ff*.42f)*.052f,cream,15,9);
+  ball(hand,rr*.047f,ff*.042f,glove*(grabbing?.069f:.083f),cream,19,12);
+  if(grabbing){rr=ex;ff=unit(cross(glove,rr));}
+  // Hook the mitt around the toe edge with the thumb on the top sheet.
+  V fingers=grabbing?unit(-ey-ez*.40f):unit(glove-ff*.23f);
+  V tip=grabbing?p.board(k*.098f,.154f,.019f):hand+rr*(k*.006f)+glove*.041f;
+  V thumb=grabbing?p.board(k*.098f,.109f,.037f):hand+ff*.038f-glove*.006f;
+  ball(tip,rr*.047f,unit(cross(fingers,rr))*(grabbing?.026f:.042f),fingers*(grabbing?.049f:.057f),dark,20,13);
+  ball(thumb,rr*.027f,grabbing?ez*.018f:ff*.029f,grabbing?ey*.034f:(glove+ff*.42f)*.052f,cream,15,9);
   tube(wrist+glove*.004f,wrist+glove*.023f,.056,.054,cream);
   if(brush>.97f){
    float z0=1.f;
@@ -318,17 +335,19 @@ void Scene::makeRider(){
   }
  }
  region(0);
-  // Helmet, mirrored goggle lens, white band, mask and yellow vent.
- float look=.85f*s-.23f*s*_open+.22f*_reach;
- V hu=unit(mix(U,Z,.54f)-A*.045f);
+ // Helmet, fleece neck warmer and a goggle seal below the helmet brim.
+ float look=s*(.80f-.14f*_open+.16f*heel-.116f*toe+.09f*_grab)+.22f*_reach;
+ V hu=unit(mix(U,Z,.71f)-A*.024f+ex*(.044f*s*scale));
  V hr=unit(slide(R*cosf(look)-A*sinf(look),hu)),hf=cross(hu,hr);
- hf=rot(hf,hr,-.092f-.16f*p.air-.092f*load);hu=cross(hr,hf);
- V head=chest+U*(.195f-.013f*fit)+hu*.052f+A*.036f;
+ hf=rot(hf,hr,-.041f-.12f*p.air-.052f*load+.042f*scale);hu=cross(hr,hf);
+ V head=chest+U*(.163f-.013f*fit)+hu*.085f+A*.042f;
  auto face=[&](float x,float y,float z){return head+(hr*x+hf*y+hu*z)*(.953f-.033f*fit);};
- tube(chest,head,.105,.097,dark);
- ball(face(0,.01,-.034),hr*.107f,hf*.117f,hu*.136f,dark2,32,22);
+ V throat=head-hu*.128f-hf*.024f;
+ tube(chest,throat,.124f,.10f,V(28,42,53),18);
+ ball(face(0,-.021f,-.052f),hr*.099f,hf*.098f,hu*.113f,ink,26,18);
+ ball(face(0,-.014f,-.159f),hr*.112f,hf*.115f,hu*.057f,V(22,36,49),36,22);
  region(4);
- ball(face(0,-.008,.033f),hr*(.129f-.004f*fit),hf*(.148f-.005f*fit),hu*(.133f-.005f*fit),V(21,30,43),40,26,.58f);
+ ball(face(0,-.008,.033f),hr*(.129f-.004f*fit),hf*(.148f-.005f*fit),hu*(.133f-.005f*fit),V(23,32,46),quick?43:60,quick?28:38,.46f);
  for(int sign:{-1,1}){
   ball(face(sign*.116f,-.012f,-.044f),hr*.026f,hf*.074f,hu*.083f,dark,16,12);
   ball(face(sign*.137f,-.005f,-.055f),hr*.008f,hf*.044f,hu*.054f,ink,16,10);
@@ -339,41 +358,50 @@ void Scene::makeRider(){
  }
  region(5);
  auto strap=[&](float h,float f){float a=.75f+h*(T-1.5f);return face(.138f*sinf(a),-.009f+.158f*cosf(a),.029f+.043f*(f-.5f));};
- sheet(quick?20:54,quick?2:4,[&](float u,float v){V q=strap(u,v);return Vertex{q,shade(white,unit(slide(q-head,hu)),q)};});
+ sheet(quick?20:54,quick?2:4,[&](float u,float v){V q=strap(u,v);return Vertex{q,shade(V(76,99,112),unit(slide(q-head,hu)),q)};});
  region(0);
  for(float c:{.40f,.61f}){
   for(int i:{0,1})stitch(strap(c+.014f*i,0),strap(c+.014f*i,1),.0045f,ink);
  }
- ball(face(0,.093,-.075),hr*.104f,hf*.072f,hu*.094f,black,30,20);
- V vent=face(.046,.15,-.089);V va=unit(hf+hr*.47f);
- tube(vent,vent+va*.008f,.024,.024,V(173,178,176));
- ball(vent+va*.009f,hr*.020f,hf*.009f,hu*.021f,dark);
- V valve=face(0,.118f,-.148f);
- ball(valve,hr*.042f,hf*.031f,hu*.032f,V(230,154,27));
- tube(valve+hf*.021f,valve+hf*.029f,.021,.021,V(71,61,39));
- auto lens=[&](float u,float v,float f){
-  float a=(u*2-1)*1.19f*f;
-  float z=mix(-.044f+.027f*bell((u-.5f)*11.f),.064f-.012f*sq(2*u-1),v);
-  float y=(.162f+.007f*sinf(v*pi))*cosf(a)+.01f-.009f*(f-1)*11;
-  return face(.145f*sinf(a),y,.006f+f*z);
- };
- sheet(quick?14:28,quick?3:7,[&](float u,float v){V q=lens(u,v,1.10);return Vertex{q,shade(V(246,231,203),unit(q-head),q,.09)};});
- region(5);
- sheet(quick?16:30,quick?6:11,[&](float u,float v){
-  V q=lens(u,v,1),n=unit(cross(lens(u,v+.004f,1)-lens(u,v-.004f,1),lens(u+.004f,v,1)-lens(u-.004f,v,1)));
-  V e=unit(cam-q),r=n*(2*dot(e,n))-e;
-  V c=mix(V(92,185,210),V(11,40,78),sm(-.31f,.22f,r.z));
-  c+=V(79,121,142)*bell((r.z+.08f)/.1f);
-  c+=V(159,208,222)*(bell((r.x-.47f)/.04f)+bell((r.x+.23f)/.025f))*sm(.0f,.32f,r.z);
-  return Vertex{q,c};
+ // Continuous cheeks, nose, philtrum and jaw. Store physical face coordinates
+ // and exertion in the colour stream so lip detail follows the moving mesh.
+ region(7);
+ float effort=sat(.72f*scale+.76f*load+.64f*p.air+.36f*_grab+.81f*abs(_fall));
+ sheet(quick?14:44,quick?9:27,[&](float u,float v){
+  float a=(u-.5f)*3.84f,z=.013f-.159f*v;
+  float w=.095f-.008f*fit-(.011f+.008f*fit)*sm(.034f,.112f,-z)-(.048f-.009f*fit)*sm(.103f,.152f,-z);
+  float x=w*sinf(a),front=sm(.09f,.76f,cosf(a));
+  float y=.036f+(.091f+.009f*sm(.04f,.119f,-z)-.029f*sm(.125f,.146f,-z))*cosf(a);
+  float tip=bell(x/.016f)*bell((z+.057f)/.014f);
+  y+=front*(.025f*bell(x/.012f)*bell((z+.024f)/.042f)+.021f*tip
+    +.010f*bell((abs(x)-.015f)/.009f)*bell((z+.062f)/.008f)
+    +.007f*bell((abs(x)-.041f)/.026f)*bell((z+.052f)/.031f)
+    +.006f*bell(x/.025f)*bell((z+.093f)/.012f)-.004f*bell(x/.022f)*bell((z+.111f)/.007f));
+  return Vertex{face(x,y,z),V(127.5f+1120*x,23-1400*z,effort*255)};
  });
  region(0);
- int trim=quick?10:36;
- for(int j=0;j<2;j++)for(int i=0;i<trim;i++)stitch(lens(float(i)/trim,j,1),lens(float(i+1)/trim,j,1),.004f,V(239,227,210));
+ auto lens=[&](float u,float v,float f){
+  float a=(u*2-1)*1.19f*f;
+  float z=mix(-.051f+.023f*bell((u-.5f)*12.f)+.014f*sq(2*u-1),.067f-.016f*sq(2*u-1),v);
+  float y=(.150f+.008f*sinf(v*pi))*cosf(a)+.011f-.009f*(f-1)*11;
+  return face(.145f*sinf(a),y,.006f+f*z);
+ };
+ sheet(quick?14:28,quick?3:7,[&](float u,float v){V q=lens(u,v,1.10);return Vertex{q,shade(V(24,34,47),unit(q-head),q,.09)};});
+ for(int side:{0,1}){
+  sheet(quick?5:15,1,[&](float u,float v){
+   V outer=lens(side,u,1.1f);
+   return Vertex{outer-hf*(.044f*v),ink};
+  });
+ }
+ region(8);
+ sheet(quick?16:30,quick?6:11,[&](float u,float v){
+  return Vertex{lens(u,v,1),V(u*255,v*255,0)};
+ });
+ region(0);
  for(int s:{-1,1}){
-  V c=chest+R*s*.085f+A*.143f+U*.071f;
+  V c=chest+R*s*.085f+A*.157f+U*.074f;
   V d=jacket(pi/2-s*.43f,.61)+A*.01f;
-  stitch(c,d,.0042f,V(189,182,157));tube(d,d-U*.037f,.006f,.006f,ink);
+  stitch(c,d,.0035f,ink);tube(d,d-U*.031f,.006f,.006f,mint);
  }
  // A front braid is visible in the fitting room, the second one trails
  // behind the hood. Keep hair at the end for switching without a new mesh.
@@ -384,14 +412,14 @@ void Scene::makeRider(){
   V mid=chest+R*(side*.184f)+U*.145f+A*(side>0?.186f:-.26f);
   V end=chest+R*(side*(.125f+.04f*p.air))-U*(side>0?.225f:.28f)+A*(side>0?.189f:-.298f);
   auto braid=[&](float t){return base*sq(1-t)+mid*(2*t*(1-t))+end*sq(t);};
-  int loops=quick?9:14;
-  for(int i=0;i<loops;i++){
-   float u=float(i)/loops,v=float(i+1)/loops;
-   float width=.029f-u*.013f;
-   V a=braid(u),b=braid(v),offset=R*((i%2?1.f:-1.f)*.007f);
-   tube(a,b,width,width*.95f,darkHair,12);
-   tube(a+offset,b-offset,width*.93f,width*.98f,lightHair,10);
-  }
+  sheet(quick?5:13,quick?13:39,[&](float u,float v){
+   V tangent=unit(braid(v+.005f)-braid(v-.005f));
+   V left=unit(slide(R,tangent)),fwd=cross(tangent,left);
+   float a=T*u,wave=sin(3*a+v*46);
+   V n=left*cosf(a)+fwd*sinf(a);
+   V q=braid(v)+n*((.024f-.011f*v)*(1+.085f*wave));
+   return Vertex{q,shade(mix(darkHair,lightHair,.46f+.41f*wave),n,q,.09f)};
+  });
   V tangent=unit(end-braid(.92f));
   tube(end,end+tangent*.028f,.020f,.020f,mint,14);
   tube(end+tangent*.028f,end+tangent*.083f,.014f,.021f,darkHair,12);

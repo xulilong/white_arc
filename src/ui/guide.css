@@ -55,7 +55,7 @@
 #coachLibrary{inset:0;margin:auto;padding:0;background:none;color:#fff;border:0;width:min(89vw,46em);font-size:inherit}
 #coachLibrary::backdrop{background:#00112ade;backdrop-filter:blur(6px)}
 #coachLibrary>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:1.45em;font-style:italic;padding:0 .35em .55em}
-#coachTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:.42em}
+#coachTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:.42em}
 #coachTabs button{flex-direction:column;background:linear-gradient(120deg,#234667,#0a2542);height:min(23vh,7.3em);clip-path:var(--slant);border-bottom:3px solid #4c91a8;font-size:1.2em}
 #coachTabs button svg{width:2em;height:2em;stroke-width:1.7}
 #coachTabs button[aria-pressed=true]{background:var(--lime);border-color:white}
@@ -75,15 +75,20 @@
 #hud [data-gesture=""]:after,#coachCam[data-gesture]:after{min-width:.85em;height:.85em;background:#fff;outline:2px solid #112641;top:4%;right:5%}
 #hud [data-gesture="→"]{--dx:.83;--dy:0}
 #hud [data-gesture="←"]{--dx:-1;--dy:0}
+#hud [data-gesture="↙"]{--dx:-.83;--dy:.54}
+#hud [data-gesture="↘"]{--dx:.83;--dy:.54}
 #hud [data-gesture="↓"]{--dx:0;--dy:.72}
 #hud [data-gesture="↑"]{--dx:0;--dy:-1}
-#hud :is([data-gesture="→"],[data-gesture="←"],[data-gesture="↓"],[data-gesture="↑"]):after{
+#hud :is([data-gesture="→"],[data-gesture="←"],[data-gesture="↓"],[data-gesture="↑"],[data-gesture="↙"],[data-gesture="↘"]):after{
  top:50%;left:50%;right:auto;transform:translate(-50%,-50%) translate(calc(var(--dx)*var(--reach)),calc(var(--dy)*var(--reach)));
  --reach:var(--unit);font-size:clamp(15px,3.7vh,26px);line-height:1.54em;height:1.54em;min-width:1.54em}
 #hud #pad[data-gesture]:after{--reach:calc(var(--d)*.39)}
-#hud #butter[data-gesture]:after{--reach:calc(var(--unit)*.71)}
+#hud #pad.halfRoll[data-gesture]:after{--reach:calc(var(--d)*.19)}
+/* Draw the teaching swipe beside the moving cap so its label stays readable. */
+#hud .trickStick:is([data-gesture="→"],[data-gesture="←"]):after{top:19%;--reach:calc(var(--unit)*.85);font-size:calc(var(--unit)*.22)}
+#hud .trickStick:is([data-gesture="↑"],[data-gesture="↓"]):after{left:83%;--reach:calc(var(--unit)*.72);font-size:calc(var(--unit)*.22)}
 @media(prefers-reduced-motion:no-preference){
- .teaching #hud :is([data-gesture="→"],[data-gesture="←"],[data-gesture="↓"],[data-gesture="↑"]):after{animation:teachSwipe 1.1s ease-out infinite}
+ .teaching #hud :is([data-gesture="→"],[data-gesture="←"],[data-gesture="↓"],[data-gesture="↑"],[data-gesture="↙"],[data-gesture="↘"]):after{animation:teachSwipe 1.1s ease-out infinite}
  @keyframes teachSwipe{0%{transform:translate(-50%,-50%);opacity:.5}52%,89%{opacity:1}100%{opacity:.25}}
 }
 #coachLive{position:absolute;left:50%;top:max(2.6vh,env(safe-area-inset-top));transform:translateX(-50%);font-size:clamp(12px,min(1.4vw,3.1vh),21px);

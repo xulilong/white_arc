@@ -8,6 +8,7 @@ node tests/boot.cjs
 node tests/audio.cjs
 node tests/launch.cjs
 node tests/care.cjs
+node tests/metrics.cjs
 node tests/identity.cjs
 (echo 'const T={Matrix4:class{}};'; cat src/motion.js src/guide.js tests/guidechecks.js) | node
 mock_storage() {
@@ -16,6 +17,7 @@ mock_storage() {
 (mock_storage; cat src/motion.js src/game.js tests/flowchecks.js) | node
 (mock_storage; cat src/motion.js src/catalog.js src/game.js tests/inventory.js) | node
 cat src/motion.js tests/checks.js | node | grep 'OK'
+cat src/motion.js tests/handling.js | node
 cat src/motion.js tests/moretests.js | node
 (cat src/motion.js; sed -n '/^let raceTrack=/,/^function moveRivals/{ /^function moveRivals/!p;}' src/race.js; cat tests/bench.js) | node
 (cat src/motion.js tests/controlchecks.js; sed -n '/^let tapBalance=/,/^function heads()/{ /^function heads()/!p;}' src/input.js; sed -n '/^function requestBoost()/,$p' src/input.js; echo 'checks()') | node

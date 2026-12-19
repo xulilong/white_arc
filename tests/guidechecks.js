@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict');
-let lens=0,touchUI=false,lesson=0;
+let lens=0,touchUI=false,lesson=0;const save={manualEdge:false};
 function pulse(){}
 let tested=0;
-assert.equal(drills.length,10);
+assert.equal(drills.length,12);
 assert.equal(coach.rate,1);
 for(const d of drills){
  for(const [,id] of d.steps){
@@ -17,7 +17,7 @@ for(matchType of ['free','career','school','race']){
   setTrack(map);
   const track=JSON.stringify(gates);
   for(const [index,d] of drills.entries()){
-   if(index>=8)continue; // The two jump drills use a dedicated lane below.
+   if(rampDrill(index))continue; // The two jump drills use a dedicated lane below.
    const samples=demoClip(index),last=samples.at(-1);
    assert.equal(last.fails,0,d.tab+' on '+map);
    assert.equal(d.steps.length,3);
@@ -29,6 +29,7 @@ for(matchType of ['free','career','school','race']){
    if(index===4)assert(last.cleanAir&&last.chargeType===-1);
    if(index===5)assert(last.cleanAir&&last.grabTime>.23&&last.stance===2);
    if(index===6)assert(last.arc);
+   if(index===10||index===11){assert.equal(last.rhythm,index-9);assert.equal(last.beats,3)}
    if(matchType==='free'){
     const s=fresh();if(index===1)s.energy=82;
     practiceDrill={index,lens};
@@ -68,9 +69,9 @@ for(const index of [3,4,5,6]){
 // Follow actual physics, including an early release and a clean half-turn.
 boardID=0;feel=1;
 function attempt(index,inputs){
- matchType=index>=8?'clinic':'free';bigLesson=index===9;setTrack(1);
+ matchType=rampDrill(index)?'clinic':'free';bigLesson=index===9;setTrack(1);
  const rider=fresh(),log=[];
- if(index>=8)rider.speed=14;
+ if(rampDrill(index))rider.speed=14;
  practiceDrill={index,lens};
  for(const [seconds,input] of inputs){
   const u={...blank(),...input};

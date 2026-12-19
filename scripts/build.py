@@ -4,6 +4,7 @@ from struct import unpack_from
 from motion_pack import motion_pack
 import gzip
 import json
+import os
 from base64 import b64encode
 from pathlib import Path
 from shutil import copyfile
@@ -79,7 +80,10 @@ def template():
     for file in sorted((SRC / "ui").iterdir()):
         if file.suffix in {".css", ".html"}:
             page = page.replace("@@" + file.name.upper().replace(".", "_") + "@@", read(file))
-    for name in ("care", "motion", "terrain", "features", "escape", "rider", "catalog", "accessories", "race", "game", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    # Keep newlines between inline elements, but skip template indentation
+    # on the initial download. Do this before inserting source and brand SVG.
+    page = re.sub(r"(?m)^[ \t]+(?=<)", "", page)
+    for name in ("care", "motion", "terrain", "features", "escape", "rider", "catalog", "accessories", "race", "game", "metrics", "transport", "webstats", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -188,6 +192,15 @@ def compact_css(css):
 
 
 def fast_pages(page, rooms, hd):
+    site = os.environ.get("WHITE_ARC_COLLECTOR", "").strip().rstrip("/")
+    if site:
+        if not re.fullmatch(r"https://[a-z0-9][a-z0-9.-]*\.[a-z]{2,}", site):
+            raise ValueError("Expected a public HTTPS collection origin without a path or credentials")
+        page = page.replace("</title>", f'</title><meta name="whitearc-collector" content="{site}">', 1)
+        page = page.replace('<div id="careEntry">', '<div id="careEntry"><label id="rideOpt"><input type="checkbox" id="rideAgree"> 自愿分享玩法数据，帮助改进游戏</label>')
+        page = page.replace("</style>", "#rideOpt{display:block;margin:0 0 .65em;font-size:.94em}#careGuard[aria-checked=true]~#careEntry #rideOpt{display:none}</style>", 1)
+        page = page.replace("const care=makeSnowCare();", "const care=makeSnowCare();if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)document.getElementById('rideOpt').remove();")
+        page = re.sub(r"(?m)^ +(?=<(?:section|div|button|article|/div|/button|/section|/article|/svg|label|span|small|p[ >]))", "", page)
     page = soundtrack(page, online=True)
     page = opening_art(resort_art(pages_rules(page), online=True), online=True)
     shell, program = page.split("@@STARTUP@@")
@@ -209,6 +222,15 @@ def fast_pages(page, rooms, hd):
     # The standalone editions still have no external dependencies.
     first_css, rest_css = style_text.split(read(SRC / "ui" / "net.css"))
     middle_css, last_css = rest_css.split(read(SRC / "ui" / "shop.css"))
+    # Leave the lobby and character creator inline. The riding HUD, replay
+    # and pause controls can stream with the moves after admission.
+    start = first_css.index("#race{")
+    theme = read(SRC / "ui" / "theme.css")
+    stop = first_css.index(theme)
+    # Touch controls and race markers are useful only while riding.
+    thumbs = theme.index("#charge{position:absolute")
+    ride_controls = first_css[start:stop] + theme[thumbs:]
+    lobby_css = theme[:thumbs] + first_css[stop + len(theme):]
     def late_css(name, css=None):
         if css is None:
             css = read(SRC / "ui" / (name + ".css"))
@@ -223,7 +245,8 @@ def fast_pages(page, rooms, hd):
                 + json.dumps(compact_css(css), ensure_ascii=False) + ";\n")
     head = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + compact_css(m[1]) + "</style>", head, flags=re.S)
     shell = head + tail
-    styles = (inline_css(first_css) + late_css("net") + late_css("menus", middle_css)
+    styles = (inline_css(first_css[:start]) + late_css("controls", ride_controls)
+              + inline_css(lobby_css) + late_css("net") + late_css("menus", middle_css)
               + late_css("shop") + late_css("sports", last_css))
     # Only load the WebRTC client when a rider opts into a friend room.
     check_js(rooms)

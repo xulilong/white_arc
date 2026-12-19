@@ -6,7 +6,7 @@ assert.deepEqual([...hub.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m=>m[1]),['
 assert.doesNotMatch(hub,/冒险手册|雪道图|id="(?:fields|trekBook|trekWeek)"/);
 const calls=[];
 const ctx={
- state:{},coach:{},openGuide:()=>calls.push(['guide',ctx.coach.index]),soloIndex:0,mapID:3,online:()=>ctx.matchType==='lan',
+ rideStats:{leave(){}},state:{},coach:{},openGuide:()=>calls.push(['guide',ctx.coach.index]),soloIndex:0,mapID:3,online:()=>ctx.matchType==='lan',
  setMap(){},flushSnow(){},hideOpponents(){},clearKeys(){},clearParticles(){},setupCourse(){},
  navTo:view=>calls.push(view),menuSolo:()=>calls.push('solo'),
  openTrails:(view,id)=>calls.push([view,id])

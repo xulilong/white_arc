@@ -26,7 +26,9 @@ uniform vec3 coat,trouser,plate,helmetTone,visorTone,coatTrim,legTrim,deckTrim;
 uniform float shellOn,visorOn,outerDye,legDye,panelDye;
 vec3 recolor(vec3 z,vec3 p,float regionID){
  if(regionID==4. && shellOn>.5) return min(vec3(1.),helmetTone*(.31+z.g*2.5)+z*.16);
- if(regionID==5. && visorOn>.5) return min(vec3(1.),visorTone*(.26+z.g*.95)+z*z*.18);
+ // NPCs use the same packed portrait and lens vertices with a simpler material.
+ if(regionID==7.)return vec3(.71,.445,.338);
+ if(regionID==8.)return mix(vec3(.047,.154,.24),visorOn>.5?visorTone:vec3(.065,.72,.90),z.g);
  if(regionID==1. && outerDye>.5){
   // The baked jacket has a dark zipper down the front. Half zips stop at the chest.
   if((cut==2.||cut==7.||cut==11.)&&p.x<0.&&abs(p.z+.11)<.028&&p.y<1.04&&z.g<.43)
@@ -77,8 +79,50 @@ varying vec4 cloth;
 uniform float cut;
 float stitch(float d){return 1.-smoothstep(.003,.003+max(.002,fwidth(d)),abs(d));}
 vec3 seams(vec3 c){
- if(abs(cloth.w-1.)>.01||cut<.5)return c;
  vec3 p=cloth.xyz;
+ if(abs(cloth.w-2.)<.01){
+  float rail=abs(p.z+.03)-.257;
+  float line=stitch(rail+.18*(p.y-.42));
+  return c*(1.-.29*line-.18*stitch(p.y-.248-.052*p.x));
+ }
+ if(abs(cloth.w-1.)>.01)return c;
+ // Orthogonal basis of the neutral torso. All placements stay on the
+ // original pattern even when the jacket is fitted, twisted or recoloured.
+ vec3 r=p-vec3(.115,.75,-.034);
+ float across=dot(r,vec3(.329,.099,-.939));
+ float front=dot(r,vec3(-.933,-.126,-.34));
+ float high=dot(r,vec3(-.15,.987,-.049));
+ float side=abs(across);
+ vec3 thread=vec3(.048,.092,.126);
+ float yoke=high-.347-.45*side;
+ if(cut<.5){
+  c*=mix(vec3(1.),vec3(.47,.60,.685),smoothstep(-.004,.006,yoke));
+  c*=1.-.42*stitch(yoke+.009);
+  c*=mix(vec3(1.),vec3(.62,.74,.81),smoothstep(.137,.203,side)*(1.-smoothstep(.246,.286,side)));
+ }
+ if(high>-.085&&high<.35&&side<.205&&front>.095){
+  float pocket=side-.117+.34*(high-.117);
+  if(high>.055&&high<.221)c=mix(c,thread,.79*stitch(pocket));
+  if(across>.0&&high>.219&&high<.338)c=mix(c,thread,.89*stitch(across-.098));
+  if(high>.306&&high<.331&&abs(across-.098)<.009)c=vec3(.34,.93,.83);
+ }
+ if(front<-.103&&side<.197){
+  c*=1.-.24*stitch(high-.02+.24*side)-.31*stitch(side-.171+.042*high);
+  // White Arc's two tapered tracks printed across the back.
+  float t=(high-.248)/.087;
+  if(abs(t)<1.){
+   float path=.041*sin(3.5*t)-.065*t;
+   float stroke=.023*(1.-t*t);
+   c=mix(c,t<0.?vec3(.014,.685,.635):thread,1.-smoothstep(stroke,stroke+.005,abs(across-path)));
+  }
+  if(high>.084&&high<.103&&side<.048)c=mix(c,thread,.74*step(.28,fract((across-.35*high)*90.)));
+ }
+ if(side>.245&&high>.225&&high<.34&&across<0.){
+  float seam=high+.2*front-.295;
+  c=mix(c,thread,.77*stitch(seam));
+  if(abs(seam)<.009&&abs(front-.082)<.026)c=vec3(.72,.97,.18);
+ }
+ if(cut<.5)return c;
  float y=p.y,u=p.z+.11+(y-1.)*.043,x=abs(u);
  if(cut==6.&&y<1.17)c*=.94+.06*cos((y-.86)*56.)-.24*stitch(mod(y-.804,.112)-.056);
  if(p.x>-.034||x>.22)return c;
@@ -97,10 +141,64 @@ vec3 seams(vec3 c){
  }
  return mix(c,vec3(.025,.047,.075),.82*ink);
 }`;
+const portraitGL=`
+// Linear millimetres in the face patch, independent of camera, LOD and stance.
+float lobe(vec2 d){return exp(-dot(d,d));}
+vec3 portrait(vec3 uv,vec3 n){
+ float x=(uv.r*255.-127.5)/1.12,y=(uv.g*255.-23.)/1.4,w=abs(x),effort=uv.b;
+ float aa=clamp(fwidth(x)*.5,.75,4.);
+ float warmth=lobe(vec2((w-47.)/28.,(y-58.)/18.));
+ float nose=lobe(vec2(x/17.,(y-57.)/13.));
+ vec3 skin=mix(vec3(.936,.628,.487),vec3(.985,.515,.417),.66*warmth+.44*nose);
+ skin*=.762+.26*max(0.,dot(n,vec3(-.34,.76,-.54)));
+ skin*=.53+.47*smoothstep(28.,60.,y+12.*exp(-x*x/520.));
+ skin*=1.-.23*smoothstep(105.,148.,y)-.27*smoothstep(47.,91.,w);
+ skin+=.085*lobe(vec2(x/8.,(y-51.)/6.));
+ skin*=1.-.58*lobe(vec2((w-10.)/5.,(y-65.)/2.9))-.19*lobe(vec2(x/19.,(y-68.)/4.));
+ // Lift the corners at rest. Pressure relaxes the smile, then opens the jaw slightly.
+ float span=26.-3.5*effort,t=min(1.,w/span);
+ float seam=92.+1.5*effort-(5.2-6.*effort)*t*t+.9*cos(t*6.);
+ float d=y-seam,k=1.-t*t;
+ float mask=1.-smoothstep(span-aa,span+aa,w);
+ float part=(1.05+3.*effort)*k;
+ float lip=1.-smoothstep(4.*k+part,6.*k+part+aa,abs(d));
+ skin=mix(skin,mix(vec3(.49,.222,.174),vec3(.78,.392,.334),smoothstep(-2.,3.,d)),lip*mask*.83);
+ skin=mix(skin,vec3(.175,.069,.068),mask*(1.-smoothstep(max(.0,part-aa),part+aa,abs(d))));
+ skin+=.074*lobe(vec2(x/14.,(d-5.8)/1.8));
+ return skin;
+}
+vec3 snowGlass(vec2 uv,vec3 eye,float sunset){
+ vec2 q=uv*2.-1.;
+ float a=q.x+.19*eye.x-.13*eye.z;
+ float h=q.y+.25*eye.y-.19*q.x*q.x;
+ float peak=-.07+.16*abs(a)+.18*max(0.,1.-3.6*abs(a+.33))+.058*sin(7.*a);
+ peak+=.019*sin(27.*a)+.025*abs(sin(52.*a))+.011*sin(108.*a);
+ float az=abs(h-peak);
+ vec3 sky=mix(vec3(.012,.594,.81),vec3(.022,.07,.18),smoothstep(-.05,.97,h));
+ sky+=vec3(.27,.12,.045)*sunset;
+ vec3 snow=mix(vec3(.023,.065,.12),vec3(.051,.454,.61),smoothstep(-1.,-.18,h));
+ float ridge=smoothstep(peak-.022,peak+.008,h);
+ vec3 lens=mix(snow*(1.-.63*smoothstep(-.30,-.01,h-peak)),sky,ridge);
+ lens+=vec3(.16,.29,.30)*exp(-az*48.)+vec3(.13,.32,.358)*exp(-abs(h-.22)*6.);
+ float lamps=pow(max(0.,cos(20.*a)),40.)*exp(-abs(h-.23-.085*sin(a*6.))*16.);
+ // Parallel pistes and corduroy bands disappear into the reflected valley.
+ float path=abs(abs(a+.17)-.36*abs(h+.13));
+ lens+=vec3(.083,.18,.19)*exp(-path*29.)*(1.-ridge);
+ lens*=1.-.25*(1.-smoothstep(.005,.021,abs(h+.07+.06*abs(a))))*(1.-ridge);
+ lens+=lamps*vec3(.61,.82,1.)+.285*exp(-abs(a-.52)*42.)*smoothstep(.04,.29,h);
+ if(visorOn>.5)lens=visorTone*(.091+.92*lens.g)+vec3(.22,.14,.28)*lens.b+.29*lamps;
+ float seal=max(abs(q.x),abs(q.y));
+ lens*=1.-.64*smoothstep(.87,1.,seal);
+ return lens+.34*smoothstep(.93,.985,seal)+.14*pow(abs(q.x),4.);
+}
+
+`;
 rideMat.vertexShader=colorsGL+'varying vec4 cloth;'+rideMat.vertexShader
  .replace('vec4(position,','vec4(tailored(position),')
- .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);');
-rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader.replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+');
+ .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);if(regionID>6.5)cloth.xyz=shade;');
+rideMat.fragmentShader=panelGL+dyeGL+portraitGL+rideMat.fragmentShader
+ .replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+')
+ .replace('float key=clamp','if(cloth.w>7.5)z=snowGlass(cloth.xy,e,arcAir.x);else if(cloth.w>6.5)z=portrait(cloth.xyz,n);float key=clamp');
 rideMat.needsUpdate=true;
 const followers=[],botGeos=[];
 function makeBotShapes(){

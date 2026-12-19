@@ -9,8 +9,11 @@ import numpy as np
 from scipy import signal
 
 RATE = 44100
-LOBBY_BPM = 88
-RIDE_BPM = 104
+LOBBY_BPM = 94
+RIDE_BPM = 136
+# B – D – A – F# – E. The same arch is tapped in compound time at the
+# mountain station, then played tight against the kick on the descent.
+ARC = (71, 74, 81, 78, 76)
 
 
 def timebase(duration):
@@ -98,6 +101,23 @@ class Score:
         if n < len(x):
             self.bus[name][:len(x)-n] += pair[n:]
 
+    def arc(self, at, intervals, intensity, octave=0):
+        # A glass rim over a palm-muted string. Tiny pitch fall, short woody
+        # attack and a slower bowed overtone make one recognisable instrument.
+        for i, (pos, note) in enumerate(zip(intervals, ARC)):
+            span = self.beat / self.divisions
+            sustain = (intervals[i+1]-pos)*span if i < 4 else 1.38*self.beat
+            t = timebase(sustain+.55)
+            p = hz(note+octave)*(t+.00032*(1-np.exp(-t/.017)))+.013*sine(t*5.1)
+            tap = .041*self.air(t, 850, 4200)*np.exp(-t/.012)
+            chime = (.37*sine(2.003*p)+.14*sine(3.984*p)+.08*sine(5.29*p))*np.exp(-t/.085)
+            wood = sine(p+.018*sine(2*p))+.29*sine(.5*p)*np.exp(-t/.19)
+            bow = (.25*sine(.998*p)+.24*sine(1.003*p))*(1-np.exp(-t/.057))
+            x = (wood+bow+tap+chime)*np.exp(-t/(.175+.53*sustain))*gate(t,.003,.47)
+            g = intensity * (1.05,.89,.87,.81,.88)[i]
+            self.put('arc',at+pos,x,g,(-.08,.09,0,.09,-.08)[i])
+            self.put('arc',at+pos,x,g*.16,.49 if i%2 else -.49,late=self.beat*.75)
+
     def render(self, folder):
         self.kit()
         self.arrange()
@@ -113,22 +133,22 @@ class Score:
 
 
 class Ride(Score):
-    name, bpm, beats, divisions, swing, seed = 'descent', RIDE_BPM, 4, 4, .016, 4719
-    instruments = ('kick', 'rim', 'shaker', 'bass', 'keys', 'guitar', 'lead', 'haze')
+    name, bpm, beats, divisions, swing, seed = 'descent', RIDE_BPM, 4, 4, .008, 4719
+    instruments = ('kick', 'rim', 'shaker', 'bass', 'keys', 'guitar', 'lead', 'haze', 'arc', 'pulse')
 
     def kit(self):
         t = timebase(.42)
         p = 55*t + 3.25*(1-np.exp(-38*t)) + .19*(1-np.exp(-370*t))
-        body = sine(p) + .29*sine(2*p)*np.exp(-9*t) + .145*sine(3*p)
+        body = sine(p) + .44*sine(2*p)*np.exp(-6*t) + .21*sine(3*p)+.086*sine(4*p)*np.exp(-17*t)
         beater = self.air(t, 1050, 4100) * np.exp(-t/.004)
-        kick = np.tanh(1.68*body*np.exp(-t/.096) + .31*beater)*gate(t, .001, .065)
+        kick = np.tanh(1.85*body*np.exp(-t/.086) + .5*beater)*gate(t, .001, .065)
         rims, hats, snaps = [], [], []
         for _ in range(7):
             t = timebase(.28)
             shell = sine(203*t+.62*(1-np.exp(-46*t)))+.43*sine(337*t)+.26*sine(495*t)
             wood = sine(789*t) + .7*sine(1262*t) + .35*sine(1761*t)
-            rim = .69*shell*np.exp(-t/.055)+.53*wood*np.exp(-t/.019)
-            rim += .50*self.air(t, 1150, 7200)*np.exp(-t/.052)
+            rim = .86*shell*np.exp(-t/.069)+.35*wood*np.exp(-t/.018)
+            rim += .68*self.air(t, 1150, 7200)*np.exp(-t/.071)
             rims.append(np.tanh(rim) * gate(t, .0006, .026))
             clap = np.zeros_like(t)
             for delay, decay in [(0,.007),(.009,.007),(.017,.011),(.029,.057)]:
@@ -145,15 +165,17 @@ class Ride(Score):
             base = 16*b
             light = 16 <= b < 20
             fill = b % 8 == 7
-            kicks = ([0,3,6,10,14], [0,6,8,11], [0,3,8,10,15], [0,6,10,14])[b%4]
+            kicks = [0,4,8,12]
+            if b%4 == 2:
+                kicks = [0,4,8,11,12]
             if fill:
-                kicks = [0,6,10]
+                kicks = [0,4,8,10] if b==15 else [0,4,8,12,14]
             if light:
                 kicks = [0,10] if b%2 == 0 else [0,6,11]
             for s in kicks:
-                self.put('kick',base+s,kick,1 if s%4 == 0 else .67 if s in (3,15) else .84)
+                self.put('kick',base+s,kick,1 if s%4 == 0 else .56 if s == 11 else .79)
             for s in (4,12):
-                self.put('rim',base+s,rims[(b+s)%7],1 if s == 12 else .94, late=.013)
+                self.put('rim',base+s,rims[(b+s)%7],1 if s == 12 else .94, late=.006)
                 if not light:
                     self.put('rim',base+s,snaps[b%7],.43,.23,late=.017)
                     self.put('rim',base+s,snaps[(b+2)%7],.32,-.38,late=.008)
@@ -222,12 +244,18 @@ class Ride(Score):
             base, bar, part = b*16, b%8, b//8
             light = part == 2 and bar < 4
             next_root = changes[(b+1)%self.bars][0]
-            groove = [(0,root,5,1),(6,root+12,1.35,.61),(10,root+7,3,.83)]
-            if light or bar%2:
-                groove = [(0,root,7.3,1),(8,root,2,.79),(11,root+12,2.2,.59)]
-            elif part in (1,3):
-                groove = [(0,root,2.7,1),(3,root+12,1.6,.51),(6,root,3,.87),(10,root+7,3,.74)]
-            groove.append((14,next_root-1 if bar%2 else root+12,1.5,.63))
+            if light:
+                groove = [(0,root,7.3,1),(8,root,2,.79),(11,root+12,2.2,.59),
+                          (14,next_root-1 if bar%2 else root+12,1.5,.63)]
+            else:
+                # The first offbeat belongs to the bass. Octave pickups
+                # run into the next chord rather than landing on the kick.
+                groove = [(0,root,1.65,.71),(2,root,1.74,1),(6,root,1.8,.95),
+                          (10,root+7 if bar%2 else root,1.64,.91),(14,root+12,1.66,.75)]
+                if part in (1,3):
+                    groove.insert(3,(8,root,.86,.62))
+                if bar in (3,7):
+                    groove[-1] = (14,next_root-1,1.8,.81)
             for s, n, dur, v in groove:
                 self.bass(base+s,n,dur,v,-1.5 if s == 0 and bar%2 == 0 else 0)
 
@@ -256,6 +284,25 @@ class Ride(Score):
             if part == 1:
                 # Drop out for a few bars, then answer on the high strings.
                 phrase = [] if bar in (0,2) else [(2,chord[3]+12,4),(8,chord[2]+12,2.6),(11,chord[1]+12,3)]
+            if bar == 0 and part != 2:
+                self.arc(base,(0,2,6,9,12),1 if part != 1 else .8)
+                phrase = []
+            if bar == 1 and part != 2:
+                phrase = [(2,74,4.5),(9,69,1.6),(12,71,3)]
+            if b == 18:
+                self.arc(base,(0,2,6,9,12),.62,-12)
+                phrase = []
+            if not light:
+                # Bowed sixteenths open up in the final eight. A low,
+                # rasping unison stays audible on small phone speakers.
+                pattern = (2,5,6,10,13,14) if part in (1,3) else (2,6,10,14)
+                for j, pos in enumerate(pattern):
+                    t = timebase(.18 if pos%2==0 else .103)
+                    f = hz(chord[(1,2,3,2)[j%4]])
+                    wave = sum(sine(f*t*h)*np.exp(-t*(3+3*h))/h for h in range(1,8))
+                    wave += .58*sine(.502*f*t)*np.exp(-14*t)
+                    wave *= gate(t,.011,.077)
+                    self.put('pulse',base+pos,wave,(.7 if pos%2 else 1)*(.58 if part==0 else 1),.4 if j%2 else -.33)
             for i, (s,n,dur) in enumerate(phrase):
                 note = n-12 if light else n
                 v = .79 if dur < 2 else 1
@@ -265,8 +312,9 @@ class Ride(Score):
 
     def mix(self):
         tracks = self.bus
-        levels = {'kick':.071,'rim':.040,'shaker':.0095,'bass':.076,
-                  'keys':.062,'guitar':.031,'lead':.053,'haze':.023}
+        levels = {'kick':.092,'rim':.050,'shaker':.013,'bass':.073,
+                  'keys':.043,'guitar':.027,'lead':.049,'haze':.018,
+                  'arc':.024,'pulse':.034}
         for name, v in levels.items():
             tracks[name] = level(tracks[name], v)
 
@@ -290,7 +338,7 @@ class Ride(Score):
             keys[:,ch] += .39*np.interp(index-lag, index, upper, period=self.n)
         # The same small room surrounds the kit and the acoustic strings.
         # Circular convolution lets the final phrase ring into bar one.
-        send = tracks['guitar']+.85*tracks['lead']+.55*tracks['keys']+.36*tracks['rim']
+        send = tracks['guitar']+.75*tracks['arc']+.85*tracks['lead']+.55*tracks['keys']+.36*tracks['rim']
         t = timebase(1.36)
         room = np.zeros_like(send)
         for ch in range(2):
@@ -306,14 +354,14 @@ class Ride(Score):
         detector = np.abs(tracks['kick'][:,0])
         alpha = np.exp(-1/(.032*RATE))
         detector = signal.lfilter([1-alpha],[1,-alpha],detector)
-        dip = np.clip(detector*1.25,0,.28)[:,None]
-        backing = tracks['keys']+tracks['guitar']+tracks['bass']+tracks['haze']
-        mix = backing*(1-dip)+tracks['kick']+tracks['rim']+tracks['shaker']+tracks['lead']+space
+        dip = np.clip(detector*1.62,0,.39)[:,None]
+        backing = tracks['keys']+tracks['guitar']+tracks['bass']+tracks['haze']+tracks['pulse']
+        mix = tracks['arc']+backing*(1-dip)+tracks['kick']+tracks['rim']+tracks['shaker']+tracks['lead']+space
         # Strip subsonics, leave space for the board edge, retain kick attack.
         x = np.concatenate([mix[-RATE:],mix])
         x = signal.sosfilt(signal.butter(2,32,fs=RATE,btype='highpass',output='sos'),x,axis=0)
         x -= .29*band(x,2600,5600)
-        x = level(np.tanh(level(x[RATE:],.26)), .155)
+        x = level(np.tanh(level(x[RATE:],.275)), .162)
         return x
 
 
@@ -321,7 +369,7 @@ class Lobby(Score):
     # Six eighth notes per bar. A thumbed bass on one and a muted
     # guitar tap on four give this its own lilting, two-beat pulse.
     name, bpm, beats, divisions, swing, seed = 'summit', LOBBY_BPM, 2, 3, 0, 2553
-    instruments = ('strings','felt','chimes','brush','thumb')
+    instruments = ('strings','felt','chimes','brush','thumb','arc')
 
     def kit(self):
         t = timebase(.42)
@@ -385,6 +433,9 @@ class Lobby(Score):
             i, start = b%8, b*6
             bridge = 16 <= b < 24
             root, chord = chords[[4,5,0,2,1,5,6,7][i] if bridge else i]
+            root, chord = root+2, tuple(n+2 for n in chord)
+            if i == 0 and not bridge:
+                self.arc(start,(0,1,3,5,7),.83 if b==8 else 1)
             self.string(start,root,1,0,True)
             if b%2 or b>=8:
                 self.string(start+3,chord[0],.65,0,True)
@@ -393,7 +444,9 @@ class Lobby(Score):
                 if (bridge and s in (2,4)) or (b%8 == 7 and s>3):
                     continue
                 self.string(start+s,chord[j],[.65,.75,.57,.93,.71,.51][s],-.45 if s%2 else .32)
-            for s, n, d in (answer if bridge else melody)[i]:
+            line = answer[i] if bridge else melody[i] if i>=2 else []
+            for s, n, d in line:
+                n += 2
                 self.felt(start+s,n,d,.1,1 if d>=2 else .76)
                 if 8 <= b < 16 or b >= 24:
                     self.felt(start+s,n-12,d,-.28,.30)
@@ -405,9 +458,9 @@ class Lobby(Score):
 
     def mix(self):
         stems = self.bus
-        for name, target in dict(strings=.073,felt=.068,thumb=.078,brush=.032,chimes=.009).items():
+        for name, target in dict(strings=.066,felt=.064,thumb=.071,brush=.044,chimes=.009,arc=.037).items():
             stems[name] = level(stems[name],target)
-        dry = stems['strings']+stems['felt']+stems['chimes']
+        dry = stems['strings']+stems['felt']+stems['chimes']+stems['arc']
         # Soft early reflections followed by a wide, dark tail.
         t = timebase(1.93)
         room = np.zeros_like(dry)

@@ -163,3 +163,40 @@ assert(standalone.indexOf('care.enter(')<standalone.indexOf('var THREE='));
 assert(manifest.lobby.size+manifest.moves.size<manifest.quick.size*1.03,'no full rig duplication');
 resource(manifest.sky);resource(manifest.pine);
 console.log('Exact lobby poses, 36-pose continuation, compatibility and HD OK, startup gzip estimate:',startup);
+
+// Check the exported buffers, not the pre-quantization rig. Gaze rotation
+// requires one contiguous helmet-to-lens span and an independent jacket.
+function checkRiderFit({rig,gear,shape}){
+ const [n,indices,poses]=new Uint32Array(rig,0,3);
+ const a=gear.indexOf(4),b=gear.lastIndexOf(8);
+ assert(a>0&&a<gear.indexOf(7)&&gear.lastIndexOf(7)<b&&b<gear.indexOf(6));
+ assert(!gear.subarray(a,b+1).some(r=>r===1||r===2||r===3||r===6));
+ for(const lead of [0,poses])for(const profile of [0,1]){
+  function each(f,visit){
+   const frame=lead+f;
+   const p=new Int16Array(rig,12+indices*2+frame*(9*n+n%2),3*n);
+   const pos=j=>p[j]/14000+profile*shape[3*n*frame+j]/900;
+   for(let j=0;j<n;j++)visit(gear[j],pos(3*j),pos(3*j+1),pos(3*j+2))
+  }
+  for(const f of [0,8]){
+   let glove=Infinity,knee=Infinity;
+   each(f,(zone,x,y)=>{
+    if(!zone&&Math.abs(x)>.65)glove=Math.min(glove,y);
+    if(zone===2)knee=Math.min(knee,y)
+   });
+   assert(Math.abs(glove)<.016&&knee>-.012,'carve must touch with glove, not sink a knee');
+  }
+  let gap=Infinity,rest=0,tuck=0;
+  each(4,(zone,x,y)=>{if(zone===4)rest=Math.max(rest,y)});
+  each(12,(zone,x,y,z)=>{
+   if(zone===4)tuck=Math.max(tuck,y);
+   // Toe edge between the bindings, on the trailing hand's side.
+   const along=lead?-z:z;
+   if(zone===0&&along>.03&&along<.15)gap=Math.min(gap,Math.hypot(x+.122,y-.02))
+  });
+  assert(gap<.015&&rest-tuck>.45,'Indy requires a real knee tuck and contact with the board');
+ }
+}
+
+checkRiderFit(quick);checkRiderFit(hd);
+console.log('Rider fit, both leads, toe-edge grab and snow contact OK');

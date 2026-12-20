@@ -40,6 +40,25 @@ function steerThumb(u,k,s){
 // The same thumb travel selects a trick regardless of the displayed button size.
 // Crossing a notch deliberately sets the rotation. Small tremors cannot undo it.
 const spinStops=[.22,.73,1.19,1.62,2.28],spinTurns=[0,.5,1,1.5,2,3];
+// Match a marker to each real drag interval. The last interval has no
+// outer edge. Its marker sits just past the final notch, clear of jitter.
+function turnPath(s,k,i,demo){
+ if((i!==8&&i!==5)||s.drillMiss||s.drillWon!=null||s.fall)return;
+ const ramp=i===8,goal=ramp?spinTarget:1;
+ const j=spinTurns.indexOf(goal),a=spinStops[j-1],reach=(a+(spinStops[j]??a+.42))*.5;
+ const direction=k&&abs(k.x)>.1?sg(k.x):save.swap?1:-1;
+ const age=s.airtime-s.air,off=s.air>0;
+ if(off&&(!ramp||!s.spinLock||(!demo&&!k)||demo&&age>.8))return;
+ if(!off&&(ramp&&(s.airs||!s.charging&&s.d<14&&!demo)||!ramp&&s.airs&&!s.charging))return;
+ const t=s.t-(ramp?1.15:0);
+ const dist=demo?reach*smooth(0,ramp?.64:.36,t):k?abs(k.x):0;
+ const picked=off?spinTurns.indexOf(abs(s.spin)):demo?spinStops.filter(v=>dist>=v).length:k?.notch||0;
+ const ready=picked===j&&!k?.flip;
+ const release=off||(!ramp&&ready&&s.charging>=.599);
+ const msg=release?'现在松手！':k?.flip?'保持水平横拖':ready?(ramp?'停在这里 · 别松手':'停住 · 等蓄满'):
+  picked>j?'拖过了 · 往回收':(direction<0?'← ':'→ ')+(picked?'继续横拖':'按住跳，拖到黄圈');
+ return {reach,direction,dist,picked,ready,release,msg,j}
+}
 function aimJump(k){
  const a=abs(k.x);
  let i=k.notch||0;
@@ -72,6 +91,7 @@ function ridingCue(s,u){
 }
 function jumpReadout(s,u){
  if(s.air){
+  if(s.takeoff>.05&&s.spinLock&&u.jump&&s.air>.4)return '已飞出 · 现在松手';
   const miss=abs(s.angle);
   if(miss>15)return (s.angle>0?'← 左修 ':'右修 → ')+Math.round(miss)+'°';
   if(u.grab)return s.air<=.32?'松开抓板':s.grabTime>.23?'抓板完成':'抓板中';
@@ -82,6 +102,12 @@ function jumpReadout(s,u){
  const spin=abs(u.spin),dir=u.spin<0?'←':'→';
  const type=u.invert?flipName(u.invert):'';
  const turn=spin?dir+spin*360+'°':'';
+ if(!type){
+  if(matchType==='adventure'&&boardCue(s)==='release')return '现在松手跳过';
+  const ramp=features.find(f=>f.kind==='jump'&&f.d>=s.d&&f.d-s.d<Math.max(22,s.speed*1.8)&&abs(f.x-s.x)<f.r);
+  if(ramp||s.lipLift||s.firstSlide?.lip)return (turn?turn+' · ':'')+(spin>1.5&&ramp?.height<=1.4?'小台最多 540°':'按住到飞出');
+  if(spin&&spin<=1)return turn+(s.charging>=.599?' · 现在松手':' · 蓄满再松')
+ }
  if(type||turn)return type+turn+((type||spin>1.5)&&s.lipLift<=1.4?' · 大跳台':spin>1&&!s.lipLift?' · 跳台':'');
  return s.charging>=.599?'蓄满 · 松手跳':'蓄力 '+Math.round(s.charging/.6*100)+'%'
 }
@@ -192,6 +218,7 @@ function finger(e){
  const b=e.currentTarget.getBoundingClientRect();
  const r=b.width*(id==='pad'?.38:id==='jump'?(save.manualEdge?.655:.553):id==='butter'?.76:.85);
  let k={id,x0:id==='pad'?b.x+b.width/2:e.clientX,y0:id==='pad'?b.y+b.height/2:e.clientY,r,x:0,y:0};
+ if(id==='jump')k.start=(k.x0-b.x)/b.width-.5;
  if(id==='butter')startStyle(k);
  hands.set(e.pointerId,k);
  if(e.currentTarget.setPointerCapture)e.currentTarget.setPointerCapture(e.pointerId);
@@ -778,6 +805,31 @@ function moveTrickCap(id,cap){
  const position=cap.x||cap.y?'translate('+(cap.x*50/.56)+'%, '+(cap.y*50/.56)+'%)':'';
  if(el.style.transform!==position)el.style.transform=position
 }
+// The guide floats above the thumb. All distances are measured from
+// pointer-down, even when the press began off-centre or hands are swapped.
+function paintTurn(s,k,demo){
+ const v=turnPath(s,k,demo?coach.index:s.practiceIndex,demo);
+ const track=$('turnTrack'),card=$('turnCard');
+ vis('turnCard',!!v);vis('turnTrack',!!v&&!v.release);
+ if(!v)return;
+ const {direction,dist,reach,j,picked,ready,release,msg}=v;
+ const dial=card.lastElementChild;
+ dial.classList.toggle('towardLeft',direction<0);
+ ui('turnMsg',msg);
+ card.classList.toggle('letGo',release);
+ for(let n=1;n<spinTurns.length;n++){
+  const b=dial.children[n-1];
+  b.classList.toggle('aim',n===j);b.classList.toggle('picked',n===picked)
+ }
+ if(release)return;
+ const unit=save.manualEdge?.655:.553;
+ const width=reach*unit*100;
+ track.style.left=50+(k?.start||0)*100+'%';
+ track.style.width=width+'%';
+ track.style.transform='scaleX('+direction+')';
+ track.classList.toggle('ready',ready);
+ track.firstElementChild.style.left=100*(ready?1:Math.min(dist/reach,1+.48/reach))+'%'
+}
 function drawHands(s,u,swipe=false){
   const pad=$('pad'),signal=matchType==='adventure'?padSignal(s):s.firstSlide&&s.stop?'up':'';
   if(pad.dataset.signal!==signal){pad.dataset.signal=signal;ui('padLift',signal==='up'?'起滑':'收身')}
@@ -804,7 +856,8 @@ function drawHands(s,u,swipe=false){
   const fill=$('jumpFill'),charge=Math.round(clamp(s.charging/.6)*100)+' 101';
   if(fill.getAttribute('stroke-dasharray')!==charge)fill.setAttribute('stroke-dasharray',charge);
   moveTrickCap('styleName',trickCap(style,demo,false));
-  moveTrickCap('jumpTip',trickCap(leap,demo,true))
+  moveTrickCap('jumpTip',trickCap(leap,demo,true));
+  paintTurn(s,leap,!!demo)
 }
 let launchDone=false,prevReady=0,raceHeat=0,paintAt=0,nextPaint=0;
 function endBoot(){

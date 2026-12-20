@@ -128,7 +128,7 @@ function spinAttempt(target,turns,speed=14){
  const time=rider.t;tick(blank());assert.equal(rider.t,time);
  assert(!sameDrill(rider,8));return rider
 }
-for(const n of [1,2,3]){
+for(const n of [.5,1,1.5,2,3]){
  const rider=spinAttempt(n,-n);
  assert.equal(rider.drillWon,8);assert.equal(rider.maxSpin,n*360);
  assert.equal(rider.airs,1)
@@ -149,4 +149,4 @@ for(let n=0;n<450&&!early.drillMiss;n++){
 }
 assert.match(early.drillMiss,/起跳太早/);
 spinTarget=1;practiceDrill=null;
-console.log('Practice waits for input, resumes, and grades real 360/720/1080 landings and misses');
+console.log('Practice waits for input, resumes, and grades real 180/360/540/720/1080 landings and misses');

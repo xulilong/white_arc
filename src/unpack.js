@@ -9,7 +9,9 @@ function readMotion(data,first=[],preview=false){
  const packed=new Uint8Array(data);
  const rig=new ArrayBuffer(12+indices*2+(9*count+(count%2))*frames);
  new Uint32Array(rig,0,3).set([count,indices,frames/2]);
- new Uint16Array(rig,12,indices).set(new Uint16Array(data,16,indices));
+ const faces=new Uint16Array(rig,12,indices);
+ faces.set(new Uint16Array(data,16,indices));
+ if(first.length)for(let j=1;j<indices;j++)faces[j]+=faces[j-1];
  const gear=new Uint8Array(data,16+indices*2,count).slice();
  const shape=new Int8Array(frames*count*3),prior=new Int16Array(count*3);
  let src=16+indices*2+count;

@@ -12,7 +12,14 @@ def motion_pack(folder, step=1, order=None):
     frames = 2 * poses
     assert len(gear) == count and len(shape) == frames * 3 * count
     assert len(rig) == end + frames * (9 * count + count % 2)
-    out = bytearray(pack('<4I', count, indices, frames, step) + rig[12:end] + gear)
+    faces = rig[12:end]
+    # The streamed lobby shares long runs of adjacent triangle indices.
+    # Encode their differences losslessly. Other packs keep their old layout.
+    if order is not None:
+        raw = unpack_from('<%dH' % indices, faces)
+        faces = pack('<%dH' % indices, *(
+            (value - (raw[i-1] if i else 0)) & 65535 for i, value in enumerate(raw)))
+    out = bytearray(pack('<4I', count, indices, frames, step) + faces + gear)
     prev = [0] * (3 * count)
     if order is None:
         order = range(frames)

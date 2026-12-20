@@ -179,8 +179,34 @@ body.firstRide #hud nav #skipFirst{width:auto;padding:0 1.25em;font-size:clamp(1
 #flightCard p{margin:0 0 1em;line-height:1.5}
 #flightCard b{display:block;color:var(--aqua);font-size:1.13em;font-style:italic}
 #academy #airClose{width:60%;margin:auto}
-#hud #jump[data-gesture="→"]{--dx:1}
-#hud #jump:is([data-gesture="→"],[data-gesture="←"]):after{--reach:calc(var(--unit)*var(--turnReach,.78))}
+/* White travels with the finger. Lime is the centre of the requested notch.
+   The rail is mirrored independently of the readable button face. */
+#jump #turnTrack{top:0;height:3px;background:var(--lime);box-shadow:0 0 0 2px #06182f;border-radius:3px;transform-origin:0 50%;pointer-events:none}
+#turnTrack:before,#turnTrack:after,#turnTrack i{position:absolute;content:'';left:0;top:50%;width:.45em;height:.45em;border-radius:50%;background:white;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #06182f}
+#turnTrack:before{width:3px;height:.76em;border-radius:2px;background:var(--aqua)}
+#turnTrack:after{left:100%;width:1.16em;height:1.16em;background:#081d35;border:.17em solid var(--lime);box-sizing:border-box}
+#turnTrack.ready:after{background:var(--lime);box-shadow:0 0 0 2px #06182f,0 0 .7em var(--lime)}
+#turnTrack i{z-index:1;width:.6em;height:.6em;box-shadow:0 0 0 1.5px #06182f}
+#hud #jump:has(#turnTrack:not([hidden])):after{display:none}
+#turnCard{position:absolute;right:var(--inset);bottom:calc(var(--pressBase) + var(--trickSize) + .7em);width:min(34vw,19em);pointer-events:none;
+ font-size:clamp(11px,min(1.65vw,3.4vh),21px);text-align:center;font-weight:900;font-style:italic;background:#041932ed;clip-path:var(--slant);padding:0 .7em .45em}
+#turnCard b{display:block;color:white;line-height:2.1em;font-size:1.04em;white-space:nowrap}
+#turnCard.letGo b{background:var(--lime);color:#051c31;margin:0 -.7em .15em;font-size:1.18em;line-height:1.8}
+#turnCard>div{display:flex;gap:2px;transform:skew(-9deg)}
+#turnCard .towardLeft{flex-direction:row-reverse}
+#turnCard i{flex:1;background:#16334e;font:italic 900 .93em/1.85 Arial,sans-serif;color:#c6e2f9}
+#turnCard .aim{background:#52642b;color:var(--lime);box-shadow:0 .19em var(--lime)}
+#turnCard .picked{color:#021d38;background:var(--aqua)}
+#turnCard .picked.aim{background:var(--lime)}
+.flip #turnCard{transform:scaleX(-1)}
+.coachIndex:has(#spinPick:not([hidden])) #coachTitle{display:none}
+#academy #spinPick{margin-inline:0}
+#academy #spinPick button{font-size:1em;min-width:0}
+#academy .coachIndex:has(#spinPick:not([hidden]))>button{width:1.6em}
+@media(max-aspect-ratio:1.04){
+ #turnCard{width:min(88vw,22em);right:50%;transform:translateX(50%);font-size:clamp(12px,3.55vw,20px)}
+ .flip #turnCard{transform:translateX(50%) scaleX(-1)}
+}
 @media(max-aspect-ratio:1.04){
  .practicing #coachLive{min-width:0;max-width:none;width:90vw}
  .practicing #practiceDock{top:max(14px,env(safe-area-inset-top))}

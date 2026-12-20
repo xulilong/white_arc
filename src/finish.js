@@ -94,7 +94,7 @@ function finishSolo(s){
   items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
  }else if(first){
   headline='首滑完成';delta='基础动作已掌握';
-  items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停','✓ 已掌握',true]]
+  items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停 · 跳台','✓ 已掌握',true]]
  }else if(school){
   const offset=s.advanced?firstMoves.length:0;
   headline=lesson===lessons.length?(s.advanced?'进阶完成':'课程通过'):'继续练习';delta=(lesson-offset)+' / '+(lessons.length-offset)+' 项';
@@ -177,7 +177,7 @@ function showFinish(s,room=null,updating=false){
  const next=$('finishNext'),back=$('finishBack');
  back.querySelector('span').textContent=room?'退出房间':returnLabels[runDestination(s)];
  back.onclick=room?()=>exitRoom():()=>leaveRun();
- const first=!!s.firstSlide&&lesson===4;
+ const first=!!s.firstSlide&&lesson===firstMoves.length;
  vis('finishReplay',!first&&!room&&clip.length>6);
  vis('finishLearn',first);$('finishLearn').onclick=()=>play(true);
  const moment=wild&&focusReel;

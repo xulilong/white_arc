@@ -1,5 +1,5 @@
 const STORE='whitearc-save-1';
-let save={splits:{},checkpoint:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
+let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
 let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length>=3){
  Object.assign(save,j);
@@ -23,7 +23,13 @@ if(typeof save.audio!=='boolean')save.audio=true;
 for(const [channel,level] of [['music',4],['snowVolume',8]]){
  if(!Number.isInteger(save[channel])||save[channel]<0||save[channel]>10)save[channel]=level
 }
-if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>6)save.checkpoint=0;
+const firstMoves=['起滑','转弯','换刃','刹停','跳台'];
+const lessons=[...firstMoves,'平花','起跳','冲刺'];
+// In the old course 4..6 meant butter, pop and boost. Preserve those saves.
+if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>=lessons.length-(save.schoolVersion===2?0:1))save.checkpoint=0;
+if(save.schoolVersion!==2&&save.checkpoint>=4)save.checkpoint++;
+save.schoolVersion=2;
+if(save.checkpoint)save.firstSlide=save.checkpoint<firstMoves.length;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
 // Existing characters predate the discipline selector. Equipment IDs stay independent.
 save.sport='snowboard';
@@ -332,52 +338,63 @@ function objectives(s){
  return o.map((a,i)=>({name:course.goals[i],done:i===2&&goalType(mapID)==='time'?s.finished&&a<=course.req[i]:a>=course.req[i],value:a,req:course.req[i]}))
 }
 let settled=null,lesson=0,lessonEnd=0,lessonPhase=0;
-const lessons=['减速','出发','走刃','换刃','平花','起跳','冲刺'];
-const firstMoves=['起滑','转弯','换刃','刹停'];
+function rewindSchool(){
+ if(matchType!=='school')return;
+ save.checkpoint=0;save.firstSlide=true;delete save.firstRight;commit()
+}
+function schoolJump(s){
+ // Place a real kicker ahead of the braking point, including a checkpoint restart.
+ const d=s.firstSlide.lip=s.d+34;
+ const margin=halfAt(d)-5;
+ s.x=clamp(s.x,centerAt(d)-margin,centerAt(d)+margin);
+ s.yaw=s.edge=s.drive=s.slip=0;
+ gates=[];features=[{kind:'jump',x:s.x,d,side:1,len:9,r:4,height:.95}];
+ if(typeof rebuild==='function')rebuild()
+}
 function prepareSchool(s){
- // Old saves use the original brake-first lesson order. A new rider can
- // leave at any step, and always pushes off from rest when returning.
- s.advanced=lesson>=firstMoves.length&&!save.schoolDone;
- if(save.firstSlide===true&&!save.schoolDone&&lesson<4){
+ s.advanced=lesson>=firstMoves.length;
+ if(!s.advanced){
+  save.firstSlide=true;
   s.firstSlide={part:lesson,side:lesson>=2?(save.firstRight?1:-1):0,idle:0};
   s.speed=0;s.stop=true;
- }else if(lesson===1){s.speed=0;s.stop=true}
- if(lesson===6)gain(s,75)
+  if(lesson===4)schoolJump(s)
+ }
+ if(lesson===lessons.length-1)gain(s,82)
 }
 function firstSlideStep(s){
  const g=s.firstSlide;
- // A real arc counts even if the player needs more than the combo window
- // to read the next cue. Neither a click nor a timer can complete a turn.
+ if(s.rampLands&&!g.landed)g.landed=s.t;
  const done=lesson===0?!s.stop&&s.d>=2:lesson===1?s.arc>0:
-  lesson===2?s.lastArc===-g.side:lesson===3&&s.stop&&s.old.y>=.6;
+  lesson===2?s.lastArc===-g.side:lesson===3?s.stop&&s.old.y>=.6:
+  g.landed&&s.t-g.landed>=.85;
  if(!done||s.finished)return;
  if(lesson===1){g.side=s.lastArc;save.firstRight=g.side>0}
  lesson++;g.part=lesson;g.idle=0;lessonEnd=s.t;
  save.checkpoint=lesson;s.lessonsWon=(s.lessonsWon||0)+1;
- if(lesson===4){
+ if(lesson===4)schoolJump(s);
+ if(lesson===firstMoves.length){
   delete save.firstSlide;delete save.firstRight;
   s.finished=true;bank(s)
  }
  commit();pulse(550+90*lesson,.17,.05,980+100*lesson)
 }
 function trainingStep(s){
- if(matchType!=='school')return;
+ if(matchType!=='school'||s.finished)return;
  if(s.firstSlide){firstSlideStep(s);return}
- let counters=[Number(s.stop),Number(s.speed>3),s.arc,s.turns,s.flips,s.cleanAir||0,s.boosts];
- let ok=counters.map((v,i)=>v>(i<2?0:lessonPhase));
- if(lesson<lessons.length&&ok[lesson]&&!s.fall){
-  const firstClear=!save.schoolDone;
-  if(firstClear){
-   save.checkpoint=(lesson+1)%lessons.length;
-   if(!save.checkpoint){save.schoolDone=true;s.firstLessonClear=true}
-   commit()
-  }
-  note(s,lessons[lesson]+'通过',lesson===lessons.length-1?(s.advanced?'准备出发 · 雪道冒险':'准备挑战首场竞速'):'下一项 · '+lessons[lesson+1],1.25);
-  lesson++;lessonPhase=counters[lesson]||0;lessonEnd=s.t;
-  s.lessonsWon=(s.lessonsWon||0)+1;
-  if(lesson===6&&s.energy<75)gain(s,75-s.energy);
-  pulse(720,.16,.05,1020);if(lesson===lessons.length){s.finished=true;bank(s)}
+ const phase=lesson-firstMoves.length;
+ const done=phase===0?s.flips>lessonPhase:phase===1?s.cleanAir>lessonPhase:boostViewed(s);
+ if(!done||s.fall)return;
+ const name=lessons[lesson++];
+ lessonEnd=s.t;lessonPhase=s.cleanAir||0;
+ s.lessonsWon=(s.lessonsWon||0)+1;
+ save.checkpoint=lesson%lessons.length;
+ if(!save.checkpoint&&!save.schoolDone){save.schoolDone=true;s.firstLessonClear=true}
+ if(lesson===lessons.length-1){
+  delete s.boostEnd;
+  if(s.energy<82)gain(s,82-s.energy)
  }
+ commit();note(s,name+'通过',save.checkpoint?'下一项 · '+lessons[lesson]:'准备出发 · 雪道冒险',1.25);
+ pulse(720,.16,.05,1020);if(!save.checkpoint){s.finished=true;bank(s)}
 }
 function settle(s,official=null){
  if(settled)return settled;

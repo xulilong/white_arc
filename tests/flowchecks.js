@@ -29,13 +29,21 @@ for(let m of ['free','school','career','race']){
  console.log(m,'edge / release / charge / boost passed')
 }
 matchType='school';setTrack(1);
-const train=fresh();
-for(const [duration,buttons] of [[1.8,{y:1}],[3.45,{y:-1}],[1.15,{edge:true,x:1}],[1.34,{edge:true,x:-1}],[.22,{}],[.36,{load:.72}],[1.01,{x:1,load:.72}],[.24,{}],[.66,{jump:true}],[1,{}]]){follow(train,duration,buttons,true);console.log('step',lesson,train.d.toFixed(2),train.energy,train.fails)}
-for(let k=0;k<10&&lesson===6&&train.energy<100;k++){
+const first=fresh();prepareSchool(first);
+for(const [duration,buttons] of [[.8,{y:-1}],[1.6,{edge:true,x:1}],[1.9,{edge:true,x:-1}],[2,{y:1}],[.8,{y:-1}],[4,{}],[1.5,{jump:true}],[2,{}]])follow(first,duration,buttons,true);
+assert.equal(lesson,5);assert.equal(first.rampLands,1);assert(first.finished);
+setTrack(1);
+const train=fresh();prepareSchool(train);
+for(const [duration,buttons] of [[.36,{load:.72}],[1.01,{x:1,load:.72}],[.24,{}],[.66,{jump:true}],[1,{}]])follow(train,duration,buttons,true);
+for(let k=0;k<10&&lesson===7&&train.energy<100;k++){
  follow(train,.95,{edge:true,x:k%2?-1:1},true);follow(train,.04,{},true)
 }
 follow(train,.15,{boost:true},true);
-assert.equal(lesson,7);assert(train.finished);console.log('7 lessons passed',train.fails,'falls');
+assert.equal(lesson,7);assert(train.boost>2);assert(!train.finished);
+follow(train,.4,{y:1},true);follow(train,3,{},true);assert(!train.finished,'canceled burst');
+train.energy=100;follow(train,.1,{boost:true},true);follow(train,2.2,{},true);
+assert(!train.finished);follow(train,1.1,{},true);
+assert.equal(lesson,8);assert(train.finished);console.log('8 lessons passed',train.fails,'falls');
 let t=settle(train);assert.equal(save.runs,1);assert.equal(settle(train),t);assert.equal(save.runs,1);
 matchType='race';setTrack(0);
 for(let offset of [15,33]){

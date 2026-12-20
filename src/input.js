@@ -229,7 +229,7 @@ function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code
 function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready',preview=mode==='help';
  const first=mode==='run'&&!!state.firstSlide;
- document.body.classList.toggle('firstRide',first);vis('skipFirst',first);
+ document.body.classList.toggle('firstRide',first);document.body.classList.toggle('firstJump',first&&!!state.firstSlide.lip);vis('skipFirst',first);
  if(ready)touchUI=smallDevice||innerWidth<=670;
  document.body.classList.toggle('teaching',preview);
  document.body.classList.remove('coaching');
@@ -423,6 +423,7 @@ function play(computer=false,introRace=false,drillIndex=null){
  }
  practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
+ if(matchType==='school'&&features.length&&lesson!==4){setTrack(1);rebuild()}
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
  if(matchType==='adventure'){
   const {week,best}=adventureChoice;
@@ -459,7 +460,7 @@ function leaveRun(target=runDestination(),id=mapID){
 function restartRun(){play(true,mode!=='finish'&&!!state.introRace,state.practiceIndex)}
 function resume(){
  if(mode==='finish'){
-  if(state.firstSlide&&lesson===4||state.advanced&&lesson===lessons.length){startAdventure();return}
+  if(state.firstSlide&&lesson===firstMoves.length||state.advanced&&lesson===lessons.length){startAdventure();return}
   if(matchType==='school'&&lesson===lessons.length){
    matchType='race';setMap(1);play(true,true);return
   }
@@ -569,7 +570,9 @@ function coachHUD(s){
   const offset=s.advanced?firstMoves.length:0;
   const stamp=s.lessonsWon&&s.t-lessonEnd<1?'✓ '+moves[lesson-1]+'　›　':s.firstSlide?'首滑　':s.advanced?'进阶练习　':'新手课　';
   ui('liveTitle',stamp+(lesson+1-offset)+' / '+(moves.length-offset)+'　'+moves[lesson]);
-  if(s.firstSlide&&box.dataset.part!==String(lesson))box.dataset.part=lesson
+  if(s.firstSlide&&box.dataset.part!==String(lesson)){
+   box.dataset.part=lesson;document.body.classList.toggle('firstJump',!!s.firstSlide.lip)
+  }
  }else ui('liveTitle',drills[s.practiceIndex].title);
  const signature=cue?cue.id+cue.buttons.join():'won';
  if(box.dataset.step!==signature){

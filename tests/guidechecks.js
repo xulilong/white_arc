@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const firstMoves=Array(5),lessons=Array(8);
 let lens=0,touchUI=false,lesson=0;const save={manualEdge:false};
 function pulse(){}
 let tested=0;
@@ -18,12 +19,13 @@ for(matchType of ['free','career','school','race']){
   const track=JSON.stringify(gates);
   for(const [index,d] of drills.entries()){
    if(rampDrill(index))continue; // The two jump drills use a dedicated lane below.
+   if(dedicatedDrill(index))setTrack(1);
    const samples=demoClip(index),last=samples.at(-1);
    assert.equal(last.fails,0,d.tab+' on '+map);
    assert.equal(d.steps.length,3);
    for(const [t] of d.steps)assert(t>=0&&t<d.end);
    if(index===0)assert(last.turns&&last.bonus);
-   if(index===1)assert.equal(last.boosts,1);
+   if(index===1){assert.equal(last.boosts,1);assert(boostViewed(last))}
    if(index===2)assert(samples.some(s=>s.stop)&&!last.stop);
    if(index===3)assert.equal(last.flips,1);
    if(index===4)assert(last.cleanAir&&last.chargeType===-1);
@@ -36,10 +38,12 @@ for(matchType of ['free','career','school','race']){
     for(let tick=0;practiceDrill&&tick<Math.round(d.end/DT);tick++){
      const u={...blank(),...d.input(tick*DT)};
      step(s,u);if(index===7&&s.t>1.8)lens=(lens+1)%3;
-     checkPractice(s,u)
+     checkPractice(s,u);
+     if(index===1&&s.boost){assert(practiceDrill);assert.equal(liveCoach(s).id,'glide')}
     }
     assert.equal(practiceDrill,null,d.tab+' should complete');
    }
+   if(dedicatedDrill(index))setTrack(map);
    tested++
   }
   assert.equal(JSON.stringify(gates),track);
@@ -95,7 +99,12 @@ for(touchUI of [false,true]){
  assert.deepEqual(attempt(9,[[1.1,{}],[1.8,{jump:true,invert:1}],[2,{}]]),['flip','releaseJump',9]);
  practiceDrill=null;matchType='school';
  const beginner=fresh();
- for(lesson=0;lesson<7;lesson++)assert.equal(liveCoach(beginner).id,['brake','start','left','left','butter','hold','charge'][lesson]);
+ for(lesson=0;lesson<5;lesson++){
+  beginner.firstSlide={part:lesson,lip:lesson===4?34:0};
+  assert.equal(liveCoach(beginner).id,['start','left','left','brake','hold'][lesson])
+ }
+ delete beginner.firstSlide;
+ for(;lesson<8;lesson++)assert.equal(liveCoach(beginner).id,['butter','hold','charge'][lesson-5]);
  assert.equal(liveCoach(beginner),null)
 }
 console.log(tested+' in-game demos and targeted practice checks OK');

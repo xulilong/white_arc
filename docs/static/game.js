@@ -4,7 +4,7 @@ function runWhiteArc(initialRig){
 document.head.appendChild(document.createElement('style')).textContent="\nheader{position:absolute;inset:max(23px,env(safe-area-inset-top)) var(--m) auto;display:flex;justify-content:space-between;align-items:center}#logo{display:flex;align-items:center;gap:10px;font:italic 950 19px/1 Arial,sans-serif;letter-spacing:.5px}#logo svg{width:40px;height:30px}#logo em{font:700 17px/1 'PingFang SC',sans-serif;letter-spacing:2px;padding-left:14px;margin-left:4px;border-left:1px solid #faffff5c}nav{display:flex;gap:8px;pointer-events:auto}nav button,.close{background:#071b329e;border:1px solid #ddf8ff40;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(10px);padding:0}nav button:hover,.close:hover{background:#153f5c}nav button svg,.close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}#mute{display:none}#sound.off #mute{display:block}#sound.off #waves{display:none}#sound.off{color:#cce1ec}.kicker{color:var(--sea);font:bold 13px/1.3 Arial,sans-serif;letter-spacing:3.3px;display:flex;align-items:center;gap:11px}.kicker:before{content:'';display:inline-block;width:25px;height:2px;background:currentColor}h1{font-family:'PingFang SC','Microsoft YaHei',sans-serif;font-size:clamp(58px,6.45vw,108px);line-height:1.3;font-weight:900;margin:14px 0 12px;letter-spacing:.04em;font-style:italic}.go{background:var(--sea);border:1px solid #c7fff5;color:#062138;border-radius:6px;min-width:206px;font-size:18px;display:flex;gap:32px;justify-content:space-between;align-items:center;padding:16px 23px;box-shadow:0 7px 24px #00263225;font-weight:800}.go:hover{background:#bcfff4}.go svg{width:30px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4}kbd{font:700 12px/1.2 Arial,sans-serif;background:#0c294581;border:1px solid #daebfb7a;border-bottom-width:2px;display:inline-flex;justify-content:center;align-items:center;min-width:25px;height:24px;padding:1px 6px;border-radius:5px;color:white;text-shadow:none}.link{display:flex;align-items:center;gap:10px;color:#fff;border-bottom:1px solid #c7ffeea6;padding:0 0 5px;font-size:14px}.link:hover{color:var(--sea)}";
 const controlsSkin=document.createElement('link');controlsSkin.rel='stylesheet';controlsSkin.fetchPriority='low';controlsSkin.href="static/controls.css?v=8fdcc69d9a7eae";controlsSkin.onerror=()=>{controlsSkin.onerror=null;controlsSkin.href+='&retry=1'};document.head.appendChild(controlsSkin);
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
-const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=eebb3e5f981718";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
+const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=90206b509f0935";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
 const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=a6ca8ea470cd24";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
@@ -1534,7 +1534,7 @@ if(--s.hearts===0){s.finished=true;bank(s)}
 s.hunt='';s.thermal=0;s.towing=false;s.flipChain=0;s.freeze=s.glide=s.carveSeal=s.manualSeal=s.rideLift=0;
 if(!s.finished)advice='剩余 '+s.hearts+' 颗心　·　'+advice
 }
-resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
+s.boostEnd=null;resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
 s.lastButter=-10;s.autoTurn=s.onBox=s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
 s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
 s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.beats=s.pendingArc=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
@@ -1706,11 +1706,25 @@ if(s.beats&&type===s.rhythm&&s.beatSide===side)return;
 s.beats=s.beats&&type===s.rhythm&&s.t-s.beatAt>=.235?s.beats+1:1;
 s.beatAt=s.t;s.rhythm=type;s.beatSide=side
 }
+const boostViewed=s=>s.boostEnd!=null&&!s.boost&&s.t-s.boostEnd>=.45;
 function step(s,u,dt=DT,pack=null){
 const racing=matchType==='race'||matchType==='lan';
 s.flowRate=0;
 if(s.finished)return;
-if(s.firstSlide){
+if(s.firstSlide?.lip){
+if(s.stop){
+if(!(u.y<-.35))return;
+s.stop=false;s.speed=8
+}
+const gap=s.firstSlide.lip-s.d;
+u={...blank(),jump:u.jump&&!s.jumps};
+s.safe=.25;
+if(!s.jumps&&s.lipLift<.12&&!u.jump){
+s.charging=0;
+s.speed=Math.min(s.speed,Math.max(0,gap-10)*1.65);
+if(gap<10.1){s.speed=0;return}
+}else if(!s.jumps)s.speed=Math.max(s.speed,8)
+}else if(s.firstSlide){
 const g=s.firstSlide;
 if(s.stop){
 if(!(u.y<-.35))return;
@@ -1738,6 +1752,7 @@ if(matchType==='adventure')extendJourney(s.d);
 
 s.styleTime=Math.max(0,s.styleTime-dt);
 s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
+if(s.boost>0&&s.boost<=dt&&s.boosts)s.boostEnd=s.t+dt;
 s.lineBoost=Math.max(0,s.lineBoost-dt);s.boost=Math.max(0,s.boost-dt);s.burst=Math.max(0,s.burst-dt);s.releaseTime-=dt;
 s.boostFX=approach(s.boostFX,s.boost?1:s.styleTime?.94:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
 s.contactLock=Math.max(0,s.contactLock-dt);s.rollOver=Math.max(0,s.rollOver-dt);
@@ -1798,7 +1813,7 @@ note(s,'出弯回弹',s.energy===100&&s.linkTime?'接冲刺':'松刃提速',.72)
 }
 if(u.boost&&!s.old.boost&&!boostBlock(s,u)){
 const linked=s.linkTime>0;
-s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;s.boostLinked=linked;
+s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;s.boostEnd=null;s.boostLinked=linked;
 resetSurges(s,true);
 if(linked){s.links++;note(s,'回弹连冲','冲刺 +0.45 s',.9)}
 else note(s,'冲刺','直线提速 · 刹车可中断',.9)
@@ -1964,7 +1979,8 @@ const release=mix(1.39,s.ice?1.57:1.96,(1-feather)*smooth(8,13,s.speed));
 const damp=brake?2.25:mix(release,hard?.87:1.6,smooth(.04,.16,abs(turn)))+oppose*(s.ice?.36:.92)+.63*skid;
 if(ax>.05||brake||s.foot||s.charging)s.wallLock=0;
 let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
-if(s.styleTime&&ax<.05&&!brake&&!s.wallLock){
+const learningBoost=s.boost&&(matchType==='school'||s.practiceIndex===1&&s.drillWon!==1);
+if((s.styleTime||learningBoost)&&ax<.05&&!brake&&!s.wallLock){
 const look=clamp(s.speed,14,25),ahead=s.d+look,dx=centerAt(ahead)-s.x;
 const margin=halfAt(ahead)-abs(dx);
 if(margin<7)assist=clamp(Math.atan2(dx,look)*smooth(7,1,margin)*1.35,-.68,.68)
@@ -1985,7 +2001,7 @@ if(s.speed<max)s.speed=approach(s.speed,max,(s.styleTime?2.4:s.boost?1.77:s.surg
 }
 if(matchType==='adventure'&&!brake&&!s.rockD&&(!s.stop||y<-.3||ax>.12)&&s.speed<5)
 s.speed=Math.min(5,Math.max(s.speed,pushSpeed+dt*3.6));
-if(s.firstSlide)s.speed=Math.min(7.5,s.speed);
+if(s.firstSlide)s.speed=Math.min(s.firstSlide.lip?12:7.5,s.speed);
 if(brake&&s.speed<.2){s.stop=true;s.speed=0}
 if(s.stop&&(s.rockD||!(y<-.3||ax>.12)))s.speed=0;else s.stop=false;
 s.tactic=s.onBox?'道具平衡':s.beats>=3&&s.t-s.beatAt<.76?(s.rhythm===1?'连续滚刃':'搓雪小回转'):s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';
@@ -6138,7 +6154,7 @@ return remoteGeos.get(id)
 }
 
 const STORE='whitearc-save-1:'+location.pathname.replace(/index\.html$/,'');
-let save={splits:{},checkpoint:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
+let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
 let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length>=3){
 Object.assign(save,j);
@@ -6160,7 +6176,12 @@ if(typeof save.audio!=='boolean')save.audio=true;
 for(const [channel,level] of [['music',4],['snowVolume',8]]){
 if(!Number.isInteger(save[channel])||save[channel]<0||save[channel]>10)save[channel]=level
 }
-if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>6)save.checkpoint=0;
+const firstMoves=['起滑','转弯','换刃','刹停','跳台'];
+const lessons=[...firstMoves,'平花','起跳','冲刺'];
+if(!Number.isInteger(save.checkpoint)||save.checkpoint<0||save.checkpoint>=lessons.length-(save.schoolVersion===2?0:1))save.checkpoint=0;
+if(save.schoolVersion!==2&&save.checkpoint>=4)save.checkpoint++;
+save.schoolVersion=2;
+if(save.checkpoint)save.firstSlide=save.checkpoint<firstMoves.length;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
 save.sport='snowboard';
 if(save.joined&&(typeof save.nick!=='string'||!save.nick.trim()))save.nick='初雪滑手';
@@ -6453,48 +6474,62 @@ let o=[s.pass,s.turns,({air:s.cleanAir||0,time:s.t,arc:Math.floor(s.bestArc),fli
 return o.map((a,i)=>({name:course.goals[i],done:i===2&&goalType(mapID)==='time'?s.finished&&a<=course.req[i]:a>=course.req[i],value:a,req:course.req[i]}))
 }
 let settled=null,lesson=0,lessonEnd=0,lessonPhase=0;
-const lessons=['减速','出发','走刃','换刃','平花','起跳','冲刺'];
-const firstMoves=['起滑','转弯','换刃','刹停'];
+function rewindSchool(){
+if(matchType!=='school')return;
+save.checkpoint=0;save.firstSlide=true;delete save.firstRight;commit()
+}
+function schoolJump(s){
+const d=s.firstSlide.lip=s.d+34;
+const margin=halfAt(d)-5;
+s.x=clamp(s.x,centerAt(d)-margin,centerAt(d)+margin);
+s.yaw=s.edge=s.drive=s.slip=0;
+gates=[];features=[{kind:'jump',x:s.x,d,side:1,len:9,r:4,height:.95}];
+if(typeof rebuild==='function')rebuild()
+}
 function prepareSchool(s){
-s.advanced=lesson>=firstMoves.length&&!save.schoolDone;
-if(save.firstSlide===true&&!save.schoolDone&&lesson<4){
+s.advanced=lesson>=firstMoves.length;
+if(!s.advanced){
+save.firstSlide=true;
 s.firstSlide={part:lesson,side:lesson>=2?(save.firstRight?1:-1):0,idle:0};
 s.speed=0;s.stop=true;
-}else if(lesson===1){s.speed=0;s.stop=true}
-if(lesson===6)gain(s,75)
+if(lesson===4)schoolJump(s)
+}
+if(lesson===lessons.length-1)gain(s,82)
 }
 function firstSlideStep(s){
 const g=s.firstSlide;
+if(s.rampLands&&!g.landed)g.landed=s.t;
 const done=lesson===0?!s.stop&&s.d>=2:lesson===1?s.arc>0:
-lesson===2?s.lastArc===-g.side:lesson===3&&s.stop&&s.old.y>=.6;
+lesson===2?s.lastArc===-g.side:lesson===3?s.stop&&s.old.y>=.6:
+g.landed&&s.t-g.landed>=.85;
 if(!done||s.finished)return;
 if(lesson===1){g.side=s.lastArc;save.firstRight=g.side>0}
 lesson++;g.part=lesson;g.idle=0;lessonEnd=s.t;
 save.checkpoint=lesson;s.lessonsWon=(s.lessonsWon||0)+1;
-if(lesson===4){
+if(lesson===4)schoolJump(s);
+if(lesson===firstMoves.length){
 delete save.firstSlide;delete save.firstRight;
 s.finished=true;bank(s)
 }
 commit();pulse(550+90*lesson,.17,.05,980+100*lesson)
 }
 function trainingStep(s){
-if(matchType!=='school')return;
+if(matchType!=='school'||s.finished)return;
 if(s.firstSlide){firstSlideStep(s);return}
-let counters=[Number(s.stop),Number(s.speed>3),s.arc,s.turns,s.flips,s.cleanAir||0,s.boosts];
-let ok=counters.map((v,i)=>v>(i<2?0:lessonPhase));
-if(lesson<lessons.length&&ok[lesson]&&!s.fall){
-const firstClear=!save.schoolDone;
-if(firstClear){
-save.checkpoint=(lesson+1)%lessons.length;
-if(!save.checkpoint){save.schoolDone=true;s.firstLessonClear=true}
-commit()
-}
-note(s,lessons[lesson]+'通过',lesson===lessons.length-1?(s.advanced?'准备出发 · 雪道冒险':'准备挑战首场竞速'):'下一项 · '+lessons[lesson+1],1.25);
-lesson++;lessonPhase=counters[lesson]||0;lessonEnd=s.t;
+const phase=lesson-firstMoves.length;
+const done=phase===0?s.flips>lessonPhase:phase===1?s.cleanAir>lessonPhase:boostViewed(s);
+if(!done||s.fall)return;
+const name=lessons[lesson++];
+lessonEnd=s.t;lessonPhase=s.cleanAir||0;
 s.lessonsWon=(s.lessonsWon||0)+1;
-if(lesson===6&&s.energy<75)gain(s,75-s.energy);
-pulse(720,.16,.05,1020);if(lesson===lessons.length){s.finished=true;bank(s)}
+save.checkpoint=lesson%lessons.length;
+if(!save.checkpoint&&!save.schoolDone){save.schoolDone=true;s.firstLessonClear=true}
+if(lesson===lessons.length-1){
+delete s.boostEnd;
+if(s.energy<82)gain(s,82-s.energy)
 }
+commit();note(s,name+'通过',save.checkpoint?'下一项 · '+lessons[lesson]:'准备出发 · 雪道冒险',1.25);
+pulse(720,.16,.05,1020);if(!save.checkpoint){s.finished=true;bank(s)}
 }
 function settle(s,official=null){
 if(settled)return settled;
@@ -6796,7 +6831,7 @@ headline='挑战完成';delta=z.earned?'新获 '+z.earned+' 颗星':'本站 '+st
 items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
 }else if(first){
 headline='首滑完成';delta='基础动作已掌握';
-items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停','✓ 已掌握',true]]
+items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停 · 跳台','✓ 已掌握',true]]
 }else if(school){
 const offset=s.advanced?firstMoves.length:0;
 headline=lesson===lessons.length?(s.advanced?'进阶完成':'课程通过'):'继续练习';delta=(lesson-offset)+' / '+(lessons.length-offset)+' 项';
@@ -6879,7 +6914,7 @@ $('finishProgress').querySelector('.wildLoot').textContent=stored?(reward||unloc
 const next=$('finishNext'),back=$('finishBack');
 back.querySelector('span').textContent=room?'退出房间':returnLabels[runDestination(s)];
 back.onclick=room?()=>exitRoom():()=>leaveRun();
-const first=!!s.firstSlide&&lesson===4;
+const first=!!s.firstSlide&&lesson===firstMoves.length;
 vis('finishReplay',!first&&!room&&clip.length>6);
 vis('finishLearn',first);$('finishLearn').onclick=()=>play(true);
 const moment=wild&&focusReel;
@@ -6972,7 +7007,7 @@ const drills=[
 icon:'M8 28C30 22 1 13 23 4M15 28C37 22 8 13 30 4M3 8l5-4m-5 9 5-4',
 steps:[[0,'left'],[1.22,'switchR'],[2.51,'release']],
 input:t=>({x:t<1.22?-1:t<2.51?1:0,edge:t<2.51})},
-{tab:'冲刺',title:'蓄能冲刺',end:3.9,
+{tab:'冲刺',title:'蓄能冲刺',end:5.35,
 icon:'M18 3 7 18h9l-3 11 13-17h-9zM3 9h5M2 13h3m18 8h5m-8 4h5',
 steps:[[0,'charge'],[0.88,'right'],[2,'boost']],
 input:t=>({edge:t<1.91,x:t<.88?-.63:t<1.91?.76:0,boost:t>=2&&t<2.05})},
@@ -7016,6 +7051,7 @@ steps:[[0,'brushL'],[.65,'brushR'],[1.3,'brushBack']],
 input:t=>({x:t<.65?-.86:t<1.3?.86:t<1.95?-.86:0,y:t<1.95?.54:0})}
 ];
 const rampDrill=index=>index===8||index===9;
+const dedicatedDrill=index=>index===1||rampDrill(index);
 function demoClip(index){
 const drill=drills[index],s=fresh(),samples=[];
 s.d=5;s.x=centerAt(5)+(index===0?4:index===1?-4:0);
@@ -7042,7 +7078,7 @@ if(p.skid&&!u.edge&&abs(u.x)<.15&&abs(s.slip)<.15)p.neutral=p.skid;
 let passed=false;
 switch(p.index){
 case 0:passed=s.bonus>0;break;
-case 1:passed=s.boosts>0;break;
+case 1:passed=boostViewed(s);break;
 case 2:if(s.stop&&p.skidded)p.stopped=true;passed=p.stopped&&!s.stop&&u.y<-.3;break;
 case 3:passed=s.flips>(p.flips||0);p.flips=s.flips;break;
 case 4:passed=landed&&s.chargeType<0;break;
@@ -7111,6 +7147,7 @@ kicker:['跳','按住右拖至 360°，离台再松','空格 C','同时按住直
 flip:['跳','按住下拖，保持到离台','空格 O','同时按住直到离台'],
 releaseJump:['跳','离台后松手，落稳','空格','离台后全松，落稳'],
 fire:['跳','现在松手起跳','空格','现在松开起跳'],
+glide:['','稳住方向，感受加速',''],
 land:['','方向回中，准备落地','','松开方向键，准备落地'],
 recover:['','松开按键，等滑手站稳',''],
 retry:['','这次没转够，准备再试','']
@@ -7136,7 +7173,14 @@ return cue
 if(s.fall||s.blocked)return show('recover');
 const g=s.firstSlide;
 if(g){
-if(g.part>=4)return null;
+if(g.part>=firstMoves.length)return null;
+if(g.lip){
+if(s.stop)return show('start',0,touchUI?'上推摇杆，滑向跳台':'按 W，滑向跳台');
+if(g.landed)return show('land',1,'落地成功，稳稳滑出');
+if(s.air)return show('land',.75,'松开按键，准备落地');
+if(s.lipLift>=.12)return show('fire',.6,'现在松手，飞出跳台');
+return show('hold',s.charging/.6*.5,s.charging?'保持，等到台沿再松手':'按住蓄力，滑上跳台')
+}
 if(s.stop||!g.part)return show('start',s.stop?0:s.d/2,
 g.part?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
 if(g.part===3)return show('brake',1-s.speed/7.5);
@@ -7144,6 +7188,8 @@ const dir=g.side?-g.side:s.arcSide||-1;
 const id=g.side?dir<0?'switchL':'switchR':dir<0?'left':'right';
 return show(id,s.arcSide===dir?s.arcLen/4.4:0)
 }
+if((school&&lesson===lessons.length-1||p?.index===1)&&(s.boost||s.boostEnd!=null))
+return show('glide',1-s.boost/s.boostTotal,s.boost?'冲刺中　'+Math.round(s.speed*3.6)+' km/h':'冲刺完成，保持滑行');
 if(s.stop)return show('start');
 if(!school&&s.t<p.retryUntil&&!s.charging&&!s.foot)return show('retry',0,p.retry);
 const carve=()=>{
@@ -7166,13 +7212,10 @@ return show(id,s.charging/.6,'保持  '+(down?'后空翻':'360°')+'  ·  '+(p.i
 };
 const jump=()=>s.air?show('land'):s.charging>=.599?show('fire',1):show('hold',s.charging/.6);
 if(school){
-switch(lesson){
-case 0:return show('brake',1-s.speed/9);
-case 1:return show('start',s.speed/3);
-case 2:case 3:return carve();
-case 4:return s.autoTurn?show('waitButter',s.pivotT/s.pivotGoal):show('butter');
-case 5:return jump();
-case 6:return charge();
+switch(lesson-firstMoves.length){
+case 0:return s.autoTurn?show('waitButter',s.pivotT/s.pivotGoal):show('butter');
+case 1:return jump();
+case 2:return charge();
 default:return null
 }
 }
@@ -7229,7 +7272,7 @@ const keep=coach.saved;if(!keep)return;
 coach.saved=null;rebuild()
 }
 function showChapter(index){
-if(rampDrill(index)||['adventure','clinic'].includes(coach.saved?.matchType??matchType)){
+if(dedicatedDrill(index)||['adventure','clinic','school'].includes(coach.saved?.matchType??matchType)){
 coach.saved??={mapID,course,TOTAL,starts,SECTIONS,gates,features,matchType,courseStyle,bigLesson};
 matchType=rampDrill(index)?'clinic':'free';bigLesson=index===9;setTrack(1);rebuild()
 }else restoreLessonTrack();
@@ -7294,7 +7337,7 @@ coach.origin=mode;coach.touch=touchUI;coach.opponents=followers.map(op=>op.root.
 coach.focus=document.activeElement;coach.rate=1;ui('coachRate','1.0×');
 if(mode==='run')clearHeldTricks();
 let index=coach.index;
-if(mode!=='ready')index=matchType==='school'?((state.firstSlide?[2,0,0,2]:[2,2,0,0,3,4,1])[lesson]??0):state.practiceIndex??index;
+if(mode!=='ready')index=matchType==='school'?([2,0,0,2,8,3,4,1][lesson]??0):state.practiceIndex??index;
 clearKeys();hideOpponents();mode='help';heads();
 ui('coachAction',coach.origin==='ready'?'上雪练习':'继续滑行');
 showChapter(index);$('coachTitle').focus({preventScroll:true})
@@ -7307,7 +7350,7 @@ followers.forEach((op,i)=>op.root.visible=coach.opponents[i]);
 if(practice&&origin==='ready'){
 touchUI=coach.touch;
 if(rampDrill(coach.index)){bigLesson=coach.index===9;matchType='clinic';setMap(1);play();return}
-matchType='free';setMap(mapID);play(false,false,coach.index);return
+matchType='free';setMap(dedicatedDrill(coach.index)?1:mapID);play(false,false,coach.index);return
 }
 if(practice&&origin==='pause'){resume();return}
 heads();
@@ -7358,7 +7401,7 @@ function guideReadout(s,index){
 const deg=n=>Math.round(Math.abs(n))+'°';
 switch(index){
 case 0:return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
-case 1:return s.boost?[s.boost.toFixed(1)+' s','冲刺剩余']:[s.energy+' / 100','冲刺能量'];
+case 1:return s.boosts?[Math.round(s.speed*3.6)+' km/h',s.boost?'冲刺中':'滑出速度']:[s.energy+' / 100','冲刺能量'];
 case 2:return [Math.round(s.speed*3.6),'KM/H'];
 case 3:return [deg(s.yawSpin/rad),'平花压转'];
 case 4:return s.t<1.4?[Math.round(s.charging/.6*100)+'%','起跳蓄力']:[s.loft.toFixed(2)+' m','腾空高度'];
@@ -7403,13 +7446,14 @@ if(coach.time>d.end)seekDemo(coach.time%d.end)
 }
 const time=coach.time,s=clip[Math.min(clip.length-1,Math.floor(time*60))];
 const part=time<d.steps[1][0]?0:time<d.steps[2][0]?1:2;
-if(part!==coach.step){
-coach.step=part;
-const cue=describeCue(d.steps[part][1],coach.touch,index);
+const cruising=index===1&&s.boosts&&time>2.25;
+if(part!==coach.step||coach.cruising!==cruising){
+coach.step=part;coach.cruising=cruising;
+const cue=describeCue(cruising?'glide':d.steps[part][1],coach.touch,index);
 pointHands(coach.touch?cue:null);
 $('coachChord').innerHTML=keycaps(cue.buttons);
 $('coachChord').classList.toggle('lift',isRelease(cue.id));
-ui('coachHint',isRelease(cue.id)?'松开':cue.id==='follow'?'跟随视角':['camera','againCam','boost'].includes(cue.id)?'轻按':'按住');
+ui('coachHint',cruising?'稳住方向':isRelease(cue.id)?'松开':cue.id==='follow'?'跟随视角':['camera','againCam','boost'].includes(cue.id)?'轻按':'按住');
 Array.from($('coachSteps').children).forEach((b,i)=>b.setAttribute('aria-current',String(part===i)))
 }
 const start=d.steps[part][0],end=d.steps[part+1]?.[0]??d.end;
@@ -7650,7 +7694,7 @@ function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code
 function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
 const ready=mode==='ready',preview=mode==='help';
 const first=mode==='run'&&!!state.firstSlide;
-document.body.classList.toggle('firstRide',first);vis('skipFirst',first);
+document.body.classList.toggle('firstRide',first);document.body.classList.toggle('firstJump',first&&!!state.firstSlide.lip);vis('skipFirst',first);
 if(ready)touchUI=smallDevice||innerWidth<=670;
 document.body.classList.toggle('teaching',preview);
 document.body.classList.remove('coaching');
@@ -7832,6 +7876,7 @@ rebuild();refreshCourseHUD()
 }
 practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
 if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
+if(matchType==='school'&&features.length&&lesson!==4){setTrack(1);rebuild()}
 clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
 if(matchType==='adventure'){
 const {week,best}=adventureChoice;
@@ -7867,7 +7912,7 @@ if(target==='free'||target==='career')openTrails(target,id)
 function restartRun(){play(true,mode!=='finish'&&!!state.introRace,state.practiceIndex)}
 function resume(){
 if(mode==='finish'){
-if(state.firstSlide&&lesson===4||state.advanced&&lesson===lessons.length){startAdventure();return}
+if(state.firstSlide&&lesson===firstMoves.length||state.advanced&&lesson===lessons.length){startAdventure();return}
 if(matchType==='school'&&lesson===lessons.length){
 matchType='race';setMap(1);play(true,true);return
 }
@@ -7976,7 +8021,9 @@ const moves=s.firstSlide?firstMoves:lessons;
 const offset=s.advanced?firstMoves.length:0;
 const stamp=s.lessonsWon&&s.t-lessonEnd<1?'✓ '+moves[lesson-1]+'　›　':s.firstSlide?'首滑　':s.advanced?'进阶练习　':'新手课　';
 ui('liveTitle',stamp+(lesson+1-offset)+' / '+(moves.length-offset)+'　'+moves[lesson]);
-if(s.firstSlide&&box.dataset.part!==String(lesson))box.dataset.part=lesson
+if(s.firstSlide&&box.dataset.part!==String(lesson)){
+box.dataset.part=lesson;document.body.classList.toggle('firstJump',!!s.firstSlide.lip)
+}
 }else ui('liveTitle',drills[s.practiceIndex].title);
 const signature=cue?cue.id+cue.buttons.join():'won';
 if(box.dataset.step!==signature){
@@ -8608,6 +8655,7 @@ function showPause(s){
 const adventure=matchType==='adventure',clinic=matchType==='clinic';
 ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');
 vis('reviewBtn',clip.length>6);
+ui('restartLabel',matchType==='school'?'从头练习':'重新出发');
 ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
 ui('pauseMap',adventure?journeyZone(s.d):course.name);ui('pauseSegment',adventure?bestText(s):SECTIONS[s.section]);
 $('pauseFill').parentElement.hidden=adventure;
@@ -8616,7 +8664,7 @@ $('pauseFill').style.width=(clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey(
 all('.pauseTrack i',(b,i)=>b.style.left=(clinic?(i+1)*25:mileage(starts[i+1])/survey().length*100)+'%')
 }
 const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
-matchType==='school'?'课程 '+Math.min(lesson+1,lessons.length)+' / '+lessons.length:'已滑 '+Math.round(s.snowMeters)+' m';
+matchType==='school'?(s.firstSlide?'首滑 '+(lesson+1)+' / '+firstMoves.length:'进阶练习 '+(lesson+1-firstMoves.length)+' / '+(lessons.length-firstMoves.length)):'已滑 '+Math.round(s.snowMeters)+' m';
 ui('intro',adventure?'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心':clinic?'自动重复练习':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
 $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
 pausePage(false);drawNow=true
@@ -8654,7 +8702,7 @@ animatePlayer(s,.24,false);frameDemo(tall,true);renderer.render(scene,cam);drawN
 }
 $('pauseDetails').onclick=()=>pausePage(true);
 $('dataBack').onclick=()=>pausePage(false);
-$('pauseRestart').onclick=restartRun;
+$('pauseRestart').onclick=()=>{rewindSchool();restartRun()};
 $('close').onclick=pauseBack;
 
 function canScan(){return false}

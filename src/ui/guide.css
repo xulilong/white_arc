@@ -99,15 +99,16 @@
 #liveKeys:empty{display:none}
 #liveKeys kbd.down{box-shadow:0 0 0 2px #f9ffff;background:var(--aqua);transform:translateY(2px)}
 #coachLive.won{color:var(--lime)}
-body.firstRide #hud :is(#race,#logo,#help,#sound,#view,#butter,#jump,#charge,#scorebox,#tech,#arcLine,#panic,#gateCue){display:none!important}
+body.firstRide:not(.firstJump) #hud #jump,body.firstJump #hud #edge,body.firstRide #hud :is(#race,#logo,#help,#sound,#view,#butter,#charge,#scorebox,#tech,#arcLine,#panic,#gateCue){display:none!important}
 body.firstRide #hud nav{margin-left:auto}
 body.firstRide #hud nav #skipFirst{width:auto;padding:0 1.25em;font-size:clamp(13px,2.1vmin,21px);font-style:italic;font-weight:800;clip-path:var(--slant)}
 .firstRide #coachLive{--base:0%;min-width:18.4em}
 .firstRide #pad[data-gesture="↑"] #padLift,.firstRide #pad[data-gesture="↓"] span:last-child{visibility:hidden}
-.firstRide #coachLive[data-part="1"]{--base:25%}
-.firstRide #coachLive[data-part="2"]{--base:50%}
-.firstRide #coachLive[data-part="3"]{--base:75%}
-.firstRide #coachLive:after{height:4px;inset-inline:.62em;transform:none;background:linear-gradient(90deg,var(--aqua) var(--base),var(--lime) var(--base) calc(var(--base) + var(--part)*25%),#41617e 0);mask:repeating-linear-gradient(105deg,#000 0 calc(25% - 3px),transparent 0 25%)}
+.firstRide #coachLive[data-part="1"]{--base:20%}
+.firstRide #coachLive[data-part="2"]{--base:40%}
+.firstRide #coachLive[data-part="3"]{--base:60%}
+.firstRide #coachLive[data-part="4"]{--base:80%}
+.firstRide #coachLive:after{height:4px;inset-inline:.62em;transform:none;background:linear-gradient(90deg,var(--aqua) var(--base),var(--lime) var(--base) calc(var(--base) + var(--part)*20%),#41617e 0);mask:repeating-linear-gradient(105deg,#000 0 calc(20% - 3px),transparent 0 20%)}
 @media(max-width:740px) and (orientation:landscape){
  body.firstRide #hud nav #skipFirst{padding:0 .8em}
  .firstRide #coachLive{left:46%}

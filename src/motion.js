@@ -1613,7 +1613,7 @@ function crash(s,why,advice,sign=1){
   s.hunt='';s.thermal=0;s.towing=false;s.flipChain=0;s.freeze=s.glide=s.carveSeal=s.manualSeal=s.rideLift=0;
   if(!s.finished)advice='剩余 '+s.hearts+' 颗心　·　'+advice
  }
- resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
+ s.boostEnd=null;resetSurges(s);s.styleTime=0;s.passTime=0;s.flowRate=s.boost=s.burst=s.lineBoost=s.streak=s.releaseTime=s.lastArc=0;s.cleanAt=-100;
  s.lastButter=-10;s.autoTurn=s.onBox=s.impact=s.lipLift=s.rampPitch=s.takeoff=s.turnLoad=0;s.fall=1.38;s.fallDir=sign||1;s.fallSide=sg(s.slip||s.yaw||s.edge||1);s.fails++;
  s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';s.hazard='';s.bank=0;s.delay=0;
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.beats=s.pendingArc=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
@@ -1801,11 +1801,29 @@ function readTurns(s,ground,hard,dt){
  s.beats=s.beats&&type===s.rhythm&&s.t-s.beatAt>=.235?s.beats+1:1;
  s.beatAt=s.t;s.rhythm=type;s.beatSide=side
 }
+// Count a complete burst and a short run-out in simulation time. Braking
+// clears boost early, so it must not create a successful practice result.
+const boostViewed=s=>s.boostEnd!=null&&!s.boost&&s.t-s.boostEnd>=.45;
 function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
- if(s.firstSlide){
+ if(s.firstSlide?.lip){
+  // Assist only the approach. Slow to a waiting point if the player is still
+  // reading. The actual lip, flight, and landing use the normal park physics.
+  if(s.stop){
+   if(!(u.y<-.35))return;
+   s.stop=false;s.speed=8
+  }
+  const gap=s.firstSlide.lip-s.d;
+  u={...blank(),jump:u.jump&&!s.jumps};
+  s.safe=.25;
+  if(!s.jumps&&s.lipLift<.12&&!u.jump){
+   s.charging=0;
+   s.speed=Math.min(s.speed,Math.max(0,gap-10)*1.65);
+   if(gap<10.1){s.speed=0;return}
+  }else if(!s.jumps)s.speed=Math.max(s.speed,8)
+ }else if(s.firstSlide){
   // A sheltered practice strip. Never run out of hill while reading a cue.
   const g=s.firstSlide;
   if(s.stop){
@@ -1837,6 +1855,7 @@ function step(s,u,dt=DT,pack=null){
 
  s.styleTime=Math.max(0,s.styleTime-dt);
  s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
+ if(s.boost>0&&s.boost<=dt&&s.boosts)s.boostEnd=s.t+dt;
  s.lineBoost=Math.max(0,s.lineBoost-dt);s.boost=Math.max(0,s.boost-dt);s.burst=Math.max(0,s.burst-dt);s.releaseTime-=dt;
  s.boostFX=approach(s.boostFX,s.boost?1:s.styleTime?.94:s.surge?.87:s.lineBoost?.72:s.burst?.51:0,7,dt);
  s.contactLock=Math.max(0,s.contactLock-dt);s.rollOver=Math.max(0,s.rollOver-dt);
@@ -1902,7 +1921,7 @@ function step(s,u,dt=DT,pack=null){
   }
   if(u.boost&&!s.old.boost&&!boostBlock(s,u)){
    const linked=s.linkTime>0;
-   s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;s.boostLinked=linked;
+   s.energy=s.energyRemainder=0;s.boost=s.boostTotal=linked?2.8:2.35;s.boosts++;s.boostEnd=null;s.boostLinked=linked;
    resetSurges(s,true);
    if(linked){s.links++;note(s,'回弹连冲','冲刺 +0.45 s',.9)}
    else note(s,'冲刺','直线提速 · 刹车可中断',.9)
@@ -2083,7 +2102,8 @@ function step(s,u,dt=DT,pack=null){
   let assist=s.wallLock>0?Math.atan((centerAt(s.d+12)-centerAt(s.d))/12)-sg(contact(s))*.43:0;
   // Ease the board back into a curving run after a trick. Only nudge a
   // neutral stick if the projected line is about to run out of snow.
-  if(s.styleTime&&ax<.05&&!brake&&!s.wallLock){
+  const learningBoost=s.boost&&(matchType==='school'||s.practiceIndex===1&&s.drillWon!==1);
+  if((s.styleTime||learningBoost)&&ax<.05&&!brake&&!s.wallLock){
    const look=clamp(s.speed,14,25),ahead=s.d+look,dx=centerAt(ahead)-s.x;
    const margin=halfAt(ahead)-abs(dx);
    if(margin<7)assist=clamp(Math.atan2(dx,look)*smooth(7,1,margin)*1.35,-.68,.68)
@@ -2109,7 +2129,7 @@ function step(s,u,dt=DT,pack=null){
   // especially when steering away from a guest on a flat glacier.
   if(matchType==='adventure'&&!brake&&!s.rockD&&(!s.stop||y<-.3||ax>.12)&&s.speed<5)
    s.speed=Math.min(5,Math.max(s.speed,pushSpeed+dt*3.6));
-  if(s.firstSlide)s.speed=Math.min(7.5,s.speed);
+  if(s.firstSlide)s.speed=Math.min(s.firstSlide.lip?12:7.5,s.speed);
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&(s.rockD||!(y<-.3||ax>.12)))s.speed=0;else s.stop=false;
   s.tactic=s.onBox?'道具平衡':s.beats>=3&&s.t-s.beatAt<.76?(s.rhythm===1?'连续滚刃':'搓雪小回转'):s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';

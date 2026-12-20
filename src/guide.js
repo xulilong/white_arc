@@ -5,7 +5,7 @@ const drills=[
   icon:'M8 28C30 22 1 13 23 4M15 28C37 22 8 13 30 4M3 8l5-4m-5 9 5-4',
   steps:[[0,'left'],[1.22,'switchR'],[2.51,'release']],
   input:t=>({x:t<1.22?-1:t<2.51?1:0,edge:t<2.51})},
- {tab:'冲刺',title:'蓄能冲刺',end:3.9,
+ {tab:'冲刺',title:'蓄能冲刺',end:5.35,
   icon:'M18 3 7 18h9l-3 11 13-17h-9zM3 9h5M2 13h3m18 8h5m-8 4h5',
   steps:[[0,'charge'],[0.88,'right'],[2,'boost']],
   input:t=>({edge:t<1.91,x:t<.88?-.63:t<1.91?.76:0,boost:t>=2&&t<2.05})},
@@ -49,6 +49,9 @@ const drills=[
   input:t=>({x:t<.65?-.86:t<1.3?.86:t<1.95?-.86:0,y:t<1.95?.54:0})}
 ];
 const rampDrill=index=>index===8||index===9;
+// Give the full speed burst a gentle straight run-out, even when the player
+// opened the coach from a steep or narrow mountain.
+const dedicatedDrill=index=>index===1||rampDrill(index);
 function demoClip(index){
  const drill=drills[index],s=fresh(),samples=[];
  s.d=5;s.x=centerAt(5)+(index===0?4:index===1?-4:0);
@@ -76,7 +79,7 @@ function checkPractice(s,u){
  let passed=false;
  switch(p.index){
   case 0:passed=s.bonus>0;break;
-  case 1:passed=s.boosts>0;break;
+  case 1:passed=boostViewed(s);break;
   case 2:if(s.stop&&p.skidded)p.stopped=true;passed=p.stopped&&!s.stop&&u.y<-.3;break;
   case 3:passed=s.flips>(p.flips||0);p.flips=s.flips;break;
   case 4:passed=landed&&s.chargeType<0;break;
@@ -149,6 +152,7 @@ const cues={
  flip:['跳','按住下拖，保持到离台','空格 O','同时按住直到离台'],
  releaseJump:['跳','离台后松手，落稳','空格','离台后全松，落稳'],
  fire:['跳','现在松手起跳','空格','现在松开起跳'],
+ glide:['','稳住方向，感受加速',''],
  land:['','方向回中，准备落地','','松开方向键，准备落地'],
  recover:['','松开按键，等滑手站稳',''],
  retry:['','这次没转够，准备再试','']
@@ -174,7 +178,14 @@ function liveCoach(s){
  if(s.fall||s.blocked)return show('recover');
  const g=s.firstSlide;
  if(g){
-  if(g.part>=4)return null;
+  if(g.part>=firstMoves.length)return null;
+  if(g.lip){
+   if(s.stop)return show('start',0,touchUI?'上推摇杆，滑向跳台':'按 W，滑向跳台');
+   if(g.landed)return show('land',1,'落地成功，稳稳滑出');
+   if(s.air)return show('land',.75,'松开按键，准备落地');
+   if(s.lipLift>=.12)return show('fire',.6,'现在松手，飞出跳台');
+   return show('hold',s.charging/.6*.5,s.charging?'保持，等到台沿再松手':'按住蓄力，滑上跳台')
+  }
   if(s.stop||!g.part)return show('start',s.stop?0:s.d/2,
    g.part?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
   if(g.part===3)return show('brake',1-s.speed/7.5);
@@ -182,6 +193,8 @@ function liveCoach(s){
   const id=g.side?dir<0?'switchL':'switchR':dir<0?'left':'right';
   return show(id,s.arcSide===dir?s.arcLen/4.4:0)
  }
+ if((school&&lesson===lessons.length-1||p?.index===1)&&(s.boost||s.boostEnd!=null))
+  return show('glide',1-s.boost/s.boostTotal,s.boost?'冲刺中　'+Math.round(s.speed*3.6)+' km/h':'冲刺完成，保持滑行');
  if(s.stop)return show('start');
  if(!school&&s.t<p.retryUntil&&!s.charging&&!s.foot)return show('retry',0,p.retry);
  const carve=()=>{
@@ -204,13 +217,10 @@ function liveCoach(s){
  };
  const jump=()=>s.air?show('land'):s.charging>=.599?show('fire',1):show('hold',s.charging/.6);
  if(school){
-  switch(lesson){
-   case 0:return show('brake',1-s.speed/9);
-   case 1:return show('start',s.speed/3);
-   case 2:case 3:return carve();
-   case 4:return s.autoTurn?show('waitButter',s.pivotT/s.pivotGoal):show('butter');
-   case 5:return jump();
-   case 6:return charge();
+  switch(lesson-firstMoves.length){
+   case 0:return s.autoTurn?show('waitButter',s.pivotT/s.pivotGoal):show('butter');
+   case 1:return jump();
+   case 2:return charge();
    default:return null
   }
  }
@@ -269,7 +279,7 @@ function restoreLessonTrack(){
  coach.saved=null;rebuild()
 }
 function showChapter(index){
- if(rampDrill(index)||['adventure','clinic'].includes(coach.saved?.matchType??matchType)){
+ if(dedicatedDrill(index)||['adventure','clinic','school'].includes(coach.saved?.matchType??matchType)){
   coach.saved??={mapID,course,TOTAL,starts,SECTIONS,gates,features,matchType,courseStyle,bigLesson};
   matchType=rampDrill(index)?'clinic':'free';bigLesson=index===9;setTrack(1);rebuild()
  }else restoreLessonTrack();
@@ -336,7 +346,7 @@ function openGuide(){
  coach.focus=document.activeElement;coach.rate=1;ui('coachRate','1.0×');
  if(mode==='run')clearHeldTricks();
  let index=coach.index;
- if(mode!=='ready')index=matchType==='school'?((state.firstSlide?[2,0,0,2]:[2,2,0,0,3,4,1])[lesson]??0):state.practiceIndex??index;
+ if(mode!=='ready')index=matchType==='school'?([2,0,0,2,8,3,4,1][lesson]??0):state.practiceIndex??index;
  clearKeys();hideOpponents();mode='help';heads();
  ui('coachAction',coach.origin==='ready'?'上雪练习':'继续滑行');
  showChapter(index);$('coachTitle').focus({preventScroll:true})
@@ -349,7 +359,7 @@ function leaveGuide(practice=false){
  if(practice&&origin==='ready'){
   touchUI=coach.touch;
   if(rampDrill(coach.index)){bigLesson=coach.index===9;matchType='clinic';setMap(1);play();return}
-  matchType='free';setMap(mapID);play(false,false,coach.index);return
+  matchType='free';setMap(dedicatedDrill(coach.index)?1:mapID);play(false,false,coach.index);return
  }
  if(practice&&origin==='pause'){resume();return}
  heads();
@@ -402,7 +412,7 @@ function guideReadout(s,index){
  const deg=n=>Math.round(Math.abs(n))+'°';
  switch(index){
   case 0:return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
-  case 1:return s.boost?[s.boost.toFixed(1)+' s','冲刺剩余']:[s.energy+' / 100','冲刺能量'];
+  case 1:return s.boosts?[Math.round(s.speed*3.6)+' km/h',s.boost?'冲刺中':'滑出速度']:[s.energy+' / 100','冲刺能量'];
   case 2:return [Math.round(s.speed*3.6),'KM/H'];
   case 3:return [deg(s.yawSpin/rad),'平花压转'];
   case 4:return s.t<1.4?[Math.round(s.charging/.6*100)+'%','起跳蓄力']:[s.loft.toFixed(2)+' m','腾空高度'];
@@ -449,13 +459,14 @@ function renderGuide(dt){
  }
  const time=coach.time,s=clip[Math.min(clip.length-1,Math.floor(time*60))];
  const part=time<d.steps[1][0]?0:time<d.steps[2][0]?1:2;
- if(part!==coach.step){
-  coach.step=part;
-  const cue=describeCue(d.steps[part][1],coach.touch,index);
+ const cruising=index===1&&s.boosts&&time>2.25;
+ if(part!==coach.step||coach.cruising!==cruising){
+  coach.step=part;coach.cruising=cruising;
+  const cue=describeCue(cruising?'glide':d.steps[part][1],coach.touch,index);
   pointHands(coach.touch?cue:null);
   $('coachChord').innerHTML=keycaps(cue.buttons);
   $('coachChord').classList.toggle('lift',isRelease(cue.id));
-  ui('coachHint',isRelease(cue.id)?'松开':cue.id==='follow'?'跟随视角':['camera','againCam','boost'].includes(cue.id)?'轻按':'按住');
+  ui('coachHint',cruising?'稳住方向':isRelease(cue.id)?'松开':cue.id==='follow'?'跟随视角':['camera','againCam','boost'].includes(cue.id)?'轻按':'按住');
   Array.from($('coachSteps').children).forEach((b,i)=>b.setAttribute('aria-current',String(part===i)))
  }
  const start=d.steps[part][0],end=d.steps[part+1]?.[0]??d.end;

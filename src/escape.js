@@ -560,6 +560,7 @@ function wildBanks(b,trees,from,to,emit){
      }
     }
    }else{
+    if((zone===0||zone===1||zone===3)&&!quietSlope(n)&&!expedition(n+10))snowSpur(b,n,n+20,side,true);
     // Follow the intervening piste samples, including the concave
     // edges of sharp S turns. An old 20 m chord left black cracks here.
     const pt=(k,h)=>{
@@ -568,7 +569,8 @@ function wildBanks(b,trees,from,to,emit){
       +smooth(0,3,h)*(.38+.31*Math.sin(.71*k+side)+.16*Math.cos(.82*k-.51*h));
      const hill=(h*.23+drift)*smooth(0,35,abs(k-trailSeam(k)));
      const roll=u*shore*(.54+.36*Math.sin(.086*k+side)+.19*Math.cos(.196*k+.45*h))*smooth(46,10,h);
-     const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll;
+     const basin=basinOpening(k)*smooth(0,25,h);
+     const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll-basin*(16+h*.24);
      const shelf=side>0&&k>25&&k<55?smooth(0,3,h)*smooth(20,12,h)*smooth(25,35,k)*smooth(55,46,k):0;
      return [edge(k)+side*h,shelf?mix(base,heightAt(42)+.88,shelf):base,-k]
     };
@@ -601,7 +603,7 @@ function wildBanks(b,trees,from,to,emit){
      const d=n+20*rand(),u=rand(),clearing=side>0&&d>28&&d<51;
      const away=38*lake+(clearing?16:1.1)+u**1.88*30;
      const [x,ground]=pt(d,away),y=ground-.82;
-     const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away));
+     const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away))*(1-.76*basinOpening(d));
      const k=Math.floor(rand()*4),w=h*(.225+.051*Math.sin(d*.91+k));
      const slant=.024*h*Math.sin(.31*d),az=d*.45+k;
      for(const v of [0,1]){
@@ -638,12 +640,45 @@ function wildBanks(b,trees,from,to,emit){
 }
 function ravine(b,f,emit){
  const start=f.d,end=start+f.chasm;
+ // The slab ends at the exact physics lip, with broken rock and bands
+ // of blue ice underneath. The bypass on the left keeps its whole width.
  for(const d of [start,end]){
-  const w=halfAt(d),y=heightAt(d);
-  for(let j=f.branch?2:-w;j<w;j+=2){
-   b.box(j+1,y-48,-d,2.02,48,.83,dim(steel,.5+.2*Math.sin(j*8)));
-   b.box(j+1,y-.3,-d,2.02,.32,.95,d===end?mint:amber);
-   if(d===end)emit(j,y,-d,2.1,mint)
+  const y=heightAt(d),side=d===end?-1:1;
+  const left=f.branch?2:centerAt(d)-halfAt(d),right=centerAt(d)+halfAt(d);
+  const n=Math.ceil((right-left)/.77);
+  const profile=i=>{
+   const x=mix(left,right,i/n),k=.5+.28*Math.sin(x*.92+d)+.22*Math.cos(4.6*x-.51*d);
+   const bed=2.81+.39*Math.cos(.61*x+d)+.27*Math.sin(x+1.56*d)+.25*k;
+   const shelf=.6+.67*k+.32*Math.cos(4.64*x);
+   const at=(h,u)=>[x,y-h,-d-side*u];
+   return [at(-.016,0),at(.18+.18*k,.068),at(shelf,-.18),
+    at(bed,.53*k),at(bed+.08+.31*k,.12+.76*k),at(7.2+k*3,-.8),at(35,.7)]
+  };
+  let prior=profile(0);
+  const snow=col(0xa8c5dc),ice=col(0x6993ae);
+  for(let i=1;i<=n;i++){
+   const row=profile(i);
+   for(let j=1;j<row.length;j++){
+    const cap=j===1||j===4&&Math.sin(i*.4+d)>.28;
+    const c=j===1?snow:cap||j===2?ice:steel;
+    b.q(prior[j-1],row[j-1],row[j],prior[j],dim(c,.89+.11*Math.sin(i*8+j)),cap?-2:-1,cap?-2:-1)
+   }
+   if(i%4===2){
+    const x=(prior[0][0]+row[0][0])*.5;
+    b.box(x,y+.012,-d+side*.21,.69,.016,.23,d===end?mint:amber);
+    if(d===end)emit(x,y,-d,1.7,mint)
+   }
+   prior=row
+  }
+ }
+ if(f.branch){
+  // Expose the rock under the snow on the route around the jump.
+  for(let d=start;d<end;d++){
+   const at=(k,h)=>[2+.13*Math.sin(2.3*k)*smooth(0,2,h),heightAt(k)-h,-k];
+   for(const [a,c] of [[0,.24],[.24,4],[4,34]]){
+    const t=a?-1:-2;
+    b.q(at(d,a),at(d+1,a),at(d+1,c),at(d,c),a?steel:snowWhite,t,t)
+   }
   }
  }
  b.box(0,heightAt(end)-30,-(start+end)/2,40,1,f.chasm,navy)
@@ -762,10 +797,18 @@ function passArt(b,trees,f,emit){
   emit(a,h+5,-d,4,leaf);return
  }
  if(kind==='arch'){
-  arch(d,6,4.45,7.5,fire);
-  for(const side of [-1,1])b.tube([6+side*4.4,h+4,-d],[6+side*2.3,h+7.5,-d],.48,steel,true);
-  for(const side of [-1,1])b.box(6,h+2.6+(side<0?-.8:0),-d+.15,side>0?2.3:.51,side>0?.51:2.1,.25,leaf);
-  emit(6,h+2.95,-d,5,leaf);return
+  // Split windsocks frame the landing. A lintel or floating marker here
+  // intersects a fully loaded jump and hides the rider at the apex.
+  for(const side of [-1,1]){
+   const px=x+side*4.43;
+   b.tube([px,h,-d],[px,h+5.66,-d],.137,navy,true);
+   for(let j=0;j<3;j++){
+    const point=(i,y)=>[px+side*i*.48,h+5.58-y-.11*i,-d-.18*i+.13*Math.sin(i*2)];
+    b.q(point(j,0),point(j+1,0),point(j+1,.87-.16*j),point(j,1.03-.16*j),j===1?white:fire)
+   }
+   b.box(px,h+.11,-d,.22,1.5,.22,leaf);emit(px,h+1.65,-d,3,leaf)
+  }
+  return
  }
  for(const k of [-1,1]){
   const c=k<0?-3.8:6,y=h+4.5,t=k<0?leaf:fire;
@@ -1575,7 +1618,14 @@ function moveEpisode({f,base,parts},s){
      root.rotation.y=f.act===3?(j<2?-.36:.36):1.14;
      if(f.act===6)root.scale.setScalar(smooth(-14.65,-12.3,x))
      root.rotation.z=.12*Math.sin(t*4+j)
-    }else if(k==='vehicle')root.rotation.y=-.46*smooth(at-25,at,p);
+    }else if(k==='vehicle'){
+     // Finish the departure off the line before the follow camera catches
+     // the rear of the groomer. Towing has already ended at this point.
+     const depart=smooth(at,at+27,p);
+     root.position.x+=depart*(halfAt(base+z)+4-x);
+     root.rotation.y=-.46*smooth(at-25,at,p)-.38*depart;
+     root.visible=p<at+33
+    }
     else if(k==='shard')root.rotation.z=.055*Math.sin(11*t+j)
    }
   }

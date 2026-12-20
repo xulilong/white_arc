@@ -300,6 +300,16 @@ for(const seed of [0,1,478,0xffffffff]){
  assert(features.some(f=>f.kind==='viaduct'&&f.d===1717));
  assert.equal(skyWeather(1499).sunset,1);assert.equal(skyWeather(1850).sunset,0);
  assert.equal(quietSlope(1200),false);
+ // The trees open before the first gate. Check the actual snow surface,
+ // not the mesh: braking and the launch solver use this grade as well.
+ assert(wildWidth(104)>=10&&wildWidth(104)<wildWidth(25)-4&&wildWidth(151)>15&&wildWidth(164)-stretch(0).swing>7);
+ assert(slopeAt(325)<slopeAt(303)-.12);
+ for(let d=1;d<1080;d++){
+  const grade=slopeAt(d);
+  assert(grade<0&&grade>-.46&&Math.abs(grade-slopeAt(d+1))<.03);
+  assert(Math.abs(skyWeather(d).day-skyWeather(d-1).day)<.008)
+ }
+ assert(skyWeather(790).day>.9&&skyWeather(1060).day===0);
  const places=[];
  for(let n=0;n<110;n++){
   const a=stretch(n);

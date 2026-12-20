@@ -899,7 +899,7 @@ function frame(now){
  if(!lost&&(mode==='ready'||mode==='run'||mode==='lastHit'||drawNow)){
   clockT+=dt;let u=input(),s=mode==='lastHit'||mode==='finish'&&canRescue(state)?lastHitPose(state,hitElapsed):state;
   if(mode==='run'){
-   if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
+   if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass;
    const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave,sparks=s.sparks;
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
    while(acc>=DT&&!s.finished){
@@ -926,7 +926,6 @@ function frame(now){
     if(wave&&!s.wave)pulse(615,.36,.09,1220);
     if(s.wave&&Math.floor(s.t*4)!==Math.floor((s.t-dt)*4))pulse(92,.26,.12,31)
    }
-   if(wasAir&&!s.air)pulse(108,.16,.13,44);
    if(s.introRace&&passed<3&&s.pass>=3)note(s,'首战过门　3 / 3',s.energy===100?(touchUI?'点「冲」加速':'按 J 冲刺'):'继续连门蓄能',1.25);
    if(online())netOpponents(s,dt);
    const oldRank=ranking;

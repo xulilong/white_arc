@@ -179,22 +179,32 @@ function updateAudio(s){
  const v=riding&&!countdown&&!s.drillHeld?s.speed/14:0;
  const board=save.snowVolume/8,grip=s.air?0:v*board;
  const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
- const set=(param,value)=>param.setTargetAtTime(value,t,.065);
+ // Air cuts the contact layers immediately. The deep part of the
+ // landing dies away first, then the edge comes back under load.
+ const load=edge*clamp(s.turnLoad||0),touch=fall?0:(s.landing||0)**4;
+ const set=(param,value,rate=.065)=>param.setTargetAtTime(value,t,rate);
+ const contactRate=s.air?.012:touch>.1?.017:.046;
+ const airborne=!!s.air;
+ if(riding&&a.wasAir&&!airborne&&touch&&board&&s.t>a.lastPose&&s.t-a.lastPose<.22){
+  pulse(104,.18,board*(.074+.058*clamp(s.airtime||0)),43)
+ }
+ a.lastPose=s.t;a.wasAir=riding&&airborne;
  // Shift the snow subtly to the loaded side. Zero snow volume mutes
  // airflow as well, even during a jump when the board has left the ground.
  const pan=Math.tanh(s.edge*.92+s.slip*.53);
  if(a.hiss.pan){set(a.hiss.pan,pan*.39);set(a.snow.pan,pan*.24);set(a.wind.pan,-pan*.14)}
  const hush=riding&&typeof matchType!=='undefined'&&matchType==='adventure'?eveningLight(s.d):0;
  const flow=s.stop||fall?0:clamp((v*14-3)/20);
- const rush=flow*(.19+.145*flow+(s.air?.09:0))*(1-.85*hush)*(1-.24*edge);
- set(a.wind.g,rush*board);set(a.wind.f,230+390*flow+(s.air?121:0));
+ const lift=airborne?clamp((s.loft||0)/4):0;
+ const rush=flow*(.18+.161*flow+(airborne?.105+.071*lift:0))*(1-.85*hush)*(1-.24*edge);
+ set(a.wind.g,rush*board);set(a.wind.f,230+390*flow+(airborne?115+167*lift:0));
  const softSnow=s.powder&&!s.ice;
- set(a.hiss.g,grip*(.023+.07*edge+.11*slip)*(softSnow?.61:1));
- set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1380*edge);
- set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.10*s.landing));
- set(a.snow.f,(softSnow?306:430)+95*Math.sin(s.d*2.5));
+ set(a.hiss.g,grip*(.023+.067*edge+.046*load+.11*slip)*(softSnow?.61:1),contactRate);
+ set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1180*edge+425*load);
+ set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.069*s.landing+.15*touch+.052*load),contactRate);
+ set(a.snow.f,(softSnow?304:416)+69*Math.sin(s.d*2.5)-121*touch,contactRate);
  // Quick attack on edge changes and impacts, gentler recovery out of a turn.
- const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
+ const focus=clamp(grip*Math.max(edge*.82+.17*load,slip*1.5,s.low,fall,s.landing*3));
  const scoreGain=mountainMix(a,s,riding,board,focus);
  const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
  const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.094*clamp((s.speed-8)/12)+.05*(s.boostFX||0)+.075*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));

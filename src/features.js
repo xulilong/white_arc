@@ -97,10 +97,12 @@ function buildCourseArt(b,group,from,to,emit,trees){
     let a=cols[i-1],c=cols[i],k=Math.abs((a+c)/2);
     for(let j=0;j<f.len*2;j++){
      const n=d-f.len+j*.5,m=n+.5;
-     const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===f.len*2-1?gold:dim(snowWhite,.87+j*.009);
-     b.q(pt(a,n),pt(c,n),pt(c,m),pt(a,m),hue)
+     const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===f.len*2-1?gold:dim(snowWhite,.785+.076*j/(2*f.len));
+     // Give the unpainted face the same textured snow as the shoulders.
+     const snow=k>r||k<=r-.35&&j<f.len*2-1;
+     b.q(pt(a,n),pt(c,n),pt(c,m),pt(a,m),hue,snow?-2:0,snow?-2:1)
     }
-    b.q(pt(a,d),pt(c,d),[x+c,y,z],[x+a,y,z],steel)
+    b.q(pt(a,d),pt(c,d),[x+c,y,z],[x+a,y,z],dim(snowWhite,.72),-2,-2)
    }
    for(const side of [-1,1]){
     for(const l of [d-2,d-4.1,d-6.2]){
@@ -112,7 +114,7 @@ function buildCourseArt(b,group,from,to,emit,trees){
     b.q([ex,y+1.93,z],[ex+side*.78,y+1.75,z],[ex+side*.78,y+1.45,z],[ex,y+1.31,z],gold);
     emit(ex,y+2,z,2.9,[1,.82,.24]);
     for(let i=0;i<4;i++){
-     const m=d+7+i*2.6;
+     const m=d+Math.max(7,(f.chasm||0)+.65)+i*2.6;
      b.q([ex-.08,heightAt(m)+.028,-m],[ex+.08,heightAt(m)+.028,-m],[ex+.08,heightAt(m+1.55)+.028,-m-1.55],[ex-.08,heightAt(m+1.55)+.028,-m-1.55],cyan)
     }
    }

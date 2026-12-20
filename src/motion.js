@@ -412,7 +412,10 @@ function wildWidth(d){
  const k=wildZone(d),i=journeyStage(d),z=legAt(d),len=legSpan(i);
  const shape=stretch(journeyStage(d));
  const contour=shape.width*smooth(0,92,z)*smooth(len-45,len-116,z);
- const w=contour+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
+ // A short spruce alley before the first marked turns. Ease both banks
+ // back out before the three gates. The collection line stays unobstructed.
+ const woods=i===0?5.6*smooth(46,84,z)*smooth(151,109,z):0;
+ const w=contour-woods+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
  // Optional spurs always leave a safe downhill line to the left of the arch.
  if(shape.role===2&&i>=12)return mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z));
  if(shape.role===3&&i>=12)return mix(w,Math.max(8,w-2.8),smooth(60,118,z)*smooth(247,177,z));
@@ -424,6 +427,22 @@ function wildElevation(d){
  const k=plan.order[stage%6],z=d-legStart(stage),len=legSpan(stage),w=TWO*z/len;
  const undulation=k===4?2.8*Math.sin(w):2.2*Math.sin(2*w)+1.03*Math.sin(3*w);
  let y=-block*386-plan.height[stage%6]-drops[k]*z/len+undulation;
+ // Roll the actual snow surface up to the lip, then away beneath the board.
+ // Compact support preserves the height and grade at every terrain seam.
+ // The physics, track, shadows and takeoff solver all sample this profile.
+ if(stage===0){
+  y+=.83*smooth(0,27,z)*smooth(82,36,z)
+    +3.83*smooth(269,316,z)*smooth(346,316,z)
+ }else if(stage===1){
+  y+=1.52*smooth(86,136,z)*smooth(190,136,z)-1.24*smooth(188,235,z)*smooth(279,235,z)
+ }else if(stage===2){
+  y+=2.42*smooth(3,55,z)*smooth(92,55,z)
+ }else if(stage>=6&&k!==4&&plan.roles[stage%6]===1&&plan.layouts[stage%6].place<0){
+  // Later ravines can vary in length. Keep the rolls inside the same
+  // fraction of the descent and leave the crossing and rest legs alone.
+  const u=z/len;
+  y+=1.57*smooth(.18,.33,u)*smooth(.53,.33,u)-1.2*smooth(.53,.68,u)*smooth(.84,.68,u)
+ }
  // Match the tangent on both sides without changing the drop or distant jumps.
  const offset=z<len/2?z:z-len;
  if(abs(offset)<32&&d>offset){
@@ -949,7 +968,7 @@ function skyWeather(d){
  const force=smooth(0,66,z)*smooth(legSpan(i)-18,Math.min(legSpan(i)-72,306),z);
  // Early sun catches the trees at the resort. Later the sky opens
  // naturally over the springs, cloud shelf and migration route.
- const day=i===0?.94*smooth(351,237,z):a.place===6||a.place===8||a.place===11?force:0;
+ const day=d<1080?.96*smooth(1060,849,d):a.place===6||a.place===8||a.place===11?force:0;
  const sunset=a.place===7?.82*force:eveningLight(d);
  const dusk=(1-Math.cos(Math.max(0,d-1580)*TWO/6120))*.5*(1-sunset)*(1-day);
  const storm=a.storm,wind=(storm===3?1:storm===1?.44:0)*force*a.sign;

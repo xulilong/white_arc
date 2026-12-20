@@ -22,6 +22,9 @@ function attr(geo,key,a,n){geo.setAttribute(key,new T.Float32BufferAttribute(a,n
 const uniforms=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,{value:v}]));
 // Shared by the sky, trees, distant rock, snow, equipment and the rider.
 const mountainAir=new Float32Array(4);
+// One recorded clock moves high cloud, valley mist and their shadows.
+// The rider can stop or rewind without the sky jumping to wall time.
+const mountainFlow=new Float32Array(2);
 // Alpenglow, aurora, ground fog and clear sky. The cable grid shares
 // these values between the eight pistes in each district.
 const districtAir=[
@@ -34,7 +37,7 @@ function shader(vertexShader,fragmentShader,vals={},options={}){return new T.Sha
 const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,`
  varying vec3 ray;uniform sampler2D pano;uniform sampler2D vista;uniform float horizon;uniform float resort;uniform float canyon;
- uniform vec4 arcAir;uniform sampler2D grain,previousVista;uniform float vistaMix,dayMix,dayNext,sunYaw;
+ uniform vec4 arcAir;uniform vec2 drift;uniform sampler2D grain,previousVista;uniform float vistaMix,dayMix,dayNext,sunYaw;
  vec3 skyLight(vec3 co,float resort,float low,float az,float alt){
  if(resort>.5&&resort<1.5){co=mix(co,co*vec3(2.1,1.14,.93)+vec3(.45,.134,.028)*low*low,.83);co+=vec3(.17,.075,.04)*exp(-abs(alt-.11)*5.);}
  if(resort>1.5&&resort<2.5){co=co*vec3(.9,.55,.52)+vec3(.41,.075,.01)*low*low;}
@@ -85,6 +88,7 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
  float fleece=0.;
  if(arcAir.x+arcAir.w>.001){
   vec2 uv=vec2(dir.x+.42*dir.z,dir.y*3.8+.28*dir.x-.16*dir.z);
+  uv.x-=drift.x*.0049;
   float vapor=texture2D(grain,uv*.0041).r;
   uv.y+=vapor*.077;
   float wisps=texture2D(grain,uv*.014).r+.54*texture2D(grain,uv*.041).r;
@@ -111,14 +115,16 @@ const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
   co+=arcAir.y*vec3(.065,.42,.335)*exp(-abs(bow)*13.)*(.78+.12*sin(az*147.)+.10*sin(az*71.));
  }
  if(arcAir.w>.001){
-  vec3 blue=mix(vec3(.901,.943,.996),vec3(.046,.313,.653),smoothstep(-.08,.51,alt));
-  float sun=length(vec2(yaw+sunYaw,alt-.277));
-  blue=mix(blue,vec3(1.,.973,.938),fleece*.78);
-  blue+=vec3(1.,.894,.729)*(.79*exp(-sun*9.)+.12*exp(-sun*2.9)+1.-smoothstep(.02,.024,sun));
+  vec3 blue=mix(vec3(.994,.852,.668),vec3(.109,.348,.623),smoothstep(.086,.506,alt));
+  blue=mix(blue,vec3(.095,.194,.362),smoothstep(.47,.88,alt));
+  float sun=length(vec2(yaw+sunYaw,alt-.243));
+  blue=mix(blue,vec3(.995,.913,.847),fleece*.65);
+  blue=mix(blue,vec3(1.,.762,.462),.52*exp(-sun*4.8));
+  blue+=vec3(1.,.894,.729)*(.39*exp(-sun*14.)+.068*exp(-sun*3.3)+1.-smoothstep(.019,.022,sun));
   co=mix(co,blue,arcAir.w*smoothstep(-.14,.09,alt));
  }
  co=mix(co,vec3(.651,.768,.871),arcAir.z*.75*low);
- gl_FragColor=vec4(co,1.);}`,{pano:skyImg,vista:skyImg,previousVista:skyImg,vistaMix:1,horizon:0,resort:0,dayMix:0,dayNext:0,sunYaw:.285,canyon:0},{depthWrite:false,side:T.BackSide}));
+ gl_FragColor=vec4(co,1.);}`,{drift:mountainFlow,pano:skyImg,vista:skyImg,previousVista:skyImg,vistaMix:1,horizon:0,resort:0,dayMix:0,dayNext:0,sunYaw:.285,canyon:0},{depthWrite:false,side:T.BackSide}));
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
 const dust=new T.DataTexture(noiseBytes,1024,1024,T.RedFormat);dust.wrapS=dust.wrapT=T.RepeatWrapping;dust.magFilter=T.LinearFilter;dust.minFilter=T.LinearMipMapLinearFilter;dust.generateMipmaps=true;dust.needsUpdate=true;dust.anisotropy=4;
@@ -127,26 +133,31 @@ sky.material.uniforms.grain={value:dust};
 // faces are actual triangles. One indexed mesh, no extra image at startup.
 function makeRange(){
  const grid=new T.BufferGeometry(),v=[],attrs=[],idx=[];
- const columns=smallDevice?320:488,rows=smallDevice?10:15;
+ const columns=smallDevice?320:544,rows=smallDevice?10:16;
  // A broken horn, a hanging cirque and the lower spur. The spurs fan
  // out downhill, with long fluted gullies following the direction of fall.
  for(let layer=0;layer<2;layer++){
   const offset=v.length/3;
   for(let i=0;i<=columns;i++){
-   const a=i*TWO/columns,w=a+layer*.73;
+   // Spend more of the mobile vertex budget looking downhill.
+   const theta=i*TWO/columns,a=smallDevice?theta-.213*Math.sin(theta):theta,w=a+layer*.73;
    const crag=(k,phase)=>1-abs(Math.sin(w*k+phase));
    const pass=Math.max(0,Math.cos(a-.288))**36;
    const sun=Math.max(0,Math.cos(a+.285))**68;
    const spine=.083+.101*crag(2,.18)+.064*crag(5,.36)+.031*crag(15,1.22)+.028*crag(28,.44)+.013*crag(58,.6);
    const gap=Math.max(0,Math.cos(a+2.36))**16;
-   const h=spine+.007*Math.sin(86*w)+.004*Math.cos(151*w)-.167*pass-.116*sun-.161*gap-layer*.129;
+   // Separate the serrated high divide and a darker, lower spur. A low
+   // pass on the left lets the light through when looking down the valley.
+   const horn=crag(9,1.3)*.081+crag(25,.51)*.029+crag(65,2.17)*.019;
+   const h=.75*spine+horn-.024+.011*Math.sin(86*w)+.007*Math.cos(151*w)
+    -.128*pass-.137*sun-.143*gap-layer*.143;
    for(let j=0;j<=rows;j++){
     const t=j/rows,q=t*(.45+.55*t),flare=Math.sin(q*PI);
     const fork=w+.036*Math.sin(12*w+2*q)*q+.009*Math.cos(24*w+q*13);
     const flute=Math.sin(23*fork+3*q)+.52*Math.cos(51*fork-5*q)+.22*Math.sin(93*fork+4*q);
     const spur=flute*flare;
     const r=327-layer*87-q*126+5*Math.cos(8*w)+3*Math.sin(19*w)-spur*9;
-    const y=h*(1-q)-q*.51+flare*.029*Math.sin(11*w+2*q)+spur*.024;
+    const y=h*(1-q)-q*.51-1.28*smooth(.79,1,q)+flare*.042*Math.sin(11*w+2*q)+spur*.042;
     // Displace the projected flank as it descends without stretching
     // the skyline or moving the summit when the camera changes slope.
     const sweep=.076*q*Math.sin(7*w)+.021*flare*Math.sin(13*w+3*q);
@@ -160,7 +171,7 @@ function makeRange(){
  const mat=shader(`
   attribute vec3 terrain;varying vec3 u,local,rockN;
   void main(){u=terrain;local=position;rockN=normal*sign(dot(normal,-position));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
-  varying vec3 u,local,rockN;uniform sampler2D grain;uniform vec4 arcAir;
+  varying vec3 u,local,rockN;uniform sampler2D grain;uniform vec4 arcAir;uniform vec2 drift;
   void main(){
    vec3 plane=normalize(cross(dFdx(local),dFdy(local)));
    vec3 n=normalize(mix(plane,rockN,.63));
@@ -174,14 +185,15 @@ function makeRange(){
    float crags=texture2D(grain,p*vec2(.0024,.00085)).r-.5;
    float flint=texture2D(grain,p*.007).r-.5;
    float slope=.73*abs(n.y)+.235*shoulder+.25*bed+.33*crags+.165*flint;
-   float snow=smoothstep(.255,.443,slope+.165*(1.-u.z)-.045*u.x+.113*(1.-smoothstep(.02,.26,u.x)));
+   float snow=smoothstep(.322,.516,slope+.157*(1.-u.z)-.067*u.x+.112*(1.-smoothstep(.02,.23,u.x)));
    float sun=dot(n,normalize(vec3(-.92,.52,.08)))+.32*bed+.18*crags;
    float key=smoothstep(-.235,.71,sun);
    float rim=1.-smoothstep(.015,.42,u.x);
    vec3 stone=mix(vec3(.036,.079,.154),vec3(.193,.282,.37),key);
    vec3 coat=mix(vec3(.248,.403,.612),vec3(.62,.765,.925),key);
-   coat+=arcAir.w*mix(vec3(.115,.116,.144),vec3(.341,.269,.141),key);
-   stone+=arcAir.w*vec3(.119,.143,.148);
+   vec3 daylight=mix(vec3(.267,.385,.566),vec3(1.045,.922,.806),key);
+   coat=mix(coat,daylight,arcAir.w);
+   stone=mix(stone,mix(vec3(.081,.126,.206),vec3(.439,.354,.318),key),arcAir.w);
    vec3 face=mix(stone,coat,snow)*(.83+.21*u.z+.29*flint+.16*bed);
    float fire=smoothstep(-.12,.39,sun-.58+.59*rim);
    vec3 alpine=mix(vec3(.181,.165,.292),vec3(.71,.343,.187),fire);
@@ -191,16 +203,20 @@ function makeRange(){
    haze=mix(haze,vec3(.745,.848,.961),arcAir.w);
    // A softer second ridge and low, broken cloud between the two ridges.
    // Use world angles, so a turn or a camera cut never moves the cloud.
-   vec2 uv=vec2(az*.013,elev*.029);
+   vec2 uv=vec2((az-drift.x*.008)*.013,elev*.029);
    float wisp=texture2D(grain,uv).r+.37*texture2D(grain,uv*3.57).r;
    float shelf=elev+.036*sin(az*6.4)+.018*cos(az*13.)-.039*wisp;
    float bank=(1.-smoothstep(-.17,.022,shelf))*(1.-.76*u.y);
-   float foggy=clamp(.349-.198*u.y+.73*smoothstep(.025,.49,u.x)+arcAir.z*.51+.24*bank,0.,1.);
+   float foggy=clamp(.258-.157*u.y+.116*arcAir.w+.665*smoothstep(.082,.56,u.x)+arcAir.z*.51+.14*bank,0.,1.);
+   float glimmer=exp(-length(vec2(az+.285,elev-.127))*4.5)*arcAir.w;
+   haze=mix(haze,vec3(1.,.81,.635),glimmer);
+   face+=vec3(.53,.317,.14)*glimmer*(.75+.33*key);
    vec3 lit=mix(face,haze,foggy)*(1.-.24*arcAir.y);
    vec3 vapor=mix(vec3(.38,.525,.72),vec3(.93,.96,1.),arcAir.w);
    vapor=mix(vapor,vec3(1.,.82,.719),arcAir.x);
-   gl_FragColor=vec4(mix(lit,vapor,bank*(.16+.26*wisp+.12*arcAir.z)),1.);
-  }`,{grain:dust},{depthWrite:false});
+   vapor=mix(vapor,vec3(1.,.849,.725),glimmer);
+   gl_FragColor=vec4(mix(lit,vapor,mix(bank*(.19+.33*wisp+.12*arcAir.z),.87,smoothstep(.37,.95,-elev))),1.);
+  }`,{grain:dust,drift:mountainFlow},{depthWrite:false});
  const peaks=new T.Mesh(grid,mat);peaks.renderOrder=-98;sky.add(peaks);return peaks
 }
 const farPeaks=makeRange();
@@ -209,7 +225,7 @@ const groundVS=`
  void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
  varying vec3 wp,albedo;varying vec4 road;varying float dist;
- uniform vec4 arcAir,contactShade;uniform float gallery;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
+ uniform vec2 drift;uniform vec4 arcAir,contactShade;uniform float gallery,backcountry;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
  float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
  void main(){
  float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
@@ -232,13 +248,24 @@ const groundFS=`
  comb+=.018*exp(-lane*67.)-.022*exp(-abs(lane-.019)*79.);
  float relief=noise2(vec2(x*.64+d*.29,d*.41))+.45*noise2(vec2(x*1.8,d*.67));
  h+=.041*relief;
+ // Use wind-scoured powder in the high country. These folds are in
+ // metres, fixed to the slope, not to the rider or the screen.
+ float drifted=clamp(backcountry+max(road.w,0.)*.1,0.,1.);
+ float facets=0.;
+ if(drifted>.0&&near>.0){
+  vec2 grainUV=vec2(x+.24*d,d*.81-.43*x);
+  float fold=noise2(grainUV*vec2(1.32,3.8)+relief*.67);
+  float crust=noise2(grainUV*vec2(1.74,6.9)+fold*.97);
+  float rim=smoothstep(.024,.29,fold+.49*crust+.21*relief);
+  facets=(fold*.123+crust*.082+(rim-.34)*.067+n2*.049)*drifted;
+ }
  float marks=0.;
  for(int i=0;i<3;i++){float k=float(i);float v=x+2.4*sin(d*(.037+k*.018)+k*44.)+(k-1.)*d*.14+1.9*k;
   float t=abs(fract(v*.16)-.5)*6.25;
   float spread=max(.007,.53*fwidth(v));
   float bite=(1.-smoothstep(.018,.145,spread))*(.53+.47*sin(k*5.+d*.094));
   marks+=bite*(.095*exp(-abs(t-.071)/(.01+spread))-.116*exp(-abs(t-.032)/(.013+spread)));}
- c+=(h+(n1*.089+n2*.078+comb+marks)*near)*(1.-smoothstep(40.,105.,dist));
+ c+=(h+(n1*.089+n2*.078+(1.-drifted)*comb+marks*(1.-.65*drifted))*near)*(1.-smoothstep(40.,105.,dist));
  if(road.w>.0){
   float softEdge=abs(dx-road.z)+.33*sin(d*1.2)+h*12.;
   float drift=1.-smoothstep(road.w-1.1,road.w+.4,softEdge);
@@ -336,12 +363,30 @@ const groundFS=`
   vec2 q=(wp.xz-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
   snow*=1.-contactShade.w*exp(-dot(q,q));
  }
+ // Blue skylight in the hollows and warm glints on the windward crest.
+ // The wide shadow bands project over the ground while the snow grains
+ // remain still. Never cover a painted obstacle, exposed ice or landing.
+ float openSky=arcAir.w+.58*arcAir.x;
+ float drifts=drifted*(1.-ice);
+ snow+=facets*(1.-ice)*near*(.88+openSky*.66);
+ if(openSky>.001){
+  vec2 sunward=vec2(x+.313*d-drift.y,d-.313*x);
+  float valley=noise2(vec2(sunward.x*.068,sunward.y*.028)+.26*relief);
+  float cloud=smoothstep(.017,.32,valley+.128*relief);
+  float gleam=exp(-abs(rel.x+.285*dist)/max(1.9,.245*dist));
+  float slopeLight=(1.-cloud)*openSky;
+  vec3 blueShade=vec3(.247,.163,.079);
+  snow-=blueShade*cloud*openSky*(.38+.51*drifts);
+  snow+=vec3(.214,.107,.015)*slopeLight*(.12+.74*gleam)*arcAir.w;
+  snow+=vec3(.905,.801,.585)*crystals*near*slopeLight*(.21+.65*gleam);
+  snow+=vec3(.065,.031,.007)*smoothstep(.054,.129,facets+relief*.07)*slopeLight*near;
+ }
  // Compress bright lamps and sunlit snow without clipping blue detail.
  vec3 shoulder=max(snow-vec3(.728),vec3(0.));
  snow+=shoulder/(1.+3.26*shoulder)-shoulder;
  gl_FragColor=vec4(snow,1.);
  }`;
-const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V(),headlamp:new V()});
+const snowMat=shader(groundVS,groundFS,{drift:mountainFlow,backcountry:0,theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V(),headlamp:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
  void main(){c=tint;tc=uv;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const fog=`uniform vec4 arcAir;
@@ -416,7 +461,12 @@ const geoMat=shader('varying vec3 cliff;'+sceneryVS.replace('c=tint;', 'cliff=po
    float frost=smoothstep(.44,.73,ledge+fissure+.13*dark);
    albedo*=.76+.41*abs(dot(normal,vec3(.53,.69,-.48)));
    vec3 coat=mix(vec3(.426,.568,.734),vec3(.749,.824,.945),ledge);
-   albedo=mix(albedo,coat+.087*fissure,frost);
+   vec3 shadow=vec3(.119,.174,.269);
+   float key=clamp(dot(normal,vec3(-.84,.56,-.23))+.21*vein,0.,1.);
+   vec3 granite=mix(shadow,vec3(.531,.457,.417),key)*(.62+.61*dark+.25*grit);
+   granite*=.75+.38*seam+.23*schist;
+   coat+=arcAir.w*vec3(.29,.193,.068)*key;
+   albedo=mix(mix(albedo,granite,arcAir.w*.82),coat+.087*fissure,frost);
   }
   gl_FragColor=vec4(mist(albedo,dist),1.);
  }`,{grain:dust});
@@ -437,7 +487,10 @@ function surface(tex,tree=false){
  tint=mix(tint,spruce*(.61+.43*c.b),arcAir.w+.37*arcAir.x);
  tint*=.57+.47*top+.18*cap;
  tint+=mix(vec3(.03,.063,.107),vec3(.45,.201,.057),arcAir.x)*rim*(.4+.6*cap)*(1.-1.36*side);
- tint+=vec3(1.,.864,.578)*arcAir.w*sideLight*rim*(.056+.20*cap);
+ tint+=vec3(1.,.823,.526)*arcAir.w*sideLight*rim*(.16+.27*cap);
+ // Snow-loaded tips glow against the sun. Leave the trunk and lee side cool.
+ tint+=vec3(.195,.098,.022)*arcAir.w*sideLight*cap*top;
+ tint*=1.-.11*(1.-sideLight)*arcAir.w;
 
  `:'')+`
  gl_FragColor=vec4(mist(tint,dist),1.);}`,{pic:tex})
@@ -449,16 +502,16 @@ const pineMat=surface(pineImg,true);
 const boughMat=shader(sceneryVS,`
  varying float dist;varying vec2 tc;uniform vec4 arcAir;uniform sampler2D pic;
  void main(){
-  float light=.082+.191*arcAir.w+.175*arcAir.x;
+  float light=.067+.255*arcAir.w+.179*arcAir.x;
   float a=texture2D(pic,tc).a*light*(1.-smoothstep(23.,83.,dist))*(1.-.63*arcAir.z);
-  gl_FragColor=vec4(.09,.18,.345,a);
+  gl_FragColor=vec4(.107,.212,.4,a);
  }`,{pic:pineImg},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
 function pineShadows(trees,group,wild){
  const shade=new Batch(),v=trees.pos;
  let last=-Infinity;
  for(let i=0;i<v.length;i+=12){
   const x=(v[i]+v[i+3])*.5,d=-(v[i+2]+v[i+5])*.5,h=v[i+7]-v[i+1];
-  const start=centerAt(d)-halfAt(d),end=x+Math.min(29,h*1.47);
+  const start=centerAt(d)-halfAt(d),end=x+Math.min(32,h*1.71);
   if(x>start+1||end<start+1||abs(d-last)<4.5||abs(v[i+1]-heightAt(d))>2.2)continue;
   if(wild&&features.some(f=>f.chasm&&d>f.d-6&&d<f.d+f.chasm+6))continue;
   last=d;
@@ -728,6 +781,55 @@ function cableCar(b,x,y,z){
  b.box(x,y-.14,z,.24,.31,1.03,rim)
 }
 
+// The two sides of a chute rise on different beats. The apron and every
+// ledge are sampled in world metres, so neighbouring streamed sections meet.
+function snowSpur(b,from,to,side,wild){
+ const stone=col(0x48566b),cap=col(0xb6cce2),shade=col(0x293d54);
+ const profile=d=>{
+  const edge=centerAt(d)+side*halfAt(d),y=heightAt(d);
+  const arc=(mid,w)=>smooth(w,.14*w,abs(d-mid));
+  const seam=wild?smooth(0,33,abs(d-trailSeam(d))):1;
+  const phase=d+side*21+(wild?0:mapID*43);
+  let lift=wild?(side<0?7*arc(62,29)+13*arc(168,47)+17*arc(259,46):
+    12*arc(110,42)+9*arc(192,34)+17*arc(278,42)):0;
+  if(!wild||d>360){
+   const spur=soft(.16+.71*Math.sin(phase*.046)+.27*Math.sin(phase*.103));
+   lift=(wild?14:10)*spur*seam;
+   if(wild&&lift){
+    const i=journeyStage(d),p=d-expeditionAt(Math.floor(i/6));
+    // Fade out before crossings and rest valleys rather than cutting
+    // through a rock wall when the next 20 m patch changes biome.
+    const q=sunsetMetre(d);
+    lift*=smooth(6,42,abs(d-trailSeam(d)))*smooth(117,153,abs(p-69))*smooth(223,258,abs(q-1507))
+   }
+  }
+  if(lift<=.03)return null;
+  const r=Math.sin(phase*.68)+.61*Math.sin(phase*1.83)+.28*Math.cos(phase*3.43);
+  const f=Math.sin(phase*.24)+.59*Math.cos(phase*.56);
+  const e=smooth(0,5,lift),out=1.3+.55*r+.45*f;
+  const top=lift*(.89+.15*f)+1.05*e*r;
+  const at=(x,h)=>[edge+side*x,y-1.2+h,-d];
+  return [at(.41,-.21),at(2.8+.74*out,.87+.21*lift+.24*r),
+   at(3.6+.67*out,.51*top),at(5.48+1.12*out,.60*top+.27*e),
+   at(5.21+1.03*out,.88*top),at(6.17+1.2*out,top+.77*e),
+   at(9.4+.96*f,top+e*(1.25+.33*r)),at(17+f,.14*lift-1)]
+ };
+ let a=profile(from);
+ for(let d=from+2;d<=to;d+=2){
+  const c=profile(d);
+  if(!a||!c){a=c;continue}
+  for(let j=1;j<c.length;j++){
+   const covered=j===1||j===3||j>=6;
+   const tint=covered?cap:j===4?shade:stone;
+   const light=.86+.114*Math.sin(d*.182+j*.87)+.057*Math.sin(d*1.59+side);
+   b.q(a[j-1],a[j],c[j],c[j-1],dim(tint,light),covered?-2:-1,covered?-2:-1)
+  }
+  a=c
+ }
+}
+// A long shoulder drops away from the first takeoff. Open the sight line to
+// the basin at the same rate as the snow, before the spruce close back in.
+const basinOpening=d=>smooth(267,305,d)*smooth(431,357,d);
 // Continuous striated rock on the uphill side. On the exposed side the snow
 // drops into a second valley, with a distant broken ridgeline and village lights.
 function rockFace(b,trees,from,to,edge,side,open,emit){
@@ -1011,6 +1113,7 @@ function makeSection(from,to){
   const edgeX=d=>centerAt(d)+side*halfAt(d);
   const cliff=course.ridge?.side===side;
   if(course.ridge)rockFace(main,trees,from,to,edgeX,side,cliff,emit);
+  else if(backcountry)snowSpur(main,from,to,side,false);
   for(let d=from;d<to;d+=4){
    let x=edgeX(d),y=heightAt(d),x2=edgeX(d+4),y2=heightAt(d+4);
    if(cliff||backcountry){
@@ -1294,6 +1397,7 @@ function rebuild(whole=false,opening=false){
  for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
  sky.material.uniforms.dayMix.value=0;
  sky.material.uniforms.canyon.value=course.ridge?1:0;
+ snowMat.uniforms.backcountry.value=courseStyle==='adventure'?1:course.zone===2?.94:course.zone===1?.34:0;
  chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=courseStyle==='adventure'?0:skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
  if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);

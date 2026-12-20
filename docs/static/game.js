@@ -398,7 +398,8 @@ function wildWidth(d){
 const k=wildZone(d),i=journeyStage(d),z=legAt(d),len=legSpan(i);
 const shape=stretch(journeyStage(d));
 const contour=shape.width*smooth(0,92,z)*smooth(len-45,len-116,z);
-const w=contour+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
+const woods=i===0?5.6*smooth(46,84,z)*smooth(151,109,z):0;
+const w=contour-woods+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
 if(shape.role===2&&i>=12)return mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z));
 if(shape.role===3&&i>=12)return mix(w,Math.max(8,w-2.8),smooth(60,118,z)*smooth(247,177,z));
 return shape.place<0?w:mix(w,Math.max(10.6,w),smooth(0,52,z)*smooth(300,240,z))
@@ -409,6 +410,17 @@ const stage=journeyStage(Math.max(0,d)),block=Math.floor(stage/6),plan=routePlan
 const k=plan.order[stage%6],z=d-legStart(stage),len=legSpan(stage),w=TWO*z/len;
 const undulation=k===4?2.8*Math.sin(w):2.2*Math.sin(2*w)+1.03*Math.sin(3*w);
 let y=-block*386-plan.height[stage%6]-drops[k]*z/len+undulation;
+if(stage===0){
+y+=.83*smooth(0,27,z)*smooth(82,36,z)
++3.83*smooth(269,316,z)*smooth(346,316,z)
+}else if(stage===1){
+y+=1.52*smooth(86,136,z)*smooth(190,136,z)-1.24*smooth(188,235,z)*smooth(279,235,z)
+}else if(stage===2){
+y+=2.42*smooth(3,55,z)*smooth(92,55,z)
+}else if(stage>=6&&k!==4&&plan.roles[stage%6]===1&&plan.layouts[stage%6].place<0){
+const u=z/len;
+y+=1.57*smooth(.18,.33,u)*smooth(.53,.33,u)-1.2*smooth(.53,.68,u)*smooth(.84,.68,u)
+}
 const offset=z<len/2?z:z-len;
 if(abs(offset)<32&&d>offset){
 const other=wildZone(d-offset+(offset>=0?-1:0));
@@ -901,7 +913,7 @@ const eveningLight=d=>{const p=sunsetMetre(d);return smooth(1285,1430,p)*smooth(
 function skyWeather(d){
 const i=journeyStage(d),a=stretch(i),z=d-legStart(i);
 const force=smooth(0,66,z)*smooth(legSpan(i)-18,Math.min(legSpan(i)-72,306),z);
-const day=i===0?.94*smooth(351,237,z):a.place===6||a.place===8||a.place===11?force:0;
+const day=d<1080?.96*smooth(1060,849,d):a.place===6||a.place===8||a.place===11?force:0;
 const sunset=a.place===7?.82*force:eveningLight(d);
 const dusk=(1-Math.cos(Math.max(0,d-1580)*TWO/6120))*.5*(1-sunset)*(1-day);
 const storm=a.storm,wind=(storm===3?1:storm===1?.44:0)*force*a.sign;
@@ -2089,6 +2101,7 @@ const col=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],dim=(a,v)=>a.map(f=>f*
 function attr(geo,key,a,n){geo.setAttribute(key,new T.Float32BufferAttribute(a,n))}
 const uniforms=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,{value:v}]));
 const mountainAir=new Float32Array(4);
+const mountainFlow=new Float32Array(2);
 const districtAir=[
 [0,.12,0,0],[0,0,.34,.47],[.94,0,.07,0],[0,.32,0,0],
 [0,0,.49,.82],[0,0,.45,.75],[.78,0,.03,0],[.23,0,.28,0],
@@ -2099,7 +2112,7 @@ function shader(vertexShader,fragmentShader,vals={},options={}){return new T.Sha
 const sky=new T.Mesh(new T.SphereGeometry(410,52,29),shader(`
 varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,`
 varying vec3 ray;uniform sampler2D pano;uniform sampler2D vista;uniform float horizon;uniform float resort;uniform float canyon;
-uniform vec4 arcAir;uniform sampler2D grain,previousVista;uniform float vistaMix,dayMix,dayNext,sunYaw;
+uniform vec4 arcAir;uniform vec2 drift;uniform sampler2D grain,previousVista;uniform float vistaMix,dayMix,dayNext,sunYaw;
 vec3 skyLight(vec3 co,float resort,float low,float az,float alt){
 if(resort>.5&&resort<1.5){co=mix(co,co*vec3(2.1,1.14,.93)+vec3(.45,.134,.028)*low*low,.83);co+=vec3(.17,.075,.04)*exp(-abs(alt-.11)*5.);}
 if(resort>1.5&&resort<2.5){co=co*vec3(.9,.55,.52)+vec3(.41,.075,.01)*low*low;}
@@ -2147,6 +2160,7 @@ co+=vec3(.065,.049,.052)*aureole*(1.-smoothstep(.55,1.45,abs(yaw)));
 float fleece=0.;
 if(arcAir.x+arcAir.w>.001){
 vec2 uv=vec2(dir.x+.42*dir.z,dir.y*3.8+.28*dir.x-.16*dir.z);
+uv.x-=drift.x*.0049;
 float vapor=texture2D(grain,uv*.0041).r;
 uv.y+=vapor*.077;
 float wisps=texture2D(grain,uv*.014).r+.54*texture2D(grain,uv*.041).r;
@@ -2172,38 +2186,42 @@ co*=mix(vec3(1.),vec3(.62,.73,.93),arcAir.y);
 co+=arcAir.y*vec3(.065,.42,.335)*exp(-abs(bow)*13.)*(.78+.12*sin(az*147.)+.10*sin(az*71.));
 }
 if(arcAir.w>.001){
-vec3 blue=mix(vec3(.901,.943,.996),vec3(.046,.313,.653),smoothstep(-.08,.51,alt));
-float sun=length(vec2(yaw+sunYaw,alt-.277));
-blue=mix(blue,vec3(1.,.973,.938),fleece*.78);
-blue+=vec3(1.,.894,.729)*(.79*exp(-sun*9.)+.12*exp(-sun*2.9)+1.-smoothstep(.02,.024,sun));
+vec3 blue=mix(vec3(.994,.852,.668),vec3(.109,.348,.623),smoothstep(.086,.506,alt));
+blue=mix(blue,vec3(.095,.194,.362),smoothstep(.47,.88,alt));
+float sun=length(vec2(yaw+sunYaw,alt-.243));
+blue=mix(blue,vec3(.995,.913,.847),fleece*.65);
+blue=mix(blue,vec3(1.,.762,.462),.52*exp(-sun*4.8));
+blue+=vec3(1.,.894,.729)*(.39*exp(-sun*14.)+.068*exp(-sun*3.3)+1.-smoothstep(.019,.022,sun));
 co=mix(co,blue,arcAir.w*smoothstep(-.14,.09,alt));
 }
 co=mix(co,vec3(.651,.768,.871),arcAir.z*.75*low);
-gl_FragColor=vec4(co,1.);}`,{pano:skyImg,vista:skyImg,previousVista:skyImg,vistaMix:1,horizon:0,resort:0,dayMix:0,dayNext:0,sunYaw:.285,canyon:0},{depthWrite:false,side:T.BackSide}));
+gl_FragColor=vec4(co,1.);}`,{drift:mountainFlow,pano:skyImg,vista:skyImg,previousVista:skyImg,vistaMix:1,horizon:0,resort:0,dayMix:0,dayNext:0,sunYaw:.285,canyon:0},{depthWrite:false,side:T.BackSide}));
 sky.renderOrder=-100;scene.add(sky);
 let noiseBytes=new Uint8Array(1024*1024);for(let i=0;i<noiseBytes.length;i++)noiseBytes[i]=rand()*255;
 const dust=new T.DataTexture(noiseBytes,1024,1024,T.RedFormat);dust.wrapS=dust.wrapT=T.RepeatWrapping;dust.magFilter=T.LinearFilter;dust.minFilter=T.LinearMipMapLinearFilter;dust.generateMipmaps=true;dust.needsUpdate=true;dust.anisotropy=4;
 sky.material.uniforms.grain={value:dust};
 function makeRange(){
 const grid=new T.BufferGeometry(),v=[],attrs=[],idx=[];
-const columns=smallDevice?320:488,rows=smallDevice?10:15;
+const columns=smallDevice?320:544,rows=smallDevice?10:16;
 for(let layer=0;layer<2;layer++){
 const offset=v.length/3;
 for(let i=0;i<=columns;i++){
-const a=i*TWO/columns,w=a+layer*.73;
+const theta=i*TWO/columns,a=smallDevice?theta-.213*Math.sin(theta):theta,w=a+layer*.73;
 const crag=(k,phase)=>1-abs(Math.sin(w*k+phase));
 const pass=Math.max(0,Math.cos(a-.288))**36;
 const sun=Math.max(0,Math.cos(a+.285))**68;
 const spine=.083+.101*crag(2,.18)+.064*crag(5,.36)+.031*crag(15,1.22)+.028*crag(28,.44)+.013*crag(58,.6);
 const gap=Math.max(0,Math.cos(a+2.36))**16;
-const h=spine+.007*Math.sin(86*w)+.004*Math.cos(151*w)-.167*pass-.116*sun-.161*gap-layer*.129;
+const horn=crag(9,1.3)*.081+crag(25,.51)*.029+crag(65,2.17)*.019;
+const h=.75*spine+horn-.024+.011*Math.sin(86*w)+.007*Math.cos(151*w)
+-.128*pass-.137*sun-.143*gap-layer*.143;
 for(let j=0;j<=rows;j++){
 const t=j/rows,q=t*(.45+.55*t),flare=Math.sin(q*PI);
 const fork=w+.036*Math.sin(12*w+2*q)*q+.009*Math.cos(24*w+q*13);
 const flute=Math.sin(23*fork+3*q)+.52*Math.cos(51*fork-5*q)+.22*Math.sin(93*fork+4*q);
 const spur=flute*flare;
 const r=327-layer*87-q*126+5*Math.cos(8*w)+3*Math.sin(19*w)-spur*9;
-const y=h*(1-q)-q*.51+flare*.029*Math.sin(11*w+2*q)+spur*.024;
+const y=h*(1-q)-q*.51-1.28*smooth(.79,1,q)+flare*.042*Math.sin(11*w+2*q)+spur*.042;
 const sweep=.076*q*Math.sin(7*w)+.021*flare*Math.sin(13*w+3*q);
 v.push(r*Math.sin(a+sweep),y*r,-r*Math.cos(a+sweep));
 attrs.push(q,layer,.5+.29*flute);
@@ -2215,7 +2233,7 @@ attr(grid,'position',v,3);attr(grid,'terrain',attrs,3);grid.setIndex(idx);grid.c
 const mat=shader(`
 attribute vec3 terrain;varying vec3 u,local,rockN;
 void main(){u=terrain;local=position;rockN=normal*sign(dot(normal,-position));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
-varying vec3 u,local,rockN;uniform sampler2D grain;uniform vec4 arcAir;
+varying vec3 u,local,rockN;uniform sampler2D grain;uniform vec4 arcAir;uniform vec2 drift;
 void main(){
 vec3 plane=normalize(cross(dFdx(local),dFdy(local)));
 vec3 n=normalize(mix(plane,rockN,.63));
@@ -2229,14 +2247,15 @@ float bed=texture2D(grain,p*vec2(.00072,.0021)).r-.5;
 float crags=texture2D(grain,p*vec2(.0024,.00085)).r-.5;
 float flint=texture2D(grain,p*.007).r-.5;
 float slope=.73*abs(n.y)+.235*shoulder+.25*bed+.33*crags+.165*flint;
-float snow=smoothstep(.255,.443,slope+.165*(1.-u.z)-.045*u.x+.113*(1.-smoothstep(.02,.26,u.x)));
+float snow=smoothstep(.322,.516,slope+.157*(1.-u.z)-.067*u.x+.112*(1.-smoothstep(.02,.23,u.x)));
 float sun=dot(n,normalize(vec3(-.92,.52,.08)))+.32*bed+.18*crags;
 float key=smoothstep(-.235,.71,sun);
 float rim=1.-smoothstep(.015,.42,u.x);
 vec3 stone=mix(vec3(.036,.079,.154),vec3(.193,.282,.37),key);
 vec3 coat=mix(vec3(.248,.403,.612),vec3(.62,.765,.925),key);
-coat+=arcAir.w*mix(vec3(.115,.116,.144),vec3(.341,.269,.141),key);
-stone+=arcAir.w*vec3(.119,.143,.148);
+vec3 daylight=mix(vec3(.267,.385,.566),vec3(1.045,.922,.806),key);
+coat=mix(coat,daylight,arcAir.w);
+stone=mix(stone,mix(vec3(.081,.126,.206),vec3(.439,.354,.318),key),arcAir.w);
 vec3 face=mix(stone,coat,snow)*(.83+.21*u.z+.29*flint+.16*bed);
 float fire=smoothstep(-.12,.39,sun-.58+.59*rim);
 vec3 alpine=mix(vec3(.181,.165,.292),vec3(.71,.343,.187),fire);
@@ -2244,16 +2263,20 @@ alpine+=mix(vec3(.305,.273,.334),vec3(.492,.425,.332),fire)*snow;
 face=mix(face,alpine*(.74+.31*u.z+.16*bed+.13*flint),arcAir.x);
 vec3 haze=mix(vec3(.203,.341,.54),vec3(.98,.593,.455),arcAir.x);
 haze=mix(haze,vec3(.745,.848,.961),arcAir.w);
-vec2 uv=vec2(az*.013,elev*.029);
+vec2 uv=vec2((az-drift.x*.008)*.013,elev*.029);
 float wisp=texture2D(grain,uv).r+.37*texture2D(grain,uv*3.57).r;
 float shelf=elev+.036*sin(az*6.4)+.018*cos(az*13.)-.039*wisp;
 float bank=(1.-smoothstep(-.17,.022,shelf))*(1.-.76*u.y);
-float foggy=clamp(.349-.198*u.y+.73*smoothstep(.025,.49,u.x)+arcAir.z*.51+.24*bank,0.,1.);
+float foggy=clamp(.258-.157*u.y+.116*arcAir.w+.665*smoothstep(.082,.56,u.x)+arcAir.z*.51+.14*bank,0.,1.);
+float glimmer=exp(-length(vec2(az+.285,elev-.127))*4.5)*arcAir.w;
+haze=mix(haze,vec3(1.,.81,.635),glimmer);
+face+=vec3(.53,.317,.14)*glimmer*(.75+.33*key);
 vec3 lit=mix(face,haze,foggy)*(1.-.24*arcAir.y);
 vec3 vapor=mix(vec3(.38,.525,.72),vec3(.93,.96,1.),arcAir.w);
 vapor=mix(vapor,vec3(1.,.82,.719),arcAir.x);
-gl_FragColor=vec4(mix(lit,vapor,bank*(.16+.26*wisp+.12*arcAir.z)),1.);
-}`,{grain:dust},{depthWrite:false});
+vapor=mix(vapor,vec3(1.,.849,.725),glimmer);
+gl_FragColor=vec4(mix(lit,vapor,mix(bank*(.19+.33*wisp+.12*arcAir.z),.87,smoothstep(.37,.95,-elev))),1.);
+}`,{grain:dust,drift:mountainFlow},{depthWrite:false});
 const peaks=new T.Mesh(grid,mat);peaks.renderOrder=-98;sky.add(peaks);return peaks
 }
 const farPeaks=makeRange();
@@ -2262,7 +2285,7 @@ attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec
 void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
 varying vec3 wp,albedo;varying vec4 road;varying float dist;
-uniform vec4 arcAir,contactShade;uniform float gallery;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
+uniform vec2 drift;uniform vec4 arcAir,contactShade;uniform float gallery,backcountry;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
 float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
 void main(){
 float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
@@ -2283,13 +2306,22 @@ float lane=abs(fract((dx+.18*sin(d*.075))*.203)-.5);
 comb+=.018*exp(-lane*67.)-.022*exp(-abs(lane-.019)*79.);
 float relief=noise2(vec2(x*.64+d*.29,d*.41))+.45*noise2(vec2(x*1.8,d*.67));
 h+=.041*relief;
+float drifted=clamp(backcountry+max(road.w,0.)*.1,0.,1.);
+float facets=0.;
+if(drifted>.0&&near>.0){
+vec2 grainUV=vec2(x+.24*d,d*.81-.43*x);
+float fold=noise2(grainUV*vec2(1.32,3.8)+relief*.67);
+float crust=noise2(grainUV*vec2(1.74,6.9)+fold*.97);
+float rim=smoothstep(.024,.29,fold+.49*crust+.21*relief);
+facets=(fold*.123+crust*.082+(rim-.34)*.067+n2*.049)*drifted;
+}
 float marks=0.;
 for(int i=0;i<3;i++){float k=float(i);float v=x+2.4*sin(d*(.037+k*.018)+k*44.)+(k-1.)*d*.14+1.9*k;
 float t=abs(fract(v*.16)-.5)*6.25;
 float spread=max(.007,.53*fwidth(v));
 float bite=(1.-smoothstep(.018,.145,spread))*(.53+.47*sin(k*5.+d*.094));
 marks+=bite*(.095*exp(-abs(t-.071)/(.01+spread))-.116*exp(-abs(t-.032)/(.013+spread)));}
-c+=(h+(n1*.089+n2*.078+comb+marks)*near)*(1.-smoothstep(40.,105.,dist));
+c+=(h+(n1*.089+n2*.078+(1.-drifted)*comb+marks*(1.-.65*drifted))*near)*(1.-smoothstep(40.,105.,dist));
 if(road.w>.0){
 float softEdge=abs(dx-road.z)+.33*sin(d*1.2)+h*12.;
 float drift=1.-smoothstep(road.w-1.1,road.w+.4,softEdge);
@@ -2382,11 +2414,26 @@ if(contactShade.z>0.){
 vec2 q=(wp.xz-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
 snow*=1.-contactShade.w*exp(-dot(q,q));
 }
+float openSky=arcAir.w+.58*arcAir.x;
+float drifts=drifted*(1.-ice);
+snow+=facets*(1.-ice)*near*(.88+openSky*.66);
+if(openSky>.001){
+vec2 sunward=vec2(x+.313*d-drift.y,d-.313*x);
+float valley=noise2(vec2(sunward.x*.068,sunward.y*.028)+.26*relief);
+float cloud=smoothstep(.017,.32,valley+.128*relief);
+float gleam=exp(-abs(rel.x+.285*dist)/max(1.9,.245*dist));
+float slopeLight=(1.-cloud)*openSky;
+vec3 blueShade=vec3(.247,.163,.079);
+snow-=blueShade*cloud*openSky*(.38+.51*drifts);
+snow+=vec3(.214,.107,.015)*slopeLight*(.12+.74*gleam)*arcAir.w;
+snow+=vec3(.905,.801,.585)*crystals*near*slopeLight*(.21+.65*gleam);
+snow+=vec3(.065,.031,.007)*smoothstep(.054,.129,facets+relief*.07)*slopeLight*near;
+}
 vec3 shoulder=max(snow-vec3(.728),vec3(0.));
 snow+=shoulder/(1.+3.26*shoulder)-shoulder;
 gl_FragColor=vec4(snow,1.);
 }`;
-const snowMat=shader(groundVS,groundFS,{theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V(),headlamp:new V()});
+const snowMat=shader(groundVS,groundFS,{drift:mountainFlow,backcountry:0,theme:0,palette:0,contactShade:new Float32Array(4),gallery:0,frostA:new V(),frostB:new V(),grain:dust,rider:new V(),shadowAxis:new V(),headlamp:new V()});
 const sceneryVS=`attribute vec3 tint; varying vec3 c;varying float dist;varying vec2 tc;
 void main(){c=tint;tc=uv;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const fog=`uniform vec4 arcAir;
@@ -2459,7 +2506,12 @@ float fissure=(seam-.5)*.46+(vein-.5)*.74+(schist-.5)*.27+(grit-.5)*.16;
 float frost=smoothstep(.44,.73,ledge+fissure+.13*dark);
 albedo*=.76+.41*abs(dot(normal,vec3(.53,.69,-.48)));
 vec3 coat=mix(vec3(.426,.568,.734),vec3(.749,.824,.945),ledge);
-albedo=mix(albedo,coat+.087*fissure,frost);
+vec3 shadow=vec3(.119,.174,.269);
+float key=clamp(dot(normal,vec3(-.84,.56,-.23))+.21*vein,0.,1.);
+vec3 granite=mix(shadow,vec3(.531,.457,.417),key)*(.62+.61*dark+.25*grit);
+granite*=.75+.38*seam+.23*schist;
+coat+=arcAir.w*vec3(.29,.193,.068)*key;
+albedo=mix(mix(albedo,granite,arcAir.w*.82),coat+.087*fissure,frost);
 }
 gl_FragColor=vec4(mist(albedo,dist),1.);
 }`,{grain:dust});
@@ -2478,7 +2530,9 @@ vec3 spruce=mix(needles*(.56+.49*sideLight),frost,cap);
 tint=mix(tint,spruce*(.61+.43*c.b),arcAir.w+.37*arcAir.x);
 tint*=.57+.47*top+.18*cap;
 tint+=mix(vec3(.03,.063,.107),vec3(.45,.201,.057),arcAir.x)*rim*(.4+.6*cap)*(1.-1.36*side);
-tint+=vec3(1.,.864,.578)*arcAir.w*sideLight*rim*(.056+.20*cap);
+tint+=vec3(1.,.823,.526)*arcAir.w*sideLight*rim*(.16+.27*cap);
+tint+=vec3(.195,.098,.022)*arcAir.w*sideLight*cap*top;
+tint*=1.-.11*(1.-sideLight)*arcAir.w;
 
 `:'')+`
 gl_FragColor=vec4(mist(tint,dist),1.);}`,{pic:tex})
@@ -2487,16 +2541,16 @@ const pineMat=surface(pineImg,true);
 const boughMat=shader(sceneryVS,`
 varying float dist;varying vec2 tc;uniform vec4 arcAir;uniform sampler2D pic;
 void main(){
-float light=.082+.191*arcAir.w+.175*arcAir.x;
+float light=.067+.255*arcAir.w+.179*arcAir.x;
 float a=texture2D(pic,tc).a*light*(1.-smoothstep(23.,83.,dist))*(1.-.63*arcAir.z);
-gl_FragColor=vec4(.09,.18,.345,a);
+gl_FragColor=vec4(.107,.212,.4,a);
 }`,{pic:pineImg},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
 function pineShadows(trees,group,wild){
 const shade=new Batch(),v=trees.pos;
 let last=-Infinity;
 for(let i=0;i<v.length;i+=12){
 const x=(v[i]+v[i+3])*.5,d=-(v[i+2]+v[i+5])*.5,h=v[i+7]-v[i+1];
-const start=centerAt(d)-halfAt(d),end=x+Math.min(29,h*1.47);
+const start=centerAt(d)-halfAt(d),end=x+Math.min(32,h*1.71);
 if(x>start+1||end<start+1||abs(d-last)<4.5||abs(v[i+1]-heightAt(d))>2.2)continue;
 if(wild&&features.some(f=>f.chasm&&d>f.d-6&&d<f.d+f.chasm+6))continue;
 last=d;
@@ -2750,6 +2804,49 @@ b.box(x,y-1.15,z,.126,1.15,.13,steel);
 b.box(x,y-.14,z,.24,.31,1.03,rim)
 }
 
+function snowSpur(b,from,to,side,wild){
+const stone=col(0x48566b),cap=col(0xb6cce2),shade=col(0x293d54);
+const profile=d=>{
+const edge=centerAt(d)+side*halfAt(d),y=heightAt(d);
+const arc=(mid,w)=>smooth(w,.14*w,abs(d-mid));
+const seam=wild?smooth(0,33,abs(d-trailSeam(d))):1;
+const phase=d+side*21+(wild?0:mapID*43);
+let lift=wild?(side<0?7*arc(62,29)+13*arc(168,47)+17*arc(259,46):
+12*arc(110,42)+9*arc(192,34)+17*arc(278,42)):0;
+if(!wild||d>360){
+const spur=soft(.16+.71*Math.sin(phase*.046)+.27*Math.sin(phase*.103));
+lift=(wild?14:10)*spur*seam;
+if(wild&&lift){
+const i=journeyStage(d),p=d-expeditionAt(Math.floor(i/6));
+const q=sunsetMetre(d);
+lift*=smooth(6,42,abs(d-trailSeam(d)))*smooth(117,153,abs(p-69))*smooth(223,258,abs(q-1507))
+}
+}
+if(lift<=.03)return null;
+const r=Math.sin(phase*.68)+.61*Math.sin(phase*1.83)+.28*Math.cos(phase*3.43);
+const f=Math.sin(phase*.24)+.59*Math.cos(phase*.56);
+const e=smooth(0,5,lift),out=1.3+.55*r+.45*f;
+const top=lift*(.89+.15*f)+1.05*e*r;
+const at=(x,h)=>[edge+side*x,y-1.2+h,-d];
+return [at(.41,-.21),at(2.8+.74*out,.87+.21*lift+.24*r),
+at(3.6+.67*out,.51*top),at(5.48+1.12*out,.60*top+.27*e),
+at(5.21+1.03*out,.88*top),at(6.17+1.2*out,top+.77*e),
+at(9.4+.96*f,top+e*(1.25+.33*r)),at(17+f,.14*lift-1)]
+};
+let a=profile(from);
+for(let d=from+2;d<=to;d+=2){
+const c=profile(d);
+if(!a||!c){a=c;continue}
+for(let j=1;j<c.length;j++){
+const covered=j===1||j===3||j>=6;
+const tint=covered?cap:j===4?shade:stone;
+const light=.86+.114*Math.sin(d*.182+j*.87)+.057*Math.sin(d*1.59+side);
+b.q(a[j-1],a[j],c[j],c[j-1],dim(tint,light),covered?-2:-1,covered?-2:-1)
+}
+a=c
+}
+}
+const basinOpening=d=>smooth(267,305,d)*smooth(431,357,d);
 function rockFace(b,trees,from,to,edge,side,open,emit){
 const rock=col(0x314968),ice=col(0xa4c9e9),dusk=col(0x233b5b);
 const profile=d=>{
@@ -3021,6 +3118,7 @@ for(let side of [-1,1]){
 const edgeX=d=>centerAt(d)+side*halfAt(d);
 const cliff=course.ridge?.side===side;
 if(course.ridge)rockFace(main,trees,from,to,edgeX,side,cliff,emit);
+else if(backcountry)snowSpur(main,from,to,side,false);
 for(let d=from;d<to;d+=4){
 let x=edgeX(d),y=heightAt(d),x2=edgeX(d+4),y2=heightAt(d+4);
 if(cliff||backcountry){
@@ -3295,6 +3393,7 @@ wildlife.length=0;const bands=features.filter(f=>f.kind==='ice');
 for(const [i,key] of ['frostA','frostB'].entries())snowMat.uniforms[key].value.set(bands[i]?.d??-500,bands[i]?.off??0,0);
 sky.material.uniforms.dayMix.value=0;
 sky.material.uniforms.canyon.value=course.ridge?1:0;
+snowMat.uniforms.backcountry.value=courseStyle==='adventure'?1:course.zone===2?.94:course.zone===1?.34:0;
 chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
 sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=courseStyle==='adventure'?0:skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
 if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
@@ -3397,10 +3496,11 @@ for(let i=1;i<cols.length;i++){
 let a=cols[i-1],c=cols[i],k=Math.abs((a+c)/2);
 for(let j=0;j<f.len*2;j++){
 const n=d-f.len+j*.5,m=n+.5;
-const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===f.len*2-1?gold:dim(snowWhite,.87+j*.009);
-b.q(pt(a,n),pt(c,n),pt(c,m),pt(a,m),hue)
+const hue=k>r?dim(snowWhite,.78):k>r-.21?cyan:k>r-.35?ink:j===f.len*2-1?gold:dim(snowWhite,.785+.076*j/(2*f.len));
+const snow=k>r||k<=r-.35&&j<f.len*2-1;
+b.q(pt(a,n),pt(c,n),pt(c,m),pt(a,m),hue,snow?-2:0,snow?-2:1)
 }
-b.q(pt(a,d),pt(c,d),[x+c,y,z],[x+a,y,z],steel)
+b.q(pt(a,d),pt(c,d),[x+c,y,z],[x+a,y,z],dim(snowWhite,.72),-2,-2)
 }
 for(const side of [-1,1]){
 for(const l of [d-2,d-4.1,d-6.2]){
@@ -3412,7 +3512,7 @@ b.box(ex,y+1.48,z,.13,.61,.13,gold);
 b.q([ex,y+1.93,z],[ex+side*.78,y+1.75,z],[ex+side*.78,y+1.45,z],[ex,y+1.31,z],gold);
 emit(ex,y+2,z,2.9,[1,.82,.24]);
 for(let i=0;i<4;i++){
-const m=d+7+i*2.6;
+const m=d+Math.max(7,(f.chasm||0)+.65)+i*2.6;
 b.q([ex-.08,heightAt(m)+.028,-m],[ex+.08,heightAt(m)+.028,-m],[ex+.08,heightAt(m+1.55)+.028,-m-1.55],[ex-.08,heightAt(m+1.55)+.028,-m-1.55],cyan)
 }
 }
@@ -4056,13 +4156,15 @@ b.tube(pt(k),pt(k+5),.067,amber,true)
 }
 }
 }else{
+if((zone===0||zone===1||zone===3)&&!quietSlope(n)&&!expedition(n+10))snowSpur(b,n,n+20,side,true);
 const pt=(k,h)=>{
 const shore=shoreWeight(k,4),u=Math.min(1,h/10);
 const drift=u*(.92*Math.sin(.16*k+side)+.46*Math.cos(.115*k+.76*h))
 +smooth(0,3,h)*(.38+.31*Math.sin(.71*k+side)+.16*Math.cos(.82*k-.51*h));
 const hill=(h*.23+drift)*smooth(0,35,abs(k-trailSeam(k)));
 const roll=u*shore*(.54+.36*Math.sin(.086*k+side)+.19*Math.cos(.196*k+.45*h))*smooth(46,10,h);
-const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll;
+const basin=basinOpening(k)*smooth(0,25,h);
+const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll-basin*(16+h*.24);
 const shelf=side>0&&k>25&&k<55?smooth(0,3,h)*smooth(20,12,h)*smooth(25,35,k)*smooth(55,46,k):0;
 return [edge(k)+side*h,shelf?mix(base,heightAt(42)+.88,shelf):base,-k]
 };
@@ -4093,7 +4195,7 @@ for(let i=0;i<Math.round(9+8*forest-6*lake);i++){
 const d=n+20*rand(),u=rand(),clearing=side>0&&d>28&&d<51;
 const away=38*lake+(clearing?16:1.1)+u**1.88*30;
 const [x,ground]=pt(d,away),y=ground-.82;
-const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away));
+const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away))*(1-.76*basinOpening(d));
 const k=Math.floor(rand()*4),w=h*(.225+.051*Math.sin(d*.91+k));
 const slant=.024*h*Math.sin(.31*d),az=d*.45+k;
 for(const v of [0,1]){
@@ -4128,11 +4230,41 @@ b.box(x,y,-k,.087,1.08,.087,navy);b.box(x,y+.9,-k,.15,.22,.15,mint);emit(x,y+1,-
 function ravine(b,f,emit){
 const start=f.d,end=start+f.chasm;
 for(const d of [start,end]){
-const w=halfAt(d),y=heightAt(d);
-for(let j=f.branch?2:-w;j<w;j+=2){
-b.box(j+1,y-48,-d,2.02,48,.83,dim(steel,.5+.2*Math.sin(j*8)));
-b.box(j+1,y-.3,-d,2.02,.32,.95,d===end?mint:amber);
-if(d===end)emit(j,y,-d,2.1,mint)
+const y=heightAt(d),side=d===end?-1:1;
+const left=f.branch?2:centerAt(d)-halfAt(d),right=centerAt(d)+halfAt(d);
+const n=Math.ceil((right-left)/.77);
+const profile=i=>{
+const x=mix(left,right,i/n),k=.5+.28*Math.sin(x*.92+d)+.22*Math.cos(4.6*x-.51*d);
+const bed=2.81+.39*Math.cos(.61*x+d)+.27*Math.sin(x+1.56*d)+.25*k;
+const shelf=.6+.67*k+.32*Math.cos(4.64*x);
+const at=(h,u)=>[x,y-h,-d-side*u];
+return [at(-.016,0),at(.18+.18*k,.068),at(shelf,-.18),
+at(bed,.53*k),at(bed+.08+.31*k,.12+.76*k),at(7.2+k*3,-.8),at(35,.7)]
+};
+let prior=profile(0);
+const snow=col(0xa8c5dc),ice=col(0x6993ae);
+for(let i=1;i<=n;i++){
+const row=profile(i);
+for(let j=1;j<row.length;j++){
+const cap=j===1||j===4&&Math.sin(i*.4+d)>.28;
+const c=j===1?snow:cap||j===2?ice:steel;
+b.q(prior[j-1],row[j-1],row[j],prior[j],dim(c,.89+.11*Math.sin(i*8+j)),cap?-2:-1,cap?-2:-1)
+}
+if(i%4===2){
+const x=(prior[0][0]+row[0][0])*.5;
+b.box(x,y+.012,-d+side*.21,.69,.016,.23,d===end?mint:amber);
+if(d===end)emit(x,y,-d,1.7,mint)
+}
+prior=row
+}
+}
+if(f.branch){
+for(let d=start;d<end;d++){
+const at=(k,h)=>[2+.13*Math.sin(2.3*k)*smooth(0,2,h),heightAt(k)-h,-k];
+for(const [a,c] of [[0,.24],[.24,4],[4,34]]){
+const t=a?-1:-2;
+b.q(at(d,a),at(d+1,a),at(d+1,c),at(d,c),a?steel:snowWhite,t,t)
+}
 }
 }
 b.box(0,heightAt(end)-30,-(start+end)/2,40,1,f.chasm,navy)
@@ -4249,10 +4381,16 @@ for(let k=0;k<16;k+=2)b.box(a+side*(k+.5)/8,h+.018,-d,side/8,.025,.17,leaf);
 emit(a,h+5,-d,4,leaf);return
 }
 if(kind==='arch'){
-arch(d,6,4.45,7.5,fire);
-for(const side of [-1,1])b.tube([6+side*4.4,h+4,-d],[6+side*2.3,h+7.5,-d],.48,steel,true);
-for(const side of [-1,1])b.box(6,h+2.6+(side<0?-.8:0),-d+.15,side>0?2.3:.51,side>0?.51:2.1,.25,leaf);
-emit(6,h+2.95,-d,5,leaf);return
+for(const side of [-1,1]){
+const px=x+side*4.43;
+b.tube([px,h,-d],[px,h+5.66,-d],.137,navy,true);
+for(let j=0;j<3;j++){
+const point=(i,y)=>[px+side*i*.48,h+5.58-y-.11*i,-d-.18*i+.13*Math.sin(i*2)];
+b.q(point(j,0),point(j+1,0),point(j+1,.87-.16*j),point(j,1.03-.16*j),j===1?white:fire)
+}
+b.box(px,h+.11,-d,.22,1.5,.22,leaf);emit(px,h+1.65,-d,3,leaf)
+}
+return
 }
 for(const k of [-1,1]){
 const c=k<0?-3.8:6,y=h+4.5,t=k<0?leaf:fire;
@@ -5039,7 +5177,12 @@ root.rotation.y=.4;root.scale.y=1-.09*abs(Math.cos(t*4))
 root.rotation.y=f.act===3?(j<2?-.36:.36):1.14;
 if(f.act===6)root.scale.setScalar(smooth(-14.65,-12.3,x))
 root.rotation.z=.12*Math.sin(t*4+j)
-}else if(k==='vehicle')root.rotation.y=-.46*smooth(at-25,at,p);
+}else if(k==='vehicle'){
+const depart=smooth(at,at+27,p);
+root.position.x+=depart*(halfAt(base+z)+4-x);
+root.rotation.y=-.46*smooth(at-25,at,p)-.38*depart;
+root.visible=p<at+33
+}
 else if(k==='shard')root.rotation.z=.055*Math.sin(11*t+j)
 }
 }
@@ -5311,23 +5454,106 @@ for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
 streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
 let markMat=shader(`attribute float lip;varying vec3 world;varying float edge;
 void main(){edge=lip;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
-varying vec3 world;varying float edge;
+uniform sampler2D grain;varying vec3 world;varying float edge;
 void main(){
-float q=abs(edge),lip=smoothstep(.39,.72,q);
+float ridge=texture2D(grain,world.xz*.012).r-.5;
+float q=abs(edge),lip=smoothstep(.23,.72,q+ridge*.55);
 float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
 vec3 c=mix(vec3(.052,.192,.349),vec3(.94,.977,1.),lip);
-gl_FragColor=vec4(c,fade*(.255+.09*lip)*(1.-smoothstep(.78,1.,q)));
-}`,{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
+gl_FragColor=vec4(c,fade*(.295+.22*lip)*(1.-smoothstep(.72,1.,q)));
+}`,{grain:dust},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
 let track=new T.Mesh(streakGeom,markMat);track.frustumCulled=false;scene.add(track);let oldTrack=null,trackN=0;
-function clearParticles(){ribbon.fill(0);life.fill(0);oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
+function makeSnowFan(){
+const capacity=48,geometry=new T.BufferGeometry(),uv=[],tri=[];
+const xyz=new Float32Array(capacity*12),shape=new Float32Array(capacity*16);
+const slots=Array.from({length:capacity},()=>({age:1}));
+for(let i=0;i<capacity;i++){
+const j=4*i;tri.push(j,j+1,j+2,j+2,j+1,j+3);uv.push(-1,-1,1,-1,-1,1,1,1)
+}
+geometry.setIndex(tri);attr(geometry,'uv',uv,2);
+const centers=new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage);
+const sizes=new T.BufferAttribute(shape,4).setUsage(T.DynamicDrawUsage);
+geometry.setAttribute('position',centers);geometry.setAttribute('plume',sizes);
+const mat=shader(`
+attribute vec4 plume;varying vec2 q,grainAt;varying float strength;
+void main(){
+vec4 p=modelViewMatrix*vec4(position,1.);
+q=uv;grainAt=vec2(plume.w,plume.w*.41)+uv*(.0025+.002*plume.x);
+strength=plume.y*smoothstep(.76,2.54,-p.z);
+p.xy+=vec2(uv.x+uv.y*plume.z,uv.y*.84)*plume.x;
+gl_Position=projectionMatrix*p;
+}`,`
+uniform sampler2D grain;uniform vec4 arcAir;
+varying vec2 q,grainAt;varying float strength;
+void main(){
+float n=texture2D(grain,grainAt).r+.46*texture2D(grain,grainAt*3.7).r;
+float loft=clamp(.46+.52*q.y+.36*(n-.68),0.,1.);
+float cloud=1.-smoothstep(.025,.98,dot(q,q)+.52*(n-.68));
+vec3 cold=mix(vec3(.434,.582,.778),vec3(.963,.984,1.),loft);
+vec3 warm=mix(vec3(.61,.626,.808),vec3(1.,.953,.846),loft);
+vec3 c=mix(cold,warm,arcAir.x)+(.11+.12*arcAir.w)*loft;
+gl_FragColor=vec4(c,cloud*strength*(.79+.32*n));
+}`,{grain:dust},{transparent:true,depthWrite:false});
+const mesh=new T.Mesh(geometry,mat);mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
+let head=0,carry=0,priorX=0,priorD=0,linked=false;
+function reset(){
+mesh.visible=linked=false;head=carry=0;
+for(const v of slots)v.age=1
+}
+function update(s,dt,x,d,dir,side,contact,load){
+if(dt<=0)return;
+const length=linked?Math.hypot(x-priorX,d-priorD):0;
+if(!contact||length>3.8||d<priorD-.25)carry=0;
+else if(length>0&&load>.055){
+const stride=lowQuality?.31:.235;
+for(let l=stride-carry;l<=length;l+=stride){
+const t=l/length,at=mix(priorD,d,t),p=mix(priorX,x,t);
+const burst=s.landing>.45||s.fall;
+for(let i=0;i<(burst?2:1);i++){
+const v=slots[head++%capacity],sign=i?-side:side;
+const salt=(Math.sin(at*7.19+sign)+1)*.5;
+v.age=(1-t)*dt;v.load=load;v.side=sign;v.salt=salt;
+v.x=p+sign*(alpineMode?.20:.075);v.y=heightAt(at)+.042;v.d=at;
+const out=sign*(.83+load*(2.14+salt*2.61));
+v.dx=out*Math.cos(dir)+.45+.26*Math.cos(.28*(s.t||0));v.dz=out*Math.sin(dir)-s.speed*.069;
+v.up=(.76+load*(2.47+.98*salt));v.span=.29+.25*load
+}
+}
+carry=(carry+length)%stride
+}
+priorX=x;priorD=d;linked=contact;
+let n=0;
+for(const v of slots){
+if(v.age>=1||v.age>=v.span)continue;
+const a=v.age,t=a/v.span;
+v.age+=dt;
+const r=(.115+(1.42+.65*v.salt)*a)*(.62+.92*v.load);
+const alpha=(.17+.49*v.load)*(1-smooth(.11,1,t))*smooth(0,.072,t);
+const px=v.x+a*v.dx,py=v.y+a*(v.up-4.95*a),pz=-v.d+a*v.dz;
+for(let j=4*n;j<4*n+4;j++){
+xyz[3*j]=px;xyz[3*j+1]=py;xyz[3*j+2]=pz;
+shape[4*j]=r;shape[4*j+1]=alpha;shape[4*j+2]=v.side*.41;shape[4*j+3]=v.salt
+}
+n++
+}
+mesh.visible=n>0;geometry.setDrawRange(0,n*6);
+if(n)centers.needsUpdate=sizes.needsUpdate=true
+}
+return {reset,update}
+}
+const snowFan=makeSnowFan();
+function clearParticles(){snowFan.reset();ribbon.fill(0);life.fill(0);oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
 function snowFX(s,dt,ready){
-const bite=abs(s.edge)*(.22+.19*s.turnLoad);
+const bite=abs(s.edge)*(.26+.35*(s.turnLoad||0));
 const unload=.19*Math.sin(PI*s.rollOver/.26);
 let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+bite+unload+.47*s.landing+.22*abs(s.press),0,1.2);
 const side=-sg((abs(s.slip)>.15?s.slip:s.edge)||s.slip||s.yaw||1);
 const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*Math.tanh(4*s.edge),d=s.d-.46*Math.cos(dir);
-if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
-let width=(.023+.032*abs(s.edge)+.165*abs(s.slip)+s.boostFX*.038)*(s.powder?1.48:s.ice?.66:1);
+const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
+const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
+snowFan.update(s,dt,x,d,dir,side,contact,load);
+if(contact){
+let width=(.029+.058*abs(s.edge)+.178*abs(s.slip)+s.boostFX*.038)*(soft?1.61:s.ice?.66:1);
 if(s.fall)oldTrack=null;
 if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
 if(alpineMode)width*=.66;
@@ -5357,9 +5583,9 @@ snowPts[j]+=track*Math.cos(dir);snowPts[j+2]+=track*Math.sin(dir)
 }
 const mist=rand()<(s.powder?.34:s.ice?.044:.17+.093*bite);
 const bank=s.landing>.16&&i%2?-side:side;
-const kick=bank*(.23+plume*(rand()*4.1+.48))+(rand()-.5)*1.22;
+const kick=bank*(.23+plume*(rand()*4.5+.63)+load*.88)+(rand()-.5)*1.22;
 snowVers[j]=kick*Math.cos(dir);
-snowVers[j+1]=rand()*(.86+3.34*plume)*(mist?.76:1);
+snowVers[j+1]=rand()*(.86+3.34*plume+load*1.29)*(mist?.76:1);
 snowVers[j+2]=kick*Math.sin(dir)+rand()*1.27-.76;
 life[i]=.26+rand()*.41;sSize[i]=mist?.056+rand()*(.091+.104*plume):.003+rand()*.019
 }
@@ -5405,6 +5631,12 @@ const flow=!ready&&!end&&!low&&!far?smooth(10,25,s.speed):0;
 const liftView=s.rideLift&&!ready&&!end?clamp(s.loft/8.2):0;
 heading+=.73*liftView;
 const tracking=!ready&&!end&&!review&&mode!=='help';
+const follow=tracking&&!low&&!far&&matchType!=='school'&&matchType!=='clinic';
+const runIn=follow?smooth(5,18,s.speed)*(portrait?.57:1):0;
+const descent=runIn*(matchType==='adventure'?1:.73);
+const flight=s.air&&!s.glide&&!s.thermal&&!s.rideLift&&s.airtime?
+smooth(0,.26,1-s.air/s.airtime)*smooth(0,.30,s.air/s.airtime)*smooth(.35,2.8,s.loft):0;
+const compress=s.landing?smooth(.12,.81,s.landing)*smooth(1,.8,s.landing):0;
 const catchUp=tracking?5.25+1.9*smooth(.08,.46,abs(heading-followHeading)):4.4;
 followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*catchUp));
 let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
@@ -5424,8 +5656,17 @@ lookout=clamp(lookout)
 l+=.94*vistaView+10.7*liftView+.52*lookout;
 height+=.29*vistaView+5.7*liftView+1.16*lookout;
 height+=(review?.29*(1-arc):.115*flow);
+const freeView=descent*(1-lookout)*(1-vistaView)*(1-liftView)*(1-flyby);
+const bank=freeView*smooth(.12,.93,abs(s.edge))*(.45+.55*(s.turnLoad||0));
+const skim=freeView*(1-smooth(0,1.55,air));
+const reveal=freeView?freeView*smooth(.035,.19,p-(heightAt(s.d+24)-y)/24):0;
+l-=.82*skim+.19*bank+.77*flight*descent;
+height-=skim*(.32+.08*abs(s.edge))+.12*reveal;
+height+=flight*((1.09+.37*Math.min(6,s.loft))*descent+(review?.74:0))
+-.18*compress*(descent+(review?.66:0));
 const lean=tracking?s.edge*(.42+.58*abs(s.edge)):s.edge;
 let targetX=s.x+.41*lean+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
+targetX+=.24*bank*lean;
 let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
 const ground=tracking?mix(y-p*l*.94,heightAt(Math.max(0,-cz)),.7):y-p*l*.94;
 let cy=ground+height-(tracking?.16:.25)*abs(lean)+(s.glide?1.02:.54)*air;
@@ -5451,12 +5692,13 @@ cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
 let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-(tracking?.11:.17)*abs(lean)-.11*(s.fall?1:0);
 if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
 aimY+=.49*vistaView+5.21*liftView+.76*lookout;
-aimY+=.16*flow;
+aimY+=.16*flow-.09*skim+.097*reveal-.082*compress*(descent+(review?.66:0));
+aimY+=.33*flight*(descent+(review?.47:0));
 aimY+=flyby*(far?1.52:low?.86:1.08);
 if(s.rockD&&s.stop)aimY+=.86;
 aim.lerp(spot.set(targetX,aimY,-s.d-.31),instant?1:1-Math.exp(-dt*16));
 const fitFov=kitTab?(preview?.cover?43:40):35;
-cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready&&screenMode==='fit'?fitFov:ready||low?43:46)+clamp(s.speed/17)*3.8+flow*2.48+s.boostFX*5.8,f);cam.updateProjectionMatrix();
+cam.fov=mix(cam.fov,(upper?(portrait?32:24):portrait?58:ready&&screenMode==='fit'?fitFov:ready||low?43:46)+clamp(s.speed/17)*3.8+flow*2.48+s.boostFX*5.8+descent*(2.1+2.45*flight)-.97*compress*descent,f);cam.updateProjectionMatrix();
 if(ready&&screenMode==='fit'){
 if(innerWidth<=840&&innerHeight>=innerWidth){cam.projectionMatrix.elements[9]=kitTab?-.61:-.473}
 else cam.projectionMatrix.elements[8]=upper&&innerHeight>600?.49:kitTab?.54:.39;
@@ -5475,7 +5717,9 @@ const contact=spot.set(s.x,y,-s.d).project(cam);
 cam.projectionMatrix.elements[8]=contact.x+1-(box.left+box.right)/innerWidth;
 cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
 }
-viewRoll=mix(viewRoll,-.046*s.edge,f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
+viewRoll=mix(viewRoll,-(.046+.027*bank)*s.edge,instant?1:f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
+mountainFlow[0]=s.t||0;
+mountainFlow[1]=1.18*mountainFlow[0]+1.6*Math.sin(mountainFlow[0]*.28);
 if(matchType==='adventure')changeHorizon(adventureVista(s.d),true);
 showTerrain(s.d);
 }
@@ -8762,7 +9006,7 @@ if(hitElapsed>=lastHitSeconds)overlay('finish')
 if(!lost&&(mode==='ready'||mode==='run'||mode==='lastHit'||drawNow)){
 clockT+=dt;let u=input(),s=mode==='lastHit'||mode==='finish'&&canRescue(state)?lastHitPose(state,hitElapsed):state;
 if(mode==='run'){
-if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass,wasAir=s.air;
+if(online())acc=netDelta(now,s);else acc+=dt;let falls=s.fails,wasImpact=s.impact,saves=s.savedHits,oldRush=s.boosts,lastEnergy=s.energy,oldMoves=s.slings+s.links+s.pumps+s.chases,comb=s.combo,passed=s.pass;
 const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave,sparks=s.sparks;
 const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
 while(acc>=DT&&!s.finished){
@@ -8788,7 +9032,6 @@ if(!rock&&s.rockD)pulse(274,.55,.14,96);
 if(wave&&!s.wave)pulse(615,.36,.09,1220);
 if(s.wave&&Math.floor(s.t*4)!==Math.floor((s.t-dt)*4))pulse(92,.26,.12,31)
 }
-if(wasAir&&!s.air)pulse(108,.16,.13,44);
 if(s.introRace&&passed<3&&s.pass>=3)note(s,'首战过门　3 / 3',s.energy===100?(touchUI?'点「冲」加速':'按 J 冲刺'):'继续连门蓄能',1.25);
 if(online())netOpponents(s,dt);
 const oldRank=ranking;
@@ -9065,19 +9308,27 @@ a.counting=countdown;
 const v=riding&&!countdown&&!s.drillHeld?s.speed/14:0;
 const board=save.snowVolume/8,grip=s.air?0:v*board;
 const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
-const set=(param,value)=>param.setTargetAtTime(value,t,.065);
+const load=edge*clamp(s.turnLoad||0),touch=fall?0:(s.landing||0)**4;
+const set=(param,value,rate=.065)=>param.setTargetAtTime(value,t,rate);
+const contactRate=s.air?.012:touch>.1?.017:.046;
+const airborne=!!s.air;
+if(riding&&a.wasAir&&!airborne&&touch&&board&&s.t>a.lastPose&&s.t-a.lastPose<.22){
+pulse(104,.18,board*(.074+.058*clamp(s.airtime||0)),43)
+}
+a.lastPose=s.t;a.wasAir=riding&&airborne;
 const pan=Math.tanh(s.edge*.92+s.slip*.53);
 if(a.hiss.pan){set(a.hiss.pan,pan*.39);set(a.snow.pan,pan*.24);set(a.wind.pan,-pan*.14)}
 const hush=riding&&typeof matchType!=='undefined'&&matchType==='adventure'?eveningLight(s.d):0;
 const flow=s.stop||fall?0:clamp((v*14-3)/20);
-const rush=flow*(.19+.145*flow+(s.air?.09:0))*(1-.85*hush)*(1-.24*edge);
-set(a.wind.g,rush*board);set(a.wind.f,230+390*flow+(s.air?121:0));
+const lift=airborne?clamp((s.loft||0)/4):0;
+const rush=flow*(.18+.161*flow+(airborne?.105+.071*lift:0))*(1-.85*hush)*(1-.24*edge);
+set(a.wind.g,rush*board);set(a.wind.f,230+390*flow+(airborne?115+167*lift:0));
 const softSnow=s.powder&&!s.ice;
-set(a.hiss.g,grip*(.023+.07*edge+.11*slip)*(softSnow?.61:1));
-set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1380*edge);
-set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.10*s.landing));
-set(a.snow.f,(softSnow?306:430)+95*Math.sin(s.d*2.5));
-const focus=clamp(grip*Math.max(edge*.86,slip*1.5,s.low,fall,s.landing*3));
+set(a.hiss.g,grip*(.023+.067*edge+.046*load+.11*slip)*(softSnow?.61:1),contactRate);
+set(a.hiss.f,(softSnow?645:s.ice?1440:900)+1180*edge+425*load);
+set(a.snow.g,grip*((softSnow?.091:s.ice?.028:.044)+slip*.15+.32*fall+.069*s.landing+.15*touch+.052*load),contactRate);
+set(a.snow.f,(softSnow?304:416)+69*Math.sin(s.d*2.5)-121*touch,contactRate);
+const focus=clamp(grip*Math.max(edge*.82+.17*load,slip*1.5,s.low,fall,s.landing*3));
 const scoreGain=mountainMix(a,s,riding,board,focus);
 const record=riding&&s.previousBest>s.d?clamp(1-(s.previousBest-s.d)/100):0;
 const level=scoreGain*(countdown?0:save.music/10*(riding?.5+.094*clamp((s.speed-8)/12)+.05*(s.boostFX||0)+.075*record:awaitingRescue()?.15:mode==='help'?.22:.42)*(1-.65*focus));

@@ -7,13 +7,14 @@ const names=['summit','descent','valley','whistle','spindrift','rotor','bronze',
 for(const name of names){
  assert(master(name).equals(fs.readFileSync('docs/static/'+name+'.mp3')), 'Published track is stale: '+name);
 }
-const events={},downloads=[],started=[];
+const events={},downloads=[],started=[],notes=[];
 const listen=(type,handler)=>events[type]=handler;
-const param=()=>({value:0,setTargetAtTime(n){assert(Number.isFinite(n));this.value=n}});
+const param=()=>({value:0,setValueAtTime(n){this.value=n},exponentialRampToValueAtTime(n){this.value=n},setTargetAtTime(n){assert(Number.isFinite(n));this.value=n}});
 const context={
  sampleRate:100,currentTime:0,state:'running',
  createBuffer:(_,n)=>{const samples=new Float32Array(n);return {getChannelData:()=>samples}},
  createBufferSource:()=>({connect(){},start(){if(this.buffer.name)started.push(this)},stop(){this.stopped=true}}),
+ createOscillator:()=>({frequency:param(),connect(){},start(){notes.push(this.frequency.value)},stop(){}}),
  createGain:()=>({gain:param(),connect(){}}),
  createStereoPanner:()=>({pan:param(),connect(){}}),
  createBiquadFilter:()=>({frequency:param(),Q:param(),connect(){}}),
@@ -47,13 +48,21 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  state.edge=.95;env.updateAudio(state);
  assert(mix.level<full);assert(mix.hiss.g.value>straight);
  assert(mix.hiss.pan.value>0&&mix.wind.pan.value<0);
+ const carving=mix.hiss.g.value;
+ state.turnLoad=1;env.updateAudio(state);assert(mix.hiss.g.value>carving);
  const surfaceWind=mix.wind.g.value;
  state.air=.4;env.updateAudio(state);
  assert(mix.wind.g.value>surfaceWind);
  env.save.snowVolume=0;env.updateAudio(state);assert.equal(mix.wind.g.value,0);
  env.save.snowVolume=8;
  assert.equal(mix.snow.g.value,0);assert.equal(mix.hiss.g.value,0);assert.equal(mix.level,full);
- state.air=0;state.edge=0;state.landing=.5;env.updateAudio(state);
+ state.t+=.034;state.air=0;state.edge=0;state.landing=.5;env.updateAudio(state);
+ env.updateAudio(state);assert.deepEqual(notes,[43],'one impact per touchdown');
+ state.air=.3;env.updateAudio(state);state.t+=2;state.air=0;env.updateAudio(state);
+ assert.equal(notes.length,1,'a replay seek cannot trigger a landing');
+ state.air=.2;env.updateAudio(state);env.save.snowVolume=0;state.t+=.04;state.air=0;env.updateAudio(state);
+ assert.equal(notes.length,1,'muting the board also mutes its landing');
+ env.save.snowVolume=8;env.updateAudio(state);
  assert(mix.level<full);assert(mix.snow.g.value>0);
  env.mode='pause';env.syncAudio();assert.equal(context.state,'suspended');
  env.mode='review';env.rolling=true;env.syncAudio();assert.equal(context.state,'running');

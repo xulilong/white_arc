@@ -9,9 +9,10 @@ const context=vm.createContext({
 });
 const run=c=>vm.runInContext(c,context);
 run(code.slice(code.indexOf('let clip=[]'),code.indexOf('function play(computer=')));
-run('remember({drive:.7,turnLoad:.35,rollOver:0});remember({drive:-.1,turnLoad:.3,rollOver:.26})');
+run('remember({drive:.7,skiArc:.6,turnLoad:.35,rollOver:0});remember({drive:-.1,skiArc:-.2,turnLoad:.3,rollOver:.26})');
 assert(Math.abs(run('replayPose(.5).drive')-.3)<1e-8);
 assert.equal(run('replayPose(.5).rollOver'),0);
+assert(Math.abs(run('replayPose(.5).skiArc')-.2)<1e-8);
 run('clip=[];clipHead=0');
 run('for(let i=0;i<120*180;i++)remember({t:i*DT,d:i/8,x:2,yawSpin:i*.05,air:0,fall:0})');
 assert.equal(run('clip.length'),2401);

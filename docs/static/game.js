@@ -692,7 +692,7 @@ s.sight=abs(contact(s)-3.6)<3.25&&!s.air?1:-1;
 s.sightStart=s.t;
 if(s.sight===1&&id===0){
 s.rideLift=1;s.air=s.airtime=8;s.speed=20;s.tactic='直升机吊运';
-s.angle=s.yaw=s.edge=s.slip=s.charging=s.spin=s.rate=s.pivot=s.plant=s.foot=s.somersault=s.grab=s.takeoff=s.turnLoad=0;
+s.angle=s.yaw=s.edge=s.skiArc=s.slip=s.charging=s.spin=s.rate=s.pivot=s.plant=s.foot=s.somersault=s.grab=s.takeoff=s.turnLoad=0;
 s.yawSpin=s.spinStart=s.stance*PI;s.jumpLatch=true
 }
 }
@@ -1110,7 +1110,7 @@ s.rockD=f.d;s.wave=f.duration;s.tipT=0;s.hunt='';
 }
 if(!s.stop||s.air)return false;
 s.yaw=approach(s.yaw,0,7,dt);s.slip=approach(s.slip,1.35,8,dt);
-s.low=.42;s.speed=s.drive=s.edge=s.turnLoad=s.foot=s.charging=s.pivot=0;
+s.low=.42;s.speed=s.drive=s.edge=s.skiArc=s.turnLoad=s.foot=s.charging=s.pivot=0;
 s.old={...u};s.tactic='等待落石';
 if(s.wave>0){s.wave=Math.max(0,s.wave-dt);return true}
 s.tactic='可以通行';
@@ -1469,7 +1469,7 @@ chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
 heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
 windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
 boostTotal:2.35,slings:0,links:0,pumps:0,snowTicks:0,snowMeters:0,carveGates:0,lineBoost:0,t:0,x:0,d:0,energy:0,boost:0,boosts:0,burst:0,boostFX:0,streak:0,bestStreak:0,bonus:0,goldCount:0,flowRate:0,energyRemainder:0,releaseTime:0,cleanAt:-100,
-speed:8.7,yaw:0,slip:0,edge:0,drive:0,stance:0,switchF:0,
+speed:8.7,yaw:0,slip:0,edge:0,skiArc:0,drive:0,stance:0,switchF:0,
 points:0,arc:0,turns:0,bestArc:0,arcSide:0,arcLen:0,arcHelp:0,turnGate:0,turnTime:-9,beats:0,beatAt:-9,rhythm:0,
 fall:0,fallDir:0,fallSide:1,fails:0,why:'',rescue:'',safe:0,jolt:0,delay:0,
 air:0,airtime:0,loft:0,yawSpin:0,rate:0,spinStart:0,airGoal:0,angle:0,grab:0,grabTime:0,
@@ -1572,7 +1572,7 @@ Object.assign(s,{
 finished:false,hearts:1,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
 hunt:'',huntTime:0,retreat:'',exitAt:-10,gap:28,fracture:0,towing:false,eagle:false,monkey:false,
 bridge:0,rejoin:0,fall:0,safe:0,jolt:0,err:0,stumble:0,wallLock:0,landing:0,blocked:false,
-speed:0,yaw:0,edge:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
+speed:0,yaw:0,edge:0,skiArc:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
 yawSpin:0,spinStart:0,spin:0,somersault:0,angle:0,airtime:0,jumpLatch:false,flipHold:false,
 pivotV:0,half:0,ice:false,prevIce:false,boostFX:0,tipT:0,tactic:'等待起滑',advice:'',why:'',rescue:''
 })
@@ -1711,6 +1711,7 @@ function step(s,u,dt=DT,pack=null){
 const racing=matchType==='race'||matchType==='lan';
 s.flowRate=0;
 if(s.finished)return;
+if(alpineMode)s.skiArc=s.air||s.fall||s.onBox?0:approach(s.skiArc??s.edge,s.edge,17,dt);
 if(s.firstSlide?.lip){
 if(s.stop){
 if(!(u.y<-.35))return;
@@ -5527,16 +5528,27 @@ const fall=!!s.fall,flight=!ready&&s.air>0,phase=flight?clamp(1-s.air/s.airtime)
 const fold=smooth(0,.32,phase)*(1-smooth(.64,.98,phase)),grab=fold*clamp(s.grab||0);
 const sw=s.stance%2?-1:1;
 const t=ready?clockT:s.t,breath=Math.sin(t*1.9);
-const e=ready||flight||fall?0:clamp(s.edge*sw,-1,1);
+const edge=ready||flight||fall?0:clamp(s.edge*sw,-1,1);
+const e=ready||flight||fall?0:clamp((s.skiArc??s.edge)*sw,-1,1);
 const bite=abs(e),brake=ready||flight||fall?0:clamp((s.old?.y||0)*1.25);
 const wedge=ready?0:skiWedge(s);
 const tuck=ready||flight?0:clamp(s.tuck||0);
 const press=ready?0:clamp(s.press||0,-1,1);
 const load=ready?0:clamp(Math.max((s.charging||0)/.6,s.landing||0,brake*.76,tuck*.93,fold,fall?.67:0));
-const lean=ready?.027*breath:e*.47;
-const cy=(female?.865:.90)-.116*bite-.196*load-.104*grab+.009*breath;
-const hips=new V(lean,cy,.046+.123*load-.208*press+.030*bite);
-const roll=-e*.30,tilt=-.16-.27*load-.30*tuck-.40*grab-.053*bite;
+const travel=ready||flight||fall?0:smooth(1,8,s.speed)*(1-wedge);
+const pressure=ready||flight||fall?0:clamp(s.turnLoad??bite);
+const release=travel*(1-smooth(.06,.94,bite))*clamp(1.62*pressure+
+smooth(0,.13,s.rollOver||0)*smooth(.08,.72,abs((s.drive||0)-e*sw)));
+const carve=bite*(.64+.24*travel+.12*smooth(.12,.82,pressure));
+const side=sg(e),incline=carve*63*rad,ankleRoll=-edge*63*rad;
+const cant=Math.sin(abs(ankleRoll)),rise=.062*cant-.024*(1-Math.cos(ankleRoll));
+const reach=(female?.828:.863)-.196*load-.104*grab+.009*breath-
+travel*.085*(1-.7*load)-.166*release+.112*carve;
+const lean=ready?.027*breath:side*(reach*Math.sin(incline)-.10*carve);
+const cy=.037+rise+reach*Math.cos(incline)-.042*carve;
+const hips=new V(lean,cy,.046+.123*load-.208*press+.055*travel+.048*carve+.060*release);
+const roll=-side*carve*(.57-.13*carve);
+const tilt=-.16-.27*load-.30*tuck-.40*grab-travel*.17*(1-.7*load)-.19*release-.18*carve;
 const yaw=ready?.10+.049*breath:(s.slip||0)*(1-wedge)*.63+e*.19;
 const body=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(tilt,yaw,roll,'YZX'));
 const core=body.clone().multiply(skiBasis(b[17],b[18]).transpose());
@@ -5549,12 +5561,14 @@ const parts=[];
 for(let i=0;i<2;i++){
 const k=2*i-1,h=i*5,a=10+3*i;
 const inner=Math.max(0,e*k),spread=.164+.038*bite+.103*wedge+.022*load;
-const ankleRoll=-e*.76,tip=k*(.246*wedge+.47*grab-.063*fold);
+const tip=k*(.246*wedge+.47*grab-.063*fold);
 const pitch=.21*fold+.25*grab*k-.27*press;
 const rotation=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(pitch,tip,ankleRoll,'YXZ'));
-const foot=new V(k*spread,.037+.062*Math.sin(abs(ankleRoll))+.77*abs(Math.sin(.27*press))+.12*grab*(1+k),-.139*inner+.047*k*fold);
+const foot=new V(k*spread,.037+rise+.77*abs(Math.sin(.27*press))+.12*grab*(1+k),-.139*inner+.047*k*fold);
 const ank=skiRotate(new V(0,.112,.032),rotation).add(foot);
-const hip=joint(h+4),knee=skiBend(ank,hip,new V(.38*e+.05*k,.06,-1),female?.395:.409,female?.413:.425);
+const hip=skiRotate(new V(k*(female?.11:.104),0,0),body).add(hips);
+if(carve<.36)hip.lerp(joint(h+4),1-smooth(0,.36,carve));
+const knee=skiBend(ank,hip,new V(.07*e+.05*k*(1-bite),.06,-1),female?.395:.409,female?.413:.425);
 const shoe=rotation.clone().multiply(skiBasis(new V().crossVectors(b[h+1],Y),Y).transpose());
 bind(i?boot2:boot,i?shin2:shin,b[h],foot,shoe);
 bone(i?shin2:shin,i?thigh2:thigh,b[h+2],b[h+3],ank,knee);
@@ -5563,7 +5577,9 @@ const shoulder=joint(a);
 const short=s.rhythm===2&&s.beats&&s.beatSide===k?1-smooth(.04,.32,s.t-s.beatAt):0;
 const plant=ready||flight?0:Math.max(short,clamp((s.rollOver||0)/.24)*Math.max(0,k*(s.drive||0)));
 const push=ready||s.stop||flight?0:clamp(1-s.d/4);
-const wrist=shoulder.clone().add(new V(k*(.188+.124*bite+.22*fold-.27*tuck),-.326+.17*tuck+.115*fold-.115*inner,-.31-.12*tuck+.59*push-.074*plant));
+const outside=bite-inner;
+const wrist=shoulder.clone().add(new V(k*(.188+.208*outside+.034*inner+.22*fold-.27*tuck),
+-.326+.17*tuck+.115*fold-.129*inner+.098*outside,-.31-.12*tuck+.59*push-.074*plant+.095*inner));
 if(!i&&grab)wrist.lerp(new V(-.095,foot.y+.09,-.26),grab);
 const elbow=skiBend(shoulder,wrist,new V(k*.73,-.83,.67),female?.293:.309,female?.269:.284);
 const upper=i?sleeve2:sleeve,lower=i?cuff2:cuff;
@@ -5571,8 +5587,9 @@ bone(upper,lower,b[a],b[a+1],shoulder,elbow);
 bone(lower,i?neck:sleeve2,b[a+1],b[a+2],elbow,wrist);
 const hand=wrist.clone().lerp(elbow,-.24);
 const len=female?1.104:1.17;
-const down=Math.min(.99,Math.max(.08,(hand.y-.012)/len))*(1-.43*tuck-.41*fold-.11*bite);
-const lateral=k*(.146+.15*inner+.07*fold),trail=Math.sqrt(Math.max(0,1-down*down-lateral*lateral));
+const sweep=outside*travel*(1-plant);
+const down=Math.min(.99,Math.max(.08,(hand.y-.012)/len))*(1-.43*tuck-.41*fold-.11*bite-.38*sweep);
+const lateral=k*(.146+.15*inner+.07*fold+.46*sweep),trail=Math.sqrt(Math.max(0,1-down*down-lateral*lateral));
 const pole=new V(lateral,-down,trail*(1-.93*plant)).normalize();
 if(!flight&&-pole.y*len>hand.y){pole.y=-(hand.y-.008)/len;pole.z=Math.sqrt(Math.max(0,1-pole.y*pole.y-lateral*lateral))}
 parts.push({foot,rotation,hand,pole,len})
@@ -6750,7 +6767,7 @@ function schoolJump(s){
 const d=s.firstSlide.lip=s.d+34;
 const margin=halfAt(d)-5;
 s.x=clamp(s.x,centerAt(d)-margin,centerAt(d)+margin);
-s.yaw=s.edge=s.drive=s.slip=0;
+s.yaw=s.edge=s.skiArc=s.drive=s.slip=0;
 gates=[];features=[{kind:'jump',x:s.x,d,side:1,len:9,r:4,height:.95}];
 if(typeof rebuild==='function')rebuild()
 }
@@ -7325,7 +7342,7 @@ const bigDrill=i=>i===9||i===8&&spinTarget>1.5;
 const nextSpin=n=>n>=2?3:n+.5;
 const spinKeys=n=>({.5:'空格 E',1:'空格 C',1.5:'空格 Shift E',2:'空格 Shift C',3:'空格 Shift C E'})[n].split(' ');
 const skiTopics=[
-['平行弯','平行转弯 · 换外板'],['冲刺','压弯蓄能冲刺'],['制动','横滑与犁式制动'],
+['平行弯','平行转弯'],['冲刺','压弯蓄能冲刺'],['制动','横滑与犁式制动'],
 ['压转','双板板头压转'],['起跳','双板弹跳'],['转体','转体 360° · 交叉抓板'],
 ['防摔','回正再入弯'],['镜头','切换视角'],['跳台','跳台转体'],['空翻','大跳台后空翻'],
 ['换刃','平行换刃'],['短弯','点杖小回转']
@@ -7802,7 +7819,9 @@ if(mode==='help'&&(coach.origin==='ready'||coach.live)&&coach.touch&&e.button===
 function guideReadout(s,index){
 const deg=n=>Math.round(Math.abs(n))+'°';
 switch(index){
-case 0:return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
+case 0:
+if(alpineMode)return [deg(s.edge*63),abs(s.edge)<.05?'双板回平':s.edge<0?'右外板承重':'左外板承重'];
+return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
 case 1:return s.boosts?[Math.round(s.speed*3.6)+' km/h',s.boost?'冲刺中':'滑出速度']:[s.energy+' / 100','冲刺能量'];
 case 2:return [Math.round(s.speed*3.6),'KM/H'];
 case 3:return [deg(s.yawSpin/rad),drillName(3)];
@@ -8141,7 +8160,7 @@ document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(onl
 }
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const clipCapacity=Math.round(20/DT)+1;
-const poseKeys='t d x yaw yawSpin slip edge drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
+const poseKeys='t d x yaw yawSpin slip edge skiArc drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
 const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 let focusReel=null,tailReel=null;
 function pinHighlight(){

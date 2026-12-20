@@ -725,7 +725,7 @@ function sightStep(s,prev){
   s.sightStart=s.t;
   if(s.sight===1&&id===0){
    s.rideLift=1;s.air=s.airtime=8;s.speed=20;s.tactic='直升机吊运';
-   s.angle=s.yaw=s.edge=s.slip=s.charging=s.spin=s.rate=s.pivot=s.plant=s.foot=s.somersault=s.grab=s.takeoff=s.turnLoad=0;
+   s.angle=s.yaw=s.edge=s.skiArc=s.slip=s.charging=s.spin=s.rate=s.pivot=s.plant=s.foot=s.somersault=s.grab=s.takeoff=s.turnLoad=0;
    s.yawSpin=s.spinStart=s.stance*PI;s.jumpLatch=true
   }
  }
@@ -1170,7 +1170,7 @@ function rockTick(s,u,dt){
  }
  if(!s.stop||s.air)return false;
  s.yaw=approach(s.yaw,0,7,dt);s.slip=approach(s.slip,1.35,8,dt);
- s.low=.42;s.speed=s.drive=s.edge=s.turnLoad=s.foot=s.charging=s.pivot=0;
+ s.low=.42;s.speed=s.drive=s.edge=s.skiArc=s.turnLoad=s.foot=s.charging=s.pivot=0;
  s.old={...u};s.tactic='等待落石';
  if(s.wave>0){s.wave=Math.max(0,s.wave-dt);return true}
  s.tactic='可以通行';
@@ -1549,7 +1549,7 @@ function fresh(){return {
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
  windId:null,windTime:0,windYaw:0,windReady:0,windLock:0,passId:null,passTime:0,windPasses:0,linkTime:0,pumpTime:0,tuckTap:0,surge:0,surgeCap:0,
  boostTotal:2.35,slings:0,links:0,pumps:0,snowTicks:0,snowMeters:0,carveGates:0,lineBoost:0,t:0,x:0,d:0,energy:0,boost:0,boosts:0,burst:0,boostFX:0,streak:0,bestStreak:0,bonus:0,goldCount:0,flowRate:0,energyRemainder:0,releaseTime:0,cleanAt:-100,
- speed:8.7,yaw:0,slip:0,edge:0,drive:0,stance:0,switchF:0,
+ speed:8.7,yaw:0,slip:0,edge:0,skiArc:0,drive:0,stance:0,switchF:0,
     points:0,arc:0,turns:0,bestArc:0,arcSide:0,arcLen:0,arcHelp:0,turnGate:0,turnTime:-9,beats:0,beatAt:-9,rhythm:0,
     fall:0,fallDir:0,fallSide:1,fails:0,why:'',rescue:'',safe:0,jolt:0,delay:0,
     air:0,airtime:0,loft:0,yawSpin:0,rate:0,spinStart:0,airGoal:0,angle:0,grab:0,grabTime:0,
@@ -1657,7 +1657,7 @@ function rescueRider(s){
   finished:false,hearts:1,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
   hunt:'',huntTime:0,retreat:'',exitAt:-10,gap:28,fracture:0,towing:false,eagle:false,monkey:false,
   bridge:0,rejoin:0,fall:0,safe:0,jolt:0,err:0,stumble:0,wallLock:0,landing:0,blocked:false,
-  speed:0,yaw:0,edge:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
+  speed:0,yaw:0,edge:0,skiArc:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
   yawSpin:0,spinStart:0,spin:0,somersault:0,angle:0,airtime:0,jumpLatch:false,flipHold:false,
   pivotV:0,half:0,ice:false,prevIce:false,boostFX:0,tipT:0,tactic:'等待起滑',advice:'',why:'',rescue:''
  })
@@ -1810,6 +1810,9 @@ function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
+ // Presentation only. Filter the skier's mass on the fixed clock so a
+ // reversal is smooth at any frame rate, including when seeking a replay.
+ if(alpineMode)s.skiArc=s.air||s.fall||s.onBox?0:approach(s.skiArc??s.edge,s.edge,17,dt);
  if(s.firstSlide?.lip){
   // Assist only the approach. Slow to a waiting point if the player is still
   // reading. The actual lip, flight, and landing use the normal park physics.

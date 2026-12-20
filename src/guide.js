@@ -59,7 +59,7 @@ const nextSpin=n=>n>=2?3:n+.5;
 const spinKeys=n=>({.5:'空格 E',1:'空格 C',1.5:'空格 Shift E',2:'空格 Shift C',3:'空格 Shift C E'})[n].split(' ');
 // All lessons use the same recorded inputs and pass conditions as live runs.
 const skiTopics=[
- ['平行弯','平行转弯 · 换外板'],['冲刺','压弯蓄能冲刺'],['制动','横滑与犁式制动'],
+ ['平行弯','平行转弯'],['冲刺','压弯蓄能冲刺'],['制动','横滑与犁式制动'],
  ['压转','双板板头压转'],['起跳','双板弹跳'],['转体','转体 360° · 交叉抓板'],
  ['防摔','回正再入弯'],['镜头','切换视角'],['跳台','跳台转体'],['空翻','大跳台后空翻'],
  ['换刃','平行换刃'],['短弯','点杖小回转']
@@ -555,7 +555,9 @@ function initGuide(){
 function guideReadout(s,index){
  const deg=n=>Math.round(Math.abs(n))+'°';
  switch(index){
-  case 0:return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
+  case 0:
+   if(alpineMode)return [deg(s.edge*63),abs(s.edge)<.05?'双板回平':s.edge<0?'右外板承重':'左外板承重'];
+   return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
   case 1:return s.boosts?[Math.round(s.speed*3.6)+' km/h',s.boost?'冲刺中':'滑出速度']:[s.energy+' / 100','冲刺能量'];
   case 2:return [Math.round(s.speed*3.6),'KM/H'];
   case 3:return [deg(s.yawSpin/rad),drillName(3)];

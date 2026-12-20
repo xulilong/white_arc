@@ -51,16 +51,31 @@ function poseSkier(s,ready,out,colors,female=keyframes[4].p===keyframes[4].alter
  const fold=smooth(0,.32,phase)*(1-smooth(.64,.98,phase)),grab=fold*clamp(s.grab||0);
  const sw=s.stance%2?-1:1;
  const t=ready?clockT:s.t,breath=Math.sin(t*1.9);
- const e=ready||flight||fall?0:clamp(s.edge*sw,-1,1);
+ const edge=ready||flight||fall?0:clamp(s.edge*sw,-1,1);
+ const e=ready||flight||fall?0:clamp((s.skiArc??s.edge)*sw,-1,1);
  const bite=abs(e),brake=ready||flight||fall?0:clamp((s.old?.y||0)*1.25);
  const wedge=ready?0:skiWedge(s);
  const tuck=ready||flight?0:clamp(s.tuck||0);
  const press=ready?0:clamp(s.press||0,-1,1);
  const load=ready?0:clamp(Math.max((s.charging||0)/.6,s.landing||0,brake*.76,tuck*.93,fold,fall?.67:0));
- const lean=ready?.027*breath:e*.47;
- const cy=(female?.865:.90)-.116*bite-.196*load-.104*grab+.009*breath;
- const hips=new V(lean,cy,.046+.123*load-.208*press+.030*bite);
- const roll=-e*.30,tilt=-.16-.27*load-.30*tuck-.40*grab-.053*bite;
+ // Feet lead the edge change. Only a sustained, loaded arc brings the
+ // pelvis all the way inside. On release retract the legs under the jacket.
+ const travel=ready||flight||fall?0:smooth(1,8,s.speed)*(1-wedge);
+ const pressure=ready||flight||fall?0:clamp(s.turnLoad??bite);
+ const release=travel*(1-smooth(.06,.94,bite))*clamp(1.62*pressure+
+  smooth(0,.13,s.rollOver||0)*smooth(.08,.72,abs((s.drive||0)-e*sw)));
+ const carve=bite*(.64+.24*travel+.12*smooth(.12,.82,pressure));
+ const side=sg(e),incline=carve*63*rad,ankleRoll=-edge*63*rad;
+ const cant=Math.sin(abs(ankleRoll)),rise=.062*cant-.024*(1-Math.cos(ankleRoll));
+ // Swing about the outside binding. The extended leg supports the arc,
+ // the inside knee folds forward. Keep the upper body quieter than the legs.
+ const reach=(female?.828:.863)-.196*load-.104*grab+.009*breath-
+  travel*.085*(1-.7*load)-.166*release+.112*carve;
+ const lean=ready?.027*breath:side*(reach*Math.sin(incline)-.10*carve);
+ const cy=.037+rise+reach*Math.cos(incline)-.042*carve;
+ const hips=new V(lean,cy,.046+.123*load-.208*press+.055*travel+.048*carve+.060*release);
+ const roll=-side*carve*(.57-.13*carve);
+ const tilt=-.16-.27*load-.30*tuck-.40*grab-travel*.17*(1-.7*load)-.19*release-.18*carve;
  const yaw=ready?.10+.049*breath:(s.slip||0)*(1-wedge)*.63+e*.19;
  const body=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(tilt,yaw,roll,'YZX'));
  const core=body.clone().multiply(skiBasis(b[17],b[18]).transpose());
@@ -73,12 +88,16 @@ function poseSkier(s,ready,out,colors,female=keyframes[4].p===keyframes[4].alter
  for(let i=0;i<2;i++){
   const k=2*i-1,h=i*5,a=10+3*i;
   const inner=Math.max(0,e*k),spread=.164+.038*bite+.103*wedge+.022*load;
-  const ankleRoll=-e*.76,tip=k*(.246*wedge+.47*grab-.063*fold);
+  const tip=k*(.246*wedge+.47*grab-.063*fold);
   const pitch=.21*fold+.25*grab*k-.27*press;
   const rotation=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(pitch,tip,ankleRoll,'YXZ'));
-  const foot=new V(k*spread,.037+.062*Math.sin(abs(ankleRoll))+.77*abs(Math.sin(.27*press))+.12*grab*(1+k),-.139*inner+.047*k*fold);
+  const foot=new V(k*spread,.037+rise+.77*abs(Math.sin(.27*press))+.12*grab*(1+k),-.139*inner+.047*k*fold);
   const ank=skiRotate(new V(0,.112,.032),rotation).add(foot);
-  const hip=joint(h+4),knee=skiBend(ank,hip,new V(.38*e+.05*k,.06,-1),female?.395:.409,female?.413:.425);
+  // The source suit is side-on, so use symmetric pelvis sockets rather
+  // than inheriting the snowboarder's staggered front and rear hips.
+  const hip=skiRotate(new V(k*(female?.11:.104),0,0),body).add(hips);
+  if(carve<.36)hip.lerp(joint(h+4),1-smooth(0,.36,carve));
+  const knee=skiBend(ank,hip,new V(.07*e+.05*k*(1-bite),.06,-1),female?.395:.409,female?.413:.425);
   const shoe=rotation.clone().multiply(skiBasis(new V().crossVectors(b[h+1],Y),Y).transpose());
   bind(i?boot2:boot,i?shin2:shin,b[h],foot,shoe);
   bone(i?shin2:shin,i?thigh2:thigh,b[h+2],b[h+3],ank,knee);
@@ -87,7 +106,9 @@ function poseSkier(s,ready,out,colors,female=keyframes[4].p===keyframes[4].alter
   const short=s.rhythm===2&&s.beats&&s.beatSide===k?1-smooth(.04,.32,s.t-s.beatAt):0;
   const plant=ready||flight?0:Math.max(short,clamp((s.rollOver||0)/.24)*Math.max(0,k*(s.drive||0)));
   const push=ready||s.stop||flight?0:clamp(1-s.d/4);
-  const wrist=shoulder.clone().add(new V(k*(.188+.124*bite+.22*fold-.27*tuck),-.326+.17*tuck+.115*fold-.115*inner,-.31-.12*tuck+.59*push-.074*plant));
+  const outside=bite-inner;
+  const wrist=shoulder.clone().add(new V(k*(.188+.208*outside+.034*inner+.22*fold-.27*tuck),
+   -.326+.17*tuck+.115*fold-.129*inner+.098*outside,-.31-.12*tuck+.59*push-.074*plant+.095*inner));
   if(!i&&grab)wrist.lerp(new V(-.095,foot.y+.09,-.26),grab);
   const elbow=skiBend(shoulder,wrist,new V(k*.73,-.83,.67),female?.293:.309,female?.269:.284);
   const upper=i?sleeve2:sleeve,lower=i?cuff2:cuff;
@@ -95,8 +116,11 @@ function poseSkier(s,ready,out,colors,female=keyframes[4].p===keyframes[4].alter
   bone(lower,i?neck:sleeve2,b[a+1],b[a+2],elbow,wrist);
   const hand=wrist.clone().lerp(elbow,-.24);
   const len=female?1.104:1.17;
-  const down=Math.min(.99,Math.max(.08,(hand.y-.012)/len))*(1-.43*tuck-.41*fold-.11*bite);
-  const lateral=k*(.146+.15*inner+.07*fold),trail=Math.sqrt(Math.max(0,1-down*down-lateral*lateral));
+  // Sweep the outside pole clear of the loaded knee instead of dropping
+  // its basket between the skis. The downhill hand can still plant.
+  const sweep=outside*travel*(1-plant);
+  const down=Math.min(.99,Math.max(.08,(hand.y-.012)/len))*(1-.43*tuck-.41*fold-.11*bite-.38*sweep);
+  const lateral=k*(.146+.15*inner+.07*fold+.46*sweep),trail=Math.sqrt(Math.max(0,1-down*down-lateral*lateral));
   const pole=new V(lateral,-down,trail*(1-.93*plant)).normalize();
   if(!flight&&-pole.y*len>hand.y){pole.y=-(hand.y-.008)/len;pole.z=Math.sqrt(Math.max(0,1-pole.y*pole.y-lateral*lateral))}
   parts.push({foot,rotation,hand,pole,len})

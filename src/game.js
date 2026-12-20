@@ -388,7 +388,7 @@ function schoolJump(s){
  const d=s.firstSlide.lip=s.d+34;
  const margin=halfAt(d)-5;
  s.x=clamp(s.x,centerAt(d)-margin,centerAt(d)+margin);
- s.yaw=s.edge=s.drive=s.slip=0;
+ s.yaw=s.edge=s.skiArc=s.drive=s.slip=0;
  gates=[];features=[{kind:'jump',x:s.x,d,side:1,len:9,r:4,height:.95}];
  if(typeof rebuild==='function')rebuild()
 }

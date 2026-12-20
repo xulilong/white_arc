@@ -88,7 +88,7 @@
 #hud .trickStick:is([data-gesture="→"],[data-gesture="←"]):after{top:19%;--reach:calc(var(--unit)*.85);font-size:calc(var(--unit)*.22)}
 #hud .trickStick:is([data-gesture="↑"],[data-gesture="↓"]):after{left:83%;--reach:calc(var(--unit)*.72);font-size:calc(var(--unit)*.22)}
 @media(prefers-reduced-motion:no-preference){
- :is(.teaching,.firstRide) #hud :is([data-gesture="→"],[data-gesture="←"],[data-gesture="↓"],[data-gesture="↑"],[data-gesture="↙"],[data-gesture="↘"]):after{animation:teachSwipe 1.1s ease-out infinite}
+ :is(.teaching,.firstRide,.practicing) #hud :is([data-gesture="→"],[data-gesture="←"],[data-gesture="↓"],[data-gesture="↑"],[data-gesture="↙"],[data-gesture="↘"]):after{animation:teachSwipe 1.1s ease-out infinite}
  @keyframes teachSwipe{0%{transform:translate(-50%,-50%);opacity:.5}52%,89%{opacity:1}100%{opacity:.25}}
 }
 #coachLive{position:absolute;left:50%;top:max(2.6vh,env(safe-area-inset-top));transform:translateX(-50%);font-size:clamp(12px,min(1.4vw,3.1vh),21px);
@@ -150,4 +150,49 @@ body.firstRide #hud nav #skipFirst{width:auto;padding:0 1.25em;font-size:clamp(1
  .coachLesson{width:20.9em}
  #academy #coachSteps button{padding:0 .76em;gap:.46em}
  .coaching #logo{visibility:hidden}
+}
+
+/* The example and the live exercise share one set of gesture targets. */
+#practiceDock,.practicing :is(#help,#sound,#logo,#status,#objective,#panic){display:none}
+.practicing #hud header{justify-content:flex-end}
+.practicing #practiceDock{display:flex;position:absolute;left:var(--m);top:max(2.6vh,env(safe-area-inset-top));gap:3px;font-size:clamp(13px,min(1.55vw,3.45vh),22px)}
+#practiceDock button,#drillGo,#academy #airHelp,#academy #airClose{
+ pointer-events:auto;color:white;padding:0 1em;min-height:max(36px,2.85em);font-weight:850;font-style:italic;
+ background:linear-gradient(115deg,#061a36ee,#163b57e6);border-bottom:3px solid #5187a2;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#practiceDock #watchMove{color:var(--aqua);border-color:currentColor}
+#drillGo{position:absolute;z-index:3;left:50%;bottom:max(5vh,env(safe-area-inset-bottom));transform:translateX(-50%);min-width:min(27vw,12em);font-size:clamp(15px,min(2.1vw,4vh),28px)}
+#drillGo,#academy #airClose{background:linear-gradient(104deg,#f1ff65,#ccff24);color:#052039;border-color:#80a423}
+#drillGo:active{transform:translateX(-50%) scale(.96)}
+.practicing #coachLive{min-width:20em;max-width:47vw;white-space:normal;line-height:1.25}
+.practicing #coachLive:after{height:4px;inset-inline:1em;transform:none;--done:calc(var(--stage)*100% / 3);
+ background:linear-gradient(90deg,var(--aqua) var(--done),var(--lime) var(--done) calc(var(--done) + var(--part)*100% / 3),#476987 0);
+ mask:repeating-linear-gradient(105deg,#000 0 calc(33.333% - 3px),transparent 0 33.333%)}
+.practicing #liveKeys{white-space:nowrap}
+#spinPick{display:flex;flex:1;gap:2px;justify-content:center;margin-inline:.55em;height:88%}
+#academy #spinPick button{flex:1;font:italic 900 1.12em Arial;background:#0e2b4be6;transform:skew(-9deg)}
+#academy #spinPick button[aria-pressed=true]{color:#02213c;background:var(--lime)}
+.coachIndex:has(#spinPick:not([hidden])) #coachTitle{font-size:1.25em}
+#academy #airHelp{color:var(--aqua);font-size:1em;border:0;min-height:2.55em;padding:0 .9em;white-space:nowrap}
+.coachRead:has(#airHelp:not([hidden])){background:#031c37bb;white-space:nowrap;min-width:max-content;position:relative;left:50%;transform:translateX(-50%);padding-left:.85em;clip-path:var(--slant)}
+#flightCard{color:white;border:0;inset:0;margin:auto;pointer-events:auto;width:min(89vw,32em);max-height:90dvh;background:linear-gradient(112deg,#112f4f,#03162d);padding:1.4em 1.9em;border-left:4px solid var(--aqua);font-size:clamp(13px,min(1.5vw,3.6vh),19px)}
+#flightCard::backdrop{background:#01142ace}
+#flightCard p{margin:0 0 1em;line-height:1.5}
+#flightCard b{display:block;color:var(--aqua);font-size:1.13em;font-style:italic}
+#academy #airClose{width:60%;margin:auto}
+#hud #jump[data-gesture="→"]{--dx:1}
+#hud #jump:is([data-gesture="→"],[data-gesture="←"]):after{--reach:calc(var(--unit)*var(--turnReach,.78))}
+@media(max-aspect-ratio:1.04){
+ .practicing #coachLive{min-width:0;max-width:none;width:90vw}
+ .practicing #practiceDock{top:max(14px,env(safe-area-inset-top))}
+ #drillGo{bottom:calc(var(--pressBase) + var(--trickSize) + 1.3em);min-width:10em}
+ .coachDemo .coachRead:has(#airHelp:not([hidden])){position:absolute;top:100%;min-width:84%}
+}
+@media(max-height:440px) and (orientation:landscape){
+ #practiceDock button{padding:0 .79em}
+ .practicing #coachLive{min-width:0;width:min(46vw,26em);left:52%;padding-inline:1.18em}
+ #coachSteps button span{white-space:normal}
+ .coachRead:has(#airHelp:not([hidden])){font-size:.96em}
+ #flightCard{padding:1em 1.8em}
+ #flightCard p{margin-bottom:.55em}
+ #flightCard b{display:inline-block;margin-right:.9em}
 }

@@ -9,9 +9,9 @@ function showPause(s){
  const adventure=matchType==='adventure',clinic=matchType==='clinic';
  ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');
  vis('reviewBtn',clip.length>6);
- ui('restartLabel',matchType==='school'?'从头练习':'重新出发');
+ ui('restartLabel',s.practiceIndex!=null?'重新跟练':matchType==='school'?'从头练习':'重新出发');
  ui('pauseMode',({adventure:'雪道冒险',clinic:'动作练习',race:'电脑竞速',school:'新手课',free:'自由滑',career:'生涯赛'})[matchType]+'　/　'+strtime(s.t));
- ui('pauseMap',adventure?journeyZone(s.d):course.name);ui('pauseSegment',adventure?bestText(s):SECTIONS[s.section]);
+ ui('pauseMap',s.practiceIndex!=null?drillName(s.practiceIndex):adventure?journeyZone(s.d):course.name);ui('pauseSegment',adventure?bestText(s):SECTIONS[s.section]);
  $('pauseFill').parentElement.hidden=adventure;
  if(!adventure){
   $('pauseFill').style.width=(clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%';
@@ -19,7 +19,7 @@ function showPause(s){
  }
  const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
   matchType==='school'?(s.firstSlide?'首滑 '+(lesson+1)+' / '+firstMoves.length:'进阶练习 '+(lesson+1-firstMoves.length)+' / '+(lessons.length-firstMoves.length)):'已滑 '+Math.round(s.snowMeters)+' m';
- ui('intro',adventure?'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心':clinic?'自动重复练习':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
+ ui('intro',adventure?'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心':clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
  $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
  pausePage(false);drawNow=true
 }

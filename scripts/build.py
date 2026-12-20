@@ -224,8 +224,6 @@ def fast_pages(page, rooms, hd):
     middle_css, last_css = rest_css.split(read(SRC / "ui" / "shop.css"))
     # Start the first-ride and fitting styles in parallel with the engine.
     # Keep their original cascade order and avoid inflating the JS payload.
-    start = first_css.index("#race{")
-    ride_controls = first_css[start:]
     skin_urls = {}
     def late_css(name, css=None):
         if css is None:
@@ -237,12 +235,9 @@ def fast_pages(page, rooms, hd):
                 f"{key}.fetchPriority='low';{key}.href=" + json.dumps(url) + ";"
                 f"{key}.onerror=()=>{{{key}.onerror=null;{key}.href+='&retry=1'}};"
                 f"document.head.appendChild({key});\n")
-    def inline_css(css):
-        return ("document.head.appendChild(document.createElement('style')).textContent="
-                + json.dumps(compact_css(css), ensure_ascii=False) + ";\n")
     head = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + compact_css(m[1]) + "</style>", head, flags=re.S)
     shell = head + tail
-    styles = (inline_css(first_css[:start]) + late_css("controls", ride_controls)
+    styles = (late_css("controls", first_css)
               + late_css("net") + late_css("menus", middle_css)
               + late_css("shop") + late_css("sports", last_css))
     # Only load the WebRTC client when a rider opts into a friend room.

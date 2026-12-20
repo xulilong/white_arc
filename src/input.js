@@ -228,6 +228,8 @@ function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
 function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready',preview=mode==='help';
+ document.body.classList.toggle('practicing',mode==='run'&&state.practiceIndex!=null);
+ vis('drillGo',false);
  const first=mode==='run'&&!!state.firstSlide;
  document.body.classList.toggle('firstRide',first);document.body.classList.toggle('firstJump',first&&!!state.firstSlide.lip);vis('skipFirst',first);
  if(ready)touchUI=smallDevice||innerWidth<=670;
@@ -431,11 +433,7 @@ function play(computer=false,introRace=false,drillIndex=null){
  }
 
  if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
-  // Keep the source chapter after the success cue clears practiceDrill.
-  const index=matchType==='clinic'?(bigLesson?9:8):drillIndex;
-  state.practiceIndex=index;practiceDrill={index,lens};
-  if(matchType==='clinic')state.speed=14;
-  if(index===1)state.energy=82;
+  prepareDrill(state,drillIndex??(bigLesson?9:8));
  }
  if(matchType==='school')prepareSchool(state);
  if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
@@ -536,6 +534,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey||!keysValid.includes(k))return;
  if(k==='Tab'&&mode!=='run')return;e.preventDefault();if(e.repeat)return;
+ if(mode==='run'&&k==='Enter'&&!$('drillGo').hidden){$('drillGo').click();return}
  if(k==='KeyH'){openGuide();return}
  if(k==='KeyR'&&mode!=='ready'){if(!online())restartRun();return}
  if(mode==='run'){
@@ -556,7 +555,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&webVideo)f
 host.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(mode==='run')overlay('pause');$('boot').classList.remove('fade');vis('boot',true);bootInterrupted();syncAudio()});
 host.addEventListener('webglcontextrestored',()=>{lost=false;bootRestored(launchDone);syncAudio();drawNow=true});
 function coachHUD(s){
- const cue=liveCoach(s),won=s.drillWon!=null&&s.t-s.wonAt<1.9;
+ const cue=liveCoach(s),won=s.drillWon!=null;
  const active=!!cue||won;
  if(document.body.classList.contains('coaching')!==active)document.body.classList.toggle('coaching',active);
  vis('coachLive',active);
@@ -573,7 +572,13 @@ function coachHUD(s){
   if(s.firstSlide&&box.dataset.part!==String(lesson)){
    box.dataset.part=lesson;document.body.classList.toggle('firstJump',!!s.firstSlide.lip)
   }
- }else ui('liveTitle',drills[s.practiceIndex].title);
+ }else{
+  const done=won||!!s.drillMiss,part=practicePart(s,cue);
+  ui('liveTitle',drillName(s.practiceIndex)+'　'+(won?'已掌握':s.drillMiss?'再试试':(s.drillHeld?'轮到你 ':'跟练 ')+(part+1)+' / 3'));
+  box.style.setProperty('--stage',part);
+  vis('drillGo',done);
+  if(done)ui('drillGo',s.drillMiss?'再练一次　›':nextGoal(s)+'　›')
+ }
  const signature=cue?cue.id+cue.buttons.join():'won';
  if(box.dataset.step!==signature){
   box.dataset.step=signature;
@@ -589,7 +594,7 @@ function coachHUD(s){
    el.classList.toggle('down',!!down)
   }
  }
- ui('liveHint',won?'✓  动作完成　'+(matchType==='clinic'?'准备下次试跳':'继续自由滑行'):cue.label);
+ ui('liveHint',won?drillResult(s):cue.label);
  box.style.setProperty('--part',won?1:cue.progress)
 }
 function escapeCue(s){
@@ -765,7 +770,7 @@ function update(s,u){
  $('hint').classList.toggle('chasing',chaseHint);
  if(chaseHint)$('hint').style.setProperty('--chase',100*s.chaseWindow/2.6+'%');
  if(touchUI)drawHands(s,u);
- if(practiceDrill||matchType==='school'||s.drillWon!=null&&(s.t-s.wonAt<1.9||!$('coachLive').hidden))coachHUD(s)
+ if(s.practiceIndex!=null||matchType==='school')coachHUD(s)
 }
 function moveTrickCap(id,cap){
  const el=$(id);
@@ -841,6 +846,7 @@ function frame(now){
    const hunt=s.hunt,rings=s.rings,rock=s.rockD,wave=s.wave,sparks=s.sparks;
    const beforeTicks=s.snowTicks,beforeMeters=s.snowMeters;
    while(acc>=DT&&!s.finished){
+    if(s.practiceIndex!=null&&(s.drillHeld=holdDrill(s,u))){acc=0;break}
     if(online())queueInput(s,u);
     stepRace(s,u);
     if(practiceDrill)checkPractice(s,u);
@@ -849,10 +855,6 @@ function frame(now){
     trainingStep(s);remember(s);acc-=DT;
     // A single display frame can contain both the lip and the first air tick.
     if(acc>=DT&&(hands.size||popTap))u=input()
-   }
-   if(matchType==='clinic'&&((s.d>96&&!s.air)||s.t>9||s.fall&&s.fall<.5)){
-    play(true);
-    requestAnimationFrame(frame);return
    }
    if(!online()&&matchType!=='clinic')logSnow(s.snowTicks-beforeTicks,s.snowMeters-beforeMeters);
    if(s.fails!==falls)pulse(137,.41,.21,39);else if(s.impact&&!wasImpact)pulse(198,.19,.12,62);else if(s.savedHits>saves)pulse(386,.13,.05,710);else if(s.pass>passed)pulse(900,.19,.056,1340);else if(s.combo>comb&&!(matchType==='adventure'&&quietSlope(s.d)))pulse(610,.12,.035,844);

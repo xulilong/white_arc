@@ -108,3 +108,45 @@ for(touchUI of [false,true]){
  assert.equal(liveCoach(beginner),null)
 }
 console.log(tested+' in-game demos and targeted practice checks OK');
+
+// The selected target must affect actual takeoff, not just the label. Hold
+// the approach for longer than the old auto-restart guard, then try one jump.
+function spinAttempt(target,turns,speed=14){
+ spinTarget=target;matchType='clinic';bigLesson=bigDrill(8);setTrack(1);
+ const clip=demoClip(8),demo=clip.at(-1);
+ assert.equal(demo.maxSpin,360*target);assert.equal(demo.fails,0);
+ const rider=fresh();prepareDrill(rider,8);rider.speed=speed;
+ function tick(u){
+  if(holdDrill(rider,u))return;
+  step(rider,u);if(practiceDrill)checkPractice(rider,u)
+ }
+ for(let i=0;i<2400;i++)tick(blank());
+ assert(rider.d>=14&&rider.d<14.2);assert(holdDrill(rider,blank()));
+ const parked=rider.t;parkDrill(rider);
+ assert(sameDrill(rider,8));assert(!sameDrill(rider,9));tick(blank());assert.equal(rider.t,parked);
+ for(let n=0;n<1600;n++)tick({...blank(),jump:!rider.air,spin:turns});
+ const time=rider.t;tick(blank());assert.equal(rider.t,time);
+ assert(!sameDrill(rider,8));return rider
+}
+for(const n of [1,2,3]){
+ const rider=spinAttempt(n,-n);
+ assert.equal(rider.drillWon,8);assert.equal(rider.maxSpin,n*360);
+ assert.equal(rider.airs,1)
+}
+const slowJump=spinAttempt(3,3,4);
+assert.equal(slowJump.maxSpin,720);assert(slowJump.airtime<1.48);
+assert.match(slowJump.drillMiss,/滞空/);
+const shortSwipe=spinAttempt(3,1);
+assert.equal(shortSwipe.maxSpin,360);assert.match(shortSwipe.drillMiss,/360°/);
+assert(shortSwipe.drillWon==null);assert.equal(spinLimit(1.4,2),1.5);
+assert.equal(spinLimit(2,1.479),2);assert.equal(spinLimit(2,1.48),3);
+const inwardClip=demoClip(8,true);
+assert(inwardClip.some(s=>s.air&&s.spin<0));assert.equal(inwardClip.at(-1).maxSpin,1080);
+const early=fresh();prepareDrill(early,8);
+for(let n=0;n<450&&!early.drillMiss;n++){
+ const u=n<83?{...blank(),jump:true,spin:3}:blank();
+ if(!holdDrill(early,u)){step(early,u);checkPractice(early,u)}
+}
+assert.match(early.drillMiss,/起跳太早/);
+spinTarget=1;practiceDrill=null;
+console.log('Practice waits for input, resumes, and grades real 360/720/1080 landings and misses');

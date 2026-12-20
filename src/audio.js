@@ -176,7 +176,7 @@ function updateAudio(s){
  const countdown=mode==='run'&&online()&&s.t===0;
  if(a.counting&&!countdown){a.counting=false;startTheme()}
  a.counting=countdown;
- const v=riding&&!countdown?s.speed/14:0;
+ const v=riding&&!countdown&&!s.drillHeld?s.speed/14:0;
  const board=save.snowVolume/8,grip=s.air?0:v*board;
  const edge=abs(s.edge),slip=abs(s.slip),fall=s.fall>0?1:0;
  const set=(param,value)=>param.setTargetAtTime(value,t,.065);

@@ -13,13 +13,14 @@
   <div class="coachIndex">
    <button id="coachPrev" aria-label="上个动作"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
    <h2 id="coachTitle" tabindex="-1"></h2><span id="coachNumber"></span>
+   <div id="spinPick" hidden aria-label="目标转体角度"><button>360°</button><button>720°</button><button>1080°</button></div>
    <button id="coachNext" aria-label="下个动作"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div id="coachSteps" role="group" aria-label="选择示范步骤"></div>
  </div>
  <div class="coachKeysNow"><b id="coachHint"></b><strong id="coachChord"></strong></div>
  <div class="coachDemo">
-  <div class="coachRead"><span id="coachValue"></span><small id="coachUnit"></small></div>
+  <div class="coachRead"><span id="coachValue"></span><small id="coachUnit"></small><button id="airHelp">腾空要领 ›</button></div>
   <div class="coachTimeline">
    <button id="coachPlay" aria-label="暂停示范">
     <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
@@ -30,6 +31,7 @@
   </div>
  <button id="coachPractice"><span id="coachAction"></span><svg viewBox="0 0 30 24"><path d="M4 4l7 8-7 8m11-16 7 8-7 8"/></svg></button>
  </div>
+ <dialog id="flightCard" aria-label="腾空要领"><div></div><button id="airClose">返回示范</button></dialog>
  <dialog id="coachLibrary" aria-label="选择动作">
   <div>选择动作<button id="coachClose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
   <div id="coachTabs"></div>

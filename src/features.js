@@ -10,9 +10,160 @@ function oval(part,x,y,z,a,h,w,tilt,color){
   part.q(coord(t,v),coord(t1,v),coord(t1,v1),coord(t,v1),dim(color,.81+.19*Math.sin(v)+.09*Math.sin(t)))
  }
 }
+// Connect elliptical cross-sections with shared vertices. Longitudinal
+// profiles let the joints, fur markings and fabric hems follow the anatomy.
+function profileMesh(b,axis,rows,tone,N=12,material=-9){
+ let last=-1;
+ for(const [x,y,z,u,v,colour=tone] of rows){
+  const first=b.pos.length/3;
+  for(let i=0;i<N;i++){
+   const a=i*TWO/N,c=Math.cos(a),s=Math.sin(a);
+   if(axis===0)b.pos.push(x,y+u*c,z+v*s);
+   else if(axis===1)b.pos.push(x+u*c,y,z+v*s);
+   else b.pos.push(x+u*c,y+v*s,z);
+   const light=axis===0?.78+.29*c-.09*s:axis===1?.83-.145*c-.087*s:.84+.22*s-.12*c;
+   const colr=axis===0&&c<-.4?dim(colour,.84):colour;
+   b.rgb.push(colr[0]*light,colr[1]*light,colr[2]*light);b.uv.push(material,i/N);
+   const j=(i+1)%N;
+   if(last>=0)b.idx.push(last+i,last+j,first+j,last+i,first+j,first+i)
+  }
+  last=first
+ }
+}
+function joint(b,a,e,r0,r1,tone,n=8,crease=false){
+ const [x,y,z]=e.map((q,i)=>q-a[i]),length=Math.hypot(x,y,z)||1;
+ const perp=Math.hypot(x,y),u=perp<.0001?1:y/perp,v=perp<.0001?0:-x/perp;
+ const tx=-v*z/length,ty=u*z/length,tz=(v*x-u*y)/length;
+ const row=crease?[[-.06,.41],[.04,.94],[.26,1.04],[.58,.97],[.63,.91],[.68,1.04],[.91,1],[1,.91],[1.03,.4]]:
+  [[-.035,.26],[.03,.95],[.36,1.02],[.95,.94],[1.02,.24]];
+ let last=-1;
+ for(const [t,scale] of row){
+  const first=b.pos.length/3;
+  for(let i=0;i<n;i++){
+   const angle=TWO*i/n,c=Math.cos(angle),s=Math.sin(angle),radius=mix(r0,r1,t)*scale;
+   const nx=c*u+s*tx,ny=c*v+s*ty;
+   b.pos.push(a[0]+t*x+nx*radius,a[1]+t*y+ny*radius,a[2]+t*z+s*tz*radius);
+   const l=(.81+.24*ny-.12*nx)*(.51+.48*scale);
+   b.rgb.push(tone[0]*l,tone[1]*l,tone[2]*l);b.uv.push(-9,t);
+   const j=(i+1)%n;
+   if(last>=0)b.idx.push(last+i,last+j,first+j,last+i,first+j,first+i)
+  }
+  last=first
+ }
+}
+// Soft contact ellipses sit on the sampled snow plane. Vertex alpha
+// falls off at the perimeter without sampling a separate texture.
+const groundedMat=shader('varying vec2 local;void main(){local=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ 'varying vec2 local;void main(){float q=clamp(1.-dot(local,local),0.,1.);gl_FragColor=vec4(.031,.09,.19,.49*q*q);}',
+ {},{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});
+function contactPatch(group,w,l){
+ const b=new Batch();
+ b.q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],white);
+ const o=b.build(groundedMat,group);o.scale.set(w,1,l);o.position.y=.042;return o
+}
+function animalRig(group,species,tint=1){
+ const root=new T.Group(),body=new Batch(),tail=new Batch(),legs=[];
+ group.add(root);
+ const deer=species==='herd',wolf=species==='wolf',fox=species==='fox',hare=species==='hare';
+ const fur=dim(col(deer?0xa5714a:wolf?0x677386:fox?0xc86128:0xd5dee5),tint);
+ const cream=col(wolf?0xc9d4d6:hare?0xfbfaf5:0xf1debf),dark=col(wolf?0x273344:0x312526),boot=hare?col(0x93a3b5):dark;
+ const spine=deer?1.05:wolf?.78:fox?.51:.31;
+ const L=deer?.7:wolf?.64:fox?.4:.255,H=deer?.332:wolf?.29:fox?.165:.164;
+ const mark=dim(fur,.71),u=deer?1.13:wolf?1:fox?.66:.51;
+ const back=(a,b,h,w,c=fur)=>[a*L,spine+H*b,0,h*H,w*H,c];
+ profileMesh(body,0,[back(-1.07,.1,.1,.13),back(-.88,.04,.81,.71),back(-.57,.06,.97,.78),back(-.24,.12,.82,.71),
+  back(.2,.02,.94,.85),back(.58,0,1.08,.81),back(.84,.14,.9,.64),back(1,.39,.51,.44)],fur);
+ profileMesh(body,0,[back(-.9,.65,.07,.08),back(-.6,.84,.21,.41),back(.03,.89,.132,.35),back(.55,.91,.23,.48),back(.91,.79,.1,.18)],hare?cream:mark,9);
+ const X=deer?.88:wolf?.92:fox?.58:.275,Y=deer?1.79:wolf?1.146:fox?.75:.52;
+ const head=(a,b,h,w,c=fur)=>[X+a*u,Y+b*u,0,h*u,w*u,c];
+ const chest=[L*.63,spine+.16*H,0];
+ joint(body,chest,[X-.04*u,Y,0],H*.87,.144*u,fur,11);
+ joint(body,[L*.82,spine-.42*H,0],[X+.012*u,Y-.04*u,0],H*.47,.112*u,deer?dim(fur,1.18):cream,10);
+ profileMesh(body,0,[head(-.26,.06,.05,.041),head(-.16,.025,.19,.172),head(-.04,0,.216,.175),
+  head(.11,-.02,.178,.146),head(.2,-.066,.117,.106),head(hare?.243:.368,-.121,.062,.064)],fur,12);
+ const snout=hare?.236:.357;
+ profileMesh(body,0,[head(.05,-.098,.073,.138),head(.21,-.143,.063,.106),head(snout,-.16,.034,.059)],cream,10);
+ profileMesh(body,0,[head(snout-.027,-.094,.048,.061),head(snout+.019,-.091,.046,.056),head(snout+.038,-.1,.021,.024)],boot,8);
+ for(const s of [-1,1]){
+  const eye=[X+.115*u,Y+.023*u,s*.142*u];
+  oval(body,...eye,.034*u,.023*u,.018*u,.21,navy);
+  oval(body,eye[0]+.012*u,eye[1]+.007*u,eye[2]+s*.014*u,.009*u,.008*u,.008*u,0,white);
+  const ear=hare?.69:deer?.273:.245;
+  const pt=(t,x,w)=>[X+u*(-.062+x-.14*t),Y+u*(.109+t*ear),s*u*(.097+w+t*(deer?.186:.082))];
+  profileMesh(body,1,[[...pt(0,0,0),.103*u,.074*u],[...pt(.33,0,0),.091*u,.06*u],
+   [...pt(.82,0,0),.04*u,.03*u,hare?mark:dark],[...pt(1,0,0),.003,.002,dark]],hare?fur:mark,8);
+  body.q(pt(.17,.073,-.038),pt(.22,.072,.048),pt(.93,.018,0),pt(.17,.073,-.038),hare?col(0xd7a6a2):dim(dark,1.3));
+  if(deer&&tint>.84){
+   let antler=[X-.06,Y+.17,s*.09];
+   for(let j=0;j<4;j++){
+    const tip=[X-.12-j*.065,Y+.36+j*.108,s*(.14+j*.09)];
+    joint(body,antler,tip,.033-.005*j,.029-.005*j,dark,6);
+    if(j)joint(body,antler,[tip[0]+.152,tip[1]+.09,tip[2]-.05*s],.019,.004,dark,5);
+    antler=tip
+   }
+  }
+  for(const front of [-1,1]){
+   const piece=new Batch(),hip=spine-H*.19;
+   const knee=[(front>0?-.028:.13)*u,-hip*.44,0],ankle=[(front>0?-.01:-.125)*u,-hip*.74,0],toe=[0,-hip+.044*u,0];
+   joint(piece,[0,0,0],knee,H*(front===1?.42:.59),H*(deer?.17:.31),fur);
+   joint(piece,knee,ankle,H*(front===1?.19:.29),.043*u,deer?mark:fox?dark:fur);
+   joint(piece,ankle,toe,.043*u,.034*u,deer?dark:fox?dark:cream);
+   oval(piece,.032*u,-hip+.058*u,0,(deer?.068:hare?.145:.096)*u,.056*u,.056*u,.015,boot);
+   const paw=piece.build(geoMat,root);paw.position.set(L*(front>0?.64:-.659),hip,H*.45*s);legs.push({paw,k:s,front})
+  }
+ }
+ profileMesh(tail,0,deer||hare?[[.05,.06,0,.045,.047],[-.07,.028,0,.09,.076],[-.18,-.1,0,.025,.035]]:
+  [[0,0,0,.08*u,.08*u],[-.33*u,-.09*u,0,.147*u,.113*u],[-.54*u,-.14*u,0,.178*u,.144*u],[-.81*u,-.201*u,0,.135*u,.11*u],[-.89*u,-.216*u,0,.121*u,.094*u,fox?cream:dark],[-1.11*u,-.199*u,0,.003,.003,fox?cream:dark]],deer||hare?cream:fur,10);
+ const plume=tail.build(geoMat,root);plume.position.set(-.94*L,spine+.53*H,0);
+ body.build(geoMat,root);
+ return {root,legs,plume}
+}
+function runningRig(rig,gait,gain){
+ const {plume,legs}=rig;
+ plume.rotation.z=.22*Math.sin(gait+.55);plume.rotation.y=.19*Math.cos(gait);
+ for(const {paw,k,front} of legs)paw.rotation.z=gain*front*Math.cos(gait+.38*k)+.081*front
+}
 const wildlife=[];
+// White snowflakes mark a rideable ice sheet. Only open fractures use
+// red and white streamers and a striped lip that stays put as it breaks.
+function iceMark(b,emit,d,x,side){
+ const y=heightAt(d),z=-d;
+ const cyan=col(0x32ebff),ink=col(0x063a58);
+ b.box(x,y-.28,z,.075,1.41,.067,steel);
+ const p=(a,h,v=0)=>[x+a,y+1.09+h,z+v];
+ const diamond=(r,v,c)=>b.q(p(-r,0,v),p(0,r,v),p(r,0,v),p(0,-r,v),c);
+ diamond(.57,0,cyan);diamond(.51,.024,ink);
+ for(let j=0;j<6;j++){
+  const co=Math.cos(PI*j/3),si=Math.sin(PI*j/3);
+  const tip=(r,u=0)=>p(co*r-si*u,si*r+co*u,.051);
+  b.tube(tip(0),tip(.34),.051,white,true);
+  for(const s of [-1,1])b.tube(tip(.185),tip(.258,.079*s),.035,white,true)
+ }
+ emit(x,y+.33,z,2.2,[.025,.8,1]);
+ for(let i=0;i<2;i++){
+  const a=side*(.6+i*.58),pos=(u,m)=>[x+u,heightAt(m)+.055,-m];
+  for(const t of [-1,1])b.tube(pos(a,d+t*.5),pos(a+side*.43,d),.149,cyan,true)
+ }
+}
 function buildCourseArt(b,group,from,to,emit,trees){
  const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
+ if(matchType==='adventure'||mapID===0){
+  for(let m=from;m<to;m++){
+   const k=mapID===0&&matchType!=='adventure'?+(m>=870&&m<1170)*3:naturalIce(m);
+   if(!k)continue;
+   const start=k===3?m===870:naturalIce(m-1)!==k;
+   if(!start&&m%9!==0)continue;
+   for(const side of [-1,1]){
+    if(k===2&&side>0)continue;
+    const x=centerAt(m)+side*(k===3?4.85:k===2?5:halfAt(m)*iceShoulder),y=heightAt(m);
+    if(start)iceMark(b,emit,m,x,side);
+    else{
+     b.box(x,y-.04,-m,.065,.32,.07,navy);b.box(x,y+.24,-m,.086,.14,.09,cyan);
+     emit(x,y+.39,-m,1.26,[.065,.76,.92])
+    }
+   }
+  }
+ }
  for(const f of features){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
@@ -136,6 +287,7 @@ function buildCourseArt(b,group,from,to,emit,trees){
     emit(m,y+1.61,z,2.6,[1,.31,.04])
    }
   }else if(kind==='ice'){
+   for(const side of [-1,1])iceMark(b,emit,d-18,centerAt(d-18)+f.off+side*r,side);
    for(let l=d-18;l<=d+18;l+=6)for(let side of [-1,1]){
     const m=centerAt(l)+f.off+side*r,h=heightAt(l);
     b.box(m,h,-l,.096,.47,.096,ink);
@@ -143,35 +295,10 @@ function buildCourseArt(b,group,from,to,emit,trees){
     emit(m,h+.48,-l,1.38,[.17,.77,1])
    }
   }else if(f.animal){
-   const body=new Batch(),legs=new Batch(),shadow=new Batch(),fox=kind==='fox';
-   const coat=fox?col(0xed7026):col(0xdae6ed),belly=fox?col(0xfff0d6):white,boot=fox?col(0x3e2526):col(0x91aac4);
-   // Low-poly fur, articulated hind legs, dark ear tips and an eye catchlight.
-   oval(body,0,.39,0,fox?.47:.35,.246,.218,-.1,coat);
-   oval(body,.31,.54,0,.234,.21,.193,-.22,coat);
-   oval(body,.458,.475,0,.148,.104,.141,-.11,belly);
-   oval(body,.58,.49,0,.04,.037,.051,0,navy);
-   oval(body,fox?-.56:-.32,.416,0,fox?.36:.112,fox?.143:.112,.12,.25,fox?coat:belly);
-   if(fox)oval(body,-.85,.345,0,.12,.089,.095,.25,belly);
-   for(const side of [-1,1]){
-    const z=side*.123;
-    oval(body,.233,fox?.72:.83,z,fox?.085:.071,fox?.15:.29,.067,fox?.09:.34,fox?boot:coat);
-    if(!fox)oval(body,.202,.89,z*1.38,.041,.175,.025,.34,col(0xf2b1ad));
-    oval(body,.407,.576,z*1.38,.032,.034,.022,0,navy);
-    oval(body,.418,.59,z*1.52,.009,.009,.008,0,white);
-    oval(legs,-.215,.24,z,.125,.225,.102,.38,coat);
-    oval(legs,-.15,.072,z,.167,.067,.078,-.1,boot);
-    oval(legs,.238,.185,z,.061,.177,.067,.26,boot)
-   }
-   const root=new T.Group();group.add(root);
-   const feet=legs.build(geoMat,root);body.build(geoMat,root);
-   for(let i=0;i<12;i++){
-    const point=u=>[.52*Math.cos(u),.031,.24*Math.sin(u)];
-    shadow.q([0,.031,0],point(i*PI/6),point((i+1)*PI/6),[0,.031,0],col(0x6685a3))
-   }
-   const shade=shadow.build(geoMat,group);
-   wildlife.push({root,feet,shade,f});
-   root.position.set(crossingX(f,0),y,z);shade.position.copy(root.position);
-   shade.rotation.x=Math.atan(slopeAt(d));
+   const rig=animalRig(group,kind),shade=contactPatch(group,kind==='fox'?.96:.62,.365);
+   wildlife.push({...rig,shade,f});
+   rig.root.position.set(crossingX(f,0),y,z);shade.position.copy(rig.root.position);
+   shade.position.y+=.047;shade.rotation.x=Math.atan(slopeAt(d));
    for(let side of [-1,1]){
     let m=centerAt(d)+side*(halfAt(d)-.65);
     b.box(m,y,z,.094,2,.1,ink);
@@ -187,7 +314,9 @@ function animateCrossings(s){
  snowMat.uniforms.contactShade.value[2]=0;
  snowMat.uniforms.gallery.value=0;
  for(const entry of wildlife){
-  const {f,root,feet,shade}=entry;
+  const {f,root,shade}=entry;
+  if(entry.trailGuest){moveTrailGuest(entry,s);continue}
+  if(entry.rotor){root.rotation.z=f.d*.41+s.t*.54;continue}
   if(entry.pickup){
    const ahead=f.d-s.d;
    root.visible=ahead>0&&ahead<134;
@@ -218,9 +347,8 @@ function animateCrossings(s){
    x=mix(x,clamp(clear,c-room,c+room),smooth(7,1,abs(s.d-f.d)))
   }
   const gait=s.t*(f.kind==='fox'?14:18)+f.d,lift=Math.max(0,Math.sin(gait));
-  root.position.set(x,heightAt(f.d)+lift*.21,-f.d);
-  root.rotation.z=.16*Math.cos(gait);root.scale.x=v<0?-1:1;
-  feet.rotation.z=-.34*Math.cos(gait);
-  shade.position.x=x;shade.scale.setScalar(1-lift*.23)
+  root.position.set(x,heightAt(f.d)+lift*(f.kind==='fox'?.086:.174)+.021,-f.d);
+  root.rotation.z=.082*Math.cos(gait);root.scale.x=v<0?-1:1;
+  runningRig(entry,gait,.65);shade.position.x=x;shade.scale.z=.365-lift*.069
  }
 }

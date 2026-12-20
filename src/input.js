@@ -293,7 +293,7 @@ function pinHighlight(){
 }
 function keepHighlight(s){
  if(s.starAt!==focusReel?.at){
-  focusReel={at:s.starAt,d:s.d,title:s.starName,until:s.starAt+8}
+  focusReel={at:s.starAt,d:s.d,title:s.starName,shot:s.starShot,until:s.starAt+(s.starShot==='jump'?11:8)}
  }
  if(s.finished||clip.length===clipCapacity&&s.t+DT*.5>=focusReel.until)pinHighlight()
 }
@@ -323,6 +323,7 @@ function remember(s){
  for(const k of poseKeys)f[k]=s[k];
  for(const k of poseFlags)f[k]=s[k];
  clipHead=(clipHead+1)%clipCapacity;
+ if(s.speed>7&&clipHead%30===0)scenicMoment(s);
  if(s.starAt)keepHighlight(s)
 }
 const atPose=i=>clip[(clipHead+i)%clip.length];
@@ -340,7 +341,7 @@ function replayPose(pos){
 function watch(){
  if(!clip.length)return;
  replayMode=mode;mode='review';hideOpponents();cursor=0;rolling=true;repaint=true;clearParticles();heads();vis('review',true);
- const highlights=replayMode==='finish'&&!!focusReel;
+ const highlights=!!focusReel&&(replayMode==='finish'||!!focusReel.frames&&preferHighlight());
  vis('bestMoment',highlights);vis('lastPart',highlights);vis('ordinaryReview',!highlights);
  if(highlights)selectClip(preferHighlight());
  ui('revStatus','');
@@ -636,6 +637,8 @@ function escapeCue(s){
  }
  if(s.stop&&classPassing(s))return '双板教学队　·　等待队尾通过';
  if(s.stop)return touchUI?'↑ 上推摇杆起滑':'按 W 起滑';
+ const crack=features.find(f=>f.kind==='lake'&&f.d>=s.d-7&&f.d<s.d+clamp(s.speed*2.8,36,74));
+ if(crack&&!s.air)return iceAdvice(s,touchUI);
  const placeCue=sightCue(s,touchUI?'跳':'空格');
  if(placeCue)return placeCue;
  if(s.d>285&&s.d<304&&!s.towing)return '对准雪坡　·　自动起跳';
@@ -649,11 +652,7 @@ function escapeCue(s){
  if(s.d>=98&&s.d<116&&!s.boost)return '前三道弯门　·　漏门不扣心';
  if(s.d>=451&&s.d<476)return '顺箭头转弯　·　漏门扣心';
  const z=forkMetre(s.d),e=expedition(s.d);
- if(z>=621&&z<forestKit.p)return kitCue(s,forestKit,z);
- if(z>=621&&z<680&&s.d>=4320)return '← 紫晶洞　·　林场　·　飞台 →';
- if(z>=680&&z<802&&s.branch==='secret')return '跟紧紫晶　·　保持在洞内';
- if(z>=621&&z<680)return '← 林场　/　峡谷跳台 →';
- if(z>=680&&z<808&&s.branch==='low')return z<774?'穿绿灯　·　林场线':'前方汇合';
+ const direction=forkCue(s,z);if(direction)return direction;
  if(e&&(!s.eventMiss||s.eventLap!==e.lap)){
   const {type,p}=e,button=touchUI?'跳':'空格';
   if(type===2){
@@ -700,6 +699,8 @@ function trailCue(s){
   const a=transferFrom(mapID),b=transferFrom(mapID,true);
   return a===b?'换乘　'+MAPS[a].name:'← '+MAPS[a].name+'　换乘　'+MAPS[b].name+' →'
  }
+ const iceTip=iceAdvice(s,touchUI);
+ if(iceTip)return iceTip;
  if(course.ridge&&s.d<TOTAL-80){
   const width=Math.round(2*halfAt(s.d+24)),pitch=Math.round(Math.atan(-slopeAt(s.d+24))/rad);
   const dx=centerAt(s.d+24)-s.x-24*Math.tan(s.yaw);
@@ -734,7 +735,7 @@ function trailCue(s){
    const side=sg(dx||f.side);
    return '缓冲垫　'+gap+' m　'+(abs(dx)<4.3?(side>0?'← 左绕':'右绕 →'):'保持间距')
   }
-  if(f.kind==='ice')return left<18?(s.ice?'冰面　·　小幅转向':'压雪侧线'):'冰带　'+(gap-18)+' m　·　减小转向';
+  if(f.kind==='ice')continue;
   if(f.animal){
    const right=crossingX(f,s.t+.04,s.heat)>crossingX(f,s.t,s.heat);
    return (f.kind==='fox'?'赤狐':'雪兔')+'穿行　'+(right?'→':'←')+'　'+gap+' m'

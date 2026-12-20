@@ -151,7 +151,8 @@ care.enter(()=>{bootProgress(21,'正在准备雪场');admit()});"""
     page = page.replace("@@STARTUP@@", ticket).replace("@@THREE@@", runtime)
     page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
     page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
-    return page.replace("@@UPGRADE_JS@@", "function requestHD(){} function useHD(){} function waitForMoves(){return false}")
+    inline = read(SRC / "backcountry.js") + "\ninstallTrailArt(whiteArcTrailArt);\n"
+    return page.replace("@@UPGRADE_JS@@", inline + "function requestHD(){} function useHD(){} function waitForMoves(){return false} function waitForTrail(){return false}")
 
 
 def check_js(script):
@@ -206,7 +207,11 @@ def fast_pages(page, rooms, hd):
     shell, program = page.split("@@STARTUP@@")
     _, body = program.split("@@THREE@@")
     body = body.split("</script>", 1)[0]
-    body = body.replace("@@UPGRADE_JS@@", read(SRC / "upgrade.js"))
+    trail = read(SRC / "backcountry.js")
+    check_js(trail)
+    trail_url = publish_asset("backcountry.js", trail.encode())
+    upgrade = read(SRC / "upgrade.js").replace("@@TRAIL_ART_URL@@", trail_url)
+    body = body.replace("@@UPGRADE_JS@@", upgrade)
     body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
     body = body.replace("@@TREE@@", data(QUICK / "pine.webp"))
     body = body.replace("bootProgress(47,", "bootProgress(92,").replace("bootProgress(79,", "bootProgress(96,")

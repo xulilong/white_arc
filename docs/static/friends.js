@@ -467,6 +467,54 @@ function crossingX(f,t,heat=0){
 }
 const icePatch=(f,d,x)=>f.kind==='ice'&&abs(d-f.d)<=f.len/2&&abs(x-centerAt(d)-f.off)<f.r;
 const icy=(x,d)=>(mapID===0&&d>=870&&d<=1170&&abs(x-centerAt(d))<4.85)||features.some(f=>icePatch(f,d,x));
+// Natural ice leaves two packed shoulders. Only the river crossing has
+// a single (left) bank. Use these same boundaries for snow, hints and grip.
+function naturalIce(d){
+ if(matchType!=='adventure'||d<0||quietSlope(d)||expedition(d))return 0;
+ const i=journeyStage(d),z=d-legStart(i),shape=stretch(i);
+ if(shape.story===8)return z>=56&&z<181?2:0;
+ if(z>=114)return 0;
+ const k=trailLand(d);
+ return k===4||k===10||d>=1440&&shape.storm===5&&z>=34&&z<110?1:0
+}
+const iceShoulder=.62;
+function onGlaze(x,d){
+ const type=naturalIce(d);
+ return type===2?x-centerAt(d)>-5:type===1&&abs(x-centerAt(d))<halfAt(d)*iceShoulder
+}
+function iceAdvice(s,touch){
+ if(s.stop||s.air||s.fall||s.rockD||matchType==='school'||matchType==='clinic')return '';
+ // Red fractures require a line change. Never suggest riding through them
+ // or point at a packed bank that lies beyond the opposite side of a hole.
+ const look=clamp(s.speed*2.8,36,74),x=s.x,d=s.d;
+ const gap=features.find(f=>f.kind==='lake'&&f.d>=d-7&&f.d<d+look);
+ if(gap){
+  const clear=abs(x-gap.x)>gap.r+.55;
+  const side=gap.x>centerAt(gap.d)?'← 左绕':'右绕 →';
+  return '红色冰裂　'+Math.max(0,Math.ceil(gap.d-d))+' m　'+(clear?'保持路线':side)
+ }
+ if(s.ice)return touch?'蓝冰　·　轻推转向，下拉减速':'蓝冰　·　轻转，按 S 减速';
+ const patch=features.find(f=>f.kind==='ice'&&f.d+f.len/2>d&&f.d-f.len/2<d+look);
+ let start=patch?patch.d-patch.len/2:Infinity;
+ const natural=matchType==='adventure';
+ let off=patch?.off||0,r=patch?.r||4.85,river=false;
+ if(natural){
+  const stage=journeyStage(d);
+  for(let i=stage;i<=stage+1;i++){
+   const a=legStart(i),profile=stretch(i),k=trailLand(a);
+   const n=profile.story===8?a+56:k===4||k===10?a:profile.storm===5?a+34:Infinity;
+   if(n>d+look||n>=start)continue;
+   const type=naturalIce(Math.max(d,n));
+   if(!type||journeyStage(Math.max(d,n))!==i)continue;
+   start=n;river=type===2;off=0;r=halfAt(Math.max(d,n))*iceShoulder
+  }
+ }else if(mapID===0&&d<1170&&870<start){start=870;off=0;r=4.85}
+ if(start>d+look)return '';
+ const u=x-centerAt(Math.max(start,d))-off;
+ if(river?u< -5.2:abs(u)>r+.3)return '压雪带　·　保持路线';
+ const dir=river||u< -1.1||abs(u)<=1.1&&off>0?'← 左侧走雪':'右侧走雪 →';
+ return '蓝冰　'+Math.max(1,Math.ceil(start-d))+' m　'+dir
+}
 function rampRise(f,d,x){
  return f.height*clamp(1+(d-f.d)/f.len)**1.75*smooth(f.r+.7,f.r-.2,abs(x-f.x))
 }
@@ -570,6 +618,105 @@ function terrainContact(s,f,prev,dx,u){
  }
 }
 const journeyNames=['极光猎场','滚雪球谷','断云崖','赤狐林','裂镜湖','鹰栖岭'];
+// The first two views of each run are landmarks. After that, shuffle the
+// remaining four without replacement. Coordinates stay local to the piste,
+// but each turn carries its own descent, snow, skyline and encounter seed.
+const itinerariesByName=[
+ {name:'白桦灯谷',land:[9,6,4,10,3,0],next:[2,3]},
+ {name:'蓝冰天脊',land:[8,11,5,7,2,1],next:[4,5]},
+ {name:'渔火冰港',land:[10,4,6,9,0,3],next:[0,3]},
+ {name:'雾杉深谷',land:[3,9,0,6,4,10],next:[2,0]},
+ {name:'风蚀雪丘',land:[7,1,2,8,11,5],next:[1,5]},
+ {name:'云海悬道',land:[11,5,8,1,7,2],next:[4,1]},
+ {name:'极光秘境',land:[0,2,9,10,8,7],next:[2,5]}
+];
+const trailHistory=[];
+let terrainDirtyFrom=Infinity;
+function routeAt(d){
+ let lo=0,hi=trailHistory.length;
+ while(lo<hi){
+  const mid=(lo+hi)>>1;
+  if(trailHistory[mid].at<=d)lo=mid+1;else hi=mid
+ }
+ return trailHistory[lo-1]
+}
+function trailLand(d){
+ const branch=routeAt(d),i=journeyStage(Math.max(0,d));
+ if(!branch)return i===1?7:wildZone(d);
+ return branch.land[(i-branch.stage)%6]
+}
+// Scenery blends at the actual lip as well as at the regular terrain seams.
+function scenerySeam(d){
+ const seam=trailSeam(d),lip=routeAt(d+110)?.at;
+ return lip!=null&&abs(lip-d)<abs(seam-d)?lip:seam
+}
+function trailOptions(d){
+ const prior=routeAt(d);
+ return prior?itinerariesByName[prior.id].next:[0,1]
+}
+function forkCue(s,z){
+ if(z<596||z>=812)return '';
+ if(z>=680){
+  if(s.branch==='secret')return '跟紧紫晶　·　极光秘境';
+  if(s.branch==='low')return z<774?'穿绿灯　·　'+s.routeName:'进入'+s.routeName;
+  if(s.branch==='high'&&(z<718||z>=779))return z<718?'靠右上跳台　·　'+s.routeName:'进入'+s.routeName;
+  return ''
+ }
+ const [l,r]=trailOptions(s.d).map(i=>itinerariesByName[i].name);
+ if(s.d>=4320)return '← 秘径　·　中 '+l+'　·　'+r+' →';
+ return '← '+l+(z<655?' ✚':'')+'　/　'+r+(z<655?' 飞台 →':' 金门 →')
+}
+function chooseTrail(s,z){
+ // The choice is immutable, including if a rescue rewinds across the lip.
+ const at=Math.round(s.d+804-z);
+ const existing=routeAt(at);
+ if(existing?.at===at){s.branch=existing.lane;s.routeName=itinerariesByName[existing.id].name;return}
+ const id=s.branch==='secret'?6:trailOptions(s.d)[+(s.branch==='high')];
+ const card=itinerariesByName[id],stage=journeyStage(at);
+ const key=snowHash(stage,(existing?.key||0)^Math.imul(id+1,13501));
+ const land=card.land.slice();
+ for(let i=5;i>2;i--){
+  const j=2+snowHash(i,key)%(i-1);
+  [land[i],land[j]]=[land[j],land[i]]
+ }
+ s.routeName=card.name;
+ const drop=s.branch==='high'?8:s.branch==='low'?-3:3;
+ trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,base:(existing?.base||0)+(existing?.drop||0)});
+ // Invalidate only unseen geometry beyond the entrance. Do not reseed
+ // history or move objects the rider is already approaching.
+ terrainDirtyFrom=Math.min(terrainDirtyFrom,Math.floor(at/80)*80);
+ const resume=legStart(stage+1);
+ // The first two forks span a section boundary. Redirect the exit
+ // in that already queued section without changing the jump or gates.
+ if(stage===2||stage===8){
+  const exit=legStart(stage)+320;
+  features=features.map(f=>{
+   if(f.d!==exit||f.kind!=='guest')return f;
+   const role=stage===2?(id===1?'plough':'spill'):[2,5].includes(id)?'sled':'log';
+   const off=f.side*(role==='plough'?1.55:role==='log'?1.2:.65);
+   return {...f,role,off,r:guestRadii[role],x:centerAt(f.d)+off}
+  })
+ }
+ itineraries.clear();
+ features=features.filter(f=>f.d<resume||f.kind==='personal');
+ journeyNext=stage+1;extendJourney(s.d)
+}
+const terrainWidths=[16,18,12,11,19,13,14,20,10,10.4,15,10.6];
+// A fork can land midway down a leg. Ease the outgoing cross-section
+// back to the common landing profile before either exit starts to rise.
+function forkBlend(d,path){
+ const u=forkMetre(d);
+ return u>=600&&u<804?smooth(747,670,u):smooth(0,58,d-path.at)
+}
+function trailRelief(d,z,len){
+ const fork=routeAt(d);
+ if(!fork)return 0;
+ const k=trailLand(d),u=z/len;
+ const roll=forkBlend(d,fork)*smooth(0,.17,u)*smooth(1,.79,u);
+ const lift=k===7?1.29*Math.sin(5*TWO*u):k===8?-2.2*Math.sin(1.5*TWO*u):
+  k===11?1.95*Math.sin(TWO*u):k===6?.92*Math.sin(3*TWO*u):k===9?.76*Math.sin(2*TWO*u):0;
+ return roll*lift-fork.base-fork.drop*smooth(0,300,d-fork.at)
+}
 const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星',aid:'急救包'};
 // Keep the familiar opening and the weekly seed. Further out, kilometres are
 // real metres: never scale take-off distances, trigger windows or gravity.
@@ -632,7 +779,7 @@ function wildZone(d){
  const stage=journeyStage(Math.max(0,d));
  return routePlan(Math.floor(stage/6)).order[stage%6]
 }
-const wildPowder=d=>wildZone(d)===1&&legAt(d)>109||wildZone(d)===5&&legAt(d)>127;
+const wildPowder=d=>[1,7].includes(trailLand(d))&&legAt(d)>109||trailLand(d)===5&&legAt(d)>127;
 function wildWidth(d){
  const k=wildZone(d),i=journeyStage(d),z=legAt(d),len=legSpan(i);
  const shape=stretch(journeyStage(d));
@@ -640,18 +787,23 @@ function wildWidth(d){
  // A short spruce alley before the first marked turns. Ease both banks
  // back out before the three gates. The collection line stays unobstructed.
  const woods=i===0?5.6*smooth(46,84,z)*smooth(151,109,z):0;
- const w=contour-woods+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
+ const junction=routeAt(d),land=trailLand(d);
+ const blend=junction?forkBlend(d,junction)*smooth(0,68,Math.min(z,len-z)):0;
+ const shaped=(terrainWidths[land]-wildWidths[k]+(land===9?1.25*Math.sin(z/16):0))*blend;
+ const w=contour-woods+shaped+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
  // Optional spurs always leave a safe downhill line to the left of the arch.
- if(shape.role===2&&i>=12)return mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z));
- if(shape.role===3&&i>=12)return mix(w,Math.max(8,w-2.8),smooth(60,118,z)*smooth(247,177,z));
- return shape.place<0?w:mix(w,Math.max(10.6,w),smooth(0,52,z)*smooth(300,240,z))
+ if(shape.role===2&&i>=12)return Math.max(9.8,mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z)));
+ if(shape.role===3&&i>=12)return Math.max(8,w-2.8*smooth(60,118,z)*smooth(247,177,z));
+ // Keep the real clearance for guide poles, the secret chute and landings.
+ const safeWidth=mix(w,Math.max(w,shape.place>=0?10.7:9.8),blend);
+ return shape.place<0?safeWidth:mix(safeWidth,Math.max(10.6,safeWidth),smooth(0,52,z)*smooth(300,240,z))
 }
 const wildGrade=drops.map((drop,k)=>((k===4?2.8:7.49)*TWO-drop)/sector);
 function wildElevation(d){
  const stage=journeyStage(Math.max(0,d)),block=Math.floor(stage/6),plan=routePlan(block);
  const k=plan.order[stage%6],z=d-legStart(stage),len=legSpan(stage),w=TWO*z/len;
  const undulation=k===4?2.8*Math.sin(w):2.2*Math.sin(2*w)+1.03*Math.sin(3*w);
- let y=-block*386-plan.height[stage%6]-drops[k]*z/len+undulation;
+ let y=-block*386-plan.height[stage%6]-drops[k]*z/len+undulation+trailRelief(d,z,len);
  // Roll the actual snow surface up to the lip, then away beneath the board.
  // Compact support preserves the height and grade at every terrain seam.
  // The physics, track, shadows and takeoff solver all sample this profile.
@@ -695,7 +847,8 @@ function takeKit(s,d,patrol=false){
  note(s,heal?'生命 +1':'雪币 +10',patrol?(heal?'接到信标 · 追橙烟':'满心 · 追橙烟'):heal?'急救包 · '+s.hearts+' / 3 颗心':'生命已满 · 补给奖励',1.35)
 }
 const expeditionAt=lap=>lap<2?lap*2160+1738:legStart(lap*6+routePlan(lap).roles.indexOf(5))+53;
-const expeditionType=lap=>(journeySeed%3+lap)%3;
+// The valley leads to the train, the ridge to the crossing on the ice.
+const expeditionType=lap=>((trailHistory[0]?.id??journeySeed)%3+lap)%3;
 const trainGaps=[57,96],iceGaps=[64,103],iceBeds=[[29,62],[66,101],[105,135]];
 const trainShift=(p,t)=>clamp(p-22,0,130)*.19+1.4*Math.sin(t*.68);
 const floeX=(i,t)=>[.8,3.8,.8][i]+1.6*Math.sin(i*2.4+t*1.26);
@@ -737,13 +890,13 @@ function eventStep(s,prev){
   if(why){
    crash(s,why,hint);
    if(!s.finished){s.rejoin=-7;s.bridge=s.d+3}
-  }else note(s,'沿岸滑行','前方汇合',.92)
+  }else note(s,'沿岸滑行','沿左岸继续下滑',.92)
  }
  if(type===0){
   const q=p-trainShift(p,s.t);
   if(!s.onTrain&&q>=14&&q<24&&abs(s.x-4)<2.2&&!s.air)s.onTrain=1;
   if(!s.onTrain){
-   if(q>=24){s.eventMiss=1;s.x=Math.min(.55,s.x);note(s,'沿线滑行','前方汇合',.92)}
+   if(q>=24){s.eventMiss=1;s.x=Math.min(.55,s.x);note(s,'沿线滑行','沿左岸继续下滑',.92)}
    return
   }
   if(abs(s.x-4)>2.65){
@@ -797,10 +950,29 @@ function winSight(s,id){
 const jetTime=d=>stretch(journeyStage(d)).storm===4?12.4:wildZone(d)===1?11.3:10.2;
 // The same metre and clock functions drive the world models, warning and collision.
 const trailActs=['雪地牵引','恐龙出逃','压雪车飞台','全员入镜','热气球谷','雪狐救援','双板小队','飞越山屋','追逐冰裂','冰瀑长廊','雪松低头','风口雪桥'];
-function markMoment(s,weight,label){
- if(weight>(s.starValue||0)||weight===s.starValue&&s.t-s.starAt>9){
-  s.starAt=s.t;s.starName=label;s.starValue=weight
+function markMoment(s,weight,label,shot='event'){
+ // Do not replace a complete jump or a clean view with a tie at the finish.
+ if(weight>(s.starValue||0)||shot==='event'&&weight===s.starValue&&s.t-s.starAt>9){
+  s.starAt=s.t;s.starName=label;s.starValue=weight;s.starShot=shot
  }
+}
+// Sample on the recording clock only. A view must be visible and the rider
+// moving cleanly. Score the light that is actually driving the sky shader.
+function scenicMoment(s){
+ if(s.starValue>=20||s.t<6||s.stop||s.fall||s.stumble>.12||s.delay>0||s.air||s.impact>0||s.hunt||s.warning||s.rockD||s.rideLift||s.onTrain)return;
+ let value=0,label='';
+ if(matchType==='adventure'){
+  const a=skyWeather(s.d);
+  if(a.mist>.14||a.flakes>.3||a.storm===3&&a.force>.2)return;
+  if(a.dusk>.46){value=12+a.dusk;label='蓝调时刻'}
+  else if(a.sunset>.64){value=10+a.sunset;label='雪山晚霞'}
+ }else if(matchType==='free'||matchType==='race'||matchType==='career'){
+  const sky=skiTheme(mapID);
+  if(sky===0){value=12+(mapID===0&&s.d>852&&s.d<1170?.7:0);label='蓝调时刻'}
+  else if(sky===6){value=11;label='极光雪脊'}
+  else if(sky===4){value=10;label='玫瑰晨光'}
+ }
+ if(value)markMoment(s,value+.52*clamp(s.turnLoad||0)+.24*clamp(s.speed/24),label,'vista')
 }
 // Use the simulation clock so the class keeps crossing when a rider brakes.
 // Replays retain the entry time and approach speed, including after a seek.
@@ -1070,7 +1242,8 @@ function forkStep(s,prev){
  const z=forkMetre(s.d);
  if(!forking(s.d))return;
  if(z-(s.d-prev)<680||!s.branch){
-  s.branch=s.x>=3?'high':s.d>=4320&&s.x< -6?'secret':'low';s.branchClean=true
+  s.branch=s.x>=3?'high':s.d>=4320&&s.x< -6?'secret':'low';s.branchClean=true;
+  chooseTrail(s,z)
  }
  if(s.branch==='secret'&&z<802){
   if(z<731){s.x=mix(s.x,-8.6,.016);s.yaw*=.97}
@@ -1106,7 +1279,7 @@ function forkStep(s,prev){
 
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
-const journeyZone=d=>d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)];
+const journeyZone=d=>itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
 const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
 function bestText(s){
  const gap=(s.previousBest||0)-Math.floor(s.d);
@@ -1163,14 +1336,15 @@ function expeditionDraw(index,kind){
  return (first+stride*order[slot])%12
 }
 function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
- const h=snowHash(stage),lap=Math.floor(stage/6),slot=stage%6;
+ const path=routeAt(legStart(stage)),h=snowHash(stage,path?.key||0),lap=Math.floor(stage/6),slot=stage%6;
  // A ridge lets go above an open valley. On alternate loops the ice
  // and wolves take this route instead. Vary the approach on every visit.
  const role=roles[slot],late=stage>=12;
  const stops=late?roles.map((r,i)=>r===0||r===4&&lap%2?i:-1).filter(n=>n>=0):[1,3];
  const visit=lap>0&&stops.includes(slot);
  const serial=lap-1+Math.floor(lap/2)+stops.indexOf(slot);
- const place=visit?expeditionDraw(serial,0):-1;
+ const offset=trailHistory.length&&legStart(stage)>trailHistory[0].at?trailHistory[0].id*5:0;
+ const place=visit?(expeditionDraw(serial,0)+offset)%12:-1;
  const rest=role===4&&lap%2===0;
  const n=visit||rest?0:slot===3?2:stage<6?3:2+(h&1);
  const end=slot===3?223:stage<6?260:248+(h>>>5)%15;
@@ -1183,9 +1357,11 @@ function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
   else if(role===2||role===5)turns=legSpan(stage)>397?[258+shift,310+shift]:[];
   else turns=legSpan(stage)>430?[260+shift,310+shift]:[]
  }
- const story=late&&role===1?expeditionDraw(lap-2,1):-1;
- return {role,story,place,rest,turns,swing:stage<6?6.8:6+(h>>>20)%22*.1,
-  width:stage<6?0:((h>>>12)%7-3)*.55,sign:journeySign(stage)*(stage===1?-1:1),
+ // The village has a gentler pair of linked turns than the ridge.
+ if(path&&stage===3)turns=path.id===1?[135,180,222]:[158,218];
+ const story=late&&role===1?(expeditionDraw(lap-2,1)+offset)%12:-1;
+ return {role,story,place,rest,turns,swing:path&&stage===3?(path.id===1?7:5.5):stage<6?6.8:6+(h>>>20)%22*.1,
+  width:stage<6?0:((h>>>12)%7-3)*.55,sign:path?(h&1?1:-1):journeySign(stage)*(stage===1?-1:1),
   storm:stage<5||rest?0:role===3?1:1+snowHash(stage,43)%5}
 }
 function stretch(stage){
@@ -1213,8 +1389,11 @@ function skyWeather(d){
  const day=d<1080?.96*smooth(1060,849,d):a.place===6||a.place===8||a.place===11?force:0;
  const sunset=a.place===7?.82*force:eveningLight(d);
  const dusk=(1-Math.cos(Math.max(0,d-1580)*TWO/6120))*.5*(1-sunset)*(1-day);
+ const path=routeAt(d);
+ const glow=path?smooth(0,112,d-path.at)*smooth(0,60,Math.min(z,legSpan(i)-z))*(1-sunset)*(1-day):0;
+ const blue=path?.id===6?.95:[1,4,5].includes(path?.id)?.67:0;
  const storm=a.storm,wind=(storm===3?1:storm===1?.44:0)*force*a.sign;
- return {storm,wind,dusk,sunset,day,mist:(storm===2?.87:storm===1?.42:0)*force,
+ return {storm,wind,dusk:mix(dusk,Math.max(blue,dusk),glow),sunset,day,mist:(storm===2?.87:storm===1?.42:0)*force,
   flakes:(storm===1?1:storm===4?.62:storm===3?.2:0)*force,force}
 }
 function wildLine(d){
@@ -1274,7 +1453,8 @@ function extendJourney(d){
  features=features.filter(f=>f.d>d-540);
  while(legStart(journeyNext)<=d+780){
   const stage=journeyNext++,base=legStart(stage),zone=wildZone(base),shape=stretch(stage);
-  let hash=(journeySeed+Math.imul(stage,2654435761))>>>0;
+  const path=routeAt(base);
+  let hash=((journeySeed^(path?.key||0))+Math.imul(stage,2654435761))>>>0;
   const draw=()=>((hash=(Math.imul(hash,1664525)+1013904223)>>>0)/4294967296);
   const side=draw()<.5?-1:1;
   function place(at,kind,r,off=0,extra={}){
@@ -1285,7 +1465,10 @@ function extendJourney(d){
    features.push({kind,r,d,x,off,side,...extra})
   }
   const item=(at,type,off,drop=false)=>place(at,'item',type==='wing'||type==='eagle'?2.8:2.25,off,{type,drop});
-  const guest=(at,role)=>place(at,'guest',role==='dash'?1.12:role==='spill'?1.93:1.65,side*.65,{role});
+  const guest=(at,role)=>{
+   const r=guestRadii[role]||1.65;
+   place(at,'guest',r,side*(role==='plough'?1.55:role==='log'?1.2:.65),{role})
+  };
   function forkSign(){
    const at=forestKit.p-forkMetre(base);
    place(at,'fork',0);
@@ -1336,7 +1519,7 @@ function extendJourney(d){
     place(129,'parade',0,0,{act,origin:base+32});
     if(act===0||act===2||act===4||act===7||act===11)
      place(156,'jump',4.1,act===7?4:1,{big:true,height:act===7?2.65:2.2,len:16});
-    if(act===8)place(175,'lake',4,stormDebris(stage)?5.5:3);
+    if(act===8)place(175,'lake',4,stormDebris(stage)?5.5:3,{side:1});
    }
   }else if(stage===1){
    guest(15,'board');
@@ -1370,17 +1553,22 @@ function extendJourney(d){
    // Keep moving guests out of the lead-in, landing zone and quiet descent.
    if(shape.place>=0){
     const guests=['torpedo','spill','selfie','dash','board','duck'];
-    guest(length-39,guests[(snowHash(0,111)+lap+(shape.role===4?3:0))%guests.length])
+    const activity=guests[(snowHash(0,111)+lap+(shape.role===4?3:0))%guests.length];
+    guest(length-39,shape.role===4?crossingDeck[(lap>>1)%4]:activity)
    }
    if(shape.role===3){
     if(draw()<.5)obstacle(24,'ice',-side);
     if(length>410)obstacle(length-62,['pad','tree','hare','wall','ball'][lap%5])
    }
+   if(shape.role===5&&length>=416&&length<=458)guest(length-30,crossingDeck[(lap+(path?.key||0))%4]);
    if(shape.role===2&&length>395)item(length-40,lap%2?'freeze':'rush',-side*2.7,true);
    if(shape.role===5&&legSpan(stage)>458&&draw()<.7)place(legSpan(stage)-24,'rock',0,0,{duration:3.1+draw()});
    if(shape.role===1&&legSpan(stage)>460)wing(legSpan(stage)-100,side*3.8);
    continue
   }
+  // Keep the first drop and the sunset clear. Distinct traffic starts
+  // after the split, in the long exit of an already completed turn.
+  if(path&&stage===6){guest(320,path.id===1?'sled':'herd');continue}
   if(stage===9){guest(320,'torpedo');continue}
   if(stage===0||stage%6===3||shape.rest||(shape.place>=0&&stage%6!==1))continue;
   if(stage===2||stage===6||stage===8){
@@ -1515,7 +1703,14 @@ function chaseTick(s,u,dt){
 }
 // Capture the entry speed once. Braking lets moving guests pass, and a
 // replay can reconstruct their positions without advancing a second clock.
+const crossingDeck=['log','plough','herd','sled'];
+const guestRadii={dash:1.12,spill:1.93,log:2.86,plough:2.64,herd:1.26,sled:1.49};
+const guestCount=f=>f.role==='herd'?3:f.role==='dash'?2:1;
 const guestLabels={
+ log:['前方倒木','被倒木绊倒','按住跳蓄力，靠近树干时松手，也可以从两端绕过'],
+ plough:['压雪车作业','碰到压雪铲','看清黄色警灯，从铲车外侧绕行'],
+ herd:['鹿群穿行','避让鹿群不及','下拉刹车，等最后一只鹿走过'],
+ sled:['雪橇横穿','撞上滑动的雪橇','看准滑行方向，从雪橇后方通过'],
  board:['雪板滑落','被滑落的雪板绊倒','提前绕开，或按住跳，在雪板前松手'],
  selfie:['前方自拍','撞上自拍滑手','留出自拍杆的距离，提前绕行'],
  spill:['新手失衡','撞上摔倒的滑手','看准横过来的雪板，从侧面绕行'],
@@ -1542,6 +1737,12 @@ function guestPose(f,s,i=0){
   fall=smooth(13,26,p);
   x+=f.side*3.6*(1-smooth(4,32,p));
   d-=10*(1-smooth(-4,35,p))
+ }else if(f.role==='herd'||f.role==='sled'){
+  const deer=f.role==='herd',delay=deer?(i-1)*11:0;
+  const t=p-54-delay;
+  x-=f.side*t*(deer?.31:.36);
+  d+=deer?(i-1)*2.15+1.36*Math.sin(t*.061):clamp(t*.21,-10,9);
+  out=abs(x-centerAt(d))>halfAt(d)+1.4
  }else if(f.role==='duck'){
   x+=f.side*(54-p)*.33;d+=(p-54)*.15;
   out=abs(x-centerAt(d))>halfAt(d)+1
@@ -1551,26 +1752,36 @@ function guestPose(f,s,i=0){
 function guestStep(s,f){
  if(s.visitor?.d!==f.d)s.visitor={d:f.d,x:f.x,r:f.r,t:s.t,pace:clamp(s.speed,11,24),role:f.role,side:f.side};
  let clear=true;
- for(let i=0;i<(f.role==='dash'?2:1);i++){
+ for(let i=0;i<guestCount(f);i++){
   const a=guestPose(f,s,i),dz=a.d-s.d;
-  if(a.out&&a.p>54||dz< -2.4)continue;
+  const reach=f.role==='plough'?2.97:f.role==='log'?.67:1.66;
+  if(a.out&&a.p>54||dz< -reach-.74)continue;
   clear=false;
-  if(a.out||abs(dz)>2)continue;
+  if(a.out||abs(dz)>reach)continue;
   if(f.role==='board'&&s.loft>.16){
    if(abs(dz)<.24&&abs(s.x-a.x)<f.r&&!s.safe&&s.jumpedBoard!==f.d){
     s.jumpedBoard=f.d;markMoment(s,4,'飞越雪板')
    }
    continue
   }
-  if(s.loft>(f.role==='duck'?1.35:1.95-a.fall*.8))continue;
-  if(((a.x-s.x)/f.r)**2+(dz/1.66)**2<1){
+  if(f.role==='log'&&s.loft>.52){
+   if(abs(dz)<.24&&abs(s.x-a.x)<f.r&&!s.safe&&s.jumpedBoard!==f.d){
+    s.jumpedBoard=f.d;markMoment(s,5,'飞越倒木')
+   }
+   continue
+  }
+  if(s.loft>(f.role==='plough'?3.2:f.role==='sled'?.85:f.role==='duck'?1.35:1.95-a.fall*.8))continue;
+  if(f.role==='log'||f.role==='plough'?abs(a.x-s.x)<f.r:((a.x-s.x)/f.r)**2+(dz/reach)**2<1){
    const [,why,tip]=guestLabels[f.role];
    s.passedGuest=f.d;crash(s,why,tip,sg(s.x-a.x));return
   }
  }
  if(clear){
   s.passedGuest=f.d;
-  if(!s.safe){gain(s,8);note(s,s.jumpedBoard===f.d?'飞越雪板':'安全避让','能量 +8',.82)}
+  if(!s.safe){
+   const log=f.role==='log'&&s.jumpedBoard===f.d;
+   gain(s,log?18:8);note(s,log?'飞越倒木':s.jumpedBoard===f.d?'飞越雪板':'安全避让',log?'能量 +18':'能量 +8',.82)
+  }
  }
 }
 // Predict the crossing using the same sliding board as collision detection.
@@ -1593,7 +1804,7 @@ function boardCue(s){
 // Stop prompting once clear, allowing for the second skier on a double dash.
 function guestTurn(s){
  const v=s.visitor;
- if(!v||v.d===s.passedGuest||s.d>v.d+36||v.role==='duck'||v.role==='board')return 0;
+ if(!v||v.d===s.passedGuest||s.d>v.d+36||['duck','board','herd','sled'].includes(v.role))return 0;
  const off=s.x-v.x,moving=v.role==='dash'||v.role==='torpedo';
  const dir=moving?-v.side:abs(off)>.9?sg(off):-v.side;
  return off*dir>=v.r+(v.role==='dash'?1.65:.8)?0:dir
@@ -1611,6 +1822,12 @@ function guestCue(s,touch=true){
   return left>0?'滑落雪板　'+Math.ceil(left)+' m　可绕行':''
  }
  if(role==='duck')return '雪圈横穿　·　减速让行';
+ if(role==='herd')return '鹿群穿行　·　减速等队尾通过';
+ if(role==='sled')return '雪橇横穿　·　'+(v.side>0?'从右后方绕行 →':'← 从左后方绕行');
+ if(role==='log'&&!s.air&&abs(s.x-v.x)<v.r+.35&&d>s.d){
+  const key=touch?'「跳」':'空格';
+  return '倒木　'+Math.ceil(d-s.d)+' m　'+(s.charging>=.15&&d-s.d<s.speed*.48?'松开'+key:'按住'+key+' 或绕行')
+ }
  const label=role==='spill'&&p>=20?'前方有人摔倒':guestLabels[role][0];
  const left=d-s.d+(role==='torpedo'?p*.53-28.5:role==='dash'?p*.46-24:role==='spill'?-10*(1-smooth(-4,35,p)):0);
  const dir=guestTurn(s);
@@ -1662,8 +1879,8 @@ function slopeEvents(s,u,prev){
    }else if(abs(abs(dx)-f.r)<.87&&s.loft<2.2)crash(s,'擦到金门','走宽线，或瞄准金门中央');
    continue
   }
-  if(f.kind==='lake'&&s.d>=f.d&&s.d<f.d+7&&abs(dx)<f.r&&s.loft<.22&&!s.safe){
-   crash(s,'冰面塌陷','在裂缝前换线或跳过去',f.side);return
+  if(f.kind==='lake'&&s.d>=f.d&&s.d<f.d+7&&abs(dx)<f.r-.28&&s.loft<.16&&!s.safe){
+   crash(s,'冰面塌陷',f.side>0?'看红色裂口，提前从左侧绕过':'看红色裂口，提前从右侧绕过',f.side);return
   }
   if(f.kind==='bend'&&prev<f.d&&s.d>=f.d){
    if(abs(dx)>f.r||s.carveSeal!==f.d||s.air||s.foot){
@@ -1756,7 +1973,7 @@ function setTrack(id){
  mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
  if(matchType==='adventure'){
   courseStyle='adventure';TOTAL=Infinity;starts=[0,Infinity,Infinity,Infinity];SECTIONS=['冒险'];
-  features=[];gates=[];journeyNext=journeyFlag=0;itineraries.clear();extendJourney(0);return
+  features=[];gates=[];journeyNext=journeyFlag=0;trailHistory.length=0;terrainDirtyFrom=Infinity;itineraries.clear();extendJourney(0);return
  }
  if(matchType==='clinic'){
   courseStyle='clinic';gates=[];starts=[0,Infinity,Infinity,Infinity];SECTIONS=[bigLesson?'空翻训练':'跳台训练'];
@@ -1908,7 +2125,7 @@ function rescueRider(s){
   const clear=x=>nearby.every(f=>{
    if(f.kind==='tree')return abs(closestTree(f,x)-x)>1.7;
    if(f.kind==='guest'){
-    for(let i=0;i<(f.role==='dash'?2:1);i++){
+    for(let i=0;i<guestCount(f);i++){
      const g=guestPose(f,s,i);
      if(!g.out&&abs(s.d-g.d)<3&&abs(g.x-x)<f.r+1)return false
     }
@@ -2171,14 +2388,13 @@ function step(s,u,dt=DT,pack=null){
  // Buffer a deliberate tuck for the last 0.15 s before landing. Holding
  // straight through the whole jump cannot repeatedly trigger a pump.
  s.tuckTap=(y<-.62&&s.old.y>=-.62) ? .15 : Math.max(0,s.tuckTap-dt);
- s.ice=icy(s.x,s.d)||matchType==='adventure'&&stretch(journeyStage(s.d)).story===8&&legAt(s.d)>56&&legAt(s.d)<181&&s.x>-5||matchType==='adventure'&&!expedition(s.d)&&!quietSlope(s.d)&&wildZone(s.d)===4&&legAt(s.d)<114;
+ s.ice=!s.air&&(icy(s.x,s.d)||onGlaze(s.x,s.d));
  s.powder=matchType==='adventure'?!s.air&&wildPowder(s.d):course.zone>0&&!s.air&&features.some(f=>f.kind==='powder'&&abs(s.d-f.d)<=36&&abs(contact(s)-f.off)<f.r);
  if(matchType==='adventure'&&s.d>=1440&&!quietSlope(s.d)){
   const {storm,wind,force}=skyWeather(s.d);
   if(s.air&&!s.glide)s.x+=wind*dt*1.65;
   if(force>.52&&!s.air){
    if(storm===4||stretch(journeyStage(s.d)).place===10)s.powder=true;
-   if(storm===5&&legAt(s.d)<110)s.ice=true
   }
  }
  if(s.impact>0){
@@ -2280,6 +2496,13 @@ function step(s,u,dt=DT,pack=null){
     if(imperfect){s.speed*=.78;s.stumble=.7;s.chain=Math.round(s.chain*.7)}
     add(s,s.airName+(n?' '+abs(n)*180+'°':'')+(grab?' · 抓板':''),Math.round((80+(s.somersault?420:0)+abs(n)*110+(grab?120:0)+(s.chargeType?50:0))*(imperfect?.7:1)),imperfect?'侧滑落地':'稳稳落地');s.tricks++;if(abs(n)>=1&&angle<=15&&!u.grab){s.cleanAt=s.d;if(racing&&!s.boost)s.pumpTime=.55}if(!imperfect){
      s.cleanAir=(s.cleanAir||0)+1;if(s.somersault)s.inversions++;
+     // Only a landed large kicker counts. A glide, a flat pop and a missed
+     // landing never displace the best take, even with a high spin count.
+     if(s.takeoff>1.4){
+      const skill=abs(n)+(s.somersault?4:0)+(grab?.8:0)+(s.fromButter?.45:0);
+      const title=s.somersault?flipName(s.somersault):n?abs(n)*180+'°':grab?'抓板':'';
+      markMoment(s,20+skill+.3*s.airtime,'大跳台'+(title?' '+title:''),'jump')
+     }
      if(matchType==='adventure'){
       s.flipChain=s.somersault?s.flipChain+1:0;s.bestChain=Math.max(s.bestChain,s.flipChain);
       if(s.somersault||abs(n)>=2)markMoment(s,7,s.somersault?'空翻落稳':'转体落稳');
@@ -2319,7 +2542,7 @@ function step(s,u,dt=DT,pack=null){
  if(roll&&abs(s.edge)>.075)s.rollOver=.26;
  s.turnLoad=approach(s.turnLoad,hard&&!roll?clamp(abs(s.edge)*s.speed/14):0,roll?15:6.8,dt);
  const speedRatio=clamp(s.speed/7.2);
- if(hard&&!assisted&&ax>.45&&s.speed>3.33&&s.slip*x<0&&abs(s.slip)>18*rad)s.bank=sg(x);
+ if(hard&&!assisted&&ax>(s.ice?.79:.45)&&s.speed>3.33&&s.slip*x<0&&abs(s.slip)>(s.ice?28:18)*rad)s.bank=sg(x);
  if(!hard||x*s.bank<.45)s.bank=0;
  if(s.bank)flag('catch','松刃 · 方向回中',.24,'换刃卡雪','先松开旧刃，收住横滑再反向压刃',s.bank);
  // Releasing a carve must not turn the residual steering into a skid.
@@ -2335,9 +2558,13 @@ function step(s,u,dt=DT,pack=null){
   if(hard&&s.speed>16.8)s.speed=approach(s.speed,16.8,3.25*abs(s.edge),dt);
   gripSpeed=Math.min(17.6,s.speed);
  }
- let strain=hard?(gripSpeed/(s.ice?14.5:16.65))**2*abs(go)*(s.ice?1.45:1):0;
- if(strain>1){s.slip=approach(s.slip,.38*go,11,dt);s.stumble=.52}
- if(strain>1.15)flag('grip','抓地不足 · 收小转向',.55,'高速失抓','入弯先控速，冰面减小转向幅度',sg(s.edge));
+ // A short correction on ice should drift, not cost a heart. Reserve
+ // the fall for sustained full steering at speed, with time to recover.
+ const strain=hard?(gripSpeed/(s.ice?15.8:16.65))**2*abs(go)*(s.ice?1.17:1):0;
+ if(strain>1){s.slip=approach(s.slip,(s.ice?.26:.38)*go,11,dt);s.stumble=.52}
+ if(s.ice&&strain>1.15&&!brake&&!assisted){
+  flag('grip','冰面打滑 · 松开方向或刹车',1.14,'冰面失抓','进蓝冰前先减速，轻推方向，别一直推到底',sg(s.edge))
+ }else if(!s.ice&&strain>1.15)flag('grip','抓地不足 · 收小转向',.55,'高速失抓','入弯先控速，减小转向幅度',sg(s.edge));
  s.low=approach(s.low,brake?1:0,10,dt);
  s.tuck=approach(s.tuck,engaged&&!brake&&(y<-.62||s.boost>0)&&ax<.34?1:0,6,dt);
  let carving=hard&&abs(s.slip)<.14&&abs(s.edge)>.27&&strain<1.07,sign=sg(s.edge);
@@ -2414,8 +2641,8 @@ function step(s,u,dt=DT,pack=null){
  }
  // A fast flat base chatters on steeps. Give time to release the tuck or set a shallow edge.
  const pitch=-slopeAt(s.d);
- const flat=matchType!=='school'&&(matchType!=='adventure'||s.d>=sector&&!quietSlope(s.d))&&engaged&&!s.safe&&!brake&&!s.onBox&&!s.lipLift&&ax<.105&&abs(s.edge)<.1&&s.speed>17.6&&(pitch>.22||s.ice||s.tuck>.6);
- s.flatRun=flat?Math.min(5,s.flatRun+dt*(.72+clamp(pitch)*1.4+(s.ice?.72:0)+clamp((s.speed-18)/10))):Math.max(0,s.flatRun-dt*(brake||ax>.14?6:2));
+ const flat=matchType!=='school'&&(matchType!=='adventure'||s.d>=sector&&!quietSlope(s.d))&&engaged&&!s.safe&&!brake&&!s.onBox&&!s.lipLift&&ax<.105&&abs(s.edge)<.1&&s.speed>(s.ice?22:17.6)&&(pitch>.22||s.tuck>.6);
+ s.flatRun=flat?Math.min(5,s.flatRun+dt*(.72+clamp(pitch)*1.4+clamp((s.speed-18)/10))):Math.max(0,s.flatRun-dt*(brake||ax>.14?6:2));
  if(flat&&s.flatRun>2.8){
   s.stumble=Math.max(s.stumble,.22+.18*Math.sin(31*s.t));
   flag('flat','高速直板 · 轻转或刹车',1.35,'直板失稳','高速时轻推方向带刃，入陡坡前先减速',sg(Math.sin(s.d)))

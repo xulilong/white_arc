@@ -2,7 +2,8 @@
 // Build the player's head once in goggle space so face detail does not depend
 // on the resolution of the downloaded motion data. Dimensions below are mm.
 const riderHeads=[],headInstances=new WeakMap();
-function sculptHead(female){
+function sculptHead(female,guest=null){
+ const raised=!!guest?.raised;
  const pos=[],index=[],zone=[],f=Number(female);
  function patch(part,m,n,point,reverse=false){
   const start=pos.length/3;
@@ -19,6 +20,7 @@ function sculptHead(female){
  // Cross-sections from temple to chin. Keep individual cheek and jaw widths,
  // the angle of the mandible and the forward projection of the chin separate.
  const cuts=female?[
+  ...(raised?[[-69,84,109],[-40,84,122]]:[]),
   [-18,82,122],[27,82,124],[48,82,125],[64,79,124],[80,74,126],
   [94,68,125],[105,62,121],[116,53,121],[126,42,119],[132,33,115],
   [136,24,107],[138,16,95],[139,4,69]
@@ -34,8 +36,8 @@ function sculptHead(female){
  }
  // Concentrate samples around the nose and lips. A recessed philtrum,
  // nostril wings and two separate lip volumes are visible in profile.
- patch(52,50,48,(u,v)=>{
-  const t=u*2-1,a=t*(.89+1.12*t*t),y=mix(female?139:144,-13,.42*v+.58*v*v);
+ patch(52,50,raised?60:48,(u,v)=>{
+  const t=u*2-1,a=t*(.89+1.12*t*t),y=mix(female?139:144,raised?-64:-13,.42*v+.58*v*v);
   const x=profile(y,1)*Math.sin(a),w=Math.abs(x),ca=Math.cos(a),fore=smooth(.01,.86,ca);
   const surface=profile(y,2);
   const nose=(26-5*f)*bell(x/(13-2*f))*bell((y-31)/26)+(20-3*f)*bell(x/(13-f))*bell((y-54+2*f)/10)
@@ -48,8 +50,11 @@ function sculptHead(female){
   const chin=(6-1.7*f)*bell(x/(30-8*f))*bell((y-121+3*f)/12);
   // The broader jaw turns into two planes, with a softer arc for the second profile.
   const jaw=(1-f)*(9*bell((w-59)/20)*bell((y-108)/21)-1.5*bell(x/4.5)*bell((y-122)/6));
-  const z=20+(surface-20)*ca+fore*(nose+cheek+lip+chin+jaw);
-  return [x,-y*(1-.031*f)+(1-ca)*smooth(88,138,y)*(6+4*f),z,x,y]
+  // A lifted visor reveals the brow and lid planes, ordinarily hidden
+  // inside the lens. Preserve the player's original facial profile.
+  const orbit=raised?bell((w-34)/21)*(-5*bell((y-10)/14)+4.6*bell((y-11)/7)+3*bell((y+6)/8)):0;
+  const z=20+(surface-20)*ca+fore*((guest ? .79 : 1)*nose+cheek+lip+chin+jaw+orbit);
+  return [guest?x*(1-.072*smooth(63,123,y)):x,-y*(1-.031*f)+(1-ca)*smooth(88,138,y)*(6+4*f),z,x,y]
  });
  // A thin, rolled gasket behind the panoramic lens. Curve the lower edge
  // over the cheekbones and raise it over the bridge of the nose.
@@ -59,7 +64,9 @@ function sculptHead(female){
   const lower=-43+24*bell(q/.202)+15*q*q-4*frame;
   const upper=68-14*q*q+5*frame;
   const arc=frame?-.8:4.2*(1-b*b);
-  return [(145+frame*3)*Math.sin(a),mix(lower,upper,v),(153+arc)*Math.cos(a)+10-6*frame,u,v]
+  const y=mix(lower,upper,v);
+  if(raised)return [(144+frame*3)*Math.sin(a),81+.81*y,(148+arc-.17*y)*Math.cos(a)+10-6*frame,u,v];
+  return [(145+frame*3)*Math.sin(a),y,(153+arc)*Math.cos(a)+10-6*frame,u,v]
  }
  patch(54,34,8,(u,v)=>visor(u,v,1));
  patch(55,40,12,(u,v)=>visor(u,v,0));
@@ -78,6 +85,7 @@ function sculptHead(female){
  patch(54,52,2,(u,v)=>helmet(u,v*.027,.012));
  patch(56,42,3,(u,v)=>{
   const a=1.155+u*(2*Math.PI-2.31);
+  if(raised)return [(134-8*v)*Math.sin(a),53+40*v,(156-9*v)*Math.cos(a)-8,u,v];
   return [139*Math.sin(a),6+44*v,161*Math.cos(a)-8,u,v]
  });
  for(const s of [-1,1]){
@@ -94,6 +102,7 @@ function sculptHead(female){
    return [s*(104-46*k*k),-50-81*k,27+4*k+(u-.5)*17]
   },s>0)
  }
+ if(guest)guest.trim(patch);
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));
  geo.setAttribute('zone',new T.BufferAttribute(new Float32Array(zone),3));
@@ -102,12 +111,19 @@ function sculptHead(female){
   attribute vec3 zone;
   varying vec3 feature;varying vec3 eyeN;varying vec3 sight;varying vec3 local;
   uniform float effort;
+  ${guest?'uniform vec3 expression;':''}
   void main(){
    feature=zone;local=position;
    vec3 p=position;
    if(zone.z<52.5){
     float chin=smoothstep(86.,96.,zone.y)*(1.-smoothstep(105.,138.,zone.y));
     p.y-=.003*effort*chin;
+    ${guest?`
+    float corner=abs(zone.x);
+    float grin=smoothstep(1.,32.,corner)*(1.-smoothstep(32.,58.,corner));
+    p.y+=grin*(.00084+.0031*expression.x)*exp(-pow(abs((zone.y-79.)/19.),2.));
+    p.y+=.0015*expression.x*exp(-pow(abs((zone.y-54.)/19.),2.))*grin;
+    `:''}
    }
    vec4 h=modelViewMatrix*vec4(p,1.);
    sight=-h.xyz;eyeN=normalMatrix*normal;
@@ -120,6 +136,7 @@ function sculptHead(female){
   float bell(float d){return exp(-d*d);}
   float spot(vec2 d){return exp(-dot(d,d));}
   float grain(vec2 st){vec3 t=fract(st.xyx*vec3(.1031,.103,.0973));t+=dot(t,t.yzx+33.33);return fract((t.x+t.y)*t.z);}
+  ${guest?.surface||''}
   vec3 skin(vec2 uv,vec3 n,vec3 e){
    float x=uv.x,y=uv.y,w=abs(x);
    float aa=clamp(.46*fwidth(x),.45,4.);
@@ -131,19 +148,27 @@ function sculptHead(female){
    // Warm indirect light and cooler bounce, with contact shadows at the mask and jaw.
    vec3 l=normalize(vec3(-.52,.63,.57));
    float wrap=clamp((dot(l,n)+.39)/1.39,0.,1.);
-   float mask=1.-smoothstep(39.,67.,y+22.*bell(x/19.));
+   float mask=${raised? '1.-smoothstep(-56.,-12.,y)' : '1.-smoothstep(39.,67.,y+22.*bell(x/19.))'};
    vec3 c=tone*(vec3(.592,.576,.611)+vec3(.504,.478,.441)*wrap);
    c+=vec3(.036,.064,.086)*max(0.,-n.y);
    c*=1.-.51*mask-.24*smoothstep(54.,86.,w)-.26*smoothstep(117.,140.,y);
+   ${guest?`
+   c*=1.-.14*spot(vec2(x/17.,(y-65.)/5.))-.095*spot(vec2((w-17.)/4.,(y-58.)/5.5));
+   c*=1.-.53*spot(vec2((w-9.)/3.72,(y-62.+.17*(w-9.))/1.54));
+   c+=vec3(.037,.019,.008)*spot(vec2(x/21.,(y-54.)/13.));
+   `:`
    c*=1.-.29*spot(vec2(x/18.,(y-65.+fit)/4.))-.14*spot(vec2((w-20.)/3.6,(y-59.)/5.5));
    c*=1.-.68*spot(vec2((w-10.+fit)/4.1,(y-62.6+fit+.18*(w-10.))/2.1));
+   `}
    c+=.062*spot(vec2(x/8.,(y-50.)/4.));
    c*=1.-.13*spot(vec2(x/2.9,(y-71.)/6.))-.14*spot(vec2(x/14.,(y-100.)/4.7));
-   float span=30.-4.*fit-2.*effort,t=min(1.,w/span),k=1.-t*t;
+   float span=30.-${guest?"1.":"4."}*fit-2.*effort,t=min(1.,w/span),k=1.-t*t;
    float seam=87.-2.*fit+.9*effort-(1.96+1.84*fit-2.*effort)*t*t-.68*x/30.+(.8+.65*fit)*bell(x/5.);
+   ${guest?'seam=85.55-3.3*t*t-.26*x/30.+.64*bell(x/6.);':''}
    float d=y-seam,part=(.73+1.85*effort)*k;
    float upper=(4.3+1.6*fit+1.6*bell((w-6.)/4.))*k;
    float lower=(6.1+1.75*fit)*k;
+   ${guest?'upper+=.44*k;lower+=1.12*k;part*=.75;':''}
    float coverage=(1.-smoothstep(span-aa,span+aa,w))*(1.-smoothstep(-aa-1.1,aa+1.1,max(d-lower,-d-upper)));
    vec3 lip=mix(vec3(.49,.235,.215),vec3(.806,.429,.397),smoothstep(-2.,3.,d));
    lip+=vec3(.059,-.073,-.016)*fit;
@@ -152,6 +177,10 @@ function sculptHead(female){
    c=mix(c,vec3(.18,.061,.061),k*(1.-smoothstep(max(0.,part-aa),part+aa,abs(d))));
    c+=vec3(.124,.103,.089)*(.71+.49*fit)*spot(vec2(x/13.,(d-3.7)/1.65));
    c*=1.-.26*spot(vec2((w-span)/2.8,d/2.6));
+   ${guest?`
+   c+=vec3(.076,.039,.037)*spot(vec2((x+5.)/12.,(d-4.)/2.2));
+   c*=1.-.082*expression.x*spot(vec2((w-33.)/4.,(d-1.)/4.));
+   `:''}
    float detail=1.-smoothstep(1.,3.8,fwidth(y));
    float pore=grain(floor(uv*1.83));
    float jaw=smoothstep(91.,111.,y+.27*w+9.*smoothstep(36.,65.,w));
@@ -176,7 +205,9 @@ function sculptHead(female){
    vec3 c=vec3(.048,.069,.096);
    if(part==52.){
     c=skin(uv,n,e);
-   }else if(part==53.){
+    ${raised?'c=eyes(c,uv);':''}
+   }${guest?'else if(part>=59.){c=trimColour(part,uv,n,e,diffuse,rim,spec);}':''}
+   else if(part==53.){
     vec3 shell=shellOn>.5?helmetTone:vec3(.086,.123,.178);
     float a=abs(uv.x),v=uv.y;
     float vent=abs(a-.46-.2*v);
@@ -207,6 +238,7 @@ function sculptHead(female){
      if(uv.x<.15)c=vec3(.5,.83,.83);
     }
    }
+   ${guest?'c=mix(c,vec3(.47,.62,.79),.56*smoothstep(12.,113.,length(sight)));':''}
    gl_FragColor=vec4(c*(1.-arcAir.y*.073),1.);
   }`,{fit:f,effort:0,helmetTone:new V(),visorTone:new V(),shellOn:0,visorOn:0});
  return new T.Mesh(geo,mat)

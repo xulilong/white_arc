@@ -274,24 +274,29 @@ const groundFS=`
   powder+=vec3(.16,.13,.105)*smoothstep(.27,.69,relief+.12*ridge);
   c=mix(c,powder,drift);
  }
- float ice=(1.-step(.5,theme))*smoothstep(869.,871.,d)*(1.-smoothstep(1169.,1171.,d))*(1.-smoothstep(4.72,4.92,abs(dx)+h*4.));
+ float ice=(1.-step(.5,theme))*smoothstep(869.5,870.5,d)*(1.-smoothstep(1169.5,1170.5,d))*(1.-smoothstep(4.68,5.02,abs(dx)+h*1.9));
  vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
- vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.29*sin(d*.91)+h*6.;
- vec2 coat=(1.-smoothstep(vec2(16.),vec2(18.6),band))*(1.-smoothstep(vec2(3.9),vec2(4.45),edgeIce));
- float bank=road.z< -4.99?smoothstep(-5.7,-4.7,dx+.22*sin(d*.75)+h*3.):1.;
+ vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.081*sin(d*.91)+h*1.8;
+ vec2 coat=(1.-smoothstep(vec2(17.68),vec2(18.32),band))*(1.-smoothstep(vec2(4.01),vec2(4.39),edgeIce));
+ float bank=road.z< -4.99?smoothstep(-5.22,-4.78,dx+h*1.9):1.-smoothstep(-.22,.22,abs(dx)-road.y*${iceShoulder}+h*2.);
  ice=max(max(ice,-road.w*bank),max(coat.x,coat.y));
- vec3 ic=vec3(.23,.526,.734)+.54*h+.13*pool+.047*sin(1.5*dx+d*.03)+.025*n1;
- ic+=vec3(.25,.27,.26)*exp(-abs(dx+2.+.62*sin(d*.12)+n1*.37)*2.3);
  if(ice>.0){
-  // Shallow reflections and fractured seams stay attached to the lake.
+  // Clear glacial blue, deep vein networks and a thin rim of trapped air.
+  // Keep the rough, white packed shoulders visible even under amber lamps.
+  vec2 iceP=vec2(x,d);
+  float ripple=noise2(iceP*.77)+.17*noise2(iceP*2.4);
+  float cloud=noise2(iceP*1.23+.6*ripple);
   vec3 eye=normalize(cameraPosition-wp);
-  float grazing=1.-clamp(abs(eye.y)+h*.53,.0,1.);
-  float seam=abs(fract((dx+d*.31+.29*relief)*.27)-.5);
-  float fracture=(1.-smoothstep(.001,.009+fwidth(seam),seam))*near;
-  float glint=smoothstep(.43,.89,grazing)*(.68+.43*relief);
-  ic=mix(ic,vec3(.676,.875,.961),.51*glint);
-  ic+=vec3(.14,.20,.23)*fracture*(.54+relief)+vec3(.068,.087,.101)*near*n2;
-  c=mix(c,ic,ice*.97);
+  float grazing=1.-clamp(abs(eye.y)+h*.31,.0,1.);
+  float vein=abs(ripple+.39*cloud-.078);
+  float fissure=1.-smoothstep(.004,.014+min(.03,fwidth(vein)),vein);
+  float fine=1.-smoothstep(.003,.016,abs(cloud+.085*ripple));
+  float glint=exp(-abs(dx-1.92*sin(d*.063)+.21*cloud)*1.67)*(.52+.43*grazing);
+  vec3 ic=mix(vec3(.025,.241,.395),vec3(.085,.657,.751),.54+.39*ripple+.17*cloud);
+  ic+=vec3(.14,.17,.21)*grazing+vec3(.41,.42,.39)*glint;
+  ic+=vec3(.27,.33,.34)*(fissure+.31*fine)*near+.037*n2;
+  c=mix(c,ic,ice);
+  c+=vec3(.41,.64,.63)*4.*ice*(1.-ice);
  }
  float windrow=ex+.47*sin(.81*d)+.28*sin(.47*x+.26*d)+1.23*relief;
  float piled=smoothstep(-2.65,.64,windrow);
@@ -406,7 +411,28 @@ const geoMat=shader('varying vec3 cliff;'+sceneryVS.replace('c=tint;', 'cliff=po
  varying vec3 c,cliff;varying float dist;varying vec2 tc;uniform sampler2D grain;`+fog+`
  void main(){
   vec3 albedo=c;
-  if(tc.x< -6.5){
+  if(tc.x< -8.5){
+   vec2 local=vec2(cliff.x+.61*cliff.z,cliff.y+.18*cliff.x);
+   float nap=texture2D(grain,local*vec2(.19,.043)).r;
+   float thread=texture2D(grain,local*vec2(.054,.22)).r;
+   vec3 normal=normalize(cross(dFdx(cliff),dFdy(cliff)));
+   float key=clamp(dot(normal,vec3(-.39,.76,.37)),0.,1.);
+   albedo*=.85+.25*key+(.125*(nap-.5)+.087*(thread-.5))*(1.-smoothstep(6.,25.,dist));
+   albedo+=vec3(.039,.061,.072)*pow(1.-abs(normal.z),3.);
+  }else if(tc.x< -7.5){
+   vec2 ice=vec2(cliff.z+.27*cliff.x,cliff.y+.124*cliff.z);
+   float swell=texture2D(grain,ice*.00035).r;
+   ice.y+=1.64*swell+.31*sin(ice.x*.47);
+   float rift=texture2D(grain,ice*vec2(.0034,.00091)).r;
+   float stratum=texture2D(grain,ice*vec2(.00091,.0068)).r;
+   float frost=texture2D(grain,ice*.012).r;
+   float line=abs(rift+.152*frost-.58);
+   vec3 n=normalize(cross(dFdx(cliff),dFdy(cliff)));
+   float rim=pow(1.-abs(n.z),3.);
+   albedo*=.51+.28*swell+.37*rift+.19*stratum+.13*frost;
+   albedo+=vec3(.082,.133,.151)*rim+.064*(1.-smoothstep(.009,.055,line));
+   albedo=mix(albedo,vec3(.77,.885,.971),.55*smoothstep(.61,.89,.6*stratum+.4*frost));
+  }else if(tc.x< -6.5){
    // Smoked cabin glass reflects the snow line and the sky above it.
    float line=smoothstep(.33,.4,tc.y+.045*sin(cliff.x*9.+cliff.z*.69));
    albedo=mix(vec3(.05,.108,.176),c*(.55+.57*tc.y),line);
@@ -1040,14 +1066,14 @@ function changeHorizon(id,trail=false){
   u.vista.value=tex
  },undefined,()=>{if(version===viewVersion)horizonID=-1})
 }
-const wildSky=[6,5,7,4,3,0],wildLight=[[.984,1.,1.028],[1.06,1.06,1.04],[.97,.9,1.08],[1.1,.98,1.02],[.94,1.09,1.04],[1,1,1]];
+const wildSky=[6,5,7,4,3,0,1,5,0,3,7,4],wildLight=[[.984,1.,1.028],[1.06,1.06,1.04],[.97,.9,1.08],[1.1,.98,1.02],[.94,1.09,1.04],[1,1,1],[1.11,1.03,.97],[1.04,1.06,1.09],[.82,1.04,1.18],[1.02,1.06,1.08],[.87,1.04,1.14],[.94,.97,1.13]];
 function trailSky(d){
  const air=skyWeather(d);
  farPeaks.rotation.y=.055*Math.sin(d*.00067);
  mountainAir[0]=air.sunset;mountainAir[1]=air.dusk;mountainAir[2]=air.mist;mountainAir[3]=air.day;
- const u=sky.material.uniforms,seam=trailSeam(d);
+ const u=sky.material.uniforms,seam=scenerySeam(d);
 
- const a=wildZone(seam-1),b=wildZone(seam),t=smooth(-106,92,d-seam);
+ const a=trailLand(seam-1),b=trailLand(seam),t=smooth(-106,92,d-seam);
  u.resort.value=wildSky[t>=1?b:a];u.dayNext.value=wildSky[b];
  u.dayMix.value=t>=1||a===b?0:t;
  if(vistaSince==null)return;
@@ -1069,17 +1095,17 @@ function makeSection(from,to){
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
   // Bake light into the snow in world space. The next slope is visible
   // ahead, and the old one keeps its colour when looking back.
-  const seam=wild?trailSeam(j):0,t=smooth(-88,76,j-seam);
-  const fromLight=wild?wildLight[wildZone(seam-1)]:wildLight[5],toLight=wild?wildLight[wildZone(seam)]:fromLight;
+  const seam=wild?scenerySeam(j):0,t=smooth(-88,76,j-seam);
+  const fromLight=wild?wildLight[trailLand(seam-1)]:wildLight[5],toLight=wild?wildLight[trailLand(seam)]:fromLight;
   const red=mix(fromLight[0],toLight[0],t),green=mix(fromLight[1],toLight[1],t),blue=mix(fromLight[2],toLight[2],t);
-  const z=wild?legAt(j):j%sector,biome=wild?wildZone(j):0;
+  const z=wild?legAt(j):j%sector,biome=wild?trailLand(j):0;
   const weather=wild?stretch(journeyStage(j)).storm:0;
-  const frosty=(biome===4||weather===5)&&!quietSlope(j)&&!event;
+  const glaze=wild?naturalIce(j):0;
   const freshSnow=weather===4||wild&&stretch(journeyStage(j)).place===10;
-  const frozenLake=wild&&stretch(journeyStage(j)).story===8;
-  const cover=frozenLake?-smooth(46,62,z)*smooth(191,172,z):frosty&&z<124?-smooth(weather===5&&biome!==4?16:0,42,z)*smooth(124,107,z):
+  const frozenLake=glaze===2;
+  const cover=glaze?-1:
    freshSnow?hw*smooth(0,55,z)*smooth(340,268,z):
-   wild&&wildPowder(j)?hw*smooth(0,18,z-(biome===1?109:127))*smooth(23,0,legStart(journeyStage(j)+1)-j):drift?drift.r*smooth(36,33,abs(drift.d-j)):0;
+   wild&&wildPowder(j)?hw*smooth(0,18,z-(biome===1||biome===7?109:127))*smooth(23,0,legStart(journeyStage(j)+1)-j):drift?drift.r*smooth(36,33,abs(drift.d-j)):0;
   for(let k=0;k<edges.length;k++){
     tints.push(red,green,blue);
     let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,abs(u))*(.86+.28*Math.sin(j*.19))+.037*Math.max(0,abs(u)-5);
@@ -1092,7 +1118,7 @@ function makeSection(from,to){
  }
  attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
  if(wild){
-  wildBanks(main,trees,from,to,emit);
+  wildBanks(main,trees,from,to,emit,group);
   // A familiar departure point before the valley turns wild. No objects
   // or collisions inside the skiable width and no calls to course RNG.
   if(from===0){
@@ -1348,6 +1374,7 @@ function buildThrough(distance){
  seed=sectionSeed;
  try{
   while(sectionStart<distance&&sectionStart<TOTAL+140){
+   if(courseStyle==='adventure')seed=snowHash(sectionStart,534);
    makeSection(sectionStart,sectionStart+80);
    sectionStart+=80
   }
@@ -1366,6 +1393,14 @@ function showTerrain(d,scouting=false){
   }
  }
  if(courseStyle==='adventure'){
+  // Sections ahead of a fork were built for the approach. Forget only
+  // those meshes and their animation handles when the skier commits.
+  if(Number.isFinite(terrainDirtyFrom)){
+   const cut=terrainDirtyFrom;
+   while(chunks.length&&chunks[chunks.length-1].from>=cut)releaseSection(chunks.pop());
+   for(let i=wildlife.length-1;i>=0;i--)if(wildlife[i].f.d>=cut)wildlife.splice(i,1);
+   sectionStart=Math.min(cut,sectionStart);terrainDirtyFrom=Infinity
+  }
   trailSky(d);
   // A 20 s replay can span 520 m at full speed. Keep its camera buffer
   // through the last frame so rewind and a second export still see snow.
@@ -1387,6 +1422,7 @@ function showTerrain(d,scouting=false){
  for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
 }
 function rebuild(whole=false,opening=false){
+ terrainDirtyFrom=Infinity;
  mountainAir.fill(0);
  // Lower the apparent skyline on a steep descent. Keep it fixed to the
  // mountain grade, never the frame-to-frame pitch of a jump or a mogul.

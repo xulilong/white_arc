@@ -1,5 +1,5 @@
 const trials=[
- ['ice warning', 964,[[.76,{edge:true,x:1}]],1],
+ ['ice correction', 964,[[.76,{edge:true,x:1}],[.31,{}]],0],
  ['ice feather',964,[[1.04,{edge:true,x:.34}]],0],
  ['avoid catch',0,[[.7,{x:-1}],[.14,{edge:true,x:1}],[.4,{}],[.55,{edge:true,x:1}]],0],
  ['tip',0,[[.55,{load:1}]],1],

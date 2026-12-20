@@ -291,31 +291,41 @@ const powder=new T.Points(particleGeo,snowSh);powder.frustumCulled=false;scene.a
 const streakGeom=new T.BufferGeometry(),ns=420,ribbon=new Float32Array(3*4*ns),indices=[];
 for(let j=0;j<ns;j++){let i=4*j;indices.push(i,i+1,i+2,i+2,i+1,i+3)}
 streakGeom.setIndex(indices);streakGeom.setAttribute('position',new T.BufferAttribute(ribbon,3));
-// Store the amount of sideways scraping per sample. Braking must not
-// change the appearance of the clean arc already left behind the rider.
-const scuff=new Float32Array(4*ns).fill(-1);
-streakGeom.setAttribute('scuff',new T.BufferAttribute(scuff,1).setUsage(T.DynamicDrawUsage));
+// Each end of a segment keeps its own slip and signed edge pressure. A
+// negative slip selects the twin ski profile. No live rider uniforms here.
+const trackProfile=new Float32Array(8*ns).fill(-1);
+streakGeom.setAttribute('imprint',new T.BufferAttribute(trackProfile,2).setUsage(T.DynamicDrawUsage));
 const furrow=new Float32Array(4*ns);
 for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
 streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
-let markMat=shader(`attribute float lip,scuff;varying vec3 world;varying float edge,rub;
- void main(){edge=lip;rub=scuff;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
- uniform sampler2D grain;varying vec3 world;varying float edge,rub;
+let markMat=shader(`attribute float lip;attribute vec2 imprint;varying vec3 world,profile;
+ void main(){profile=vec3(lip,imprint);world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+ uniform sampler2D grain;uniform vec4 arcAir;varying vec3 world,profile;
  void main(){
+  float edge=profile.x,rub=profile.y,pressure=profile.z;
   float ridge=texture2D(grain,world.xz*.012).r-.5;
-  float q=abs(edge),lip=smoothstep(.23,.72,q+ridge*.55);
+  float q=abs(edge);
   float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
   if(rub>=0.){
-   // A single fine incision and a light-catching edge. A skidded tail
-   // brushes out the groove instead of painting a wider dark stripe.
-   float e=edge+ridge*(.14+.32*rub);
-   float cut=1.-smoothstep(.06,.63+rub*.31,abs(e+.09));
-   float glint=1.-smoothstep(.04,.42,abs(e-.48));
-   vec3 ink=mix(vec3(.086,.192,.32),vec3(.97,.99,1.),glint);
-   float alpha=mix(cut*.34+glint*.28,.115*(1.-smoothstep(.22,1.,abs(e))),rub);
-   gl_FragColor=vec4(ink,fade*alpha*(1.-smoothstep(.81,1.,q)));
+   // The base compresses a soft patch. Rolling onto steel deepens the
+   // shaded cut and piles a little displaced snow outside the turn.
+   float depth=abs(pressure),bite=smoothstep(.025,.21,depth)*(1.-rub);
+   float bed=1.-smoothstep(.18,1.,abs(edge+ridge*(.13+.28*rub)));
+   float e=-sign(pressure)*edge+ridge*(.07+.08*depth);
+   float aa=min(.28,.42*fwidth(edge));
+   float trough=1.-smoothstep(.0,.74+aa,abs(e+.15));
+   float cut=1.-smoothstep(.02,.24+aa,abs(e+.055));
+   float crest=1.-smoothstep(.03,.48+aa,abs(e-.42+ridge*.16));
+   float shade=mix((.05+.103*rub)*bed,(.084+.13*depth)*trough+(.078+.124*depth)*cut,bite);
+   float light=bite*crest*(.11+.36*depth)*(.92+.52*ridge);
+   vec3 shadow=mix(vec3(.099,.201,.332),vec3(.224,.179,.31),arcAir.x);
+   vec3 snow=vec3(.985,.995,1.)-arcAir.x*vec3(0.,.062,.14);
+   float alpha=shade+light;
+   vec3 ink=mix(shadow,snow,light/max(alpha,.0001));
+   gl_FragColor=vec4(ink,fade*alpha*(1.-smoothstep(.76,1.,q)));
    return;
   }
+  float lip=smoothstep(.23,.72,q+ridge*.55);
   vec3 c=mix(vec3(.052,.192,.349),vec3(.94,.977,1.),lip);
   gl_FragColor=vec4(c,fade*(.295+.22*lip)*(1.-smoothstep(.72,1.,q)));
  }`,{grain:dust},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
@@ -403,9 +413,9 @@ function makeSnowFan(){
 }
 const snowFan=makeSnowFan();
 function clearParticles(){
- snowFan.reset();ribbon.fill(0);scuff.fill(-1);life.fill(0);
+ snowFan.reset();ribbon.fill(0);trackProfile.fill(-1);life.fill(0);
  oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;
- streakGeom.attributes.scuff.needsUpdate=streakGeom.attributes.position.needsUpdate=true
+ streakGeom.attributes.imprint.needsUpdate=streakGeom.attributes.position.needsUpdate=true
 }
 function snowFX(s,dt,ready){
  // Throw the accumulated crest towards the outside of the turn. The
@@ -414,18 +424,25 @@ function snowFX(s,dt,ready){
  const unload=.19*Math.sin(PI*s.rollOver/.26);
  let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+bite+unload+.47*s.landing+.22*abs(s.press),0,1.2);
  const side=-sg((abs(s.slip)>.15?s.slip:s.edge)||s.slip||s.yaw||1);
- const dir=s.yaw+s.slip,x=s.x-.46*Math.sin(dir)+.1*Math.tanh(4*s.edge),d=s.d-.46*Math.cos(dir);
+ const dir=s.yaw+s.slip,sinDir=Math.sin(dir),cosDir=Math.cos(dir);
+ // Project the 13 cm half-base onto the slope. Its contact point moves
+ // back towards the board centre as the rider rolls high on edge.
+ const offset=alpineMode?.1*Math.tanh(4*s.edge):.13*Math.tanh(3.2*s.edge)*Math.cos(1.1*s.edge);
+ const x=s.x-.46*sinDir+offset*(alpineMode?1:cosDir);
+ const d=s.d-.46*cosDir-(alpineMode?0:offset*sinDir);
  const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
  const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
  snowFan.update(s,dt,x,d,dir,side,contact,load);
  if(contact){
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
-   // Width is a half-width in metres. The snowboard cuts on one steel
-   // edge regardless of boost, and only fans out with actual side slip.
+   // Use the solver's filtered roll and load, also present in replays.
+   // Half-width includes the displaced lip, not just the steel incision.
    const rub=alpineMode?-1:smooth(.065,1.06,abs(s.slip));
+   const pressure=alpineMode?0:s.edge*(.64+.36*clamp(s.turnLoad||0))*(s.ice?.68:1)*(1-rub);
+   const depth=abs(pressure);
    const width=alpineMode?(.029+.058*abs(s.edge)+.178*abs(s.slip)+s.boostFX*.038)*(soft?1.61:s.ice?.66:1)*.66:
-    (.024+.003*abs(s.edge)+.11*rub)*(soft?1.24:s.ice?.8:1);
+    (mix(.106,.024+.042*depth,smooth(0,.17,depth))+.103*rub)*(soft?1.28:s.ice?.8:1);
    const heading=alpineMode?dir:s.yaw;
    const ex=width*Math.cos(heading),ez=width*Math.sin(heading);
    const left=heightAt(d+ez)+.014,right=heightAt(d-ez)+.014;
@@ -434,18 +451,21 @@ function snowFX(s,dt,ready){
     if(alpineMode){
      const spacing=.16+.038*abs(s.edge)+.103*clamp(s.old?.y||0)*(1-smooth(4,10,s.speed));
      for(const side of [-1,1]){
-      const dx=side*spacing*Math.cos(dir),dz=side*spacing*Math.sin(dir),dy=-dz*slopeAt(d);
+      const dx=side*spacing*cosDir,dz=side*spacing*sinDir,dy=-dz*slopeAt(d);
       ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
      }
     }else{
-     const i=(trackN++%ns)*4;
-     ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*3);
-     scuff[i]=scuff[i+1]=oldTrack[6];scuff[i+2]=scuff[i+3]=rub;
-     streakGeom.attributes.scuff.needsUpdate=true
+     const i=trackN++%ns,j=i*8;
+     ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*12);
+     trackProfile[j]=trackProfile[j+2]=oldTrack[6];
+     trackProfile[j+1]=trackProfile[j+3]=oldTrack[7];
+     trackProfile[j+4]=trackProfile[j+6]=rub;
+     trackProfile[j+5]=trackProfile[j+7]=pressure;
+     streakGeom.attributes.imprint.needsUpdate=true
     }
     streakGeom.attributes.position.needsUpdate=true;
    }
-   oldTrack=[x,d,ex,ez,left,right,rub]
+   oldTrack=[x,d,ex,ez,left,right,rub,pressure]
   }
   const plume=clamp(factor*(s.powder?1.19:s.ice?.59:1)+.32*s.landing);
   emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
@@ -454,14 +474,14 @@ function snowFX(s,dt,ready){
    snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
    if(alpineMode){
     const track=(i%2?1:-1)*(.16+.038*bite);
-    snowPts[j]+=track*Math.cos(dir);snowPts[j+2]+=track*Math.sin(dir)
+    snowPts[j]+=track*cosDir;snowPts[j+2]+=track*sinDir
    }
    const mist=rand()<(s.powder?.34:s.ice?.044:.17+.093*bite);
    const bank=s.landing>.16&&i%2?-side:side;
    const kick=bank*(.23+plume*(rand()*4.5+.63)+load*.88)+(rand()-.5)*1.22;
-   snowVers[j]=kick*Math.cos(dir);
+   snowVers[j]=kick*cosDir;
    snowVers[j+1]=rand()*(.86+3.34*plume+load*1.29)*(mist?.76:1);
-   snowVers[j+2]=kick*Math.sin(dir)+rand()*1.27-.76;
+   snowVers[j+2]=kick*sinDir+rand()*1.27-.76;
    life[i]=.26+rand()*.41;sSize[i]=mist?.056+rand()*(.091+.104*plume):.003+rand()*.019
   }
  }else oldTrack=null;
@@ -492,7 +512,7 @@ function snowFX(s,dt,ready){
 const aim=new V(),eye=new V(),spot=new V();let followHeading=0,viewRoll=0,lens=0;
 function adventureVista(d){
  const ahead=d+54,e=expedition(ahead);
- return e?[1,5,10][e.type]:[11,8,2,7,5,10][wildZone(ahead)]
+ return e?[1,5,10][e.type]:[11,8,2,7,5,10,0,9,12,4,13,14][trailLand(ahead)]
 }
 function cameraFollow(s,dt,mode,instant){
  let ready=mode==='ready',end=mode==='finish',y=heightAt(s.d),p=slopeAt(s.d),air=s.loft+s.lipLift,far=lens===1,low=lens===2;
@@ -502,7 +522,15 @@ function cameraFollow(s,dt,mode,instant){
  if(!ready&&!end&&course.ridge)heading+=.37*Math.atan((centerAt(s.d+21)-s.x)/21);
  // A gentle continuous tracking shot, deterministic on seek and export.
  const review=mode==='review',arc=review?Math.sin(PI*cursor/Math.max(1,clip.length-1)):0;
- if(review){heading+=course.ridge?(.16+.17*arc)*course.ridge.side:.2+.51*arc;low=true;far=false}
+ const shot=review&&tailReel?focusReel:null;
+ const panorama=shot?.shot==='vista'?.55+.45*arc:0;
+ const kicker=shot?.shot==='jump'?smooth(4,.85,abs(s.t-shot.at+.72)):0;
+ if(review){
+  // Follow the fall line for scenic shots. On a kicker move towards a
+  // three-quarter side view before take-off, then ease behind the landing.
+  heading=heading*(1-.5*panorama)+(course.ridge?(.16+.17*arc)*course.ridge.side:.2+.51*arc+.38*kicker)*(1-.92*panorama);
+  low=true;far=false
+ }
  const flow=!ready&&!end&&!low&&!far?smooth(10,25,s.speed):0;
  // Track the sling and the landing target together at full extension.
  const liftView=s.rideLift&&!ready&&!end?clamp(s.loft/8.2):0;
@@ -526,7 +554,7 @@ function cameraFollow(s,dt,mode,instant){
  let height=ready?1.19:low?.98:far?2.68:course.ridge?2.04:1.61;
  // Let the rider sit lower in the frame when the valley opens. Leave
  // first-person, trick, race and dressing-room cameras alone.
- const vistaView=!ready&&!end&&!low&&!far&&matchType==='adventure'?eveningLight(s.d):0;
+ const vistaView=panorama||(!ready&&!end&&!low&&!far&&matchType==='adventure'?eveningLight(s.d):0);
  // See over the helmet on the approach to other skiers. Blend neighboring
  // encounters into a single camera move and keep the manual lenses untouched.
  let lookout=0;
@@ -540,7 +568,8 @@ function cameraFollow(s,dt,mode,instant){
  }
  l+=.94*vistaView+10.7*liftView+.52*lookout;
  height+=.29*vistaView+5.7*liftView+1.16*lookout;
- height+=(review?.29*(1-arc):.115*flow);
+ height+=(review?.29*(1-arc):.115*flow)+.64*panorama+.26*kicker;
+ l+=.84*panorama+.41*kicker;
  const freeView=descent*(1-lookout)*(1-vistaView)*(1-liftView)*(1-flyby);
  const bank=freeView*smooth(.12,.93,abs(s.edge))*(.45+.55*(s.turnLoad||0));
  const skim=freeView*(1-smooth(0,1.55,air));

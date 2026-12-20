@@ -13,6 +13,9 @@ node tests/identity.cjs
 node tests/disciplines.cjs
 node tests/ski-turns.cjs
 node tests/snow-fan.cjs
+node tests/selfie.cjs
+node tests/reel-choice.cjs
+cat src/motion.js tests/branches.js | node
 (echo 'const T={Matrix4:class{}};'; cat src/motion.js src/guide.js tests/guidechecks.js) | node
 mock_storage() {
   echo 'const localStorage={setItem(k,v){this[k]=v},getItem(k){return this[k]}};'

@@ -43,6 +43,45 @@ async function fetchMoves(){
 }
 if(!movesReady)fetchMoves();
 
+// No lobby, race or tutorial renders these meshes. On Pages the adventure
+// installs a small, versioned script on demand. Standalone embeds the factory.
+let trailRequest;
+function waitForTrail(action){
+ if(wayside)return false;
+ if(waitPanel.open)return true;
+ const retry=$('retryMoves');
+ afterMoves=action;
+ waitPanel.showModal();
+ const load=()=>{
+  retry.hidden=true;
+  $('moveStatus').textContent='正在铺设冒险雪道';
+  $('moveMeter').style.width='72%';
+  if(trailRequest)return;
+  const script=document.createElement('script');
+  trailRequest=script;
+  const clear=()=>{clearTimeout(timer);script.remove();trailRequest=null};
+  const fail=()=>{
+   if(trailRequest!==script)return;
+   clear();
+   $('moveStatus').textContent='雪道载入中断';
+   retry.hidden=false;retry.onclick=load
+  };
+  script.onload=()=>{
+   if(trailRequest!==script)return;
+   try{installTrailArt(whiteArcTrailArt)}catch{fail();return}
+   clear();retry.onclick=fetchMoves;
+   const next=afterMoves;afterMoves=null;
+   if(waitPanel.open)waitPanel.close();
+   if(next)next()
+  };
+  script.onerror=fail;
+  const timer=setTimeout(fail,18000);
+  script.src="@@TRAIL_ART_URL@@";
+  document.head.appendChild(script)
+ };
+ load();return true
+}
+
 // Keep downloading optional art off the critical path. Swap only between runs.
 let hdStarted=false,hdPending=null;
 const pendingTextures=[];

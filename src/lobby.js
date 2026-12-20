@@ -24,7 +24,8 @@ function panel(title,html,type=''){
  panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').innerHTML=html;vis('panel',true);$('panel').firstElementChild.scrollTop=0;drawNow=true
 }
 function startAdventure(choice={}){
- if(waitForMoves(()=>startAdventure(choice)))return;
+ const begin=()=>startAdventure(choice);
+ if(waitForMoves(begin)||waitForTrail(begin))return;
  adventureChoice=choice;closePanel();matchType='adventure';startID=0;play()
 }
 function weeklyLink(week,{name,d,bends,air}){

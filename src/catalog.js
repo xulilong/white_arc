@@ -88,7 +88,10 @@ const packs=[
  ['夜航','#22293d','#d1fa36',{price:280}],
  ['落日邮差','#eb4939','#ffd79b',{price:340}],
  ['松林露营','#346456','#e8b868',{level:8}],
- ['远征背包','#fb7524','#243752',{trophy:true}]
+ ['远征背包','#fb7524','#243752',{trophy:true}],
+ ['雪山邮袋','#af3022','#fce2a7',{trophy:true}],
+ ['群峰之约','#16746c','#ffe596',{trophy:true}],
+ ['星航背包','#172c55','#ffbd29',{trophy:true}]
 ];
 packs.forEach(([name,color,accent,gate],i)=>addOns.push({key:'pack',col:8,id:i+1,type:'背包',name,color,accent,...gate}));
 const gearCatalog=[...outfitCatalog,...addOns],byCode=new Map();

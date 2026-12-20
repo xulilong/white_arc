@@ -32,7 +32,7 @@ module.exports=function checkCover({rig,gear,shape},T){
    const pos=(i,j)=>frames[i].original[j]/14000+shapeId*shape[3*count*i+j]/900;
    for(let j=0;j<coords.length;j++)coords[j]=(1-blend)*pos(f,j)+blend*pos(other,j);
    if(blend)steady(coords);
-   const look={avatar:shapeId?'woman':'man',pack:1+f%6,cover:7+f%2,pad:1};
+   const look={avatar:shapeId?'woman':'man',pack:1+f%9,cover:7+f%2,pad:1};
    dress(group,look,coords,1,22);
    dress(rider,{...look,hair:0,pad:0},coords,1,22);
    assert.equal(rider.children.length,3,'one portrait, camera or lamp and pack');
@@ -84,5 +84,5 @@ module.exports=function checkCover({rig,gear,shape},T){
  assert.equal(rider.children.length,1);assert.equal(rider.material.uniforms.webbing.value.lengthSq(),0);
  assert.ok(error<.006,'goggle alignment error in metres: '+error);
  dress(group,{},coords,1,0);assert.equal(group.children.length,0);
- console.log('Two portraits, six backpacks, headlamp, camera and six helmet covers, full and blended turns, max rim error '+(1000*error).toFixed(2)+' mm')
+ console.log('Two portraits, nine backpacks, headlamp, camera and six helmet covers, full and blended turns, max rim error '+(1000*error).toFixed(2)+' mm')
 };

@@ -574,7 +574,11 @@ console.log('Railway approach with one heart, fall recovery, parked rider and la
   s.hearts=1;run(s,420,{y:1});
   assert(canRescue(s));settled=null;const first=settle(s);
   const {d:here,t,snowTicks,snowMeters,energy}=s;
-  if(d===1192)assert(rescueHint(s,{...first,old:8000}).includes(distanceText(1644-Math.floor(here))));
+  if(d===1192){
+   const plan=rescueGoal(s,{...first,old:8000});
+   assert.equal(plan.kind,'train');assert.equal(plan.accent,distanceText(1644-Math.floor(here)));
+   assert.match(plan.detail,/雪崩已停|狼群已撤离/)
+  }
   assert(resumeAdventure(s)&&!resumeAdventure(s));
   assert.equal(settled,null);assert.equal(s.rescueLedger.score,first.score);
   assert.equal(s.hearts,1);assert(!s.retreat&&!s.hunt&&!s.escapes&&!s.fall&&!s.finished);
@@ -592,7 +596,9 @@ console.log('Railway approach with one heart, fall recovery, parked rider and la
  assert.equal(cliff.why,'没越过断崖');const lip=rescueRamp(cliff);
  assert(lip&&lip.chasm);settled=null;const first=settle(cliff);
  const meters=cliff.snowMeters,energy=cliff.energy;
+ const plan=rescueGoal(cliff,{...first,old:first.score+3});assert.equal(plan.kind,'jump');
  assert(resumeAdventure(cliff));assert(cliff.d<lip.d-lip.len&&cliff.x===lip.x&&!cliff.bridge);
+ assert(plan.detail.includes(distanceText(cliff.d)));
  run(cliff,1,{y:-1});
  while(cliff.d<lip.d-4&&cliff.t<12)run(cliff,1,{jump:true});
  assert(cliff.d>lip.d-5);assert.equal(cliff.snowMeters,meters);assert.equal(cliff.energy,energy);
@@ -605,7 +611,7 @@ console.log('Railway approach with one heart, fall recovery, parked rider and la
  const {coins,runs}=save;
  settled=null;crash(s,'摔倒','');const a=settle(s);
  assert.equal(save.coins,coins+a.coins);assert.equal(save.runs,runs+1);
- assert(rescueHint(s,a).includes('31 m'));assert(resumeAdventure(s));run(s,1,{y:-1});
+ assert.equal(rescueGoal(s,a).accent,'31 m');assert(resumeAdventure(s));run(s,1,{y:-1});
  Object.assign(s,{safe:0,d:1452,bends:7,manualBends:6,travelBonus:80,slideEscapes:3,caves:4,seen:3,souvenirs:3});
  crash(s,'结束','');const b=settle(s);assert.equal(b,settle(s));
  assert.equal(b.coins,14*8+7*2+80);assert.equal(save.coins,coins+b.coins);
@@ -616,3 +622,217 @@ console.log('Railway approach with one heart, fall recovery, parked rider and la
  assert(!fresh().rescueLedger&&!fresh().rescueReady)
 }
 console.log('Single rescue, pursuit clearance, manual push-off, jump retry and incremental settlement OK')
+
+// Forecasts follow the live route, active equipment and exact point of re-entry.
+{
+ matchType='adventure';journeySeed=378;
+ Object.assign(save,{xp:0,sport:'snowboard',owned:[],expedition:{},stamps:0,discoveries:0});
+ const plan=(d,old=0,why='')=>rescueGoal({...at(d),why},{score:Math.floor(d),old});
+ assert.equal(plan(1878.9,1964).accent,'87 m');
+ assert.equal(plan(1964,1964).accent,'1 m');
+ assert.notEqual(plan(1965,1964).kind,'record');
+ assert.equal(plan(620).kind,'fork');assert.equal(plan(620).accent,'60 m');
+ assert.match(plan(620).detail,/白桦灯谷.*蓝冰天脊/);
+ assert.notEqual(plan(680).kind,'fork');
+ assert.match(plan(1195,1210,'被狼群追上').detail,/狼群已撤离/);
+ save.audio=false;assert.match(plan(1643.8).suffix,/列车/);
+ save.audio=true;assert.match(plan(1643.8).suffix,/汽笛/);
+ assert.equal(plan(1643.8).accent,'1 m');assert.notEqual(plan(1644).kind,'train');
+ assert.equal(plan(410,0,'冰面失抓').kind,'safe');
+ assert.equal(plan(9999).kind,'kit');assert.equal(plan(9999).accent,'1 m');
+ save.owned=['pack-6'];assert.notEqual(plan(9999).kind,'kit');
+ save.discoveries=7;
+ assert.match(plan(360).suffix,/碧浪单板/);
+ save.sport='ski';selectRack('ski');
+ assert.match(plan(360).suffix,/碧浪粉雪双板/);
+ save.owned=['pack-6','ski-6'];assert.notEqual(plan(360).kind,'kit');
+ save.discoveries=0;
+ const landmark=legStart(7)+90;
+ const vista=plan(landmark-60);assert.equal(vista.kind,'vista');assert.equal(vista.accent,'60 m');
+ save.expedition.visited=1<<stretch(7).place;
+ assert.notEqual(plan(landmark-60).kind,'vista');
+ for(let i=12;i<72;i++){
+  const stage=stretch(i);
+  if(stage.rest){
+   const edge=legStart(i)+viaductOffset(i)-73;
+   const goal=plan(edge-53);assert.equal(goal.kind,'train');assert.equal(goal.accent,'53 m')
+  }
+  if(stage.role===2){
+   const fork=plan(legStart(i)+12);assert.equal(fork.kind,'fork');
+   assert.equal(fork.accent,'57 m');assert.match(fork.detail,/紫晶秘径/)
+  }
+ }
+}
+console.log('Contextual rescue: record ties, junctions, pursuit, train, owned gear, both disciplines and remote landmarks OK')
+
+// Long-form adventure. Exercise the same boundary crossings as the simulation;
+// use direct samples for the later valleys so this test can also seek backwards.
+{
+ matchType='adventure';save.expedition={};save.coins=0;save.owned=[];
+ function outing(seed=731){
+  settled=null;journeySeed=seed;setTrack(1);return fresh()
+ }
+ function chooseRoad(s,lap,code){
+  const d=routeDoor(lap);
+  extendJourney(d);
+  Object.assign(s,{d:d+.01,x:{L:-3,R:6,S:-9}[code]});
+  forkStep(s,d-.01);courierStep(s,d-.01)
+ }
+ const high=outing();chooseRoad(high,0,'R');
+ const east=[680,700,750,804,970,1700,2700].map(mountainX);
+ assert.equal(east[0],0);assert(east[1]>0&&east[2]>east[1]);
+ assert.equal(east.at(-1),38);
+ const summer=heightAt(2400),chase=wolves(1160);
+ const low=outing();chooseRoad(low,0,'L');
+ assert.equal(mountainX(2400),-38);assert.equal(mountainX(1700)-east[5],-76);
+ assert.notEqual(heightAt(2400),summer);assert.notEqual(wolves(1160),chase);
+ chooseRoad(low,1,'L');assert.equal(mountainX(3500),-76);
+ assert.equal(mountainX(900),-38);assert.equal(mountainX(320),0);
+ const s=outing();
+ takeKit(s,655);assert.equal(s.healed,0);assert.equal(s.travelBonus,10);
+ for(let i=1;i<=9;i++){
+  s.hearts=1;
+  takeKit(s,i*1300,i%2===1);takeKit(s,i*1300,true);
+  assert.equal(s.hearts,i<=2?2:1)
+ }
+ assert.equal(s.healed,2);assert.equal(s.travelBonus,80);
+ s.d=14435;s.hearts=0;s.finished=true;
+ settle(s);assert(resumeAdventure(s));takeKit(s,14783,true);
+ assert.equal(s.hearts,1);assert.equal(s.healed,2);
+ let ignored=outing();ignored.d=355;courierStep(ignored,353);
+ assert(!ignored.errand&&ignored.travelBonus===0);
+ let wrong=outing();wrong.d=355;wrong.x=-5;courierStep(wrong,353);
+ assert.equal(wrong.errand.id,0);chooseRoad(wrong,0,'R');assert(!wrong.errand);
+ assert.equal(wrong.hearts,3);assert.equal(wrong.deliveries,0);
+ // Start an actual moving run and cross the optional village pickup.
+ const rider=outing();Object.assign(rider,{d:348,x:-5.1,speed:14,stop:false});
+ run(rider,76);assert(rider.d>354);assert.equal(rider.errand?.name,'山口来信');
+ chooseRoad(rider,0,'L');rider.d=rider.errand.target+.03;rider.x=rider.errand.x;
+ courierStep(rider,rider.d-.07);
+ assert.equal(rider.deliveries,1);assert.equal(rider.travelBonus,80);assert(rider.reunion.at>rider.d);
+ const coins=save.coins;assert(bankAdventure(rider));assert(!bankAdventure(rider)&&!canRescue(rider));
+ assert.equal(save.coins-coins,settled.coins);assert.equal(save.expedition.locals[0],1);
+ const second=outing();second.x=-5;second.d=355;courierStep(second,353);assert.equal(second.errand.name,'未寄的回信');
+ assert.match(postText({...second,d:600}),/跳台|蓝冰/);
+ const welcome=outing();welcome.d=291;courierStep(welcome,290);
+ assert.match(postText(welcome),/金信封/);
+ const late=outing();late.d=354.01;late.x=5.1;courierStep(late,353.9);chooseRoad(late,0,'R');
+ Object.assign(late,{d:late.errand.target-12,x:late.errand.x,speed:9});
+ assert.match(postText(late),/50 km/);late.d+=12.01;courierStep(late,late.d-.1);
+ assert.equal(late.deliveries,0);assert(!late.errand);
+ const cache=outing();cache.x=5;cache.d=2514.1;courierStep(cache,2513);
+ assert.equal(cache.errand.route,'RS');chooseRoad(cache,1,'R');assert.equal(cache.errand.step,1);
+ assert(!cache.errand.target);chooseRoad(cache,2,'S');assert(cache.errand.target);
+ cache.d=cache.errand.target+.01;cache.x=cache.errand.x;
+ courierStep(cache,cache.d-.05);courierStep(cache,cache.d-.05);
+ assert.equal(cache.deliveries,1);assert.equal(cache.travelBonus,240);
+ // Check all story chains and their action requirements, not just the rewards.
+ for(let id=0;id<6;id++)for(let chapter=0;chapter<3;chapter++){
+  const local=outing(111+id*3+chapter);local.locals=Array(6).fill(chapter);
+  const j=local.errand=trailJob(local,meeting(2),id);
+  for(const [i,c] of [...j.route].entries())chooseRoad(local,2+i,c);
+  Object.assign(local,{x:j.x,d:j.target+.01,clearLap:j.landing,forestRuns:1,tuck:1,speed:j.skill==='slow'?7:16});
+  courierStep(local,j.target-.02);
+  assert.equal(local.locals[id],chapter+1,j.name);assert.equal(local.deliveryCoins,j.prize)
+ }
+ save.expedition.locals=[3,3,0,0,0,0];outing();
+ const visiting=meeting(0).offers;
+ assert(visiting.every(o=>o.id>=3));assert.notEqual(visiting[0].id,visiting[1].id);
+ for(const seed of [11,77,316]){
+  const motor=outing(seed);let previous=-1,count=0,unique=new Set(),mixed=false;
+  for(let i=12;i<226;i++){
+   const a=stretch(i).pass;
+   if(!a)continue;
+   assert.equal(a.serial,count++);assert.notEqual(a.id,previous);
+   previous=a.id;unique.add(a.id);
+   if(count%8===0){assert.equal(unique.size,8);unique.clear()}
+   const base=legStart(i);extendJourney(base+2);
+   for(const m of a.marks){
+    if(m.k!==a.id)mixed=true;
+    motor.d=base+m.p+.013;
+    Object.assign(motor,{x:m.k===7?-7*sg(passTarget(m,4)||1):m.k===5?-m.x:passTarget(m,4),t:4,tuck:1,air:+[3,6].includes(m.k),loft:2});
+    passStep(motor,base+m.p-.012);assert(!motor.fall);
+    assert.equal(motor.passHits,m.j+1,a.id+' / '+m.k)
+   }
+   motor.d=base+a.exit+.01;passStep(motor,motor.d-.02);
+   const credit=motor.travelBonus;
+   passStep(motor,motor.d-.02);
+   assert.equal(motor.passWins,count);assert.equal(motor.travelBonus,credit)
+  }
+  assert(mixed&&count>24);assert.equal(motor.passMarks,255)
+ }
+ // An encounter may take place far above its fork. It must remain
+ // reachable, cannot cut through the sunset or vanish on cache eviction.
+ for(const seed of [12,73,305]){
+  outing(seed);let roaming=0,still=0;
+  for(let lap=2;lap<54;lap++){
+   const a=meeting(lap);
+   assert(a.at<a.fork-42&&a.at>=legStart(lap*6)&&!quietSlope(a.at));
+   assert.equal(nearMeeting(a.at-.01).lap,lap);
+   if(a.offers.length&&a.at<a.fork-300){roaming++;assert(stretch(journeyStage(a.at)).place>=0)}
+   if(!a.offers.length)still++;
+   itineraries.clear();assert.deepEqual(meeting(lap),a)
+  }
+  assert(roaming>0&&still>0)
+ }
+ const novice=outing();
+ assert(!canBankRide(novice));
+ for(let i=12;i<100;i++){
+  const a=stretch(i).pass;
+  if(a?.id!==0)continue;
+  const m=a.marks[0];
+  Object.assign(novice,{d:legStart(i)+m.p+.04,x:-7*m.side,safe:0});
+  passStep(novice,novice.d-.06);
+  assert.equal(novice.hearts,2);assert.equal(novice.why,'擦到冰壁');break
+ }
+}
+console.log('Permanent valleys, two field heals across rescue, bank once, 18 errands, route-locked treasure and shuffled 90 km stamp runs OK')
+trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
+// Full village approach on both disciplines. No position teleports,
+// invulnerability or direct objective calls once the run starts.
+{
+ const oldSport=alpineMode;
+ save.expedition={};
+ for(const seed of [12,64,15,731,18,274])for(const ski of [false,true])for(const side of [-1,1]){
+  journeySeed=seed;alpineMode=ski;setTrack(1);
+  const s=Object.assign(fresh(),{d:0,x:0,speed:10,stop:false});
+  trailStories.begin(s,save.expedition);
+  const aim=x=>clamp(.145*(x-s.x)-s.yaw*1.45,-.85,.85);
+  while(s.d<858&&!s.finished&&s.t<120){
+   const u=blank(),d=s.d,f=nextBend(d);
+   if(f)u.x=f.side*.63;
+   else if(d>266&&d<393)u.x=aim(side*5.1);
+   else if(d>393&&d<443)u.x=aim(side*6.65);
+   else if(d>617&&d<818)u.x=aim(side<0?-2.8:6);
+   else if(s.errand?.target)u.x=aim(s.errand.x);
+   u.jump=side>0&&d>742&&d<773;
+   if(s.stop)u.y=-1;
+   step(s,u)
+  }
+  assert.equal(s.hearts,3);assert.equal(s.deliveries,1);
+  assert.equal(s.deliveryCoins,side<0?80:100);
+  assert.equal(s.trailMemory&3,side<0?1:2);
+  assert.equal(s.reunion.variant,side<0?0:2)
+ }
+ alpineMode=oldSport
+}
+console.log('Village to recipient, 24 continuous descents on both disciplines and both branches OK')
+
+// Leave the actual result, revive, collect new memories and finish again.
+// The reward on the first result cannot be duplicated by the second one.
+{
+ save.expedition={};save.coins=0;settled=null;
+ const s=at(3320);trailStories.begin(s,save.expedition);
+ const {LETTER,LENS}=trailStories.marks;
+ Object.assign(s,{trailMemory:LETTER,bellWins:1,hearts:1,tunes:4,travelBonus:25});
+ crash(s,'摔倒','');const first=settle(s);
+ assert.equal(save.expedition.trailMemory,LETTER);assert.equal(save.expedition.tunes,4);
+ const wallet=save.coins;
+ assert(resumeAdventure(s));assert.equal(s.travelBonus,25);
+ Object.assign(s,{trailMemory:LETTER|LENS,hearts:0,finished:true});
+ const again=settle(s);assert.equal(again.coins,first.coins);
+ assert.equal(save.coins,wallet);assert.equal(save.expedition.trailMemory,LETTER|LENS);
+ assert.match(trailAlbum(6).prize,/1\/8/);
+ assert.equal(save.expedition.runs,1)
+}
+console.log('Original village routes with trail memories active, single payout after rescue OK')

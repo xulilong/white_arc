@@ -81,3 +81,7 @@ body.touch #pad.engaged{border-color:var(--aqua);box-shadow:inset 0 0 1.8em #49f
 body.touch #pad.engaged #knob{background:linear-gradient(145deg,#d8ffeb,#5bfde8)}
 body.touch #pad.scrub{border-color:#ffd077;box-shadow:inset 0 0 1.4em #ffab444f,0 0 0 1px #ffeac1}
 body.touch #run #guideMeter{font-variant-numeric:tabular-nums;background:#061d38e3;clip-path:var(--slant);border-radius:0}
+
+body.hunting #objective.posting{gap:.5em;max-width:90vw;white-space:nowrap}
+#objective.posting #wildName{color:#ffde75;font-size:clamp(10px,1.34vw,16px)}
+@media(orientation:portrait){#objective.posting #huntLife{font-size:1em}}

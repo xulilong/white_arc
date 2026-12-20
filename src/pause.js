@@ -5,7 +5,15 @@ function setEdgeChoice(manual){
 }
 $('arcSide').onclick=()=>setEdgeChoice(false);
 $('arcKey').onclick=()=>setEdgeChoice(true);
+// Adventure-only actions are part of the engine, not the first-paint ticket.
+const rideActions=document.createElement('div');
+rideActions.className='rideActions';
+$('pauseRestart').before(rideActions);
+rideActions.append($('pauseRestart'));
+rideActions.insertAdjacentHTML('beforeend','<button id="bankRun" hidden><svg viewBox="0 0 24 24"><path d="M5 21V4m0 1q4-3 8 0t7 0v9q-4 3-7 0t-8 0"/></svg><b id="bankLabel">收板结算</b></button>');
 function showPause(s){
+ vis('bankRun',canBankRide(s));
+ $('bankRun').classList.remove('confirm');ui('bankLabel','收板结算');
  const adventure=matchType==='adventure',clinic=matchType==='clinic';
  ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');
  vis('reviewBtn',clip.length>6);
@@ -19,7 +27,7 @@ function showPause(s){
  }
  const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
   matchType==='school'?(s.firstSlide?'首滑 '+(lesson+1)+' / '+firstMoves.length:'进阶练习 '+(lesson+1-firstMoves.length)+' / '+(lessons.length-firstMoves.length)):'已滑 '+Math.round(s.snowMeters)+' m';
- ui('intro',adventure?'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心':clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
+ ui('intro',adventure?(postText(s,true)||'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心　·　补血 '+s.healed+'/'+medLimit):clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
  $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
  pausePage(false);drawNow=true
 }
@@ -56,5 +64,12 @@ function drawPause(s){
 }
 $('pauseDetails').onclick=()=>pausePage(true);
 $('dataBack').onclick=()=>pausePage(false);
+$('bankRun').onclick=()=>{
+ if(mode!=='pause'||!canBankRide(state))return;
+ if(!$('bankRun').classList.contains('confirm')){
+  $('bankRun').classList.add('confirm');ui('bankLabel','确认收板');return
+ }
+ if(bankAdventure(state)){rideStats.finish(state);pulse(540,.5,.12,1080);overlay('finish')}
+};
 $('pauseRestart').onclick=()=>{rewindSchool();restartRun()};
 $('close').onclick=pauseBack;

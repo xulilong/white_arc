@@ -268,6 +268,14 @@
 .wildRecap #finishAdvice{position:absolute;left:var(--left);top:60%;width:46%;margin:0;font-size:calc(var(--unit)*1.14);color:#cfebff}
 .wildRecap #finishLine{position:absolute;right:var(--right);bottom:calc(var(--bottom) + var(--bar) + 3vh);color:var(--aqua);
  font-size:calc(var(--unit)*1.13);font-weight:800;font-style:italic}
+#finishObjective{position:absolute;right:var(--right);bottom:calc(var(--bottom) + var(--bar) + 2vh);
+ width:min(47vw,90vh);height:auto;pointer-events:none}
+@media(min-aspect-ratio:6/5){
+ .wildRecap.rescuable #finishRider{top:36%;width:min(47cqw,68cqh)}
+ .wildRecap.rescuable #finishProgress{max-width:calc(100vw - var(--left) - var(--right) - min(47vw,90vh) - 2vw)}
+ .wildRecap.rescuable .wildXP,.wildRecap.rescuable .wildCoins{flex:none}
+}
+.rescuable .wildLoot{max-width:15vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wildRecap #finishProgress{position:absolute;left:var(--left);top:70%;display:flex;gap:1.5em;align-items:center;
  font:italic 800 calc(var(--unit)*1.14)/1.15 Arial,'PingFang SC',sans-serif}
 .wildXP{display:grid;grid-template-columns:auto auto;gap:.38em 1.4em;align-items:center;min-width:9.5em}
@@ -323,9 +331,11 @@
  .wildRecap #finishDelta{font-size:calc(var(--unit)*1.23)}
  #finishScreen.wildRecap #finishTitle{top:58%}
  .wildRecap #finishAdvice{top:63%;width:90%;font-size:var(--unit)}
+ .wildRecap.rescuable #finishProgress{top:68%}
  .wildRecap #finishProgress{top:71%;font-size:calc(var(--unit)*.9);gap:1em}
  .wildRecap .wildLoot{max-width:34vw}
  .wildRecap #finishLine{font-size:var(--unit)}
+ .wildRecap #finishObjective{width:min(90vw,65vh);bottom:calc(var(--bottom) + var(--bar) + 1.8vh)}
  .wildRecap .finishActions{gap:.4em;font-size:var(--unit)}
  .wildRecap #finishReplay,.wildRecap #finishNext,.wildRecap #finishRescue{min-width:0;padding:0 .5em;font-size:1em;gap:.34em;height:100%;flex:1}
  .wildRecap #finishNext svg,.wildRecap #finishReplay:has(#finishMoment:not([hidden])) svg{display:none}

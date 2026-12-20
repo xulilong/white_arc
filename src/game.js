@@ -211,6 +211,7 @@ function fieldMask(){
  return ((save.discoveries||0)|((stamps&7)<<8)|((stamps&8)>>3))&0xffffff
 }
 // Adventure outfits are permanent and cosmetic. Only completed rides grant them.
+const expeditionGoal=10000;
 const expeditionKit=[
  ['飞越峡谷','飞行员雪镜',['lensID-30'],0],
  ['甩开狼群','狼耳头盔套',['cover-6'],4],
@@ -221,8 +222,57 @@ const expeditionKit=[
  ['集齐图鉴','探险家套装',['worn-31','legs-31','board-31','helm-31','lensID-31'],7]
 ];
 function rewardCode(c){return save.sport==='ski'?c.replace(/^board-/,'ski-'):c}
+// Settlement is monotonic. On a second settlement after a rescue only
+// the new part of this same ride can extend the book or award equipment.
+function recordMountain(s,p,earned){
+ trailStories?.settle(s,p);
+ p.passSeen=(p.passSeen|s.passSeen)&passageMask;
+ p.passMarks=(p.passMarks|s.passMarks)&passageMask;
+ p.bestSeries=Math.max(p.bestSeries||0,s.passBest||0);
+ p.bestDelivery=Math.max(p.bestDelivery||0,s.friendBest||0);
+ p.locals=mountainFolk.map((_,i)=>Math.max(0,p.locals?.[i]|0,s.locals?.[i]|0));
+ const episodes=contactCount(p.locals);
+ for(const [ok,code] of [[episodes>=3,'pack-7'],[episodes>=18,'pack-8'],[p.passMarks===passageMask,'pack-9']]){
+  if(!ok||save.owned.includes(code))continue;
+  save.owned.push(code);earned.push(code)
+ }
+}
+function valleyBook(p){
+ const list=p.locals||[],total=contactCount(list);
+ const cards=mountainFolk.map(([name,,tasks],i)=>{
+  const n=list[i]||0,detail=n>=3?'知己  ×'+n:tasks[n][0];
+  return {id:passageIcons[i],name:name+' '+Math.min(n,3)+'/3',detail,own:n>=3}
+ });
+ cards.push({id:2,name:'雪山邮袋',detail:'完成 3 篇',kit:'pack-7',own:total>=3},
+  {id:7,name:'群峰之约',detail:'完成 18 篇',kit:'pack-8',own:total>=18});
+ return {title:'雪山故人',total,goal:18,cards,prize:total>=18?'故人仍会托你捎信　·　连续履约有额外雪币':'滑过金信封接委托　·　直行可略过　·　再遇见，故事会继续'}
+}
+function passBook(p){
+ const found=p.passMarks||0,total=passageCount(found);
+ const cards=passageNames.map((name,i)=>{
+  const own=!!(found&(1<<i));
+  return {id:passageIcons[i],name,own,detail:own?'已盖章':passageSkills[i]}
+ });
+ return {title:'远征印记',goal:8,total,cards,prize:total===8?'星航背包已入箱　·　最长连胜 '+(p.bestSeries||0):'全中无伤得印记　·　跨局集齐 8 枚解锁星航背包'}
+}
+function canBankRide(s){
+ return matchType==='adventure'&&!s.finished&&s.d>=300&&s.hearts>0&&!settled
+}
+function bankAdventure(s){
+ if(!canBankRide(s))return false;
+ s.retired=true;s.why='';s.advice='';s.fall=0;s.finished=true;
+ bank(s);settle(s);return true
+}
+function valleyRecap(s){
+ const memory=trailStories?.memory(s);
+ if(memory)return memory;
+ return (s.deliveries?'委托 '+s.deliveries+' 件　·　+'+s.deliveryCoins+' 雪币':'')+
+  (s.passWins?(s.deliveries?'　/　':'')+'远征印记 '+passageCount(s.passMarks)+' 枚':'')
+}
+
 function stampPass(s,earned){
  const p=save.expedition??={};
+ recordMountain(s,p,earned);
  p.tales=(p.tales|s.tales)&4095;
  p.visited=(p.visited|s.visited)&4095;p.animals=(p.animals|s.animals)&31;
  // The first result is saved even if the player leaves the rescue screen.
@@ -238,7 +288,7 @@ function stampPass(s,earned){
  p.flight=Math.max(p.flight||0,Math.floor(s.longestFlight||0));
  p.chain=Math.max(p.chain||0,s.bestChain||0);
  p.distance=Math.max(p.distance||0,save.bestAdventure||0,Math.floor(s.d));
- const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=10000,mask===0xffffff];
+ const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=expeditionGoal,mask===0xffffff];
  for(const [i,[,,codes]] of expeditionKit.entries()){
   if(!gates[i])continue;
   for(const reward of codes){const code=rewardCode(reward);if(save.owned.includes(code))continue;
@@ -246,7 +296,7 @@ function stampPass(s,earned){
   }
  }
 }
-const bookPages=7;
+const bookPages=9;
 function trailAlbum(index){
  const p=save.expedition||{};
  if(index===6){
@@ -258,7 +308,7 @@ function trailAlbum(index){
    [0,'最远抵达',p.distance||save.bestAdventure,'m'],[7,'累计冒险',p.tour,'m']
   ];
   const cards=items.map(([id,name,value,unit])=>({id,name,own:!!value,detail:unit==='m'?distanceText(value||0):(value||0)+' '+unit}));
-  return {title:'远征足迹',total:p.runs||0,goal:0,cards,prize:'每次完滑，留下一段雪迹'}
+  return {title:'远征足迹',total:p.runs||0,goal:0,cards,prize:trailStories?.journal(p)||'每次完滑，留下一段雪迹'}
  }
  if(index===5){
   const progress=['飞越峡谷','甩开狼群','雪鹰带飞',(p.slides||0)+'/10 雪崩',(p.chain||0)+'/3 空翻',
@@ -276,6 +326,8 @@ function trailAlbum(index){
  return {title:'雪场奇遇',total,goal:12,cards:cards.slice((index-3)*8,(index-2)*8),prize:'下一次转弯，还会遇见谁？'}
 }
 function fieldBook(index=0){
+ if(index===7)return passBook(save.expedition||{});
+ if(index===8)return valleyBook(save.expedition||{});
  if(index>=3)return trailAlbum(index);
  const bits=fieldMask(),entries=logOrder.map(id=>({id,name:logLabels[id],own:!!(bits&surveyBit(id))}));
  const total=entries.filter(a=>a.own).length,next=trailPrizes.find(([n])=>total<n);
@@ -303,11 +355,14 @@ function adventureReport(s,result){
  if(s.bestArc>.05)skill.push(['最长刻滑',s.bestArc.toFixed(1)+' m']);
  if(s.jumps)skill.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
  const finds=[['收集雪星',s.sparks],['成功脱险',s.escapes]];
+ const memory=trailStories?.memory(s);
+ if(memory)finds.unshift([memory,'✓']);
+ if(s.bellWins)finds.unshift(['风铃 / 回响',s.bellWins+' / '+s.relayWins]);
  if(Number.isFinite(s.rescueLedger?.at))ride.push(['雪山救援',distanceText(s.rescueLedger.at)]);
  const add=(rows,pairs)=>{for(const pair of pairs)if(pair[1]>0)rows.push(pair)};
- add(ride,[['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
- add(skill,[['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
- add(finds,[['恢复爱心',s.healed],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
+ add(ride,[['完成委托',s.deliveries],['委托雪币',s.deliveryCoins],['补血次数',s.healed],['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
+ add(skill,[['远征印记',passageCount(s.passMarks)],['最佳连胜',s.passBest],['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
+ add(finds,[['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
  return [
   ['滑行距离',distanceText(result.score),ride],
   ['技巧得分',(s.points+s.chain).toLocaleString('en-US'),skill],
@@ -324,26 +379,66 @@ function resultChase(result){
 function canRescue(s){
  return matchType==='adventure'&&s.week==null&&s.finished&&s.hearts===0&&s.d>=300&&!s.rescueLedger
 }
-function rescueHint(s,result){
- const distance=result.old+1-result.score;
- if(result.old&&distance>0&&distance<=400)return resultChase(result);
- if(rescueRamp(s))return '回到跳台前，蓄力再跳一次';
+// Choose one reachable objective after settlement. The score can still be the
+// high-water mark from a previous jump, so measure travel from the actual rider.
+function rescueGoal(s,result){
+ const ramp=rescueRamp(s),here=Math.floor(s.d),protect='起滑保护 '+rescueSeconds+' 秒';
+ const gap=result.old+1-here;
+ const cleared=s.why==='被雪崩卷入'?'本轮雪崩已停':s.why==='被狼群追上'?'狼群已撤离':
+  s.why==='闯入落石区'?'落石已清除':'';
+ function goal(kind,prefix,accent,suffix,detail,progress){
+  return {kind,prefix,accent,suffix,detail,progress}
+ }
+ function ahead(kind,target,title,context){
+  return goal(kind,'再滑 ',distanceText(target-here),title,(cleared||context)+'  ·  '+protect,here/target)
+ }
+ if(ramp)return goal('jump','回到','跳台前',' 再跳一次',
+  distanceText(rescueApproach(ramp))+' 重新出发  ·  '+protect);
+ if(result.old&&result.score<=result.old&&gap>0&&gap<=400)
+  return ahead('record',result.old+1,' 刷新纪录','目标 '+distanceText(result.old+1));
+ const q=s.errand;
+ if(q?.target>here&&q.target<=here+300)return ahead('vista',q.target,' 抵达'+q.dest,q.name);
+ if(here>=expeditionGoal-500&&result.score<expeditionGoal&&!save.owned.includes('pack-6'))
+  return ahead('kit',expeditionGoal,' 解锁远征背包','单局 '+distanceText(expeditionGoal));
+ // Fork signs precede the actual decision. Read the same generated course
+ // that drives collision, and never forecast past an unresolved fork.
+ const fork=features.find(f=>f.kind==='fork'&&f.d+forkChoice-forestKit.p>s.d);
+ const split=fork?fork.d+forkChoice-forestKit.p:Infinity;
  const stage=journeyStage(s.d);
  for(let i=stage;i<=stage+2;i++){
-  const a=stretch(i),start=legStart(i);
-  const ahead=Math.ceil(start+(a.rest?viaductOffset(i)-73:90)-s.d);
-  if(ahead<=0||ahead>500)continue;
-  if(a.rest)return '再滑 '+distanceText(ahead)+'　听山谷汽笛';
-  if(a.place>=0&&!(save.expedition?.visited&(1<<a.place)))return '前方 '+distanceText(ahead)+'　'+wildPlaces[a.place]
+  const a=stretch(i);
+  if(a.pass&&!((save.expedition?.passMarks||0)&(1<<a.pass.id))){
+   const target=legStart(i)+a.pass.marks[0].p;
+   if(target>here&&target<split&&target<=here+500)return ahead('vista',target,' 挑战'+passageNames[a.pass.id],'全中无伤得印记')
+  }
+  if(!a.rest&&(a.place<0||(save.expedition?.visited||0)&(1<<a.place)))continue;
+  const bridge=legStart(i)+viaductOffset(i);
+  const target=a.rest?bridge-trainLead:legStart(i)+vistaMark;
+  if(target<=s.d||target>=split||target>s.d+500||a.rest&&s.trainPass?.bridge===bridge)continue;
+  if(a.rest){
+   const sound=save.audio&&(save.snowVolume??save.snow);
+   return ahead('train',target,sound?' 听山谷汽笛':' 看列车进谷','前方是铁路桥')
+  }
+  return ahead('vista',target,' 抵达'+wildPlaces[a.place],'未到访的雪境')
  }
- if(result.old&&distance<=0)return resultChase(result);
+ if(split-s.d<=200){
+  const [left,right]=trailOptions(s.d).map(id=>itinerariesByName[id].name);
+  return goal('fork','前方 ',distanceText(split-here),' 选路线',
+   split>=4320?'左侧藏着紫晶秘径  ·  '+protect:'左  '+left+'    /    右  '+right,here/split)
+ }
+ if(cleared||s.why==='冰面失抓')return goal('safe','',cleared||'轻推方向过冰面','',
+  distanceText(here)+' 重新出发  ·  '+protect);
  const mask=fieldMask(),count=logOrder.filter(i=>mask&surveyBit(i)).length;
- if(trailPrizes.some(([n])=>n===count+1))return '再收集 1 项图鉴，解锁新装备';
- const goal=(Math.floor(result.score/500)+1)*500;
- return '再滑 '+distanceText(goal-result.score)+'　挑战 '+distanceText(goal)
+ const prize=trailPrizes.find(([n])=>n===count+1);
+ if(prize){
+  const piece=getPiece(...rewardCode(prize[1]).split('-'));
+  if(piece&&!hasGear(piece))return goal('kit','再集 ','1 项',' 解锁'+piece.name+piece.type,
+   '冒险图鉴 '+count+' / '+prize[0]+' 项  ·  '+protect,count/prize[0])
+ }
+ const target=(Math.floor(result.score/500)+1)*500;
+ return ahead('summit',target,' 抵达 '+distanceText(target),'从 '+distanceText(here)+' 继续')
 }
-// Free on both clients. A future rewarded-video provider can call grant on
-// completion only. Revalidate the run and the screen after any asynchronous wait.
+// The browser offers a single free rescue. Revalidate before changing the run.
 function requestRescue(grant){grant()}
 function resumeAdventure(s){
  if(!canRescue(s)||!settled)return false;

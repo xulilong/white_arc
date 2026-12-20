@@ -83,7 +83,7 @@ def template():
     # Keep newlines between inline elements, but skip template indentation
     # on the initial download. Do this before inserting source and brand SVG.
     page = re.sub(r"(?m)^[ \t]+(?=<)", "", page)
-    for name in ("care", "motion", "terrain", "features", "escape", "rider", "ski", "catalog", "outfitting", "portrait", "accessories", "race", "game", "metrics", "transport", "webstats", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("care", "motion", "terrain", "features", "escape", "rider", "ski", "catalog", "outfitting", "portrait", "accessories", "race", "game", "metrics", "transport", "webstats", "rescue", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -151,7 +151,7 @@ care.enter(()=>{bootProgress(21,'正在准备雪场');admit()});"""
     page = page.replace("@@STARTUP@@", ticket).replace("@@THREE@@", runtime)
     page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
     page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
-    inline = read(SRC / "backcountry.js") + "\ninstallTrailArt(whiteArcTrailArt);\n"
+    inline = read(SRC / "encounters.js") + "\n" + read(SRC / "backcountry.js") + "\ninstallTrailArt(whiteArcTrailArt);\n"
     return page.replace("@@UPGRADE_JS@@", inline + "function requestHD(){} function useHD(){} function waitForMoves(){return false} function waitForTrail(){return false}")
 
 
@@ -207,7 +207,7 @@ def fast_pages(page, rooms, hd):
     shell, program = page.split("@@STARTUP@@")
     _, body = program.split("@@THREE@@")
     body = body.split("</script>", 1)[0]
-    trail = read(SRC / "backcountry.js")
+    trail = read(SRC / "encounters.js") + "\n" + read(SRC / "backcountry.js")
     check_js(trail)
     trail_url = publish_asset("backcountry.js", trail.encode())
     upgrade = read(SRC / "upgrade.js").replace("@@TRAIL_ART_URL@@", trail_url)

@@ -73,7 +73,7 @@ function finishSolo(s){
   const photo=new URL(atlasPhotos[adventureVista(s.d)],document.baseURI).href;
   $('finishScreen').style.setProperty('--recapPhoto','url("'+photo+'")');
   ui('finishCourse',journeyZone(s.d));ui('resultLabel','返回成绩');ui('finishMode',weekly?'每周挑战':'雪道冒险');
-  ui('finishTitle',s.why||'本次冒险');
+  ui('finishTitle',s.retired?'顺利收板':s.why||'本次冒险');
   const digits=z.score.toLocaleString('en-US');
   $('finishTime').innerHTML=digits+' <small>m</small>';
   $('finishTime').style.setProperty('--digits',Math.max(5,digits.length));
@@ -81,8 +81,15 @@ function finishSolo(s){
   $('finishDelta').classList.toggle('record',pb);
   $('finishDelta').innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v9a8 8 0 0 1-16 0ZM8 7H2q0 10 7 10M24 7h6q0 10-7 10M16 21v7m-7 0h14"/></svg>'+best;
   ui('finishAdvice',s.advice||'');
-  const target=canRescue(s)?rescueHint(s,z):resultChase(z);
-  ui('finishLine',pb&&target===resultChase(z)?'':target);
+  const goal=canRescue(s)?rescueGoal(s,z):null;
+  ui('finishLine',s.retired?(valleyRecap(s)||'雪迹已记录'):pb||goal?'':resultChase(z));
+  if(goal){
+   const marker=$('finishObjective');
+   marker.setAttribute('aria-label',goal.prefix+goal.accent+goal.suffix+'，'+goal.detail);
+   const ctx=marker.getContext('2d');
+   ctx.clearRect(0,0,marker.width,marker.height);
+   paintRescueGoal(ctx,goal,0,0,marker.width)
+  }
   $('finishPlace').innerHTML='';$('resultView').innerHTML='';
   return
  }
@@ -123,7 +130,7 @@ function showFinish(s,room=null,updating=false){
  const screen=$('finishScreen'),rescue=!room&&canRescue(s),wild=!room&&matchType==='adventure';
  screen.classList.toggle('wildRecap',wild);
  screen.classList.toggle('rescuable',rescue);
- vis('finishRescue',rescue);if(rescue){drawNow=true;rideStats.offer(s)}
+ vis('finishObjective',rescue);vis('finishRescue',rescue);if(rescue){drawNow=true;rideStats.offer(s)}
  $('finishRescue').onclick=rescue?()=>requestRescue(()=>{
   if(mode!=='finish'||s!==state||!resumeAdventure(s))return;
   rideStats.rescue(s);clearKeys();clearParticles();clip=[];clipHead=0;

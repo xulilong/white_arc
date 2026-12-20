@@ -73,7 +73,7 @@ function mountainMix(a,s,riding,board,focus){
  if(rotor&&!a.rotorNear)loadTheme('rotor');
  a.rotorNear=!!rotor;
  layer('rotor',rotor*board*.35);
- const bell=wild&&board&&stretch(journeyStage(s.d)).place===5;
+ const bell=wild&&board&&(stretch(journeyStage(s.d)).place===5||s.bellStage===journeyStage(s.d));
  if(bell&&!a.atBelfry)loadTheme('bronze');
  a.atBelfry=!!bell;
  if(!bell&&a.bronze){a.bronze.stop();a.bronze=null}

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),startID=0;
 initInventory();
 const ownedCount=()=>rackContents(-1).length;
 assert.equal(save.sport,'snowboard');
-assert.equal(gearCatalog.length,123);
+assert.equal(gearCatalog.length,126);
 assert.equal(byCode.size,gearCatalog.length);
 assert.equal(ownedCount(),14);
 assert.equal(gearCatalog.filter(g=>g.level>1).length,54);
@@ -64,12 +64,12 @@ save=oldSave;delete save.owned;initInventory();
 assert.equal(lockedParts(save).length,0);assert(hasGear(getPiece('worn',12)));
 assert(hasGear(getPiece('worn',3)));assert(!hasGear(getPiece('worn',4)));
 assert(hasGear(getPiece('pad',4)));
-assert.deepEqual(normalizeGear({legs:29,worn:-1,cover:9,board:20,pack:7}),{legs:0,worn:0,board:0,helm:0,lensID:0,pad:0,ribbon:0,cover:0,pack:0});
-console.log('123 items, 14 starter pieces, earning, level, unique purchase, rollback and legacy loadouts OK')
+assert.deepEqual(normalizeGear({legs:29,worn:-1,cover:9,board:20,pack:10}),{legs:0,worn:0,board:0,helm:0,lensID:0,pad:0,ribbon:0,cover:0,pack:0});
+console.log('126 items, 14 starter pieces, earning, level, unique purchase, rollback and legacy loadouts OK')
 
 save.owned=[];save.discoveries=save.stamps=save.bestAdventure=0;delete save.expedition;
 const kit=gearCatalog.filter(q=>q.trophy);
-assert.equal(kit.length,11);assert(kit.every(g=>!buyGear(g)&&!hasGear(g)));
+assert.equal(kit.length,14);assert(kit.every(g=>!buyGear(g)&&!hasGear(g)));
 matchType='adventure';
 function crossFinish(slides,seen,chain,d){
  settled=null;
@@ -84,6 +84,12 @@ assert.equal(crossFinish(1,0xffffff,3,10000).length,8);
 assert.equal(crossFinish(0,0xffffff,4,10500).length,0);
 assert.equal(fieldBook(5).total,7);assert.equal(fieldBook(4).total,12);
 for(let i=0;i<bookPages;i++)assert.equal(fieldBook(i).cards.length,8);
+assert.equal(fieldBook(8).total,0);assert(!hasGear(getPiece('pack',9)));
+settled=null;
+const summit=settle(Object.assign(fresh(),{locals:[3,3,3,3,3,3],passMarks:255,passSeen:255,d:21000,finished:true}));
+assert.deepEqual(summit.earned.sort(),['pack-7','pack-8','pack-9']);
+assert.equal(fieldBook(7).total,8);assert.equal(fieldBook(8).total,18);
+assert.deepEqual(crossFinish(0,0xffffff,4,10500),[]);
 assert(kit.every(g=>rackContents(-1).includes(g)&&!shopContents(-1,false).includes(g)));
 assert.equal(ownedSet(getPiece('worn',30)),null);
 assert.equal(ownedSet(getPiece('worn',31)).length,5);

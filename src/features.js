@@ -145,7 +145,8 @@ function iceMark(b,emit,d,x,side){
   for(const t of [-1,1])b.tube(pos(a,d+t*.5),pos(a+side*.43,d),.149,cyan,true)
  }
 }
-function buildCourseArt(b,group,from,to,emit,trees){
+function buildCourseArt(b,section,from,to,emit,trees){
+ if(matchType==='adventure')buildMeetings(section,from,to);
  const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
  if(matchType==='adventure'||mapID===0){
   for(let m=from;m<to;m++){
@@ -167,7 +168,8 @@ function buildCourseArt(b,group,from,to,emit,trees){
  for(const f of features){
   const {x,d,r,kind}=f;
   if(d<from||d>=to)continue;
-  const y=heightAt(d),z=-d;
+  const y=heightAt(d),z=-d,group=mountainGroup(section,d);
+  if(kind==='crossing'){crossingArt(b,group,f,emit);continue}
   if(kind==='parade'||kind==='secret'||kind==='wake'){buildEpisode(b,group,f,emit);continue}
   if(kind==='viaduct'){railBridge(b,group,f,emit);continue}
   if(kind==='vista'){alpineVista(b,group,f,emit);continue}
@@ -177,8 +179,11 @@ function buildCourseArt(b,group,from,to,emit,trees){
   if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
   if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
    if(f.type==='aid'){
-    const root=aidCase().build(geoMat,group);
-    root.position.set(x,y+1.25,z);wildlife.push({f,root,pickup:true});continue
+    for(const gold of [false,true]){
+     const root=aidCase(gold).build(geoMat,group);
+     root.position.set(x,y+1.25,z);wildlife.push({f,root,pickup:true,gold})
+    }
+    continue
    }
    if(f.drop||f.type==='eagle')airDelivery(group,f);
    const spark=f.type==='spark',tint=spark?gold:f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
@@ -315,11 +320,13 @@ function animateCrossings(s){
  snowMat.uniforms.gallery.value=0;
  for(const entry of wildlife){
   const {f,root,shade}=entry;
+  if(entry.post||entry.thanks||entry.story){moveMeeting(entry,s);continue}
+  if(entry.passage){moveCrossing(entry,s);continue}
   if(entry.trailGuest){moveTrailGuest(entry,s);continue}
   if(entry.rotor){root.rotation.z=f.d*.41+s.t*.54;continue}
   if(entry.pickup){
    const ahead=f.d-s.d;
-   root.visible=ahead>0&&ahead<134;
+   root.visible=ahead>0&&ahead<134&&(f.type!=='aid'||entry.gold===(s.healed>=medLimit));
    if(root.visible){
     root.scale.setScalar(.24+.76*smooth(0,5,ahead));
     if(f.type==='aid')root.position.y=heightAt(f.d)+1.25+.09*Math.sin(s.t*3);

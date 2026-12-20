@@ -182,7 +182,20 @@ function kitMesh(item){
     [h-.128,w*.708,.034,front+.005],[h-.09,w*.56,.013,front]],night?slate:main);
    rail([[-w*.72,.155,front+.01],[-w*.66,h-.126,front+.022],[0,h-.088,front+.026],[w*.66,h-.126,front+.022],[w*.72,.15,front+.011]],.006,ink);
    pocket(0,h-.052,front-.021,w*.76,.04,.022,light?trim:rubber);
-   if(light||night){
+   if(id>=7){
+    const at=(x,y)=>[x,.226+y,face+.015];
+    if(id===7){
+     pocket(0,.23,face,.091,.057,.009,trim);
+     rail([at(-.089,.056),at(0,-.007),at(.089,.056)],.008,ink);
+     pocket(0,.225,face+.014,.018,.018,.008,main)
+    }else if(id===8){
+     for(let j=-1;j<=1;j++)rail([at(j*.057-.051,-.036),at(j*.057,.047-.027*Math.abs(j)),at(j*.057+.051,-.036)],.008,trim);
+     rail([at(-.102,-.048),at(.102,-.048)],.006,trim)
+    }else{
+     const star=Array.from({length:9},(_,i)=>at(Math.cos(i*Math.PI/4)*(i%2?.023:.088),Math.sin(i*Math.PI/4)*(i%2?.023:.088)));
+     rail(star,.009,trim);pocket(0,.226,face+.013,.013,.013,.007,silver)
+    }
+   }else if(light||night){
     for(const s of [-1,1]){
      rail([[s*.012,.117,face-.012],[s*.074,.221,face],[s*.084,h-.126,face-.006]],.013,trim,.004);
      rail([[s*.018,.148,face],[s*.044,.224,face+.003]],.004,silver)

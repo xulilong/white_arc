@@ -222,7 +222,7 @@ function makeRange(){
 const farPeaks=makeRange();
 const groundVS=`
  attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec4 road;varying float dist;
- void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
+ void main(){wp=position;road=specs;wp.x+=modelMatrix[3].x;road.x+=modelMatrix[3].x;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
  varying vec3 wp,albedo;varying vec4 road;varying float dist;
  uniform vec2 drift;uniform vec4 arcAir,contactShade;uniform float gallery,backcountry;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
@@ -537,13 +537,15 @@ function pineShadows(trees,group,wild){
  let last=-Infinity;
  for(let i=0;i<v.length;i+=12){
   const x=(v[i]+v[i+3])*.5,d=-(v[i+2]+v[i+5])*.5,h=v[i+7]-v[i+1];
-  const start=centerAt(d)-halfAt(d),end=x+Math.min(32,h*1.71);
+  const shift=wild?mountainX(d):0;
+  if(wild&&fanOf(d))continue;
+  const start=shift+centerAt(d)-halfAt(d),end=x+Math.min(32,h*1.71);
   if(x>start+1||end<start+1||abs(d-last)<4.5||abs(v[i+1]-heightAt(d))>2.2)continue;
   if(wild&&features.some(f=>f.chasm&&d>f.d-6&&d<f.d+f.chasm+6))continue;
   last=d;
   const u=trees.uv[i/12*8],r=Math.min(5,h*.22);
   const span=j=>{
-   const a=Math.max(x,centerAt(j)-halfAt(j)),b=Math.min(end,centerAt(j)+halfAt(j));
+   const a=Math.max(x,shift+centerAt(j)-halfAt(j)),b=Math.min(end,shift+centerAt(j)+halfAt(j));
    return [a,Math.max(a,b),heightAt(j),-j,clamp((j-d+r)/(2*r))*.246+u]
   };
   let a=span(Math.floor(d-r));
@@ -1082,6 +1084,40 @@ function trailSky(d){
  if(first)u.horizon.value=.88*fade;else u.vistaMix.value=fade;
  if(fade>=1)settleVista(u)
 }
+// Each terrain chunk is baked in mountain coordinates. At draw time subtract
+// only the rider's origin. Props, photo mode and rewind use the same chart.
+function fanOf(d){
+ const z=forkMetre(d);
+ return z>forkChoice&&z<=forkChoice+forkRun?z:0
+}
+function projectSlope(points,from,to,stride=12){
+ if(!features.some(f=>f.kind==='fork'&&f.d+25<to+96&&f.d+25+forkRun>from-90)){
+  const delta=mountainX(from);
+  if(delta)for(let i=0;i<points.length;i+=3)points[i]+=delta;
+  return
+ }
+ // Indexed surfaces (round pylons, rocks) can end on any vertex.
+ if(points.length%stride)stride=3;
+ // Classify complete quads, so a trunk or the rim of a jump never straddles
+ // two charts. Outside the short fork, a whole buffer is a rigid translation.
+ for(let i=0;i<points.length;i+=stride){
+  const d=-points[i+2],z=fanOf(d);
+  let lane=0;
+  if(z||stride>3&&fanOf(-points[i+5])){
+   const x=stride===3?points[i]:(points[i]+points[i+3]+points[i+6]+points[i+9])*.25;
+   lane=x>2?1:d>=4320&&x< -6?-2:-1
+  }
+  for(let j=i;j<i+stride;j+=3){
+   const u=-points[j+2],v=fanOf(u);
+   points[j]+=v?mountainX(u-v+forkChoice-1)+(lane||-1)*forkFan(v):mountainX(u)
+  }
+ }
+}
+function mountainGroup(parent,d){
+ const shift=matchType==='adventure'?mountainX(d):0;
+ if(!shift)return parent;
+ const node=new T.Group();node.position.x=shift;parent.add(node);return node
+}
 function makeSection(from,to){
  let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
  let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
@@ -1090,6 +1126,7 @@ function makeSection(from,to){
  const edges=(wild||course.ridge)?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
  for(let j=from;j<=to;j++){
   let ctr=centerAt(j),hw=halfAt(j),base=heightAt(j);
+  const shift=wild?mountainX(j):0;
   const ravine=wild&&features.find(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
   const event=wild&&expedition(j),river=event?.type===1&&event.p>=29&&event.p<=135;
   const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
@@ -1112,10 +1149,11 @@ function makeSection(from,to){
     if(wild&&!u)x=river?-4.5:forking(j)?2:x;
     const voidBelow=ravine&&(!ravine.branch||k===2)||river&&event.p>29&&k===2;
     let a=pos.length/3,b=a-edges.length;
-    pos.push(x,y,-j);spec.push(ctr,hw,frozenLake?-5:drift?.off||0,cover);
-    if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
+    pos.push(x+shift,y,-j);spec.push(ctr+shift,hw,frozenLake?-5:drift?.off||0,cover);
+    if(k&&j>from&&!voidBelow&&!(wild&&fanOf(j)))idx.push(b-1,a-1,a,b-1,a,b)
   }
  }
+ if(wild)splitSnow(from,to,pos,spec,tints,idx);
  attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
  if(wild){
   wildBanks(main,trees,from,to,emit,group);
@@ -1359,6 +1397,10 @@ function makeSection(from,to){
  }
  }
  buildCourseArt(main,group,from,to,emit,trees);
+ if(wild){
+  projectSlope(main.pos,from,to);projectSlope(trees.pos,from,to);projectSlope(lights,from,to,3);
+  divideMountain(main,trees,from,to,emit)
+ }
  pineShadows(trees,group,wild);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
  let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
@@ -1419,7 +1461,11 @@ function showTerrain(d,scouting=false){
  // Include a spare segment while moving, and handle jumps to distant
  // checkpoints or seeks before submitting the new camera view.
  buildThrough(far+(scouting||d>0?80:0));
- for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
+ const origin=courseStyle==='adventure'?mountainX(d):0;
+ for(const ch of chunks){
+  ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44);
+  if(ch.group.visible&&courseStyle==='adventure')ch.group.position.x=-origin
+ }
 }
 function rebuild(whole=false,opening=false){
  terrainDirtyFrom=Infinity;

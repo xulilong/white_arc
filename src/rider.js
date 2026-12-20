@@ -370,7 +370,8 @@ function makeSnowFan(){
   mesh.visible=linked=false;head=carry=0;
   for(const v of slots)v.age=1
  }
- function update(s,dt,x,d,dir,side,contact,load){
+ function update(s,dt,x,d,dir,side,contact,load,origin=0){
+  mesh.position.x=-origin;
   if(dt<=0)return;
   const length=linked?Math.hypot(x-priorX,d-priorD):0;
   if(!contact||length>3.8||d<priorD-.25)carry=0;
@@ -428,11 +429,15 @@ function snowFX(s,dt,ready){
  // Project the 13 cm half-base onto the slope. Its contact point moves
  // back towards the board centre as the rider rolls high on edge.
  const offset=alpineMode?.1*Math.tanh(4*s.edge):.13*Math.tanh(3.2*s.edge)*Math.cos(1.1*s.edge);
- const x=s.x-.46*sinDir+offset*(alpineMode?1:cosDir);
+ // Imprints and spray are deposited in mountain coordinates. Match the
+ // terrain's floating origin, including when a replay seeks to another fork.
+ const origin=matchType==='adventure'?mountainX(s.d):0;
+ track.position.x=powder.position.x=-origin;
+ const x=s.x+origin-.46*sinDir+offset*(alpineMode?1:cosDir);
  const d=s.d-.46*cosDir-(alpineMode?0:offset*sinDir);
  const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
  const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
- snowFan.update(s,dt,x,d,dir,side,contact,load);
+ snowFan.update(s,dt,x,d,dir,side,contact,load,origin);
  if(contact){
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
@@ -490,7 +495,7 @@ function snowFX(s,dt,ready){
   const n=flakes*dt*(lowQuality?82:174);
   for(let k=0;k<n&&k+rand()<n;k++){
    const i=pIndex++%snowN,j=i*3,p=s.d+rand()*23;
-   snowPts[j]=s.x+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
+   snowPts[j]=s.x+origin+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
    snowVers[j]=wind*7+rand()-.5;snowVers[j+1]=-rand()*.9;snowVers[j+2]=rand();
    sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
   }
@@ -498,7 +503,7 @@ function snowFX(s,dt,ready){
  if(s.hunt==='slide'&&!ready&&dt>0){
   for(let k=0;k<dt*(lowQuality?380:710);k++){
    const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
-   snowPts[j]=s.x+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
+   snowPts[j]=s.x+origin+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
    snowVers[j]=sign*rand()*3;snowVers[j+1]=rand()*5;snowVers[j+2]=-s.speed;
    life[i]=.18+rand()*.31;sSize[i]=.03+rand()*.13
   }
@@ -545,6 +550,11 @@ function cameraFollow(s,dt,mode,instant){
  const flight=s.air&&!s.glide&&!s.thermal&&!s.rideLift&&s.airtime?
   smooth(0,.26,1-s.air/s.airtime)*smooth(0,.30,s.air/s.airtime)*smooth(.35,2.8,s.loft):0;
  const compress=s.landing?smooth(.12,.81,s.landing)*smooth(1,.8,s.landing):0;
+ // Look into the selected valley rather than back at the dividing ridge.
+ if(matchType==='adventure'&&!ready&&!end){
+  const yaw=Math.atan((mountainX(s.d+7)-mountainX(s.d-6))/13);
+  heading+=yaw*.85
+ }
  const catchUp=tracking?5.25+1.9*smooth(.08,.46,abs(heading-followHeading)):4.4;
  followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*catchUp));
  let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
@@ -583,6 +593,10 @@ function cameraFollow(s,dt,mode,instant){
  const lean=tracking?s.edge*(.42+.58*abs(s.edge)):s.edge;
  let targetX=s.x+.41*lean+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
  targetX+=.24*bank*lean;
+ // A wider shot shows both valley mouths before the rider commits.
+ const junction=tracking&&matchType==='adventure'&&!low?features.find(q=>q.kind==='fork'&&q.d-s.d<99&&q.d-s.d> -62):null;
+ const forkView=junction?smooth(99,50,junction.d-s.d)*smooth(-62,-25,junction.d-s.d):0;
+ l+=3.15*forkView;height+=1.46*forkView;
  let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
  // Sample the actual grade under the trailing camera on convex lips. Keep
  // a steady horizon during quick linked turns instead of bobbing at neutral.
@@ -609,6 +623,7 @@ function cameraFollow(s,dt,mode,instant){
  cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
  let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-(tracking?.11:.17)*abs(lean)-.11*(s.fall?1:0);
  if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
+ aimY+=1.11*forkView;
  aimY+=.49*vistaView+5.21*liftView+.76*lookout;
  aimY+=.16*flow-.09*skim+.097*reveal-.082*compress*(descent+(review?.66:0));
  aimY+=.33*flight*(descent+(review?.47:0));

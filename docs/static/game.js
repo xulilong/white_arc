@@ -3,9 +3,9 @@ function runWhiteArc(initialRig){
 'use strict';
 const controlsSkin=document.createElement('link');controlsSkin.rel='stylesheet';controlsSkin.fetchPriority='low';controlsSkin.href="static/controls.css?v=290f7c8a5b3744";controlsSkin.onerror=()=>{controlsSkin.onerror=null;controlsSkin.href+='&retry=1'};document.head.appendChild(controlsSkin);
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
-const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=ea34527b1409df";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
+const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=0ba947cbc94fe0";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
-const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=85d5b93b67b308";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
+const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=9c4dadb5da0b7e";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
 const uiTemplate=document.getElementById('gameInterface');
 uiTemplate.replaceWith(uiTemplate.content);
@@ -245,7 +245,7 @@ function naturalIce(d){
 if(matchType!=='adventure'||d<0||quietSlope(d)||expedition(d))return 0;
 const i=journeyStage(d),z=d-legStart(i),shape=stretch(i);
 if(shape.story===8)return z>=56&&z<181?2:0;
-if(z>=114)return 0;
+if(shape.pass||z>=114)return 0;
 const k=trailLand(d);
 return k===4||k===10||d>=1440&&shape.storm===5&&z>=34&&z<110?1:0
 }
@@ -393,6 +393,7 @@ const itinerariesByName=[
 {name:'极光秘境',land:[0,2,9,10,8,7],next:[2,5]}
 ];
 const trailHistory=[];
+let villageHistory=[],trailStories;
 let terrainDirtyFrom=Infinity;
 function routeAt(d){
 let lo=0,hi=trailHistory.length;
@@ -411,13 +412,32 @@ function scenerySeam(d){
 const seam=trailSeam(d),lip=routeAt(d+110)?.at;
 return lip!=null&&abs(lip-d)<abs(seam-d)?lip:seam
 }
+const forkRun=124, forkSpan=38, forkLanes={low:-1,high:1,secret:-2};
+function forkFan(z){
+return forkSpan*smooth(0,forkRun,z-forkChoice)
+}
+function mountainX(d){
+const path=routeAt(d+forkRun);
+if(!path)return 0;
+return path.origin+forkLanes[path.lane]*forkFan(d-path.at+forkChoice+forkRun)
+}
+function routeDrop(path,d){
+const run=Math.max(0,d-path.at);
+return path.base+path.drop*smooth(0,300,run)+path.grade*(run>70?run-35:run*run/140)
+}
 function trailOptions(d){
 const prior=routeAt(d);
-return prior?itinerariesByName[prior.id].next:[0,1]
+if(!prior)return [0,1];
+if(d<4320)return itinerariesByName[prior.id].next;
+const pair=[[0,2,3],[1,4,5]];
+return pair.map((ids,i)=>{
+const options=ids.filter(id=>id!==prior.id);
+return options[snowHash(journeyStage(d),prior.key+i*121)%options.length]
+})
 }
 function forkCue(s,z){
-if(z<596||z>=812)return '';
-if(z>=680){
+if(z<572||z>=812)return '';
+if(z>=forkChoice){
 if(s.branch==='secret')return '跟紧紫晶　·　极光秘境';
 if(s.branch==='low')return z<774?'穿绿灯　·　'+s.routeName:'进入'+s.routeName;
 if(s.branch==='high'&&(z<718||z>=779))return z<718?'靠右上跳台　·　'+s.routeName:'进入'+s.routeName;
@@ -425,10 +445,10 @@ return ''
 }
 const [l,r]=trailOptions(s.d).map(i=>itinerariesByName[i].name);
 if(s.d>=4320)return '← 秘径　·　中 '+l+'　·　'+r+' →';
-return '← '+l+(z<655?' ✚':'')+'　/　'+r+(z<655?' 飞台 →':' 金门 →')
+return '← '+l+(z<655&&canHeal(s)?' ✚':'')+'　/　'+r+' 飞台 →'
 }
 function chooseTrail(s,z){
-const at=Math.round(s.d+804-z);
+const at=Math.round(s.d+forkChoice+forkRun-z);
 const existing=routeAt(at);
 if(existing?.at===at){s.branch=existing.lane;s.routeName=itinerariesByName[existing.id].name;return}
 const id=s.branch==='secret'?6:trailOptions(s.d)[+(s.branch==='high')];
@@ -440,8 +460,10 @@ const j=2+snowHash(i,key)%(i-1);
 [land[i],land[j]]=[land[j],land[i]]
 }
 s.routeName=card.name;
-const drop=s.branch==='high'?8:s.branch==='low'?-3:3;
-trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,base:(existing?.base||0)+(existing?.drop||0)});
+const grade=[-.009,.017,-.012,.002,.012,.022,.007][id];
+const drop=[-3,8,-2,3,6,8,4][id];
+const origin=mountainX(at-forkRun),base=existing?routeDrop(existing,at):0;
+trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,grade,base,origin});
 terrainDirtyFrom=Math.min(terrainDirtyFrom,Math.floor(at/80)*80);
 const resume=legStart(stage+1);
 if(stage===2||stage===8){
@@ -469,8 +491,269 @@ const k=trailLand(d),u=z/len;
 const roll=forkBlend(d,fork)*smooth(0,.17,u)*smooth(1,.79,u);
 const lift=k===7?1.29*Math.sin(5*TWO*u):k===8?-2.2*Math.sin(1.5*TWO*u):
 k===11?1.95*Math.sin(TWO*u):k===6?.92*Math.sin(3*TWO*u):k===9?.76*Math.sin(2*TWO*u):0;
-return roll*lift-fork.base-fork.drop*smooth(0,300,d-fork.at)
+return roll*lift-routeDrop(fork,d)
 }
+const mountainFolk=[
+['门卫松叔','把信捎给小川',[
+['山口来信','L','post','邮差小川',80],
+['未寄的回信','R','air','山顶报亭',125,'小川回信了，能捎上山吗'],
+['两座山的约定','LR','clean','灯塔守夜人',220,'这次，带去两封家书']]],
+['气象员阿岚','帮我测山口风速',[
+['追风仪','R','speed','测风塔',100],
+['霜冻样本','L','tuck','冰芯箱',125,'把昨夜的霜送进冰芯箱'],
+['云上的回声','RL','gates','谷底气象站',215,'风停之前，穿过两道绿门']]],
+['测绘师北斗','藏宝图只画了两道弯',[
+['遗失的藏宝图','RS','chest','紫晶宝箱',240],
+['冰壁暗格','L','slow','崖下暗格',145,'慢点，壁下还藏着半张图'],
+['旧矿道的金库','LS','chest','矿工宝库',275,'两张图合起来，指向旧矿道']]],
+['林场青禾','帮我找迷路的小鹿',[
+['雪地蹄印','L','gates','小鹿',95],
+['越岭送草料','R','air','林场饲养员',130,'那只小鹿还记得你'],
+['回家的路','LL','clean','鹿群栖地',235,'带它回家，别惊动鹿群']]],
+['巡逻员阿澈','前哨站等着这箱药',[
+['穿林送药','L','clean','巡逻站',100],
+['断崖急件','R','air','山脊救援队',135,'断崖那边还缺绷带'],
+['最后一盏灯','SR','speed','前哨营地',245,'天黑前，去点亮最后一盏灯']]],
+['观星人小满','借你的雪板追一颗星',[
+['星落林海','L','slow','陨星碎片',105],
+['逆光穿行','R','tuck','星光信标',135,'让那颗星带你去找信标'],
+['极光底片','SL','gates','山谷暗房',240,'穿过绿门，带回整卷极光']]]
+];
+const missionRules={post:'把信交给小川',speed:'到达时 ≥ 50 km/h',slow:'减速至 38 km/h 以下',air:'飞越断崖',gates:'穿过两道绿门',clean:'接单后不摔倒',tuck:'上推收身抵达',chest:'触碰金色宝箱'};
+const contactCount=(list=[])=>list.reduce((a,n)=>a+Math.min(3,n),0);
+const routeCode={low:'L',high:'R',secret:'S'};
+function routeDoor(lap){
+return lap<2?680+2160*lap:legStart(lap*6+routePlan(lap).roles.indexOf(2))+69
+}
+function replyAt(lap){
+const start=routeDoor(lap)+166;
+return Math.min(legStart(6*lap+6)-19,start+495+snowHash(lap,191)%212)
+}
+function meeting(lap){
+const plan=routePlan(lap);
+if(plan.meet)return plan.meet;
+const fork=routeDoor(lap),road=routeAt(legStart(lap*6)),h=snowHash(lap,(road?.key||0)^7149);
+let at=lap<2?354+lap*2160:fork-44-(h>>>11)%19;
+if(lap>=2&&h%3!==1){
+for(let j=plan.roles.indexOf(2)-1;j>=0;j--){
+const stage=lap*6+j;
+if(plan.layouts[j].place<0||legSpan(stage)<436)continue;
+at=legStart(stage+1)-145-(h>>>15)%18;break
+}
+}
+const visits=villageHistory;
+const guests=[3,4,5].filter(i=>(visits[i]||0)<(i===3?3:2));
+const visitor=(id,avoid)=>{const free=guests.filter(i=>i!==avoid);
+return visits[id]>=3&&free.length?free[(h>>>8)%free.length]:id};
+const id=lap===0?visitor(0):lap===1?2:lap===2?3:lap===3?4:lap===4?5:lap===5?1:(lap+1+h%5)%6;
+const path=mountainFolk[id][2][(visits[id]||0)%3][1];
+const side=lap===0?-1:lap===1||path[0]==='R'?1:-1;
+const pair=lap<2||h%4===1;
+const offers=lap>5&&h%7===0?[]:[{id,side}];
+if(offers.length&&pair)offers.push({id:lap===0?visitor(1,id):lap===1?3:(id+1+(h>>>5)%5)%6,side:-side});
+return plan.meet={lap,at,fork,offers,h}
+}
+function nearMeeting(d){
+const lap=Math.max(0,Math.floor(journeyStage(d)/6)),a=meeting(lap);
+if(d<=a.at)return a;
+return meeting(lap+1)
+}
+function trailJob(s,a,id){
+const [who,line,tasks]=mountainFolk[id],done=s.locals[id]||0;
+const index=done<3?done:(done+(a.h>>>6))%3;
+const [name,path,skill,dest,base,message]=tasks[index];
+const route=path.split('').map((v,i)=>v==='S'&&a.lap+i<2?'L':v).join('');
+const prize=base+Math.min(60,s.deliveryChain*15);
+return {who,id,name,route,skill,dest,prize,line:message||line,lap:a.lap,index,step:0,fails:s.fails}
+}
+const jobLane=(q,i=q.step)=>q.route[i];
+const jobOffset=code=>code==='R'?4.65:code==='S'?-6.6:-3.4;
+const jobArrow=code=>({L:'林道',R:'右侧跳台',S:'最左秘径'})[code];
+function routeHint(q){
+const code=jobLane(q),fork=routeDoor(q.lap+q.step);
+if(code==='S')return '↖ 最左秘径';
+const next=trailOptions(fork-1)[+(code==='R')];
+return (code==='R'?'→ ':fork>=4320?'中线 ':'← ')+itinerariesByName[next].name
+}
+function postText(s,pause=false){
+if(!s.locals||s.finished||!pause&&(s.fall||s.rescueReady||s.rescueUntil>s.t||s.hunt||s.rockD||quietSlope(s.d)))return '';
+const q=s.errand;
+if(q){
+const closing=q.step===q.route.length,at=closing?q.target:routeDoor(q.lap+q.step);
+if(!pause&&at-s.d>155&&s.t>s.mailUntil)return '';
+const dx=closing?q.x-s.x:0,dir=abs(dx)<2?'↑ ':dx>0?'→ ':'← ';
+const technique=q.skill==='slow'||q.skill==='speed'||q.skill==='tuck';
+const goal=closing?(at-s.d<64?dir+(technique?missionRules[q.skill]:q.dest):missionRules[q.skill]):routeHint(q);
+const title=!closing&&q.route.length>1?q.name+' '+(q.step+1)+'/2':q.name;
+return title+'　'+goal+'  '+Math.max(0,Math.ceil(at-s.d))+' m'
+}
+const a=nearMeeting(s.d),left=a.at-s.d;
+if(!a.offers.length||left>76||s.lastPost>=a.lap)return '';
+if(!a.lap&&left>38)return '滑过金信封接委托　·　直行略过';
+return a.offers.slice().sort((l,r)=>l.side-r.side).map(o=>{
+const j=trailJob(s,a,o.id);
+return (o.side<0?'← ':'')+j.name+(o.side>0?' →':'')
+}).join('　·　')+'　'+Math.ceil(left)+' m'
+}
+function closeJob(s,reason){
+s.errand=null;s.deliveryChain=0;
+if(!s.fall)note(s,reason,'委托未完成　·　下次再遇见',1.65)
+}
+function courierStep(s,prev){
+if(s.d<=prev||s.finished||s.d<254)return;
+if(!s.locals){
+s.locals=mountainFolk.map((_,i)=>Math.max(0,villageHistory[i]|0))
+}
+const a=nearMeeting(prev);
+if(a.lap>s.lastPost&&prev<a.at&&s.d>=a.at){
+s.lastPost=a.lap;
+if(!s.errand&&!s.fall){
+const offer=a.offers.find(o=>abs(s.x-(centerAt(a.at)+o.side*5.1))<2.52);
+if(offer){
+const q=s.errand=trailJob(s,a,offer.id);s.mailUntil=s.t+3.3;
+s.chime++;note(s,q.who+'　·　'+q.name,q.line+'　+'+q.prize+' 雪币',2.35)
+}
+}
+}
+const q=s.errand;
+if(!q)return;
+if(q.skill==='clean'&&s.fails!==q.fails)return closeJob(s,'包裹受损');
+if(q.step<q.route.length){
+const lap=q.lap+q.step,fork=routeDoor(lap);
+if(s.d<fork)return;
+if(s.d>fork+1||routeCode[s.branch]!==jobLane(q))return closeJob(s,'错过约定的岔路');
+q.step++;s.mailUntil=s.t+2.85;
+if(q.step<q.route.length){
+note(s,'路线正确　1 / 2','下一处岔路　'+routeHint(q),2.5);return
+}
+q.target=fork+166;q.x=centerAt(q.target)+jobOffset(q.route[q.step-1]);q.landing=lap;
+q.gates=s.forestRuns;
+if(!s.fall)note(s,q.dest,missionRules[q.skill],1.92)
+}
+if(s.d<q.target)return;
+if(s.fall||abs(s.x-q.x)>3.04)return closeJob(s,'错过了'+q.dest);
+const ok={clean:s.fails===q.fails,speed:s.speed*3.6>=50,slow:s.speed*3.6<38,
+gates:s.forestRuns>q.gates,air:s.clearLap===q.landing,tuck:s.tuck>.48&&!s.air};
+if(ok[q.skill]===false)return closeJob(s,missionRules[q.skill]);
+s.deliveryChain++;s.deliveries++;s.deliveryCoins+=q.prize;
+s.locals[q.id]++;s.travelBonus+=q.prize;s.chime++;s.errand=null;
+s.friendBest=Math.max(s.friendBest,s.deliveryChain);
+const count=s.locals[q.id],reply=count===3?q.who+' 的故事已集齐':q.dest+'　·　雪币 +'+q.prize;
+const postal=s.trailMemory!=null&&q.id===0&&count===1;
+note(s,q.name+'　✓',postal?'小川的邮戳　·　雪币 +'+q.prize:reply,2.1);markMoment(s,8,q.name,'vista');
+const variant=[0,2,3,1,0,3][q.id];
+s.lastDrop=q.target;s.dropX=q.x;s.lastChest=q.skill==='chest';s.lastRecipient=q.id;
+s.reunion={at:replyAt(q.landing),variant,who:q.who,id:q.id}
+}
+
+const passageNames=['蓝冰峡门','雪松木廊','风电山口','悬索断桥','星轨天文台','热泉石谷','浮空船坞','雪港吊运场'];
+const passageSkills=['穿冰隙','收身过梁','顶风走线','跨越断桥','捕捉星光','避开热泉','跃过光环','避让吊箱'];
+const passageIcons=[13,1,5,0,15,17,19,9];
+const passageMask=(1<<passageNames.length)-1;
+const passageCount=bits=>(bits&passageMask).toString(2).split('1').length-1;
+function passagePlan(stage,role,h){
+const lap=Math.floor(stage/6);
+if(lap<2)return null;
+const crossing=role===5&&lap%4!==1;
+const extra=role===1&&lap>=14&&lap%2===0;
+if(!crossing&&!extra)return null;
+const before=lap-2-Math.floor((lap-2)/4)+Math.max(0,Math.floor((lap-13)/2));
+const serial=before+Number(lap>=14&&lap%2===0&&rolesFor(lap).indexOf(role===1?5:1)<stage%6);
+const epoch=Math.floor(serial/8),start=(snowHash(0,562)+3*(trailHistory[0]?.id||0))%8;
+const id=(start+2*epoch+serial*[1,3,5,7][snowHash(epoch,433)%4])%8;
+const len=legSpan(stage),bias=h&1?1:-1,rank=Number(lap>=5)+Number(lap>=8)+Number(lap>=12);
+const number=rank>=2&&len>=385?4:3;
+const first=92+(h>>>5)%15,end=Math.min(len-57,first+(number-1)*(66+(h>>>13)%18));
+const marks=[];
+for(let j=0;j<number;j++){
+const p=Math.round(mix(first,end,j/(number-1))),side=j%2?-bias:bias;
+const k=epoch&&j===number-2?(id+1+snowHash(stage,91)%7)%8:id;
+const x=side*(2.65+(h>>>(j+7))%10*.13);
+marks.push({p,k,x,side,j,r:4.6-rank*.33,phase:(h%349)*.02+j*2.23})
+}
+return {id,marks,rank,serial,bias,end,exit:end+36,span:len}
+}
+function activePass(d){
+return d>=4320?stretch(journeyStage(d)).pass:null
+}
+function passTide(m,t){return Math.sin(m.phase+t*(m.k===7?.83:1.1))}
+function passTarget(m,t){
+return m.k===4?4.25*passTide(m,t):m.k===7?5.15*passTide(m,t):m.x
+}
+function passCue(s,touch){
+const a=activePass(s.d);
+if(!a)return '';
+const z=legAt(s.d),name=passageNames[a.id],m=a.marks.find(q=>q.p>=z);
+if(z<30)return name+(s.bellRelay?'　·　全中无伤再得 40 雪币':'　·　全中无伤得印记');
+if(!m||z>a.end)return '';
+const left=m.p-z,dx=passTarget(m,s.t+left/Math.max(6,s.speed))-s.x;
+const seek=abs(dx)<1.8?'↑':dx<0?'←':'→',avoid=abs(dx)>3.8?'↑':dx<0?'→':'←';
+const jump=touch?'跳':'空格',up=touch?'↑ 上推':'按 W';
+const actions=[seek+' 穿蓝冰门',up+' 收身过梁',seek+' 迎风穿旗',
+s.air?'对准落点':m.side<0?'右绕或跳过':'左绕或跳过',seek+' 追星光',avoid+' 避开热泉',
+s.air?'穿过金环':seek+' 按住'+jump+'上台',avoid+' 绕过吊箱'];
+if(m.k===3&&abs(s.x+m.side*5)>2.4&&!s.air){
+const release=clamp(s.speed*.38,3,9);
+if(left<=release)return '松开'+jump+'！';
+if(left<release+s.speed*.78)return '按住'+jump+'蓄力'
+}
+return actions[m.k]+'  '+Math.ceil(left)+' m　'+(s.passHits||0)+'/'+a.marks.length
+}
+function passStep(s,prev){
+const a=activePass(s.d);
+if(!a)return;
+const z=legAt(s.d),old=z-(s.d-prev),stage=journeyStage(s.d),bit=1<<a.id;
+if(s.passStage!==stage){
+s.passStage=stage;s.passHits=0;s.passFailed=false;s.passDone=false;
+s.passSeen|=bit
+}
+if(s.passDone)return;
+for(const m of a.marks){
+const {k,p,side,r}=m,dx=s.x-passTarget(m,s.t);
+if(k===2&&s.d>prev&&z>p-43&&z<p&&!s.air){
+s.x-=side*(s.d-prev)*.126*Math.sin((p-z)*PI/43)*(1-.74*s.tuck)
+}
+if(!(old<p&&z>=p))continue;
+let hit=false,why='',hint='';
+if(k===0){
+hit=abs(dx)<=r;
+if(!hit){why='擦到冰壁';hint='提前换刃，瞄准两盏蓝灯之间'}
+}else if(k===1){
+const bypass=side*s.x>4.25;
+hit=!s.air&&s.tuck>.48;
+if(!bypass&&!hit){why='撞到横梁';hint='上推收身，或从亮灯的高门绕过'}
+}else if(k===2){
+hit=abs(dx)<=r;
+if(abs(dx)>r+2.8){why='被横风吹离雪脊';hint='上推收身减小风阻，朝旗门修正方向'}
+}else if(k===3){
+hit=s.loft>.16;
+if(!hit&&side*s.x> -2.7){why='踩空断桥';hint='跳过断口，或走绿灯标记的完整桥面'}
+}else if(k===4)hit=abs(dx)<r-.36&&!s.air;
+else if(k===5){
+hit=abs(dx)>3.15||passTide(m,s.t)<-.28;
+if(!hit){why='撞上热泉';hint='从喷泉外侧绕行，或减速等喷发结束'}
+}else if(k===6)hit=s.air&&s.loft>.95&&abs(dx)<3.55;
+else{
+hit=abs(dx)>3.32;
+if(!hit){why='碰到吊箱';hint='观察吊索方向，绕到箱子身后'}
+}
+if(hit){s.passHits++;s.chime++;gain(s,8)}
+if(why){
+s.passFailed=true;crash(s,why,hint,sg(dx));return
+}
+}
+if(old<a.exit&&z>=a.exit){
+s.passDone=true;
+const clean=!s.passFailed&&s.passHits===a.marks.length;
+if(!clean){s.passStreak=0;note(s,passageNames[a.id],s.passHits+' / '+a.marks.length+'　下次试试全中无伤',1.32);return}
+s.passMarks|=bit;s.passWins++;s.passStreak++;
+s.passBest=Math.max(s.passBest,s.passStreak);
+const coins=35+Math.min(s.passStreak-1,4)*10;
+s.travelBonus+=coins;markMoment(s,9,passageNames[a.id],'vista');
+note(s,passageNames[a.id]+'　✓',s.passStreak+' 连胜　·　雪币 +'+coins,1.55)
+}
+}
+
 const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星',aid:'急救包'};
 const sector=360;
 function legStart(i){
@@ -494,7 +777,13 @@ for(let i=5;i>0;i--){
 const j=snowHash(lap,i+110)% (i+1);
 [row[i],row[j]]=[row[j],row[i]]
 }
-if(row[0]===3)[row[0],row[3]]=[row[3],row[0]]
+if(row[0]===3)[row[0],row[3]]=[row[3],row[0]];
+const road=routeAt(legStart(lap*6));
+if(road){
+const slots=[0,1,2,3,4,5].filter(i=>row[i]!==2&&row[i]!==3);
+const old=slots.map(i=>row[i]);
+slots.forEach((i,j)=>row[i]=old[(j+road.id+1)%4])
+}
 }
 return row
 }
@@ -503,7 +792,7 @@ function routePlan(block){
 if(itineraries.has(block))return itineraries.get(block);
 const order=[0,1,2,3,4,5],height=[0];
 if(block){
-let hash=(journeySeed^Math.imul(block,2654435761))>>>0;
+let hash=(journeySeed^(routeAt(legStart(block*6))?.key||0)^Math.imul(block,2654435761))>>>0;
 for(let i=5;i>1;i--){
 hash=(Math.imul(hash,1664525)+1013904223)>>>0;
 const j=1+hash%i;
@@ -535,6 +824,10 @@ const junction=routeAt(d),land=trailLand(d);
 const blend=junction?forkBlend(d,junction)*smooth(0,68,Math.min(z,len-z)):0;
 const shaped=(terrainWidths[land]-wildWidths[k]+(land===9?1.25*Math.sin(z/16):0))*blend;
 const w=contour-woods+shaped+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
+if(shape.pass){
+const hw=[9.4,9.7,11,7.75,12.8,10.5,12,10.2][shape.pass.id];
+return mix(Math.max(w,8),hw+.52*Math.sin(z/29),smooth(0,65,Math.min(z,len-z)))
+}
 if(shape.role===2&&i>=12)return Math.max(9.8,mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z)));
 if(shape.role===3&&i>=12)return Math.max(8,w-2.8*smooth(60,118,z)*smooth(247,177,z));
 const safeWidth=mix(w,Math.max(w,shape.place>=0?10.7:9.8),blend);
@@ -565,18 +858,21 @@ y+=(wildGrade[other]*sector/legSpan(stage+(offset>=0?-1:1))-wildGrade[k]*sector/
 return y
 }
 const events=['夜行列车','冰河破晓','山谷救援'];
+const medLimit=2;
+const canHeal=s=>s.hearts<3&&s.healed<medLimit;
 const airKit={x:-3,p:35,r:3},forestKit={x:-3.8,p:655,r:2.45};
 function kitCue(s,kit,p){
 const dx=kit.x-s.x;
-return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急救包')+(s.hearts<3?' +1 ♥':' · 满心 +10 雪币')+'　'+Math.ceil(kit.p-p)+' m'
+return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急救包')+(canHeal(s)?' +1 ♥':s.healed>=medLimit?' +10 雪币':' · 满心 +10 雪币')+'　'+Math.ceil(kit.p-p)+' m'
 }
 function takeKit(s,d,patrol=false){
 if(s.finished||s.fall||!s.hearts||s.lastKit>=d||s.rescueLedger?.at>=d)return;
 s.lastKit=d;s.supplies++;s.chime++;
-const heal=s.hearts<3;
+const heal=canHeal(s);
 if(heal){s.hearts++;s.healed++;s.heartAt=s.t}
 else s.travelBonus+=10;
-note(s,heal?'生命 +1':'雪币 +10',patrol?(heal?'接到信标 · 追橙烟':'满心 · 追橙烟'):heal?'急救包 · '+s.hearts+' / 3 颗心':'生命已满 · 补给奖励',1.35)
+const stock=heal?'剩余补血 '+(medLimit-s.healed)+' 次':s.healed>=medLimit?'补血已用完':'生命已满';
+note(s,heal?'生命 +1':'雪币 +10',stock+(patrol?' · 追橙烟':heal?'':' · 补给奖励'),1.35)
 }
 const expeditionAt=lap=>lap<2?lap*2160+1738:legStart(lap*6+routePlan(lap).roles.indexOf(5))+53;
 const expeditionType=lap=>((trailHistory[0]?.id??journeySeed)%3+lap)%3;
@@ -588,9 +884,12 @@ if(d<4320)return d%2160;
 const i=journeyStage(d);
 return stretch(i).role===2?d-legStart(i)+611:-1
 }
-const forking=d=>forkMetre(d)>=680&&forkMetre(d)<816;
+const forkChoice=680;
+const forking=d=>forkMetre(d)>=forkChoice&&forkMetre(d)<816;
 function expedition(d){
-const lap=Math.floor(journeyStage(d)/6),p=d-expeditionAt(lap);
+const stage=journeyStage(d);
+if(stage>=12&&stretch(stage).pass)return null;
+const lap=Math.floor(stage/6),p=d-expeditionAt(lap);
 return p>=-28&&p<166?{p,lap,type:expeditionType(lap)}:null
 }
 function winEvent(s,i){
@@ -761,18 +1060,19 @@ if(!s.previousBest||s.pbFlash||Math.floor(s.d)<=s.previousBest)return;
 s.pbFlash=s.t;markMoment(s,7,'刷新纪录');
 if(!quietSlope(s.d))soundMark(s,'summitbell')
 }
+const trainLead=73,vistaMark=90;
 function trekStep(s,prev,u){
 const stage=journeyStage(s.d),a=stretch(stage),z=s.d-legStart(stage),dz=s.d-prev;
 const crossed=m=>z>=m&&z-dz<m;
 if(a.rest){
 if(crossed(legSpan(stage)*.57))s.sunsets++;
 const bridge=legStart(stage)+viaductOffset(stage);
-if(s.d>prev&&s.d>=bridge-73&&s.d<bridge&&s.hearts>0&&!s.finished&&s.trainPass?.bridge!==bridge){
+if(s.d>prev&&s.d>=bridge-trainLead&&s.d<bridge&&s.hearts>0&&!s.finished&&s.trainPass?.bridge!==bridge){
 s.trainPass={bridge,at:s.t,speed:clamp(s.speed*2.65,29,49)}
 }
 }
-if(a.place>=0&&crossed(90))s.visited|=1<<a.place;
-if(a.place===6&&crossed(90))s.animals|=8;
+if(a.place>=0&&crossed(vistaMark))s.visited|=1<<a.place;
+if(a.place===6&&crossed(vistaMark))s.animals|=8;
 if(a.place===11&&crossed(92))s.animals|=16;
 personalBestStep(s);
 if(s.air){
@@ -935,6 +1235,8 @@ return smooth(2,55,z)*smooth(end+44,end,z)*(id===1?.65:1)
 function sightCue(s,jump){
 const stage=journeyStage(s.d),id=stretch(stage).place,z=legAt(s.d);
 if(id<0||z>236)return '';
+const side=trailStories?.resumeCue(s,jump,stage,z);
+if(side)return side;
 if(z<58)return '← 缓坡　/　'+sightTasks[id]+' →';
 if(s.sight!==1)return '';
 if(id===0)return s.releaseAt?'看准落点':z<160?'← 对准金色雪圈':jump+'　·　松索降落';
@@ -951,7 +1253,7 @@ return sightTasks[id]+'　'+(avoid?(abs(dx)>2.4?'↑':dx>0?'←':'→'):abs(dx)>
 function forkStep(s,prev){
 const z=forkMetre(s.d);
 if(!forking(s.d))return;
-if(z-(s.d-prev)<680||!s.branch){
+if(z-(s.d-prev)<forkChoice||!s.branch||routeAt(s.d+forkRun)?.at!==Math.round(s.d+forkChoice+forkRun-z)){
 s.branch=s.x>=3?'high':s.d>=4320&&s.x< -6?'secret':'low';s.branchClean=true;
 chooseTrail(s,z)
 }
@@ -966,7 +1268,8 @@ note(s,'紫晶秘径','雪币 +60',1.35);markMoment(s,8,'紫晶秘径')
 }
 return
 }
-if(z>=680&&z<802){
+if(z>=forkChoice&&z<forkChoice+forkRun){
+if(s.branch==='low'&&s.d>=4320&&s.x< -5.35){s.x=-5.35;s.yaw=Math.max(0,s.yaw)}
 if(s.branch==='low'&&z<718&&!s.air){s.x=mix(s.x,-2.3,.009);s.yaw*=.965}
 const sign=s.branch==='high'?1:-1;
 if((s.x-2)*sign<.65){s.x=2+.65*sign;s.yaw=sign*.06}
@@ -988,7 +1291,7 @@ s.souvenirs|=8;collectSupply(s,'rush');gain(s,30);note(s,'峡谷飞越','补给�
 
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
-const journeyZone=d=>itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
+const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
 const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
 function bestText(s){
 const gap=(s.previousBest||0)-Math.floor(s.d);
@@ -997,7 +1300,7 @@ if(s.previousBest&&gap<0)return (s.week!=null?'本周最佳':'历史最佳')+'  
 if(s.previousBest&&gap>=0&&gap<100&&!quietSlope(s.d))return '距新纪录  '+distanceText(gap+1);
 return (s.week!=null?'本周最佳':'历史最佳')+'  '+(s.previousBest?distanceText(s.previousBest):'—')
 }
-const wolves=d=>d<4320?journeyStage(d)%2===0:!!(snowHash(Math.floor(journeyStage(d)/6),53)&1);
+const wolves=d=>d<4320?journeyStage(d)%2===Number(routeAt(d)?.lane==='high'):!!(snowHash(Math.floor(journeyStage(d)/6),53+(routeAt(legStart(journeyStage(d)))?.key||0))&1);
 const rollerX=(f,t)=>f.x+f.side*f.swing*Math.sin(f.phase+t*f.rate);
 let journeySeed=1,journeyNext=0,journeyFlag=0;
 function plantFlag(){
@@ -1060,10 +1363,17 @@ else if(role===2||role===5)turns=legSpan(stage)>397?[258+shift,310+shift]:[];
 else turns=legSpan(stage)>430?[260+shift,310+shift]:[]
 }
 if(path&&stage===3)turns=path.id===1?[135,180,222]:[158,218];
-const story=late&&role===1?(expeditionDraw(lap-2,1)+offset)%12:-1;
-return {role,story,place,rest,turns,swing:path&&stage===3?(path.id===1?7:5.5):stage<6?6.8:6+(h>>>20)%22*.1,
+const pass=passagePlan(stage,role,h);
+if(pass)turns=[];
+if(path&&late&&role===3){
+const shift=(h>>>12)%13;
+turns=path.lane==='high'?[113+shift,157+shift,201+shift,246+shift]:
+path.lane==='secret'?[121+shift,184+shift,237+shift]:[122+shift,179+shift,236+shift]
+}
+const story=late&&!pass&&role===1?(expeditionDraw(lap-2,1)+offset)%12:-1;
+return {role,pass,story,place,rest,turns,swing:path&&stage===3?(path.id===1?7:5.5):stage<6?6.8:6+(h>>>20)%22*.1,
 width:stage<6?0:((h>>>12)%7-3)*.55,sign:path?(h&1?1:-1):journeySign(stage)*(stage===1?-1:1),
-storm:stage<5||rest?0:role===3?1:1+snowHash(stage,43)%5}
+storm:pass?([0,0,3,0,0,2,0,4][pass.id]):stage<5||rest?0:role===3?1:1+snowHash(stage,43+(path?.id||0))%5}
 }
 function stretch(stage){
 const i=Math.max(0,stage);
@@ -1096,7 +1406,15 @@ flakes:(storm===1?1:storm===4?.62:storm===3?.2:0)*force,force}
 function wildLine(d){
 if(d<=0)return 0;
 const {turns,swing,sign,rest}=stretch(journeyStage(d)),z=legAt(d);
-if(!turns.length)return rest?sign*4*Math.sin(PI*z/legSpan(journeyStage(d)))**2:0;
+if(!turns.length){
+const path=routeAt(d),u=z/legSpan(journeyStage(d));
+if(rest)return sign*(path?.lane==='high'?6:4)*Math.sin(PI*u)**2;
+if(path&&journeyStage(d)===path.stage&&z>0){
+const t=(d-path.at)/(legStart(path.stage+1)-path.at);
+return forkLanes[path.lane]*(path.lane==='secret'?2.7:5.2)*Math.sin(PI*t)**2
+}
+return 0
+}
 const start=turns[0],end=turns[turns.length-1];
 const lead=start<130?40:50;
 if(z<start-lead||z>end+50)return 0;
@@ -1194,6 +1512,14 @@ if(shape.place===10)for(let i=0;i<3;i++)place(78+i*68,'paw',2.9,i===1?-2.5:3.6,{
 }else if(shape.rest){
 place(viaductOffset(stage),'viaduct',0);
 }else if(stage>=12){
+if(shape.pass){
+const a=shape.pass;
+for(const m of a.marks){
+place(m.p,'crossing',0,0,{m,id:a.id});
+if(m.k===6)place(m.p-10,'jump',3.9,m.x,{big:true,height:2.15,len:14})
+}
+continue
+}
 if(shape.role===5)place(130,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))});
 if(shape.role===2){
 forkSign();place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
@@ -1459,6 +1785,14 @@ gain(s,log?18:8);note(s,log?'飞越倒木':s.jumpedBoard===f.d?'飞越雪板':'�
 }
 }
 function boardCue(s){
+if(!s.stop&&!s.fall&&!s.air&&s.speed>=5){
+const m=activePass(s.d)?.marks.find(a=>a.p>=legAt(s.d));
+if(m?.k===3&&s.x*m.side> -2.7){
+const left=m.p-legAt(s.d),jump=clamp(s.speed*.38,3,9);
+if(left<=jump)return 'release';
+if(left<=jump+s.speed*.78)return 'hold'
+}
+}
 const v=s.visitor;
 if(v?.role!=='board'||s.passedGuest===v.d||s.stop||s.fall||s.air||s.speed<5)return '';
 const board=guestPose(v,s),ahead=board.d-s.d;
@@ -1507,9 +1841,12 @@ function slopeEvents(s,u,prev){
 s.lipLift=s.rampPitch=0;
 if(matchType==='adventure'){
 forkStep(s,prev);
+courierStep(s,prev);
+if(!s.fall)passStep(s,prev);
 if(!s.fall)eventStep(s,prev);
 if(!s.fall)sightStep(s,prev);
 if(!s.fall)trekStep(s,prev,u);
+trailStories?.step(s,prev);
 if(s.fall||s.finished)return;
 }
 for(const f of features){
@@ -1640,6 +1977,7 @@ function setTrack(id){
 mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
 if(matchType==='adventure'){
 courseStyle='adventure';TOTAL=Infinity;starts=[0,Infinity,Infinity,Infinity];SECTIONS=['冒险'];
+villageHistory=typeof save!=='undefined'&&Array.isArray(save.expedition?.locals)?save.expedition.locals.slice(0,6):[];
 features=[];gates=[];journeyNext=journeyFlag=0;trailHistory.length=0;terrainDirtyFrom=Infinity;itineraries.clear();extendJourney(0);return
 }
 if(matchType==='clinic'){
@@ -1692,7 +2030,7 @@ u.y=k.braking?Math.max(.6,k.y):Math.min(.59,k.y);
 }
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
-...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,healed:0,heartAt:-10,lastKit:-1,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
+...(matchType==='adventure'?{lastPost:-1,deliveryCoins:0,deliveryChain:0,deliveries:0,friendBest:0,mailUntil:0,passSeen:0,passMarks:0,passStreak:0,passWins:0,passBest:0,passHits:0,seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,healed:0,heartAt:-10,lastKit:-1,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
 styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
 chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
 heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -1756,7 +2094,11 @@ else note(s,(precise?'精准穿门':'穿门')+(s.streak>1?' ×'+s.streak:''),'�
 function crash(s,why,advice,sign=1){
 if(s.safe>0||s.fall||s.finished)return;
 if(matchType==='adventure'){
+if(s.bellGate)s.bellGate=0;
 if(s.sight===1)s.sight=-1;
+if(activePass(s.d)&&!s.passDone)s.passFailed=true;
+if(s.errand?.skill==='clean'){s.errand=null;s.deliveryChain=0;advice='委托中断　·　'+advice}
+s.passStreak=0;
 s.branchClean=false;s.onTrain=0;s.advice=advice;
 if(expedition(s.d))s.eventMiss=1;
 if(--s.hearts===0){s.finished=true;bank(s)}
@@ -1769,6 +2111,7 @@ s.flatRun=0;s.why=why;s.rescue=advice;s.jolt=1;s.tipT=0;s.danger=0;s.warning='';
 s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.beats=s.pendingArc=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
 s.chain=s.combo=s.ttl=0;
 }
+const rescueSeconds=5,rescueApproach=ramp=>ramp.d-ramp.len-18;
 function rescueRamp(s){
 if(s.branch!=='high')return null;
 return features.find(f=>f.chasm&&s.d>=f.d-f.len&&s.d<=f.d+f.chasm)
@@ -1776,7 +2119,7 @@ return features.find(f=>f.chasm&&s.d>=f.d-f.len&&s.d<=f.d+f.chasm)
 function rescueRider(s){
 const ramp=rescueRamp(s),center=centerAt(s.d);
 if(ramp){
-s.d=ramp.d-ramp.len-18;s.x=ramp.x
+s.d=rescueApproach(ramp);s.x=ramp.x
 }else if(forking(s.d)){
 s.x=s.branch==='high'?6:s.branch==='secret'?-8.6:-2.5
 }else{
@@ -1975,7 +2318,7 @@ if(s.rescueAge!=null){
 s.rescueAge=Math.min(3,s.rescueAge+dt);
 if(s.rescueReady){
 if(!(u.y<-.35))return;
-s.rescueReady=s.stop=false;s.speed=9;s.safe=5;s.rescueUntil=s.t+5
+s.rescueReady=s.stop=false;s.speed=9;s.safe=rescueSeconds;s.rescueUntil=s.t+rescueSeconds
 }
 }
 if(matchType==='adventure')extendJourney(s.d);
@@ -2505,7 +2848,7 @@ const peaks=new T.Mesh(grid,mat);peaks.renderOrder=-98;sky.add(peaks);return pea
 const farPeaks=makeRange();
 const groundVS=`
 attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec4 road;varying float dist;
-void main(){wp=position;road=specs;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
+void main(){wp=position;road=specs;wp.x+=modelMatrix[3].x;road.x+=modelMatrix[3].x;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
 varying vec3 wp,albedo;varying vec4 road;varying float dist;
 uniform vec2 drift;uniform vec4 arcAir,contactShade;uniform float gallery,backcountry;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
@@ -2798,13 +3141,15 @@ const shade=new Batch(),v=trees.pos;
 let last=-Infinity;
 for(let i=0;i<v.length;i+=12){
 const x=(v[i]+v[i+3])*.5,d=-(v[i+2]+v[i+5])*.5,h=v[i+7]-v[i+1];
-const start=centerAt(d)-halfAt(d),end=x+Math.min(32,h*1.71);
+const shift=wild?mountainX(d):0;
+if(wild&&fanOf(d))continue;
+const start=shift+centerAt(d)-halfAt(d),end=x+Math.min(32,h*1.71);
 if(x>start+1||end<start+1||abs(d-last)<4.5||abs(v[i+1]-heightAt(d))>2.2)continue;
 if(wild&&features.some(f=>f.chasm&&d>f.d-6&&d<f.d+f.chasm+6))continue;
 last=d;
 const u=trees.uv[i/12*8],r=Math.min(5,h*.22);
 const span=j=>{
-const a=Math.max(x,centerAt(j)-halfAt(j)),b=Math.min(end,centerAt(j)+halfAt(j));
+const a=Math.max(x,shift+centerAt(j)-halfAt(j)),b=Math.min(end,shift+centerAt(j)+halfAt(j));
 return [a,Math.max(a,b),heightAt(j),-j,clamp((j-d+r)/(2*r))*.246+u]
 };
 let a=span(Math.floor(d-r));
@@ -3313,6 +3658,35 @@ const fade=smooth(0,first?.75:4.2,clockT-vistaSince);
 if(first)u.horizon.value=.88*fade;else u.vistaMix.value=fade;
 if(fade>=1)settleVista(u)
 }
+function fanOf(d){
+const z=forkMetre(d);
+return z>forkChoice&&z<=forkChoice+forkRun?z:0
+}
+function projectSlope(points,from,to,stride=12){
+if(!features.some(f=>f.kind==='fork'&&f.d+25<to+96&&f.d+25+forkRun>from-90)){
+const delta=mountainX(from);
+if(delta)for(let i=0;i<points.length;i+=3)points[i]+=delta;
+return
+}
+if(points.length%stride)stride=3;
+for(let i=0;i<points.length;i+=stride){
+const d=-points[i+2],z=fanOf(d);
+let lane=0;
+if(z||stride>3&&fanOf(-points[i+5])){
+const x=stride===3?points[i]:(points[i]+points[i+3]+points[i+6]+points[i+9])*.25;
+lane=x>2?1:d>=4320&&x< -6?-2:-1
+}
+for(let j=i;j<i+stride;j+=3){
+const u=-points[j+2],v=fanOf(u);
+points[j]+=v?mountainX(u-v+forkChoice-1)+(lane||-1)*forkFan(v):mountainX(u)
+}
+}
+}
+function mountainGroup(parent,d){
+const shift=matchType==='adventure'?mountainX(d):0;
+if(!shift)return parent;
+const node=new T.Group();node.position.x=shift;parent.add(node);return node
+}
 function makeSection(from,to){
 let group=new T.Group(),main=new Batch(),trees=new Batch(),net=new Batch(),brand=new Batch(),ends=new Batch(),shops=new Batch();
 let lights=[],radiance=[],scl=[];const emit=(x,y,z,w,co)=>{lights.push(x,y,z);radiance.push(...co);scl.push(w)};
@@ -3321,6 +3695,7 @@ const wild=courseStyle==='adventure';
 const edges=(wild||course.ridge)?[-1,0,1]:[-110,-57,-26,-13,-6,-3,-1,0,1,3,6,13,26,57,110];
 for(let j=from;j<=to;j++){
 let ctr=centerAt(j),hw=halfAt(j),base=heightAt(j);
+const shift=wild?mountainX(j):0;
 const ravine=wild&&features.find(f=>f.chasm&&j>f.d&&j<=f.d+f.chasm);
 const event=wild&&expedition(j),river=event?.type===1&&event.p>=29&&event.p<=135;
 const drift=features.find(f=>f.kind==='powder'&&abs(f.d-j)<=36);
@@ -3341,10 +3716,11 @@ let u=edges[k],x=ctr+(Math.abs(u)>=1?sg(u)*(hw+(abs(u)-1)):0),y=base+smooth(1,6,
 if(wild&&!u)x=river?-4.5:forking(j)?2:x;
 const voidBelow=ravine&&(!ravine.branch||k===2)||river&&event.p>29&&k===2;
 let a=pos.length/3,b=a-edges.length;
-pos.push(x,y,-j);spec.push(ctr,hw,frozenLake?-5:drift?.off||0,cover);
-if(k&&j>from&&!voidBelow)idx.push(b-1,a-1,a,b-1,a,b)
+pos.push(x+shift,y,-j);spec.push(ctr+shift,hw,frozenLake?-5:drift?.off||0,cover);
+if(k&&j>from&&!voidBelow&&!(wild&&fanOf(j)))idx.push(b-1,a-1,a,b-1,a,b)
 }
 }
+if(wild)splitSnow(from,to,pos,spec,tints,idx);
 attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
 if(wild){
 wildBanks(main,trees,from,to,emit,group);
@@ -3585,6 +3961,10 @@ for(const sign of [-1,1])main.q(pt(4,0),pt(2.5,sign*1.6),pt(1.85,sign*1.6),pt(3.
 }
 }
 buildCourseArt(main,group,from,to,emit,trees);
+if(wild){
+projectSlope(main.pos,from,to);projectSlope(trees.pos,from,to);projectSlope(lights,from,to,3);
+divideMountain(main,trees,from,to,emit)
+}
 pineShadows(trees,group,wild);
 main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
 let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
@@ -3637,7 +4017,11 @@ if(!i)snowMat.uniforms.frostA.value.set(-500,0,0)
 }
 const far=d+(lowQuality?(scouting?160:155):225);
 buildThrough(far+(scouting||d>0?80:0));
-for(const ch of chunks)ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44)
+const origin=courseStyle==='adventure'?mountainX(d):0;
+for(const ch of chunks){
+ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44);
+if(ch.group.visible&&courseStyle==='adventure')ch.group.position.x=-origin
+}
 }
 function rebuild(whole=false,opening=false){
 terrainDirtyFrom=Infinity;
@@ -3796,7 +4180,8 @@ const a=side*(.6+i*.58),pos=(u,m)=>[x+u,heightAt(m)+.055,-m];
 for(const t of [-1,1])b.tube(pos(a,d+t*.5),pos(a+side*.43,d),.149,cyan,true)
 }
 }
-function buildCourseArt(b,group,from,to,emit,trees){
+function buildCourseArt(b,section,from,to,emit,trees){
+if(matchType==='adventure')buildMeetings(section,from,to);
 const cyan=col(0x29edfa),ink=col(0x103356),gold=col(0xffcc42),orange=col(0xff601c);
 if(matchType==='adventure'||mapID===0){
 for(let m=from;m<to;m++){
@@ -3818,7 +4203,8 @@ emit(x,y+.39,-m,1.26,[.065,.76,.92])
 for(const f of features){
 const {x,d,r,kind}=f;
 if(d<from||d>=to)continue;
-const y=heightAt(d),z=-d;
+const y=heightAt(d),z=-d,group=mountainGroup(section,d);
+if(kind==='crossing'){crossingArt(b,group,f,emit);continue}
 if(kind==='parade'||kind==='secret'||kind==='wake'){buildEpisode(b,group,f,emit);continue}
 if(kind==='viaduct'){railBridge(b,group,f,emit);continue}
 if(kind==='vista'){alpineVista(b,group,f,emit);continue}
@@ -3828,8 +4214,11 @@ if(kind==='personal')buildEpisode(b,group,f,emit);
 if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
 if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
 if(f.type==='aid'){
-const root=aidCase().build(geoMat,group);
-root.position.set(x,y+1.25,z);wildlife.push({f,root,pickup:true});continue
+for(const gold of [false,true]){
+const root=aidCase(gold).build(geoMat,group);
+root.position.set(x,y+1.25,z);wildlife.push({f,root,pickup:true,gold})
+}
+continue
 }
 if(f.drop||f.type==='eagle')airDelivery(group,f);
 const spark=f.type==='spark',tint=spark?gold:f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
@@ -3963,11 +4352,13 @@ snowMat.uniforms.contactShade.value[2]=0;
 snowMat.uniforms.gallery.value=0;
 for(const entry of wildlife){
 const {f,root,shade}=entry;
+if(entry.post||entry.thanks||entry.story){moveMeeting(entry,s);continue}
+if(entry.passage){moveCrossing(entry,s);continue}
 if(entry.trailGuest){moveTrailGuest(entry,s);continue}
 if(entry.rotor){root.rotation.z=f.d*.41+s.t*.54;continue}
 if(entry.pickup){
 const ahead=f.d-s.d;
-root.visible=ahead>0&&ahead<134;
+root.visible=ahead>0&&ahead<134&&(f.type!=='aid'||entry.gold===(s.healed>=medLimit));
 if(root.visible){
 root.scale.setScalar(.24+.76*smooth(0,5,ahead));
 if(f.type==='aid')root.position.y=heightAt(f.d)+1.25+.09*Math.sin(s.t*3);
@@ -4000,156 +4391,16 @@ runningRig(entry,gait,.65);shade.position.x=x;shade.scale.z=.365-lift*.069
 }
 }
 
-let wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode;
+let wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery;
 function installTrailArt(factory){
-({wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
+trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
+({wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
 col,dim,snowWhite,white,navy,steel,amber,PI,TWO,mix,smooth,sg,abs,clamp,wildlife,
 snowHash,centerAt,heightAt,halfAt,slopeAt,legAt,chalet,crossingDeck,guestCount,guestPose,attr,sightMarks,sightLane,vapourMat,snowMat,swellHeight,journeyStage,jetTime,episodePos,fractureRate,classCount,quietSlope,
-appearance:{get mint(){return mint},get lowQuality(){return lowQuality},get pxh(){return pxh}}}))
+trailStories,mountainGroup,mountainX,meeting,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
+activePass,basinOpening,expedition,rand,rockFace,rollerX,scenerySeam,snowSpur,sunsetMetre,trailLand,trailSeam,treeLine,localFeatures:()=>features,
+appearance:{get portrait(){return portrait},get mint(){return mint},get lowQuality(){return lowQuality},get pxh(){return pxh}}}))
 }
-function wildArt(b,group,f,emit,trees){
-if(f.kind==='paw'||f.kind==='lake')return wildTrack(b,group,f,emit);
-const {x,d,r,kind,side}=f,y=heightAt(d),z=-d,w=halfAt(d);
-const cyan=col(0x35fff1),red=col(0xff4a22),orange=col(0xffac39);
-const paint=(x,n)=>[x,heightAt(n)+.053,-n];
-if(kind==='split'){
-for(const a of [-1,1]){
-const m=x+a*(r+.36);
-b.box(m,y-.12,z,.76,3.7,.74,navy);
-for(let j=0;j<4;j++)b.box(m,y+.86*j,z,.79,.5,.77,orange);
-emit(m,y+3.6,z,4.1,orange);
-for(let n=d-19;n<d;n+=3)b.q(paint(m,n),paint(m+.22,n),paint(m+.22,n+1.8),paint(m,n+1.8),orange)
-}
-b.box(x,y+3.35,z,2*r+1.52,.32,.68,orange);
-for(let k=0;k<12;k++){
-const p=i=>[x+.75*Math.cos(i*PI/6),y+1.74+.75*Math.sin(i*PI/6),z];
-b.tube(p(k),p(k+1),.23,orange,true)
-}
-return
-}
-if(kind==='ring'){
-const rim=[cyan,col(0xff78d7),col(0xffdc47)][f.n];
-const pt=(j,k=0)=>[x+(r+k)*Math.cos(j*PI/18),y+f.y+(r+k)*Math.sin(j*PI/18),z];
-for(let j=0;j<36;j++){
-b.tube(pt(j),pt(j+1),.32,rim,true);
-b.tube(pt(j,-.11),pt(j+1,-.11),.083,white);
-if(j%3===0)emit(...pt(j),3.6,rim);
-if(j%9<6)b.tube(pt(j,.36),pt(j+1,.36),.09,rim)
-}
-return
-}
-if(kind==='bend'||kind==='wall'){
-const gate=kind==='bend',tone=!gate?cyan:side<0?cyan:orange;
-for(const dir of [-1,1]){
-const m=x+dir*r,end=centerAt(d)+dir*(w+.9);
-if(gate&&!f.warmup){
-const n=Math.ceil(abs(end-m)/2.65);
-for(let j=0;j<n;j++){
-const pt=(k,h)=>[mix(m,end,k/n),y+h,z-.19*k];
-b.tube(pt(j,0),pt(j,.96),.073,navy,true);
-b.tube(pt(j,.92),pt(j+1,.92),.052,tone,true);
-b.tube(pt(j,.18),pt(j+1,.18),.039,steel);
-b.q(pt(j,.43),pt(j+1,.43),pt(j+1,.79),pt(j,.79),j%2?steel:navy);
-for(let k=1;k<=3;k++)b.tube(pt(j+k*.24,.54),pt(j+k*.24+.08,.73),.083,tone)
-}
-}
-for(let i=0;!gate&&i<abs(end-m);i+=1.65){
-const a=m+i*dir,h=4.92+.54*Math.sin(i*4+d),t=a+dir*1.64;
-const tip=[a+dir*.22,y+h,z-.32],base=[a,y-.22,z],front=[t,y-.22,z],edge=[t,y+h*.55,z-.02];
-b.q(base,tip,edge,front,col(0x315977));b.q(base,tip,edge,edge,col(0x518ab2));
-b.q(tip,[t,y+h*.55+.24,z-.5],edge,tip,snowWhite);
-b.q(tip,[a,y+h*.91,z-1.4],[t,y+h*.55+.24,z-.5],edge,white);
-b.tube([a,y+.65,z+.11],[t,y+.65,z+.11],.17,tone)
-}
-const h=gate?2.58:3.72,p=m+dir*.54;
-b.tube([m,y-.06,z],[m,y+h,z],.104,navy,true);
-b.tube([m,y+.05,z],[m,y+.83,z],.129,tone,true);
-b.q([m,y+h,z],[m+dir*1.13,y+h-.1,z-.17],[m+dir*.975,y+h-1.33,z-.14],[m,y+h-1.15,z],navy);
-b.tube([m,y+h,z],[m+dir*1.13,y+h-.1,z-.17],.085,tone,true);
-for(const k of [-1,1]){
-const face=gate?side:-dir;
-b.tube([p+face*.21,y+h-.65,z+.036],[p-face*.17,y+h-.65+k*.354,z+.036],.122,tone,true)
-}
-emit(m,y+h,z,3.26,tone)
-}
-if(gate){
-for(let n=d-f.span+1;n<d;n++){
-const l=centerAt(n),m=centerAt(n+1);
-for(const k of [-1,1]){
-if((d-n)%6<4)b.q(paint(l+k*.18,n),paint(l+k*.32,n),paint(m+k*.32,n+1),paint(m+k*.18,n+1),tone);
-if((d-n)%9===0)b.q(paint(l+k*.88,n),paint(l+k*.88,n+.28),paint(m,n+1.16),paint(m,n+.85),tone)
-}
-}
-}
-return
-}
-if(kind==='ball'){
-const ball=new Batch();
-const point=(j,i)=>{
-const t=i*PI/11,a=j*TWO/23,co=Math.cos(a),si=Math.sin(a);
-const scale=r*(1+.052*Math.sin(6*a+3*t)*Math.sin(t)+.048*Math.sin(7*t+co*2));
-return [co*Math.sin(t)*scale,Math.cos(t)*scale,si*Math.sin(t)*scale]
-};
-for(let j=0;j<23;j++)for(let i=0;i<11;i++){
-const tone=dim(snowWhite,.833+.095*Math.cos(i*2.4)+.076*Math.cos(i*.9+j*1.48));
-ball.q(point(j,i),point(j+1,i),point(j+1,i+1),point(j,i+1),tone,-2,-2)
-}
-const root=ball.build(geoMat,group);
-for(let i=-w;i<w;i+=2)for(const e of [-1,1]){
-b.q(paint(i,d+e*r),paint(i+1,d+e*r),paint(i+1.34,d+e*r+.35),paint(i+.34,d+e*r+.35),orange)
-}
-wildlife.push({root,f});return
-}
-const n=d-9,h=heightAt(n),stones=[],signal=[];
-rockFace(b,trees,d-24,d+24,l=>centerAt(l)+side*(halfAt(l)+1.3),side,false,emit);
-for(const color of [red,cyan]){
-const light=new Batch();
-for(let i=-w;i<w;i+=1.4){
-light.q(paint(i,n),paint(i+1.4,n),paint(i+1.4,n+.78),paint(i,n+.78),color);
-light.q(paint(i,n-.15),paint(i+.7,n-.15),paint(i+.22,n-.88),paint(i-.48,n-.88),navy)
-}
-for(const dir of [-1,1]){
-const m=dir*(w-1);
-light.box(m,h,-n,.29,5,.29,color);
-light.box(m,h+2.42,-n,2.36,2.36,.3,navy);
-light.box(m,h+2.59,-n+.1,2.03,2.03,.25,color);
-for(const a of [-1,1])light.tube([m+a*.7,h+(color===red?3.61:3.04),-n+.28],[m,h+(color===red?3.61:4.02),-n+.28],.26,navy)
-}
-const mesh=light.build(geoMat,group);mesh.visible=false;signal.push(mesh)
-}
-for(let i=0;i<10;i++){
-const r=i%3===0?1.96:i%3===1?.72:1.14,rock=new Batch();
-for(let j=0;j<7;j++){
-const pt=(k,h,l)=>[Math.cos(k*TWO/7)*l,h+.14*Math.sin(k*8),Math.sin(k*TWO/7)*l];
-const a=pt(j,-.55,.89),c=pt(j+1,-.55,.89),v=pt(j,.41,1),q=pt(j+1,.41,1);
-rock.q(a,c,q,v,dim(steel,.89+.24*Math.cos(j*3)),-1,-1);
-rock.q(v,q,[.2,1,.06],v,j%3===2?snowWhite:dim(steel,1.08+j*.09),-1,-1);
-rock.q(a,c,[0,-1,0],a,navy)
-}
-const stone=rock.build(geoMat,group);stone.scale.set(r,r,r*.92);stone.visible=false;stones.push(stone)
-}
-wildlife.push({f,stones,signal})
-}
-function moveWild(entry,s){
-const {f,root,stones,signal}=entry;
-if(!stones&&f.kind!=='ball')return moveEncounter(entry,s);
-if(f.kind==='ball'){
-const x=rollerX(f,s.t);
-root.position.set(x,heightAt(f.d)+f.r,-f.d);root.rotation.z=-x/f.r;return
-}
-const live=s.rockD===f.d,open=s.rockDone>=f.d||live&&!s.wave;
-signal[0].visible=!open;signal[1].visible=open;
-for(let i=0;i<stones.length;i++){
-const rock=stones[i],r=rock.scale.x;
-const t=(s.t*(.41+i%3*.063)+i*.383)%1;
-rock.visible=live&&s.wave>0&&s.wave>(1-t)/(.41+i%3*.063);
-if(!rock.visible)continue;
-const x=f.side*(1-2*t)*(halfAt(f.d)+4),n=f.d+i%5*1.8;
-const lift=12*(1-smooth(0,.25,t))+abs(Math.sin((t-.25)*12.57))*(1-t)*3.8;
-rock.position.set(x,heightAt(n)+r*.88+lift,-n);rock.rotation.set(t*6+i,2*t,-x/r)
-}
-}
-
 function makeSlide(){
 const geo=new T.BufferGeometry();
 attr(geo,'position',[-1,-1,0,3,-1,0,-1,3,0],3);
@@ -4359,302 +4610,8 @@ for(const {paw,k,front} of legs)paw.rotation.z=.83*front*Math.cos(gait+.37*k)+.1
 }
 }
 
-function shoreWeight(d,zone){
-const seam=scenerySeam(d);
-const match=k=>+(k===zone||zone===3&&k===9||zone===4&&k===10);
-return mix(match(trailLand(seam-1)),match(trailLand(seam)),smooth(-52,52,d-seam))
-}
-function wildBanks(b,trees,from,to,emit,group){
-for(let n=from;n<to;n+=20){
-const zone=trailLand(n+10),forest=shoreWeight(n+10,3),lake=shoreWeight(n+10,4);
-if(zone>=6&&!quietSlope(n)&&!expedition(n+10))wayside(b,group,n,zone,emit);
-for(const side of [-1,1]){
-const edge=d=>centerAt(d)+side*halfAt(d);
-if((zone===2||zone===5||zone===8||zone===11)&&!quietSlope(n)&&!expedition(n+10)){
-const open=zone===11||side===(zone===2?1:zone===5?-1:0);
-rockFace(b,trees,n,n+20,edge,side,open,emit);
-if(open){
-for(let k=n;k<n+20;k+=5){
-const pt=d=>[edge(d),heightAt(d)+.83,-d];
-b.box(edge(k),heightAt(k),-k,.16,1,.16,navy);
-b.tube(pt(k),pt(k+5),.067,amber,true)
-}
-}
-}else{
-if((zone===0||zone===1||zone===3)&&!quietSlope(n)&&!expedition(n+10))snowSpur(b,n,n+20,side,true);
-const pt=(k,h)=>{
-const shore=shoreWeight(k,4),u=Math.min(1,h/10);
-const drift=u*(.92*Math.sin(.16*k+side)+.46*Math.cos(.115*k+.76*h))
-+smooth(0,3,h)*(.38+.31*Math.sin(.71*k+side)+.16*Math.cos(.82*k-.51*h));
-const hill=(h*.23+drift)*smooth(0,35,abs(k-trailSeam(k)));
-const roll=u*shore*(.54+.36*Math.sin(.086*k+side)+.19*Math.cos(.196*k+.45*h))*smooth(46,10,h);
-const basin=basinOpening(k)*smooth(0,25,h);
-const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll-basin*(16+h*.24);
-const shelf=side>0&&k>25&&k<55?smooth(0,3,h)*smooth(20,12,h)*smooth(25,35,k)*smooth(55,46,k):0;
-return [edge(k)+side*h,shelf?mix(base,heightAt(42)+.88,shelf):base,-k]
-};
-for(let j=n;j<n+20;j++){
-const near=pt(j,0),next=pt(j+1,0);
-near[1]+=.051;next[1]+=.051;
-const tone=dim(col(0xa8c6e3),.94+.046*Math.sin(.18*j+side));
-const k=n+4*Math.floor((j-n)/4),a=pt(k,3),c=pt(k+4,3);
-const at=d=>[mix(a[0],c[0],(d-k)/4),mix(a[1],c[1],(d-k)/4),-d];
-b.q(near,next,at(j+1),at(j),tone,-2,-2)
-}
-for(let j=n;j<n+20;j+=4){
-const tint=.92;
-for(const [a,c] of [[3,11],[11,27],[27,95]]){
-const water=shoreWeight(j,4)*smooth(2,21,a);
-const ice=col(0x658da9),land=col(0x96b0ce);
-b.q(pt(j,a),pt(j+4,a),pt(j+4,c),pt(j,c),land.map((v,i)=>mix(v*tint,ice[i],water)),-2,-2)
-}
-}
-if(zone<6&&lake<.34&&!quietSlope(n)&&!(n>=20&&n<=40&&side>0)){
-for(let j=0;j<2;j++){
-const d=n+5+j*10+3.35*Math.sin(n+j*16.16+side),u=2.42+1.11*Math.cos(.82*d);
-const [x,y]=pt(d,u);
-treeLine(b,trees,x,y,d,side,(n+7*j)*side)
-}
-}
-for(let i=0;i<(zone===6?3:zone===7?1:zone===9?5:zone===10?2:Math.round(9+8*forest-6*lake));i++){
-const d=n+20*rand(),u=rand(),clearing=side>0&&d>28&&d<51;
-const away=38*lake+(zone===6||zone===7?17:zone===9?8:clearing?16:1.1)+u**1.88*30;
-const [x,ground]=pt(d,away),y=ground-.82;
-const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away))*(1-.76*basinOpening(d));
-const k=Math.floor(rand()*4),w=h*(.225+.051*Math.sin(d*.91+k));
-const slant=.024*h*Math.sin(.31*d),az=d*.45+k;
-for(const v of [0,1]){
-const a=az+v*PI/2,r=w*Math.cos(a),t=w*Math.sin(a);
-const tint=dim(snowWhite,.71+.32*rand());
-trees.q([x-r,y,-d-t],[x+r,y,-d+t],[x+r+slant,y+h,-d+t],[x-r+slant,y+h,-d-t],tint,k*.25+.002,k*.25+.248)
-}
-}
-}
-if(quietSlope(n)){
-const a=snowHash(n,side+81);
-if(lake>.63&&a%5<2&&abs(sunsetMetre(n)-1717)>45){
-for(let i=0;i<3;i++){
-const d=n+3+i*5,x=edge(d)+side*(8+(a>>>(6*i))%17),y=heightAt(d)-.41;
-const h=4.6+((a>>>(5*i))%9)*.88,w=h*.216;
-for(const v of [-1,1])trees.q([x-w,y,-d+w*v*.62],[x+w,y,-d-w*v*.62],[x+w,y+h,-d-w*v*.62],[x-w,y+h,-d+w*v*.62],dim(snowWhite,.88+.045*i),i*.25+.002,i*.25+.248)
-}
-}
-if(n%40===0){
-const x=edge(n),y=heightAt(n);
-b.box(x,y,-n,.19,1.25,.18,col(0x845847));b.box(x,y+1.14,-n,.23,.16,.23,snowWhite)
-}
-continue
-}
-for(let k=n;k<n+20;k+=10){
-const x=edge(k),y=heightAt(k);
-b.box(x,y,-k,.087,1.08,.087,navy);b.box(x,y+.9,-k,.15,.22,.15,mint);emit(x,y+1,-k,1.9,mint)
-}
-}
-}
-}
-function ravine(b,f,emit){
-const start=f.d,end=start+f.chasm;
-for(const d of [start,end]){
-const y=heightAt(d),side=d===end?-1:1;
-const left=f.branch?2:centerAt(d)-halfAt(d),right=centerAt(d)+halfAt(d);
-const n=Math.ceil((right-left)/.77);
-const profile=i=>{
-const x=mix(left,right,i/n),k=.5+.28*Math.sin(x*.92+d)+.22*Math.cos(4.6*x-.51*d);
-const bed=2.81+.39*Math.cos(.61*x+d)+.27*Math.sin(x+1.56*d)+.25*k;
-const shelf=.6+.67*k+.32*Math.cos(4.64*x);
-const at=(h,u)=>[x,y-h,-d-side*u];
-return [at(-.016,0),at(.18+.18*k,.068),at(shelf,-.18),
-at(bed,.53*k),at(bed+.08+.31*k,.12+.76*k),at(7.2+k*3,-.8),at(35,.7)]
-};
-let prior=profile(0);
-const snow=col(0xa8c5dc),ice=col(0x6993ae);
-for(let i=1;i<=n;i++){
-const row=profile(i);
-for(let j=1;j<row.length;j++){
-const cap=j===1||j===4&&Math.sin(i*.4+d)>.28;
-const c=j===1?snow:cap||j===2?ice:steel;
-b.q(prior[j-1],row[j-1],row[j],prior[j],dim(c,.89+.11*Math.sin(i*8+j)),cap?-2:-1,cap?-2:-1)
-}
-if(i%4===2){
-const x=(prior[0][0]+row[0][0])*.5;
-b.box(x,y+.012,-d+side*.21,.69,.016,.23,d===end?mint:amber);
-if(d===end)emit(x,y,-d,1.7,mint)
-}
-prior=row
-}
-}
-if(f.branch){
-for(let d=start;d<end;d++){
-const at=(k,h)=>[2+.13*Math.sin(2.3*k)*smooth(0,2,h),heightAt(k)-h,-k];
-for(const [a,c] of [[0,.24],[.24,4],[4,34]]){
-const t=a?-1:-2;
-b.q(at(d,a),at(d+1,a),at(d+1,c),at(d,c),a?steel:snowWhite,t,t)
-}
-}
-}
-b.box(0,heightAt(end)-30,-(start+end)/2,40,1,f.chasm,navy)
-}
-function wildTrack(b,group,f,emit){
-const {x,d,r}=f;
-if(f.kind==='paw'){
-const a=new Batch();
-const pad=(u,v,w)=>oval(b,x+u,heightAt(d+v)+.1,-d-v,w,.052,w*.91,0,col(0xffb222));
-pad(0,-.53,1.16);for(let i=-1.5;i<=1.5;i++)pad(i*.76,1.32-.36*abs(i),.36);
-if(!f.n){
-wildlife.push({f,...animalRig(group,'fox')})
-}
-return
-}
-const ice=new Batch(),pt=(u,v,h=.063)=>[x+u,heightAt(d+v)+h,-d-v];
-const red=col(0xff4327),water=col(0x092236);
-for(let j=0;j<7;j++)b.q(pt(-r,j),pt(r,j),pt(r,j+1),pt(-r,j+1),water);
-const count=Math.ceil(r*2.3);
-for(let j=0;j<count;j++){
-const a=mix(-r,r,j/count),c=mix(-r,r,(j+1)/count);
-const serrated=.54+.32*Math.sin(j*3.4);
-const slab=[pt(a,0),pt(c,.16),pt(c-.02,serrated+2),pt(a+.09,2.24+.39*Math.cos(j))];
-ice.q(...slab,dim(col(0x6097ac),.85+.21*Math.sin(j*6.9)));
-ice.q(pt(a+.098,2.47),pt(c,2.41+serrated),pt(c,6.76),pt(a,7),dim(col(0x406d89),.84+.19*Math.sin(j*2.9)));
-for(let k=0;k<6;k++){
-const point=i=>pt(a+.26*Math.sin(i*7+j),i+.07,.108);
-ice.tube(point(k),point(k+1),.061,white,true)
-}
-for(const v of [0,7])b.q(pt(a,v-.41,.09),pt(c,v-.41,.09),pt(c+.2,v,.09),pt(a+.2,v,.09),j%2?red:white)
-}
-for(const s of [-1,1]){
-const X=x+s*r;
-for(const v of [0,7]){
-const y=heightAt(d+v),z=-d-v;
-b.box(X,y-.08,z,.121,1.72,.121,red);
-for(let j=0;j<3;j++)b.box(X,y+.21+j*.39,z,.129,.19,.129,white);
-b.q([X,y+1.58,z],[X-s*.88,y+1.38,z-.21],[X,y+.93,z],[X,y+.93,z],red);
-emit(X,y+1.62,z,3.21,[1,.087,.018])
-}
-for(let j=0;j<7;j++)b.tube(pt(s*r,j,.13),pt(s*r,j+1,.13),.125,j%2?white:red,true)
-}
-const sign=sg(centerAt(d)-x)||-f.side,safe=x+sign*(r+1.83);
-for(let j=0;j<3;j++)for(const s of [-1,1]){
-const v=-13+j*4;
-b.tube(pt(safe-x+s*.84,v,.073),pt(safe-x,v+1.07,.073),.235,col(0x1ce4b4),true)
-}
-const root=ice.build(geoMat,group);wildlife.push({f,root})
-}
-function airDelivery(group,f){
-const body=new Batch(),silk=new Batch(),gold=col(0xffbc40);
-if(f.drop){
-oval(body,0,0,0,3.9,.76,.88,0,white);
-oval(body,2,.56,0,1.23,.48,.66,-.14,navy);
-body.box(-.14,-.12,0,1.96,.23,10.9,gold);body.box(-3,.12,0,1.45,.18,4.5,gold);
-body.q([-3,.1,0],[-3.84,2.27,0],[-2.93,2.27,0],[-1.75,.16,0],gold);
-for(const k of [-1,1]){
-oval(body,.58,-.46,k*2.85,1.19,.51,.5,0,steel);
-body.box(1.56,-.61,k*2.85,.43,.26,.88,gold)
-}
-silk.box(0,0,0,1.5,1.2,1.48,navy);silk.box(0,.26,0,1.52,.38,1.5,gold);
-for(let j=0;j<16;j++){
-const rim=(i,t)=>[Math.cos(i*PI/8)*2.7*t,6.1-1.6*t*t,Math.sin(i*PI/8)*2.7*t];
-silk.q(rim(j,1),rim(j+1,1),rim(j+1,.58),rim(j,.58),j%2?white:gold);
-silk.q(rim(j,.58),rim(j+1,.58),rim(j,0),rim(j,0),j%2?white:gold);
-if(!(j%2))silk.tube(rim(j,1),[0,.85,0],.047,white,true)
-}
-wildlife.push({f,root:body.build(geoMat,group),chute:silk.build(geoMat,group)});return
-}
-const brown=col(0x62412e),tips=col(0x291e24);
-oval(body,0,0,0,.46,.54,1.15,0,brown);
-oval(body,0,.25,-.95,.4,.45,.48,0,white);oval(body,0,.19,-1.4,.25,.16,.33,0,gold);
-for(const side of [-1,1]){
-for(let j=0;j<9;j++){
-const p=k=>[side*(.23+.39*k),.52*Math.sin(k*.3),-.53+k*.05];
-const tip=k=>[side*(.68+.45*k),-.36*Math.cos(k*.52),1.72-k*.11];
-const a=p(j),c=p(j+1),l=tip(j),r=tip(j+1);
-body.q(a,c,r,l,dim(brown,1+.28*Math.sin(j*3)));body.q(l,r,[r[0]+side*.24,r[1]-.2,r[2]+.63],l,tips)
-}
-body.q([0,0,.63],[side*.42,0,.55],[side*.72,.09,2],[0,.16,2.1],white);
-body.tube([side*.22,0,0],[side*.27,-.87,.04],.098,gold,true)
-}
-wildlife.push({f,root:body.build(geoMat,group)})
-}
-function moveEncounter(entry,s){
-const {f,root,chute}=entry;
-const left=f.d-s.d;
-if(f.kind==='paw'){
-const p=clamp((17-left)/64),x=f.x*(1-2*p);
-root.visible=left> -69&&left<53;
-root.position.set(x,heightAt(f.d+64*p)+.25*abs(Math.sin(12*s.t)),-f.d-64*p);
-root.rotation.set(0,PI/2+.36*f.side,.08*Math.sin(12*s.t));root.scale.setScalar(1.35);runningRig(entry,12*s.t,.67);return
-}
-if(f.kind==='lake'){
-root.visible=left>11;root.position.y=.04+.034*clamp(1-left/32)*Math.sin(17*s.t);return
-}
-if(f.drop){
-const t=clamp((64-left)/49);
-root.visible=left>8&&left<85;chute.visible=left>15&&left<=64;
-root.position.set(f.x+f.side*((64-left)/49)*65,heightAt(f.d)+16,-f.d);
-root.scale.x=f.side;root.rotation.z=.08;chute.position.set(f.x,heightAt(f.d)+14*(1-t),-f.d);return
-}
-const carrying=s.eagle&&s.glide&&left<=0&&left>=-89;
-root.visible=!!carrying||left>=0;
-if(!root.visible)return;
-const p=clamp(left/30);
-root.position.set(carrying?s.x:f.x+f.side*10*p,carrying?heightAt(s.d)+s.loft+2.42:heightAt(f.d)+2.52+7*p,carrying?-s.d:-f.d);
-root.rotation.set(0,carrying?-s.yaw:p*.9*f.side,.12*Math.sin(5*s.t));
-root.scale.y=.96+.25*Math.sin(s.t*6);root.scale.x=portrait?.55:.86
-}
-
-function passArt(b,trees,f,emit){
-const {d,x,kind}=f,h=heightAt(d),leaf=col(0x53ffbc),fire=col(0xff8625);
-function arch(n,c,r,t,colour){
-const y=heightAt(n);
-for(const k of [-1,1]){
-b.box(c+k*r,y-.3,-n,.35,t+.3,.43,navy);
-b.box(c+k*r,y+.4,-n+.22,.28,t*.65,.1,colour);
-emit(c+k*r,y+t,-n,3,colour)
-}
-b.box(c,y+t,-n,2*r+.4,.32,.5,colour)
-}
-if(kind==='personal'){
-const side=halfAt(d)-1.1,a=x-side;
-b.box(a,h,-d,.13,5,.13,white);
-b.q([a,h+5,-d],[a+3,h+4.28,-d],[a+2,h+3.8,-d],[a,h+3.4,-d],leaf);
-for(let k=0;k<16;k+=2)b.box(a+side*(k+.5)/8,h+.018,-d,side/8,.025,.17,leaf);
-emit(a,h+5,-d,4,leaf);return
-}
-if(kind==='arch'){
-for(const side of [-1,1]){
-const px=x+side*4.43;
-b.tube([px,h,-d],[px,h+5.66,-d],.137,navy,true);
-for(let j=0;j<3;j++){
-const point=(i,y)=>[px+side*i*.48,h+5.58-y-.11*i,-d-.18*i+.13*Math.sin(i*2)];
-b.q(point(j,0),point(j+1,0),point(j+1,.87-.16*j),point(j,1.03-.16*j),j===1?white:fire)
-}
-b.box(px,h+.11,-d,.22,1.5,.22,leaf);emit(px,h+1.65,-d,3,leaf)
-}
-return
-}
-for(const k of [-1,1]){
-const c=k<0?forestKit.x:6,y=h+4.5,t=k<0?leaf:fire;
-b.box(c+k*2.8,h,-d,.26,6.8,.28,steel);b.box(c,y,-d,6.2,3.32,.42,navy);b.box(c,y,-d+.23,6.2,.19,.08,t);
-const v=(u,l)=>[c+u,y+l,-d+.28];
-for(const dir of [-1,1])b.tube(v(k*2.5,1.63),v(k*.98,1.63+dir*.99),.39,t);
-if(k<0)for(let i=0;i<2;i++)b.q(v(-.25,.7+i*.89),v(1.94,.7+i*.89),v(.86,2.19+i*.8),v(.86,2.19+i*.8),t);
-else for(const dir of [-1,1])b.tube(v(-1.18,2.49),v(-1.18+dir*1.17,.72),.39,t);
-emit(c+k*2.5,y+1.61,-d+.35,3,t)
-}
-for(let n=d+52;n<d+167;n+=4){
-const a=j=>[2,heightAt(j)+.1,-j];
-b.tube(a(n),a(n+4),.28,fire,true);
-b.box(2,heightAt(n),-n,.12,.78,.12,steel)
-}
-for(const [n,c] of [[d+68,-2.1],[d+119,-3.6]]){
-arch(n,c,3.85,4.8,leaf);
-for(const k of [-1,1]){
-const a=c+4.45*k,y=heightAt(n);
-trees.q([a-2,y,-n],[a+2,y,-n],[a+2,y+11,-n],[a-2,y+11,-n],white,.002,.248)
-}
-}
-}
-function aidCase(){
-const b=new Batch(),red=col(0xff3848),bright=col(0xff7681);
+function aidCase(gold=false){
+const b=new Batch(),red=col(gold?0xffbf21:0xff3848),bright=col(gold?0xffed81:0xff7681);
 b.box(0,-.62,0,1.65,1.26,.84,navy);
 b.box(0,-.56,0,1.53,1.14,.91,red);
 for(const k of [-1,1]){
@@ -4662,165 +4619,12 @@ b.box(k*.63,-.56,.46,.10,1.14,.05,bright);
 b.box(k*.32,.61,0,.11,.19,.16,navy)
 }
 b.box(0,.78,0,.75,.11,.16,navy);
+if(gold){
+b.q([-.43,0,.49],[0,.43,.49],[.43,0,.49],[0,-.43,.49],navy);return b
+}
 b.box(0,-.135,.49,.90,.27,.04,white);
 b.box(0,-.45,.50,.27,.90,.04,white);
 return b
-}
-function expeditionArt(b,group,f,emit){
-const base=f.d-77,fire=col(0xff5722),gold=col(0xffce43),teal=col(0x40faff),parts=[];
-const build=(batch,data)=>parts.push({root:batch.build(geoMat,group),...data});
-const ground=(x,p,y=.075)=>[x,heightAt(base+p)+y,-base-p];
-if(f.typeID===0){
-for(let p=0;p<165;p+=3){
-for(const x of [2.3,5.7])b.tube(ground(x,p),ground(x,p+3),.16,steel,true);
-b.tube(ground(1.35,p,.03),ground(6.65,p,.03),.22,navy,true)
-}
-for(const [a,z] of [[14,30],[30,55.4],[58.6,94.4],[97.6,113],[113,132]]){
-const span=z-a,mid=(a+z)*.5,ramp=a===14||z===132;
-const car=new Batch(),deck=col(0x2676a1);
-if(!ramp){
-car.box(0,-.5,0,5.14,3.4,span,fire);
-car.box(0,2.87,0,5.3,.18,span,deck);
-car.box(0,1.54,0,5.19,.92,span-.45,navy);
-for(let i=2;i<span;i+=2.8)car.box(0,1.67,span/2-i,5.21,.66,1.97,gold);
-for(const k of [-1,1]){
-car.box(k*2.48,3.05,0,.22,.04,span,teal);
-car.box(0,3.05,k*(span/2-.31),5.3,.04,.52,gold)
-}
-for(let j=1;j<4;j++)for(const side of [-1,1])car.tube([0,3.11,-span/2+3*j],[side*1.34,3.11,-span/2+3*j+1],.32,white,true)
-}else{
-for(let i=0;i<span;i++){
-const v=(x,j)=>[x,3.05*(a===14?smooth(0,span,j):smooth(span,0,j))+.06,span/2-j];
-car.q(v(-2.65,i),v(2.65,i),v(2.65,i+1),v(-2.65,i+1),i%3?deck:teal)
-}
-}
-build(car,{a,z,mid})
-}
-for(let p=156;p<166;p+=5){
-for(const k of [-1,1])b.box(4+k*5,heightAt(base+p)-2,-base-p,1.5,10,3,steel);
-b.box(4,heightAt(base+p)+7.3,-base-p,11,2,3,navy);
-b.box(4,heightAt(base+p)+7.29,-base-p+1.53,9,.22,.1,gold)
-}
-}else if(f.typeID===1){
-for(let i=29;i<135;i++){
-const point=(u,v)=>ground(u,v,-.55+.06*Math.sin(v*.8));
-b.q(point(-4.6,i),point(halfAt(base+i),i),point(halfAt(base+i+1),i+1),point(-4.6,i+1),col(i%3?0x075475:0x0c6182));
-if(i%3===0)b.tube(point(-4.6,i),point(-4.6,i+2.7),.26,white,true)
-}
-iceBeds.forEach(([a,z],id)=>{
-const ice=new Batch();
-for(let i=a;i<z;i++){
-const v=(x,j,y)=>ground(x,j,y);
-ice.q(v(-3.8,i,.04),v(3.8,i,.04),v(3.8,i+1,.04),v(-3.8,i+1,.04),col(i>=z-1?0xefff5d:0xc5f5ff));
-for(const k of [-1,1]){
-const x=k*3.8;
-ice.q(v(x,i,.05),v(x,i+1,.05),v(x,i+1,-.8),v(x,i,-.8),teal);
-ice.tube(v(x,i,.06),v(x,i+1,.06),.17,teal,true);
-if(i%7===0)ice.tube(v(x,i,.07),v(k*1.2,i+1,.07),.1,col(0x67c4f3),true)
-}
-}
-build(ice,{id})
-})
-}else{
-const heli=new Batch(),rotor=new Batch();
-oval(heli,0,0,0,1.78,1.45,2.2,0,fire);oval(heli,0,.18,.55,1.67,1.2,1.92,0,navy);
-heli.tube([0,0,-1],[5.6,1,-2.9],.62,fire,true);heli.box(5.3,.9,-2.9,.55,1.61,.25,white);
-heli.box(0,1.24,0,.2,.72,.2,steel);rotor.box(0,0,0,12,.11,.32,navy);rotor.box(0,0,0,.32,.11,12,navy);
-for(const k of [-1,1]){
-heli.box(k,-1.73,0,.15,.12,4,steel);heli.box(k,-1.7,0,.11,.84,.11,steel)
-}
-build(heli,{heli:true});build(rotor,{rotor:true});build(aidCase(),{pod:true});
-for(const [x,p] of [[airKit.x,airKit.p],[4,91],[-3,142]]){
-const [a,y,z]=ground(x,p);
-for(const k of [-1,1]){b.box(x+k*3,y,z,.18,3.4,.18,fire);emit(x+k*3,y+3.4,z,4,fire)}
-if(p>airKit.p)for(let i=0;i<9;i++)emit(x+Math.sin(i*.5)*i*.27,y+1+i*.84,z,4+i*.64,[1,.18,.01]);
-if(p===142){
-b.box(a,y+.3,z,.91,1.17,.61,fire);oval(b,a,y+1.77,z,.43,.46,.44,0,gold);
-for(const k of [-1,1])b.tube([x+k*.35,y+1.3,z],[x+k*.9,y+2,z],.21,fire,true);
-b.box(a,y+.96,z+.33,.64,.16,.06,white);b.box(a,y+.7,z+.33,.16,.67,.06,white)
-}
-}
-}
-wildlife.push({f,parts,base})
-}
-function moveExpedition({f,parts,base},s){
-const p=s.d-base,t=s.t;
-for(const {root,id,mid,a,z,heli,rotor,pod} of parts){
-if(f.typeID===0){
-const l=base+trainShift(p,t),d=l+mid;
-root.position.set(4,(heightAt(l+a)+heightAt(l+z))/2,-d);
-root.rotation.x=Math.atan((heightAt(l+z)-heightAt(l+a))/(z-a));
-root.scale.z=1/Math.cos(root.rotation.x)
-}else if(f.typeID===1)root.position.x=floeX(id,t);
-else{
-const d=base+airKit.p,q=smooth(-15,20,p),y=heightAt(d);
-if(pod){
-root.visible=p<airKit.p;root.scale.setScalar(.32+.68*smooth(0,3,airKit.p-p));
-root.position.set(airKit.x,y+1.25+6.5*(1-q),-d)
-}
-if(heli||rotor){
-root.position.set(airKit.x+22*smooth(6,61,p),y+8.7+1.96*Number(!!rotor)+.45*Math.sin(3*t),-d);
-if(rotor)root.rotation.y=t*31
-}
-}
-}
-}
-
-function railBridge(b,group,f,emit){
-const z=-f.d,y=heightAt(f.d)+9.7,iron=col(0x344354),rust=col(0x8c4b49),gold=col(0xffca76);
-b.box(0,y-.8,z,144,.74,4.4,iron);b.box(0,y-.06,z,144,.11,4.58,snowWhite);
-for(let k=-72;k<72;k+=6){
-if(k%24===0&&k!==0){
-b.box(k,y-26,z,2.3,25.1,5,steel);b.box(k,y-3.6,z,3.7,2.74,5.8,iron);
-b.box(k,y-1.12,z,4,.18,6,snowWhite)
-}
-for(const side of [-1,1]){
-const p=z+side*2;
-b.box(k+3,y-2.9,p,6,.23,.22,rust);
-b.tube([k,y-.65,p],[k+3,y-2.8,p],.22,rust,true);
-b.tube([k+3,y-2.8,p],[k+6,y-.65,p],.22,rust,true);
-b.box(k,y,p,.084,1.05,.08,navy);b.box(k+3,y+1.03,p,6,.12,.07,navy)
-}
-if(k%18===0){
-b.box(k,y,z-2,.17,5.8,.15,navy);b.box(k,y+5.65,z-1.1,.17,.11,2.1,navy);
-b.box(k,y+5.19,z-.15,.58,.4,.52,gold);emit(k,y+5.38,z+.13,4.8,[1,.48,.16])
-}
-}
-for(const side of [-1,1]){
-b.box(side*119,y-1.5,z,94,1.41,4.4,iron);
-b.box(side*119,y-.1,z,94,.13,4.6,snowWhite);
-for(let k=96;k<160;k+=24)b.box(side*k,y-28,z,2.32,26.6,4.2,steel)
-}
-const train=new Batch(),red=col(0xc23835);
-for(let i=0;i<6;i++){
-const x=-i*10.8;
-train.box(x,.31,0,10.2,2.8,3.25,red);train.box(x,1.12,0,10.25,1.54,3.3,col(0xffe1b0));
-train.box(x,3.1,0,10.28,.29,3.38,snowWhite);train.box(x,.16,0,10.8,.45,2.7,navy);
-for(let j=-3;j<=3;j++){
-train.box(x+j*1.28,1.26,1.67,1.15,1.26,.06,navy);
-const a=x+j*1.28;
-train.box(a,1.35,1.71,.98,1.05,.052,(i*3+j)%5?gold:steel);
-if((i*3+j)%3){
-const h=(j+i)%2?.45:.29;
-train.box(a,1.35,1.75,.46,h,.055,steel);
-oval(train,a,1.35+h,1.75,.165,.19,.075,0,navy)
-}
-train.box(a,2.29,1.76,1,.063,.045,snowWhite)
-}
-for(const k of [-1,1])train.box(x+3*k,0,0,1.96,.51,3.12,navy)
-}
-train.box(5.14,1.47,0,.1,1.05,2.88,navy);
-for(const k of [-1,1])train.box(5.25,.86,k,.12,.32,.5,white);
-const root=train.build(geoMat,group);
-root.visible=false;root.position.set(-112,y+.07,z);
-wildlife.push({f,root,bridge:true})
-}
-function moveBridge({f,root},s){
-const pass=s.trainPass;
-if(!pass||pass.bridge!==f.d){root.visible=false;return}
-const lead=-112+(s.t-pass.at)*pass.speed;
-root.visible=lead>=-112&&lead<184&&s.d<f.d+13;
-if(root.visible)root.position.x=lead
 }
 
 rebuild(false,true);
@@ -5160,7 +4964,8 @@ function reset(){
 mesh.visible=linked=false;head=carry=0;
 for(const v of slots)v.age=1
 }
-function update(s,dt,x,d,dir,side,contact,load){
+function update(s,dt,x,d,dir,side,contact,load,origin=0){
+mesh.position.x=-origin;
 if(dt<=0)return;
 const length=linked?Math.hypot(x-priorX,d-priorD):0;
 if(!contact||length>3.8||d<priorD-.25)carry=0;
@@ -5214,11 +5019,13 @@ let factor=s.fall?1.65:clamp((s.powder?.49:0)+abs(s.slip)*1.67+bite+unload+.47*s
 const side=-sg((abs(s.slip)>.15?s.slip:s.edge)||s.slip||s.yaw||1);
 const dir=s.yaw+s.slip,sinDir=Math.sin(dir),cosDir=Math.cos(dir);
 const offset=alpineMode?.1*Math.tanh(4*s.edge):.13*Math.tanh(3.2*s.edge)*Math.cos(1.1*s.edge);
-const x=s.x-.46*sinDir+offset*(alpineMode?1:cosDir);
+const origin=matchType==='adventure'?mountainX(s.d):0;
+track.position.x=powder.position.x=-origin;
+const x=s.x+origin-.46*sinDir+offset*(alpineMode?1:cosDir);
 const d=s.d-.46*cosDir-(alpineMode?0:offset*sinDir);
 const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
 const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
-snowFan.update(s,dt,x,d,dir,side,contact,load);
+snowFan.update(s,dt,x,d,dir,side,contact,load,origin);
 if(contact){
 if(s.fall)oldTrack=null;
 if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
@@ -5274,7 +5081,7 @@ const {flakes,wind}=matchType==='adventure'?skyWeather(s.d):{flakes:mountainAir[
 const n=flakes*dt*(lowQuality?82:174);
 for(let k=0;k<n&&k+rand()<n;k++){
 const i=pIndex++%snowN,j=i*3,p=s.d+rand()*23;
-snowPts[j]=s.x+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
+snowPts[j]=s.x+origin+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
 snowVers[j]=wind*7+rand()-.5;snowVers[j+1]=-rand()*.9;snowVers[j+2]=rand();
 sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
 }
@@ -5282,7 +5089,7 @@ sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
 if(s.hunt==='slide'&&!ready&&dt>0){
 for(let k=0;k<dt*(lowQuality?380:710);k++){
 const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
-snowPts[j]=s.x+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
+snowPts[j]=s.x+origin+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
 snowVers[j]=sign*rand()*3;snowVers[j+1]=rand()*5;snowVers[j+2]=-s.speed;
 life[i]=.18+rand()*.31;sSize[i]=.03+rand()*.13
 }
@@ -5322,6 +5129,10 @@ const descent=runIn*(matchType==='adventure'?1:.73);
 const flight=s.air&&!s.glide&&!s.thermal&&!s.rideLift&&s.airtime?
 smooth(0,.26,1-s.air/s.airtime)*smooth(0,.30,s.air/s.airtime)*smooth(.35,2.8,s.loft):0;
 const compress=s.landing?smooth(.12,.81,s.landing)*smooth(1,.8,s.landing):0;
+if(matchType==='adventure'&&!ready&&!end){
+const yaw=Math.atan((mountainX(s.d+7)-mountainX(s.d-6))/13);
+heading+=yaw*.85
+}
 const catchUp=tracking?5.25+1.9*smooth(.08,.46,abs(heading-followHeading)):4.4;
 followHeading=mix(followHeading,heading,instant?1:1-Math.exp(-dt*catchUp));
 let l=(ready?(screenMode==='fit'?(portrait?(kitTab?5.05:3.9):4.08):3.64):far?6.5:low?3.91:4.55)+s.speed*.026+.41*air+(portrait?1.1:0);
@@ -5353,6 +5164,9 @@ height+=flight*((1.09+.37*Math.min(6,s.loft))*descent+(review?.74:0))
 const lean=tracking?s.edge*(.42+.58*abs(s.edge)):s.edge;
 let targetX=s.x+.41*lean+(upper?-.07:.13*Math.sin(clockT*.39)*(ready?1:0));
 targetX+=.24*bank*lean;
+const junction=tracking&&matchType==='adventure'&&!low?features.find(q=>q.kind==='fork'&&q.d-s.d<99&&q.d-s.d> -62):null;
+const forkView=junction?smooth(99,50,junction.d-s.d)*smooth(-62,-25,junction.d-s.d):0;
+l+=3.15*forkView;height+=1.46*forkView;
 let cx=s.x-Math.sin(followHeading)*l,cz=-s.d+Math.cos(followHeading)*l;
 const ground=tracking?mix(y-p*l*.94,heightAt(Math.max(0,-cz)),.7):y-p*l*.94;
 let cy=ground+height-(tracking?.16:.25)*abs(lean)+(s.glide?1.02:.54)*air;
@@ -5377,6 +5191,7 @@ eye.lerp(spot,instant?1:1-Math.exp(-dt*13));cam.position.copy(eye);
 cam.position.y+=d*Math.sin(clockT*46);cam.position.x+=d*Math.sin(clockT*32);
 let aimY=y+(upper?1.30:ready?.92:far?.95:low?.835:.90)+(s.glide?.94:.74)*air-(tracking?.11:.17)*abs(lean)-.11*(s.fall?1:0);
 if(!ready&&!end&&!low&&matchType!=='adventure')aimY+=.83*smooth(.12,.47,course.drop/course.len);
+aimY+=1.11*forkView;
 aimY+=.49*vistaView+5.21*liftView+.76*lookout;
 aimY+=.16*flow-.09*skim+.097*reveal-.082*compress*(descent+(review?.66:0));
 aimY+=.33*flight*(descent+(review?.47:0));
@@ -5689,7 +5504,10 @@ const packs=[
 ['夜航','#22293d','#d1fa36',{price:280}],
 ['落日邮差','#eb4939','#ffd79b',{price:340}],
 ['松林露营','#346456','#e8b868',{level:8}],
-['远征背包','#fb7524','#243752',{trophy:true}]
+['远征背包','#fb7524','#243752',{trophy:true}],
+['雪山邮袋','#af3022','#fce2a7',{trophy:true}],
+['群峰之约','#16746c','#ffe596',{trophy:true}],
+['星航背包','#172c55','#ffbd29',{trophy:true}]
 ];
 packs.forEach(([name,color,accent,gate],i)=>addOns.push({key:'pack',col:8,id:i+1,type:'背包',name,color,accent,...gate}));
 const gearCatalog=[...outfitCatalog,...addOns],byCode=new Map();
@@ -5929,7 +5747,20 @@ loft([[.085,.085,.013,front-.005],[.117,w*.72,.027,front+.004],[.218,w*.75,.037,
 [h-.128,w*.708,.034,front+.005],[h-.09,w*.56,.013,front]],night?slate:main);
 rail([[-w*.72,.155,front+.01],[-w*.66,h-.126,front+.022],[0,h-.088,front+.026],[w*.66,h-.126,front+.022],[w*.72,.15,front+.011]],.006,ink);
 pocket(0,h-.052,front-.021,w*.76,.04,.022,light?trim:rubber);
-if(light||night){
+if(id>=7){
+const at=(x,y)=>[x,.226+y,face+.015];
+if(id===7){
+pocket(0,.23,face,.091,.057,.009,trim);
+rail([at(-.089,.056),at(0,-.007),at(.089,.056)],.008,ink);
+pocket(0,.225,face+.014,.018,.018,.008,main)
+}else if(id===8){
+for(let j=-1;j<=1;j++)rail([at(j*.057-.051,-.036),at(j*.057,.047-.027*Math.abs(j)),at(j*.057+.051,-.036)],.008,trim);
+rail([at(-.102,-.048),at(.102,-.048)],.006,trim)
+}else{
+const star=Array.from({length:9},(_,i)=>at(Math.cos(i*Math.PI/4)*(i%2?.023:.088),Math.sin(i*Math.PI/4)*(i%2?.023:.088)));
+rail(star,.009,trim);pocket(0,.226,face+.013,.013,.013,.007,silver)
+}
+}else if(light||night){
 for(const s of [-1,1]){
 rail([[s*.012,.117,face-.012],[s*.074,.221,face],[s*.084,h-.126,face-.006]],.013,trim,.004);
 rail([[s*.018,.148,face],[s*.044,.224,face+.003]],.004,silver)
@@ -7079,6 +6910,7 @@ function fieldMask(){
 const stamps=save.stamps||0;
 return ((save.discoveries||0)|((stamps&7)<<8)|((stamps&8)>>3))&0xffffff
 }
+const expeditionGoal=10000;
 const expeditionKit=[
 ['飞越峡谷','飞行员雪镜',['lensID-30'],0],
 ['甩开狼群','狼耳头盔套',['cover-6'],4],
@@ -7089,8 +6921,55 @@ const expeditionKit=[
 ['集齐图鉴','探险家套装',['worn-31','legs-31','board-31','helm-31','lensID-31'],7]
 ];
 function rewardCode(c){return save.sport==='ski'?c.replace(/^board-/,'ski-'):c}
+function recordMountain(s,p,earned){
+trailStories?.settle(s,p);
+p.passSeen=(p.passSeen|s.passSeen)&passageMask;
+p.passMarks=(p.passMarks|s.passMarks)&passageMask;
+p.bestSeries=Math.max(p.bestSeries||0,s.passBest||0);
+p.bestDelivery=Math.max(p.bestDelivery||0,s.friendBest||0);
+p.locals=mountainFolk.map((_,i)=>Math.max(0,p.locals?.[i]|0,s.locals?.[i]|0));
+const episodes=contactCount(p.locals);
+for(const [ok,code] of [[episodes>=3,'pack-7'],[episodes>=18,'pack-8'],[p.passMarks===passageMask,'pack-9']]){
+if(!ok||save.owned.includes(code))continue;
+save.owned.push(code);earned.push(code)
+}
+}
+function valleyBook(p){
+const list=p.locals||[],total=contactCount(list);
+const cards=mountainFolk.map(([name,,tasks],i)=>{
+const n=list[i]||0,detail=n>=3?'知己  ×'+n:tasks[n][0];
+return {id:passageIcons[i],name:name+' '+Math.min(n,3)+'/3',detail,own:n>=3}
+});
+cards.push({id:2,name:'雪山邮袋',detail:'完成 3 篇',kit:'pack-7',own:total>=3},
+{id:7,name:'群峰之约',detail:'完成 18 篇',kit:'pack-8',own:total>=18});
+return {title:'雪山故人',total,goal:18,cards,prize:total>=18?'故人仍会托你捎信　·　连续履约有额外雪币':'滑过金信封接委托　·　直行可略过　·　再遇见，故事会继续'}
+}
+function passBook(p){
+const found=p.passMarks||0,total=passageCount(found);
+const cards=passageNames.map((name,i)=>{
+const own=!!(found&(1<<i));
+return {id:passageIcons[i],name,own,detail:own?'已盖章':passageSkills[i]}
+});
+return {title:'远征印记',goal:8,total,cards,prize:total===8?'星航背包已入箱　·　最长连胜 '+(p.bestSeries||0):'全中无伤得印记　·　跨局集齐 8 枚解锁星航背包'}
+}
+function canBankRide(s){
+return matchType==='adventure'&&!s.finished&&s.d>=300&&s.hearts>0&&!settled
+}
+function bankAdventure(s){
+if(!canBankRide(s))return false;
+s.retired=true;s.why='';s.advice='';s.fall=0;s.finished=true;
+bank(s);settle(s);return true
+}
+function valleyRecap(s){
+const memory=trailStories?.memory(s);
+if(memory)return memory;
+return (s.deliveries?'委托 '+s.deliveries+' 件　·　+'+s.deliveryCoins+' 雪币':'')+
+(s.passWins?(s.deliveries?'　/　':'')+'远征印记 '+passageCount(s.passMarks)+' 枚':'')
+}
+
 function stampPass(s,earned){
 const p=save.expedition??={};
+recordMountain(s,p,earned);
 p.tales=(p.tales|s.tales)&4095;
 p.visited=(p.visited|s.visited)&4095;p.animals=(p.animals|s.animals)&31;
 const paid=s.rescueLedger;
@@ -7105,7 +6984,7 @@ p.caves=(p.caves||0)+(s.caves||0)-(paid?.caves||0);
 p.flight=Math.max(p.flight||0,Math.floor(s.longestFlight||0));
 p.chain=Math.max(p.chain||0,s.bestChain||0);
 p.distance=Math.max(p.distance||0,save.bestAdventure||0,Math.floor(s.d));
-const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=10000,mask===0xffffff];
+const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=expeditionGoal,mask===0xffffff];
 for(const [i,[,,codes]] of expeditionKit.entries()){
 if(!gates[i])continue;
 for(const reward of codes){const code=rewardCode(reward);if(save.owned.includes(code))continue;
@@ -7113,7 +6992,7 @@ save.owned.push(code);earned.push(code)
 }
 }
 }
-const bookPages=7;
+const bookPages=9;
 function trailAlbum(index){
 const p=save.expedition||{};
 if(index===6){
@@ -7125,7 +7004,7 @@ const items=[
 [0,'最远抵达',p.distance||save.bestAdventure,'m'],[7,'累计冒险',p.tour,'m']
 ];
 const cards=items.map(([id,name,value,unit])=>({id,name,own:!!value,detail:unit==='m'?distanceText(value||0):(value||0)+' '+unit}));
-return {title:'远征足迹',total:p.runs||0,goal:0,cards,prize:'每次完滑，留下一段雪迹'}
+return {title:'远征足迹',total:p.runs||0,goal:0,cards,prize:trailStories?.journal(p)||'每次完滑，留下一段雪迹'}
 }
 if(index===5){
 const progress=['飞越峡谷','甩开狼群','雪鹰带飞',(p.slides||0)+'/10 雪崩',(p.chain||0)+'/3 空翻',
@@ -7143,6 +7022,8 @@ cards.push({id,name,own:!!n,detail:(n||0)+' '+unit})
 return {title:'雪场奇遇',total,goal:12,cards:cards.slice((index-3)*8,(index-2)*8),prize:'下一次转弯，还会遇见谁？'}
 }
 function fieldBook(index=0){
+if(index===7)return passBook(save.expedition||{});
+if(index===8)return valleyBook(save.expedition||{});
 if(index>=3)return trailAlbum(index);
 const bits=fieldMask(),entries=logOrder.map(id=>({id,name:logLabels[id],own:!!(bits&surveyBit(id))}));
 const total=entries.filter(a=>a.own).length,next=trailPrizes.find(([n])=>total<n);
@@ -7168,11 +7049,14 @@ const skill=[['弧门 / 落稳',s.bends+' / '+(s.cleanAir||0)],['干净换刃',s
 if(s.bestArc>.05)skill.push(['最长刻滑',s.bestArc.toFixed(1)+' m']);
 if(s.jumps)skill.push(['跳台落稳',s.rampLands+' / '+s.jumps]);
 const finds=[['收集雪星',s.sparks],['成功脱险',s.escapes]];
+const memory=trailStories?.memory(s);
+if(memory)finds.unshift([memory,'✓']);
+if(s.bellWins)finds.unshift(['风铃 / 回响',s.bellWins+' / '+s.relayWins]);
 if(Number.isFinite(s.rescueLedger?.at))ride.push(['雪山救援',distanceText(s.rescueLedger.at)]);
 const add=(rows,pairs)=>{for(const pair of pairs)if(pair[1]>0)rows.push(pair)};
-add(ride,[['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
-add(skill,[['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
-add(finds,[['恢复爱心',s.healed],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
+add(ride,[['完成委托',s.deliveries],['委托雪币',s.deliveryCoins],['补血次数',s.healed],['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
+add(skill,[['远征印记',passageCount(s.passMarks)],['最佳连胜',s.passBest],['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
+add(finds,[['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
 return [
 ['滑行距离',distanceText(result.score),ride],
 ['技巧得分',(s.points+s.chain).toLocaleString('en-US'),skill],
@@ -7189,23 +7073,60 @@ return gap>0?'新纪录　+'+distanceText(gap):'再滑 '+distanceText(1-gap)+' �
 function canRescue(s){
 return matchType==='adventure'&&s.week==null&&s.finished&&s.hearts===0&&s.d>=300&&!s.rescueLedger
 }
-function rescueHint(s,result){
-const distance=result.old+1-result.score;
-if(result.old&&distance>0&&distance<=400)return resultChase(result);
-if(rescueRamp(s))return '回到跳台前，蓄力再跳一次';
+function rescueGoal(s,result){
+const ramp=rescueRamp(s),here=Math.floor(s.d),protect='起滑保护 '+rescueSeconds+' 秒';
+const gap=result.old+1-here;
+const cleared=s.why==='被雪崩卷入'?'本轮雪崩已停':s.why==='被狼群追上'?'狼群已撤离':
+s.why==='闯入落石区'?'落石已清除':'';
+function goal(kind,prefix,accent,suffix,detail,progress){
+return {kind,prefix,accent,suffix,detail,progress}
+}
+function ahead(kind,target,title,context){
+return goal(kind,'再滑 ',distanceText(target-here),title,(cleared||context)+'  ·  '+protect,here/target)
+}
+if(ramp)return goal('jump','回到','跳台前',' 再跳一次',
+distanceText(rescueApproach(ramp))+' 重新出发  ·  '+protect);
+if(result.old&&result.score<=result.old&&gap>0&&gap<=400)
+return ahead('record',result.old+1,' 刷新纪录','目标 '+distanceText(result.old+1));
+const q=s.errand;
+if(q?.target>here&&q.target<=here+300)return ahead('vista',q.target,' 抵达'+q.dest,q.name);
+if(here>=expeditionGoal-500&&result.score<expeditionGoal&&!save.owned.includes('pack-6'))
+return ahead('kit',expeditionGoal,' 解锁远征背包','单局 '+distanceText(expeditionGoal));
+const fork=features.find(f=>f.kind==='fork'&&f.d+forkChoice-forestKit.p>s.d);
+const split=fork?fork.d+forkChoice-forestKit.p:Infinity;
 const stage=journeyStage(s.d);
 for(let i=stage;i<=stage+2;i++){
-const a=stretch(i),start=legStart(i);
-const ahead=Math.ceil(start+(a.rest?viaductOffset(i)-73:90)-s.d);
-if(ahead<=0||ahead>500)continue;
-if(a.rest)return '再滑 '+distanceText(ahead)+'　听山谷汽笛';
-if(a.place>=0&&!(save.expedition?.visited&(1<<a.place)))return '前方 '+distanceText(ahead)+'　'+wildPlaces[a.place]
+const a=stretch(i);
+if(a.pass&&!((save.expedition?.passMarks||0)&(1<<a.pass.id))){
+const target=legStart(i)+a.pass.marks[0].p;
+if(target>here&&target<split&&target<=here+500)return ahead('vista',target,' 挑战'+passageNames[a.pass.id],'全中无伤得印记')
 }
-if(result.old&&distance<=0)return resultChase(result);
+if(!a.rest&&(a.place<0||(save.expedition?.visited||0)&(1<<a.place)))continue;
+const bridge=legStart(i)+viaductOffset(i);
+const target=a.rest?bridge-trainLead:legStart(i)+vistaMark;
+if(target<=s.d||target>=split||target>s.d+500||a.rest&&s.trainPass?.bridge===bridge)continue;
+if(a.rest){
+const sound=save.audio&&(save.snowVolume??save.snow);
+return ahead('train',target,sound?' 听山谷汽笛':' 看列车进谷','前方是铁路桥')
+}
+return ahead('vista',target,' 抵达'+wildPlaces[a.place],'未到访的雪境')
+}
+if(split-s.d<=200){
+const [left,right]=trailOptions(s.d).map(id=>itinerariesByName[id].name);
+return goal('fork','前方 ',distanceText(split-here),' 选路线',
+split>=4320?'左侧藏着紫晶秘径  ·  '+protect:'左  '+left+'    /    右  '+right,here/split)
+}
+if(cleared||s.why==='冰面失抓')return goal('safe','',cleared||'轻推方向过冰面','',
+distanceText(here)+' 重新出发  ·  '+protect);
 const mask=fieldMask(),count=logOrder.filter(i=>mask&surveyBit(i)).length;
-if(trailPrizes.some(([n])=>n===count+1))return '再收集 1 项图鉴，解锁新装备';
-const goal=(Math.floor(result.score/500)+1)*500;
-return '再滑 '+distanceText(goal-result.score)+'　挑战 '+distanceText(goal)
+const prize=trailPrizes.find(([n])=>n===count+1);
+if(prize){
+const piece=getPiece(...rewardCode(prize[1]).split('-'));
+if(piece&&!hasGear(piece))return goal('kit','再集 ','1 项',' 解锁'+piece.name+piece.type,
+'冒险图鉴 '+count+' / '+prize[0]+' 项  ·  '+protect,count/prize[0])
+}
+const target=(Math.floor(result.score/500)+1)*500;
+return ahead('summit',target,' 抵达 '+distanceText(target),'从 '+distanceText(here)+' 继续')
 }
 function requestRescue(grant){grant()}
 function resumeAdventure(s){
@@ -7389,7 +7310,7 @@ if(s.trainPass)mark('train')
 function finish(s){
 if(!run||run.state!==s||run.result)return;
 sample(s);run.result=true;
-report('wa_result',run.wild?(rideCauses.has(s.why)?s.why:'其他'):'finish')
+report('wa_result',run.wild&&!s.retired?(rideCauses.has(s.why)?s.why:'其他'):'finish')
 }
 function offer(s){
 if(!run||run.state!==s||!run.result||run.offered||run.mode!=='adventure'||s.rescueLedger)return;
@@ -7505,6 +7426,81 @@ settings()
 }
 }
 
+function paintRescueGoal(ctx,plan,x,y,width){
+const {kind,prefix,accent,suffix,detail,progress}=plan;
+const cyan='#79fff0',white='#f4fbff',bright=kind==='kit'?'#ffdb77':'#dfff46';
+const tint=kind==='kit'?'#ffdb77':cyan;
+ctx.save();
+ctx.translate(x,y);ctx.scale(width/420,width/420);
+ctx.lineJoin='round';ctx.lineCap='round';
+function stroke(points,color=tint,weight=2.5,fill=false){
+ctx.beginPath();ctx.moveTo(points[0],points[1]);
+for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
+if(fill){ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+else{ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke()}
+}
+function shape(points,color){stroke(points,color,0,true)}
+const band=ctx.createLinearGradient(0,0,420,0);
+band.addColorStop(0,'rgba(7,44,69,.05)');band.addColorStop(.18,'rgba(5,36,60,.94)');
+band.addColorStop(.65,'rgba(4,25,49,.94)');band.addColorStop(1,'rgba(4,20,43,.52)');
+shape([14,0,420,0,406,76,0,76],band);
+shape([16,5,77,5,64,68,3,68],'rgba(34,125,147,.45)');
+shape([12,5,16,5,3,68,-1,68],tint);
+shape([18,5,42,5,35,7,17,7],white);
+ctx.save();ctx.translate(40,36);ctx.transform(1,0,-.09,1,0,0);
+if(kind==='record'){
+stroke([-10,17,-10,-16],white,3);
+shape([-8,-15,15,-15,10,-7,15,1,-8,1],bright);
+stroke([-17,17,-4,17],white)
+}else if(kind==='jump'){
+stroke([-19,13,-10,11,0,6,6,0,6,13,-19,13],white);
+stroke([-16,2,-6,-2,2,-9,8,-12,17,-12],tint,3);
+stroke([11,-18,17,-12,11,-6],bright,3)
+}else if(kind==='train'){
+stroke([-12,6,-12,-10,-9,-14,9,-14,12,-10,12,6,9,9,-9,9,-12,6],white);
+shape([-8,-9,8,-9,8,-2,-8,-2],tint);
+stroke([-8,4,-6,4],bright,3);stroke([6,4,8,4],bright,3);
+stroke([-8,10,-14,17]);stroke([8,10,14,17]);stroke([-10,14,10,14])
+}else if(kind==='fork'){
+stroke([0,16,0,3,-13,-10],white,3);stroke([-13,0,-13,-10,-3,-10],white,3);
+stroke([0,3,14,-11],bright,3);stroke([3,-11,14,-11,14,0],bright,3)
+}else if(kind==='kit'){
+stroke([-6,-10,-6,-15,6,-15,6,-10]);
+stroke([-13,14,-13,-5,-9,-10,9,-10,13,-5,13,14,-13,14],white);
+stroke([-8,10,-8,2,8,2,8,10]);stroke([-4,-4,4,-4],tint,3)
+}else if(kind==='safe'){
+stroke([0,-17,15,-11,13,4,9,11,0,17,-9,11,-13,4,-15,-11,0,-17],tint);
+stroke([-7,0,-1,6,8,-5],white,3.5)
+}else{
+stroke([-19,13,-5,-11,1,-1,7,-7,20,13,-19,13],white);
+stroke([-10,-2,-5,1,-1,-3]);stroke([-16,-9,-12,-9],bright,3);
+stroke([9,-15,15,-15],bright,2);stroke([12,-18,12,-12],bright,2)
+}
+ctx.restore();
+function row(parts,y,max){
+ctx.save();ctx.translate(87,y);ctx.transform(1,0,-.12,1,0,0);
+ctx.textAlign='left';ctx.textBaseline='middle';
+const widths=parts.map(([str,size])=>{ctx.font='bold '+size+'px sans-serif';return ctx.measureText(str).width});
+const scale=Math.min(1,max/(widths.reduce((a,b)=>a+b,0)||1));
+ctx.scale(scale,1);
+parts.forEach(([str,size,color],i)=>{
+ctx.font='bold '+size+'px sans-serif';ctx.fillStyle=color;ctx.fillText(str,0,0);
+if(size>=22&&ctx.strokeText){ctx.strokeStyle=color;ctx.lineWidth=.65;ctx.strokeText(str,0,0)}
+ctx.translate(widths[i],0)
+});
+ctx.restore()
+}
+row([[prefix,23,white],[accent,28,bright],[suffix,23,white]],22,309);
+row([[detail,16,'#bde9fa']],51,305);
+if(progress!=null){
+const end=390,at=85+(end-85)*Math.min(1,Math.max(0,progress));
+stroke([85,69,end,69],'#42657f',3);
+stroke([85,69,at,69],tint,3);
+shape([at-5,69,at+1,64,at+5,69,at-1,74],bright);
+}else stroke([85,69,130,69],tint,2.5);
+ctx.restore()
+}
+
 function finishRace(s,room){
 if(!room){
 const r=settled.result;
@@ -7578,7 +7574,7 @@ const weekly=s.week!=null,pb=z.score>z.old;
 const photo=new URL(atlasPhotos[adventureVista(s.d)],document.baseURI).href;
 $('finishScreen').style.setProperty('--recapPhoto','url("'+photo+'")');
 ui('finishCourse',journeyZone(s.d));ui('resultLabel','返回成绩');ui('finishMode',weekly?'每周挑战':'雪道冒险');
-ui('finishTitle',s.why||'本次冒险');
+ui('finishTitle',s.retired?'顺利收板':s.why||'本次冒险');
 const digits=z.score.toLocaleString('en-US');
 $('finishTime').innerHTML=digits+' <small>m</small>';
 $('finishTime').style.setProperty('--digits',Math.max(5,digits.length));
@@ -7586,8 +7582,15 @@ const best=pb?(z.old?(weekly?'本周新纪录':'个人新纪录')+'　+'+distanc
 $('finishDelta').classList.toggle('record',pb);
 $('finishDelta').innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v9a8 8 0 0 1-16 0ZM8 7H2q0 10 7 10M24 7h6q0 10-7 10M16 21v7m-7 0h14"/></svg>'+best;
 ui('finishAdvice',s.advice||'');
-const target=canRescue(s)?rescueHint(s,z):resultChase(z);
-ui('finishLine',pb&&target===resultChase(z)?'':target);
+const goal=canRescue(s)?rescueGoal(s,z):null;
+ui('finishLine',s.retired?(valleyRecap(s)||'雪迹已记录'):pb||goal?'':resultChase(z));
+if(goal){
+const marker=$('finishObjective');
+marker.setAttribute('aria-label',goal.prefix+goal.accent+goal.suffix+'，'+goal.detail);
+const ctx=marker.getContext('2d');
+ctx.clearRect(0,0,marker.width,marker.height);
+paintRescueGoal(ctx,goal,0,0,marker.width)
+}
 $('finishPlace').innerHTML='';$('resultView').innerHTML='';
 return
 }
@@ -7628,7 +7631,7 @@ const complete=!race||race.complete,awarded=complete&&(!race||race.done);
 const screen=$('finishScreen'),rescue=!room&&canRescue(s),wild=!room&&matchType==='adventure';
 screen.classList.toggle('wildRecap',wild);
 screen.classList.toggle('rescuable',rescue);
-vis('finishRescue',rescue);if(rescue){drawNow=true;rideStats.offer(s)}
+vis('finishObjective',rescue);vis('finishRescue',rescue);if(rescue){drawNow=true;rideStats.offer(s)}
 $('finishRescue').onclick=rescue?()=>requestRescue(()=>{
 if(mode!=='finish'||s!==state||!resumeAdventure(s))return;
 rideStats.rescue(s);clearKeys();clearParticles();clip=[];clipHead=0;
@@ -8469,6 +8472,10 @@ if(u.edge&&abs(s.edge)>.12)return edgeCaption(s);
 return !u.edge&&abs(s.slip)>.27?'搓雪':''
 }
 function jumpReadout(s,u){
+if(s.bellGate&&s.charging&&!s.air){
+const cue=trailStories?.jumpCue(s);
+if(cue)return cue
+}
 if(s.air){
 if(s.takeoff>.05&&s.spinLock&&u.jump&&s.air>.4)return '已飞出 · 现在松手';
 const miss=abs(s.angle);
@@ -8644,7 +8651,7 @@ document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(onl
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const clipCapacity=Math.round(20/DT)+1;
 const poseKeys='t d x yaw yawSpin slip edge skiArc drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
+const poseFlags='trailMemory starVisit foxVisit branch bellStage bellGate bellPaid postFlight reunion week air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 let focusReel=null,tailReel=null;
 function pinHighlight(){
 const shot=focusReel;
@@ -8681,6 +8688,7 @@ if(focusReel&&clip[clipHead]?.protectedAt===focusReel.at)clip[clipHead]=null;
 const f=clip[clipHead]??(clip[clipHead]={});
 for(const k of poseKeys)f[k]=s[k];
 for(const k of poseFlags)f[k]=s[k];
+f.carryingMail=!!s.errand;
 clipHead=(clipHead+1)%clipCapacity;
 if(s.speed>7&&clipHead%30===0)scenicMoment(s);
 if(s.starAt)keepHighlight(s)
@@ -8816,7 +8824,9 @@ if(matchType==='school'&&features.length&&lesson!==4){setTrack(1);rebuild()}
 clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
 if(matchType==='adventure'){
 const {week,best}=adventureChoice;
-Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});ui('runBest',bestText(state))
+Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});
+trailStories?.begin(state,save.expedition);
+ui('runBest',bestText(state))
 }
 
 if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
@@ -8993,6 +9003,7 @@ if(s.stop&&classPassing(s))return '双板教学队　·　等待队尾通过';
 if(s.stop)return touchUI?'↑ 上推摇杆起滑':'按 W 起滑';
 const crack=features.find(f=>f.kind==='lake'&&f.d>=s.d-7&&f.d<s.d+clamp(s.speed*2.8,36,74));
 if(crack&&!s.air)return iceAdvice(s,touchUI);
+const crossing=passCue(s,touchUI);if(crossing)return crossing;
 const placeCue=sightCue(s,touchUI?'跳':'空格');
 if(placeCue)return placeCue;
 if(s.d>285&&s.d<304&&!s.towing)return '对准雪坡　·　自动起跳';
@@ -9032,7 +9043,9 @@ $('run').classList.toggle('rockStop',!!s.rockD);
 if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
 ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
 $('huntLife').classList.toggle('healing',s.t-s.heartAt<1.3&&!s.fall);
-ui('wildName',s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
+const post=postText(s);
+bar.classList.toggle('posting',!!post);
+ui('wildName',post|| (s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':''));
 vis('pursuit',!!s.hunt);
 if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
 bar.classList.toggle('near',!!s.hunt&&s.gap<10);
@@ -9120,7 +9133,7 @@ if(s.tipT>0){ui('award',s.tip);ui('reason',s.tipDesc);$('call').style.opacity=cl
 let gauge=s.air||s.charging||s.foot;
 vis('guideMeter',gauge&&!s.fall);if(gauge){
 let width=s.air?abs(s.angle)/90:s.charging?s.charging/.6:s.flipHold?abs(s.pivot)/PI:clamp(s.pressT/.72);
-ui('gText',touchUI&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
+ui('gText',(touchUI||s.bellGate)&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
 $('gLength').style.width=(clamp(width/(s.flipHold?s.pivotGoal:1))*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
 }
 let txt='';
@@ -9449,7 +9462,7 @@ const rotor=wild&&board?rotorGain(s):0;
 if(rotor&&!a.rotorNear)loadTheme('rotor');
 a.rotorNear=!!rotor;
 layer('rotor',rotor*board*.35);
-const bell=wild&&board&&stretch(journeyStage(s.d)).place===5;
+const bell=wild&&board&&(stretch(journeyStage(s.d)).place===5||s.bellStage===journeyStage(s.d));
 if(bell&&!a.atBelfry)loadTheme('bronze');
 a.atBelfry=!!bell;
 if(!bell&&a.bronze){a.bronze.stop();a.bronze=null}
@@ -9621,7 +9634,14 @@ save.manualEdge=manual;commit();showHands(touchUI);
 }
 $('arcSide').onclick=()=>setEdgeChoice(false);
 $('arcKey').onclick=()=>setEdgeChoice(true);
+const rideActions=document.createElement('div');
+rideActions.className='rideActions';
+$('pauseRestart').before(rideActions);
+rideActions.append($('pauseRestart'));
+rideActions.insertAdjacentHTML('beforeend','<button id="bankRun" hidden><svg viewBox="0 0 24 24"><path d="M5 21V4m0 1q4-3 8 0t7 0v9q-4 3-7 0t-8 0"/></svg><b id="bankLabel">收板结算</b></button>');
 function showPause(s){
+vis('bankRun',canBankRide(s));
+$('bankRun').classList.remove('confirm');ui('bankLabel','收板结算');
 const adventure=matchType==='adventure',clinic=matchType==='clinic';
 ui('backLabel',returnLabels[runDestination(s)]);vis('pauseHome',matchType!=='school'&&runDestination(s)!=='home');
 vis('reviewBtn',clip.length>6);
@@ -9635,7 +9655,7 @@ all('.pauseTrack i',(b,i)=>b.style.left=(clinic?(i+1)*25:mileage(starts[i+1])/su
 }
 const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
 matchType==='school'?(s.firstSlide?'首滑 '+(lesson+1)+' / '+firstMoves.length:'进阶练习 '+(lesson+1-firstMoves.length)+' / '+(lessons.length-firstMoves.length)):'已滑 '+Math.round(s.snowMeters)+' m';
-ui('intro',adventure?'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心':clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
+ui('intro',adventure?(postText(s,true)||'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心　·　补血 '+s.healed+'/'+medLimit):clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
 $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
 pausePage(false);drawNow=true
 }
@@ -9672,6 +9692,13 @@ animatePlayer(s,.24,false);frameDemo(tall,true);renderer.render(scene,cam);drawN
 }
 $('pauseDetails').onclick=()=>pausePage(true);
 $('dataBack').onclick=()=>pausePage(false);
+$('bankRun').onclick=()=>{
+if(mode!=='pause'||!canBankRide(state))return;
+if(!$('bankRun').classList.contains('confirm')){
+$('bankRun').classList.add('confirm');ui('bankLabel','确认收板');return
+}
+if(bankAdventure(state)){rideStats.finish(state);pulse(540,.5,.12,1080);overlay('finish')}
+};
 $('pauseRestart').onclick=()=>{rewindSchool();restartRun()};
 $('close').onclick=pauseBack;
 
@@ -9745,7 +9772,7 @@ dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　冒险模�
 '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
 '<div class="stampField">'+marks.join('')+'</div>'+
 '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / '+bookPages+'</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
-dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8][index]]+'")';
+dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8,11,3][index]]+'")';
 if(!dlg.open)dlg.showModal();
 $('trekBack').onclick=()=>dlg.close();
 $('leafLeft').onclick=()=>openBook((index+bookPages-1)%bookPages);
@@ -9810,13 +9837,13 @@ all('.sceneFrame',(frame,i)=>frame.classList.toggle('on',i===soloIndex));
 all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
 $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
 '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-(soloIndex===2?'<div class="supplyKey"><b>♥</b> 急救包回 1 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
+(soloIndex===2?'<div class="supplyKey"><b>♥</b> 每局最多补 2 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
 $('soloGo').firstElementChild.textContent=action;
 $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
 vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)
 }
 $('fields').onclick=()=>openTrails('free',canRide(mapID)?mapID:1);
-$('trekBook').onclick=()=>openBook();
+$('trekBook').onclick=()=>openBook(8);
 $('trekWeek').onclick=()=>openWeekly();
 focusMode(soloIndex);
 all('#soloStrip button',(b,i)=>b.onclick=()=>{
@@ -10784,7 +10811,7 @@ if(g.key==='helm')s.look.cover=0
 applyKit(s.look)
 }
 function shopCaption(g){
-if(g.key==='pack')return ['双扣压缩带，背负水壶与交叉弹力绳。','轻量窄背板，冰蓝反光条。','夜光织带和侧挂冰镐。','卷口翻盖，配双排快扣。','顶绑防潮垫，配松绿双层袋。','冰镐和攀登绳随行。'][g.id-1];
+if(g.key==='pack')return ['双扣压缩带，背负水壶与交叉弹力绳。','轻量窄背板，冰蓝反光条。','夜光织带和侧挂冰镐。','卷口翻盖，配双排快扣。','顶绑防潮垫，配松绿双层袋。','冰镐和攀登绳随行。','完成三篇雪山委托的信使邮袋。','六位故人共同缝制的群峰纪念包。','集齐八枚远征印记的星芒纪念包。'][g.id-1];
 if(g.key==='cover'&&g.id>=7)return g.id===7?'头盔顶置运动相机，仅改变外观。':'琥珀色双灯，固定在雪镜上方。';
 if(g.col===0)return [
 '宽松连帽剪裁，适合日常滑行。','对比色肩片，勾出利落肩线。','半拉链配宽松廓形，保留街头风格。','高领与侧身拼片，线条干净。','收腰长下摆，轮廓随转弯舒展。','立体口袋配撞色下摆，硬朗工装风。',
@@ -11598,7 +11625,7 @@ if(next)next()
 };
 script.onerror=fail;
 const timer=setTimeout(fail,18000);
-script.src="static/backcountry.js?v=961c49e2d19066";
+script.src="static/backcountry.js?v=875bdcc3376a1a";
 document.head.appendChild(script)
 };
 load();return true

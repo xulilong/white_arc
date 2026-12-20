@@ -248,7 +248,7 @@ function naturalIce(d){
  if(matchType!=='adventure'||d<0||quietSlope(d)||expedition(d))return 0;
  const i=journeyStage(d),z=d-legStart(i),shape=stretch(i);
  if(shape.story===8)return z>=56&&z<181?2:0;
- if(z>=114)return 0;
+ if(shape.pass||z>=114)return 0;
  const k=trailLand(d);
  return k===4||k===10||d>=1440&&shape.storm===5&&z>=34&&z<110?1:0
 }
@@ -406,6 +406,7 @@ const itinerariesByName=[
  {name:'极光秘境',land:[0,2,9,10,8,7],next:[2,5]}
 ];
 const trailHistory=[];
+let villageHistory=[],trailStories;
 let terrainDirtyFrom=Infinity;
 function routeAt(d){
  let lo=0,hi=trailHistory.length;
@@ -425,13 +426,40 @@ function scenerySeam(d){
  const seam=trailSeam(d),lip=routeAt(d+110)?.at;
  return lip!=null&&abs(lip-d)<abs(seam-d)?lip:seam
 }
+// Physics uses metres across a piste (s.x). Each junction has its own
+// origin in the mountain. Keep both roads in view while the rider chooses,
+// then carry the chosen road's new easting into every subsequent valley.
+const forkRun=124, forkSpan=38, forkLanes={low:-1,high:1,secret:-2};
+function forkFan(z){
+ // Split early enough to see the island before the decision, then straighten
+ // for the landing. The derivative is zero at both ends.
+ return forkSpan*smooth(0,forkRun,z-forkChoice)
+}
+function mountainX(d){
+ const path=routeAt(d+forkRun);
+ if(!path)return 0;
+ return path.origin+forkLanes[path.lane]*forkFan(d-path.at+forkChoice+forkRun)
+}
+function routeDrop(path,d){
+ const run=Math.max(0,d-path.at);
+ // A different sustained grade, with a gentle vertical transition at the lip.
+ return path.base+path.drop*smooth(0,300,run)+path.grade*(run>70?run-35:run*run/140)
+}
 function trailOptions(d){
  const prior=routeAt(d);
- return prior?itinerariesByName[prior.id].next:[0,1]
+ if(!prior)return [0,1];
+ if(d<4320)return itinerariesByName[prior.id].next;
+ // Escape the old closed loops of three related runs. Always offer a
+ // wooded/lakeside line and an exposed alpine line, neither the last ride.
+ const pair=[[0,2,3],[1,4,5]];
+ return pair.map((ids,i)=>{
+  const options=ids.filter(id=>id!==prior.id);
+  return options[snowHash(journeyStage(d),prior.key+i*121)%options.length]
+ })
 }
 function forkCue(s,z){
- if(z<596||z>=812)return '';
- if(z>=680){
+ if(z<572||z>=812)return '';
+ if(z>=forkChoice){
   if(s.branch==='secret')return '跟紧紫晶　·　极光秘境';
   if(s.branch==='low')return z<774?'穿绿灯　·　'+s.routeName:'进入'+s.routeName;
   if(s.branch==='high'&&(z<718||z>=779))return z<718?'靠右上跳台　·　'+s.routeName:'进入'+s.routeName;
@@ -439,11 +467,11 @@ function forkCue(s,z){
  }
  const [l,r]=trailOptions(s.d).map(i=>itinerariesByName[i].name);
  if(s.d>=4320)return '← 秘径　·　中 '+l+'　·　'+r+' →';
- return '← '+l+(z<655?' ✚':'')+'　/　'+r+(z<655?' 飞台 →':' 金门 →')
+ return '← '+l+(z<655&&canHeal(s)?' ✚':'')+'　/　'+r+' 飞台 →'
 }
 function chooseTrail(s,z){
  // The choice is immutable, including if a rescue rewinds across the lip.
- const at=Math.round(s.d+804-z);
+ const at=Math.round(s.d+forkChoice+forkRun-z);
  const existing=routeAt(at);
  if(existing?.at===at){s.branch=existing.lane;s.routeName=itinerariesByName[existing.id].name;return}
  const id=s.branch==='secret'?6:trailOptions(s.d)[+(s.branch==='high')];
@@ -455,8 +483,10 @@ function chooseTrail(s,z){
   [land[i],land[j]]=[land[j],land[i]]
  }
  s.routeName=card.name;
- const drop=s.branch==='high'?8:s.branch==='low'?-3:3;
- trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,base:(existing?.base||0)+(existing?.drop||0)});
+ const grade=[-.009,.017,-.012,.002,.012,.022,.007][id];
+ const drop=[-3,8,-2,3,6,8,4][id];
+ const origin=mountainX(at-forkRun),base=existing?routeDrop(existing,at):0;
+ trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,grade,base,origin});
  // Invalidate only unseen geometry beyond the entrance. Do not reseed
  // history or move objects the rider is already approaching.
  terrainDirtyFrom=Math.min(terrainDirtyFrom,Math.floor(at/80)*80);
@@ -490,8 +520,289 @@ function trailRelief(d,z,len){
  const roll=forkBlend(d,fork)*smooth(0,.17,u)*smooth(1,.79,u);
  const lift=k===7?1.29*Math.sin(5*TWO*u):k===8?-2.2*Math.sin(1.5*TWO*u):
   k===11?1.95*Math.sin(TWO*u):k===6?.92*Math.sin(3*TWO*u):k===9?.76*Math.sin(2*TWO*u):0;
- return roll*lift-fork.base-fork.drop*smooth(0,300,d-fork.at)
+ return roll*lift-routeDrop(fork,d)
 }
+// Six residents remember individual riders across outings. Their stories
+// progress only on delivery. No consent dialog or hard stop on the piste.
+// [title, branches, skill on the final leg, destination, base coins]
+const mountainFolk=[
+ ['门卫松叔','把信捎给小川',[
+  ['山口来信','L','post','邮差小川',80],
+  ['未寄的回信','R','air','山顶报亭',125,'小川回信了，能捎上山吗'],
+  ['两座山的约定','LR','clean','灯塔守夜人',220,'这次，带去两封家书']]],
+ ['气象员阿岚','帮我测山口风速',[
+  ['追风仪','R','speed','测风塔',100],
+  ['霜冻样本','L','tuck','冰芯箱',125,'把昨夜的霜送进冰芯箱'],
+  ['云上的回声','RL','gates','谷底气象站',215,'风停之前，穿过两道绿门']]],
+ ['测绘师北斗','藏宝图只画了两道弯',[
+  ['遗失的藏宝图','RS','chest','紫晶宝箱',240],
+  ['冰壁暗格','L','slow','崖下暗格',145,'慢点，壁下还藏着半张图'],
+  ['旧矿道的金库','LS','chest','矿工宝库',275,'两张图合起来，指向旧矿道']]],
+ ['林场青禾','帮我找迷路的小鹿',[
+  ['雪地蹄印','L','gates','小鹿',95],
+  ['越岭送草料','R','air','林场饲养员',130,'那只小鹿还记得你'],
+  ['回家的路','LL','clean','鹿群栖地',235,'带它回家，别惊动鹿群']]],
+ ['巡逻员阿澈','前哨站等着这箱药',[
+  ['穿林送药','L','clean','巡逻站',100],
+  ['断崖急件','R','air','山脊救援队',135,'断崖那边还缺绷带'],
+  ['最后一盏灯','SR','speed','前哨营地',245,'天黑前，去点亮最后一盏灯']]],
+ ['观星人小满','借你的雪板追一颗星',[
+  ['星落林海','L','slow','陨星碎片',105],
+  ['逆光穿行','R','tuck','星光信标',135,'让那颗星带你去找信标'],
+  ['极光底片','SL','gates','山谷暗房',240,'穿过绿门，带回整卷极光']]]
+];
+const missionRules={post:'把信交给小川',speed:'到达时 ≥ 50 km/h',slow:'减速至 38 km/h 以下',air:'飞越断崖',gates:'穿过两道绿门',clean:'接单后不摔倒',tuck:'上推收身抵达',chest:'触碰金色宝箱'};
+const contactCount=(list=[])=>list.reduce((a,n)=>a+Math.min(3,n),0);
+const routeCode={low:'L',high:'R',secret:'S'};
+function routeDoor(lap){
+ return lap<2?680+2160*lap:legStart(lap*6+routePlan(lap).roles.indexOf(2))+69
+}
+function replyAt(lap){
+ const start=routeDoor(lap)+166;
+ // Stay inside this mountain even if its fork is the last descent.
+ return Math.min(legStart(6*lap+6)-19,start+495+snowHash(lap,191)%212)
+}
+function meeting(lap){
+ const plan=routePlan(lap);
+ if(plan.meet)return plan.meet;
+ const fork=routeDoor(lap),road=routeAt(legStart(lap*6)),h=snowHash(lap,(road?.key||0)^7149);
+ // Familiar first village. After that, tracks, riders and empty passes
+ // vary with the descent. A meeting cannot displace a quiet panorama.
+ let at=lap<2?354+lap*2160:fork-44-(h>>>11)%19;
+ // Some residents are travelling. Find them near the end of a real
+ // lookout, after its activity but well before the downhill traffic.
+ if(lap>=2&&h%3!==1){
+  for(let j=plan.roles.indexOf(2)-1;j>=0;j--){
+   const stage=lap*6+j;
+   if(plan.layouts[j].place<0||legSpan(stage)<436)continue;
+   at=legStart(stage+1)-145-(h>>>15)%18;break
+  }
+ }
+ // Returning visitors find travelling guests in the village after finishing
+ // a local story. Keep the postman and his next letter together until then.
+ const visits=villageHistory;
+ const guests=[3,4,5].filter(i=>(visits[i]||0)<(i===3?3:2));
+ const visitor=(id,avoid)=>{const free=guests.filter(i=>i!==avoid);
+  return visits[id]>=3&&free.length?free[(h>>>8)%free.length]:id};
+ const id=lap===0?visitor(0):lap===1?2:lap===2?3:lap===3?4:lap===4?5:lap===5?1:(lap+1+h%5)%6;
+ const path=mountainFolk[id][2][(visits[id]||0)%3][1];
+ const side=lap===0?-1:lap===1||path[0]==='R'?1:-1;
+ const pair=lap<2||h%4===1;
+ const offers=lap>5&&h%7===0?[]:[{id,side}];
+ if(offers.length&&pair)offers.push({id:lap===0?visitor(1,id):lap===1?3:(id+1+(h>>>5)%5)%6,side:-side});
+ return plan.meet={lap,at,fork,offers,h}
+}
+function nearMeeting(d){
+ const lap=Math.max(0,Math.floor(journeyStage(d)/6)),a=meeting(lap);
+ if(d<=a.at)return a;
+ return meeting(lap+1)
+}
+function trailJob(s,a,id){
+ const [who,line,tasks]=mountainFolk[id],done=s.locals[id]||0;
+ // Finished stories become new errands; skip an impossible secret
+ // entrance on either of the two introductory mountains.
+ const index=done<3?done:(done+(a.h>>>6))%3;
+ const [name,path,skill,dest,base,message]=tasks[index];
+ const route=path.split('').map((v,i)=>v==='S'&&a.lap+i<2?'L':v).join('');
+ const prize=base+Math.min(60,s.deliveryChain*15);
+ return {who,id,name,route,skill,dest,prize,line:message||line,lap:a.lap,index,step:0,fails:s.fails}
+}
+const jobLane=(q,i=q.step)=>q.route[i];
+const jobOffset=code=>code==='R'?4.65:code==='S'?-6.6:-3.4;
+const jobArrow=code=>({L:'林道',R:'右侧跳台',S:'最左秘径'})[code];
+function routeHint(q){
+ const code=jobLane(q),fork=routeDoor(q.lap+q.step);
+ if(code==='S')return '↖ 最左秘径';
+ const next=trailOptions(fork-1)[+(code==='R')];
+ return (code==='R'?'→ ':fork>=4320?'中线 ':'← ')+itinerariesByName[next].name
+}
+function postText(s,pause=false){
+ if(!s.locals||s.finished||!pause&&(s.fall||s.rescueReady||s.rescueUntil>s.t||s.hunt||s.rockD||quietSlope(s.d)))return '';
+ const q=s.errand;
+ if(q){
+  const closing=q.step===q.route.length,at=closing?q.target:routeDoor(q.lap+q.step);
+  if(!pause&&at-s.d>155&&s.t>s.mailUntil)return '';
+  const dx=closing?q.x-s.x:0,dir=abs(dx)<2?'↑ ':dx>0?'→ ':'← ';
+  const technique=q.skill==='slow'||q.skill==='speed'||q.skill==='tuck';
+  const goal=closing?(at-s.d<64?dir+(technique?missionRules[q.skill]:q.dest):missionRules[q.skill]):routeHint(q);
+  const title=!closing&&q.route.length>1?q.name+' '+(q.step+1)+'/2':q.name;
+  return title+'　'+goal+'  '+Math.max(0,Math.ceil(at-s.d))+' m'
+ }
+ const a=nearMeeting(s.d),left=a.at-s.d;
+ if(!a.offers.length||left>76||s.lastPost>=a.lap)return '';
+ if(!a.lap&&left>38)return '滑过金信封接委托　·　直行略过';
+ return a.offers.slice().sort((l,r)=>l.side-r.side).map(o=>{
+  const j=trailJob(s,a,o.id);
+  return (o.side<0?'← ':'')+j.name+(o.side>0?' →':'')
+ }).join('　·　')+'　'+Math.ceil(left)+' m'
+}
+function closeJob(s,reason){
+ s.errand=null;s.deliveryChain=0;
+ if(!s.fall)note(s,reason,'委托未完成　·　下次再遇见',1.65)
+}
+function courierStep(s,prev){
+ if(s.d<=prev||s.finished||s.d<254)return;
+ if(!s.locals){
+  s.locals=mountainFolk.map((_,i)=>Math.max(0,villageHistory[i]|0))
+ }
+ const a=nearMeeting(prev);
+ if(a.lap>s.lastPost&&prev<a.at&&s.d>=a.at){
+  s.lastPost=a.lap;
+  if(!s.errand&&!s.fall){
+   const offer=a.offers.find(o=>abs(s.x-(centerAt(a.at)+o.side*5.1))<2.52);
+   if(offer){
+    const q=s.errand=trailJob(s,a,offer.id);s.mailUntil=s.t+3.3;
+    s.chime++;note(s,q.who+'　·　'+q.name,q.line+'　+'+q.prize+' 雪币',2.35)
+   }
+  }
+ }
+ const q=s.errand;
+ if(!q)return;
+ if(q.skill==='clean'&&s.fails!==q.fails)return closeJob(s,'包裹受损');
+ if(q.step<q.route.length){
+  const lap=q.lap+q.step,fork=routeDoor(lap);
+  if(s.d<fork)return;
+  if(s.d>fork+1||routeCode[s.branch]!==jobLane(q))return closeJob(s,'错过约定的岔路');
+  q.step++;s.mailUntil=s.t+2.85;
+  if(q.step<q.route.length){
+   note(s,'路线正确　1 / 2','下一处岔路　'+routeHint(q),2.5);return
+  }
+  q.target=fork+166;q.x=centerAt(q.target)+jobOffset(q.route[q.step-1]);q.landing=lap;
+  q.gates=s.forestRuns;
+  if(!s.fall)note(s,q.dest,missionRules[q.skill],1.92)
+ }
+ if(s.d<q.target)return;
+ if(s.fall||abs(s.x-q.x)>3.04)return closeJob(s,'错过了'+q.dest);
+ const ok={clean:s.fails===q.fails,speed:s.speed*3.6>=50,slow:s.speed*3.6<38,
+  gates:s.forestRuns>q.gates,air:s.clearLap===q.landing,tuck:s.tuck>.48&&!s.air};
+ if(ok[q.skill]===false)return closeJob(s,missionRules[q.skill]);
+ s.deliveryChain++;s.deliveries++;s.deliveryCoins+=q.prize;
+ s.locals[q.id]++;s.travelBonus+=q.prize;s.chime++;s.errand=null;
+ s.friendBest=Math.max(s.friendBest,s.deliveryChain);
+ const count=s.locals[q.id],reply=count===3?q.who+' 的故事已集齐':q.dest+'　·　雪币 +'+q.prize;
+ const postal=s.trailMemory!=null&&q.id===0&&count===1;
+ note(s,q.name+'　✓',postal?'小川的邮戳　·　雪币 +'+q.prize:reply,2.1);markMoment(s,8,q.name,'vista');
+ // A later, unadvertised encounter. The same meeting cannot pay twice,
+ // even if a rescue returns the skier to an earlier jump.
+ const variant=[0,2,3,1,0,3][q.id];
+ s.lastDrop=q.target;s.dropX=q.x;s.lastChest=q.skill==='chest';s.lastRecipient=q.id;
+ s.reunion={at:replyAt(q.landing),variant,who:q.who,id:q.id}
+}
+
+// A clean passage earns one permanent stamp. The seed picks a permutation
+// without replacement. Lane, entry side, interval and terrain follow the
+// actual branch. A second visit introduces cross-discipline combinations.
+const passageNames=['蓝冰峡门','雪松木廊','风电山口','悬索断桥','星轨天文台','热泉石谷','浮空船坞','雪港吊运场'];
+const passageSkills=['穿冰隙','收身过梁','顶风走线','跨越断桥','捕捉星光','避开热泉','跃过光环','避让吊箱'];
+const passageIcons=[13,1,5,0,15,17,19,9];
+const passageMask=(1<<passageNames.length)-1;
+const passageCount=bits=>(bits&passageMask).toString(2).split('1').length-1;
+function passagePlan(stage,role,h){
+ const lap=Math.floor(stage/6);
+ if(lap<2)return null;
+ const crossing=role===5&&lap%4!==1;
+ // Retain regular railway, river and patrol appearances. On a second
+ // tour of the story deck, alternate familiar stories and mixed passes.
+ const extra=role===1&&lap>=14&&lap%2===0;
+ if(!crossing&&!extra)return null;
+ const before=lap-2-Math.floor((lap-2)/4)+Math.max(0,Math.floor((lap-13)/2));
+ const serial=before+Number(lap>=14&&lap%2===0&&rolesFor(lap).indexOf(role===1?5:1)<stage%6);
+ const epoch=Math.floor(serial/8),start=(snowHash(0,562)+3*(trailHistory[0]?.id||0))%8;
+ const id=(start+2*epoch+serial*[1,3,5,7][snowHash(epoch,433)%4])%8;
+ const len=legSpan(stage),bias=h&1?1:-1,rank=Number(lap>=5)+Number(lap>=8)+Number(lap>=12);
+ const number=rank>=2&&len>=385?4:3;
+ const first=92+(h>>>5)%15,end=Math.min(len-57,first+(number-1)*(66+(h>>>13)%18));
+ const marks=[];
+ for(let j=0;j<number;j++){
+  const p=Math.round(mix(first,end,j/(number-1))),side=j%2?-bias:bias;
+  const k=epoch&&j===number-2?(id+1+snowHash(stage,91)%7)%8:id;
+  const x=side*(2.65+(h>>>(j+7))%10*.13);
+  marks.push({p,k,x,side,j,r:4.6-rank*.33,phase:(h%349)*.02+j*2.23})
+ }
+ return {id,marks,rank,serial,bias,end,exit:end+36,span:len}
+}
+function activePass(d){
+ return d>=4320?stretch(journeyStage(d)).pass:null
+}
+function passTide(m,t){return Math.sin(m.phase+t*(m.k===7?.83:1.1))}
+function passTarget(m,t){
+ return m.k===4?4.25*passTide(m,t):m.k===7?5.15*passTide(m,t):m.x
+}
+function passCue(s,touch){
+ const a=activePass(s.d);
+ if(!a)return '';
+ const z=legAt(s.d),name=passageNames[a.id],m=a.marks.find(q=>q.p>=z);
+ if(z<30)return name+(s.bellRelay?'　·　全中无伤再得 40 雪币':'　·　全中无伤得印记');
+ if(!m||z>a.end)return '';
+ const left=m.p-z,dx=passTarget(m,s.t+left/Math.max(6,s.speed))-s.x;
+ const seek=abs(dx)<1.8?'↑':dx<0?'←':'→',avoid=abs(dx)>3.8?'↑':dx<0?'→':'←';
+ const jump=touch?'跳':'空格',up=touch?'↑ 上推':'按 W';
+ const actions=[seek+' 穿蓝冰门',up+' 收身过梁',seek+' 迎风穿旗',
+  s.air?'对准落点':m.side<0?'右绕或跳过':'左绕或跳过',seek+' 追星光',avoid+' 避开热泉',
+  s.air?'穿过金环':seek+' 按住'+jump+'上台',avoid+' 绕过吊箱'];
+ if(m.k===3&&abs(s.x+m.side*5)>2.4&&!s.air){
+  const release=clamp(s.speed*.38,3,9);
+  if(left<=release)return '松开'+jump+'！';
+  if(left<release+s.speed*.78)return '按住'+jump+'蓄力'
+ }
+ return actions[m.k]+'  '+Math.ceil(left)+' m　'+(s.passHits||0)+'/'+a.marks.length
+}
+function passStep(s,prev){
+ const a=activePass(s.d);
+ if(!a)return;
+ const z=legAt(s.d),old=z-(s.d-prev),stage=journeyStage(s.d),bit=1<<a.id;
+ if(s.passStage!==stage){
+  s.passStage=stage;s.passHits=0;s.passFailed=false;s.passDone=false;
+  s.passSeen|=bit
+ }
+ if(s.passDone)return;
+ for(const m of a.marks){
+  const {k,p,side,r}=m,dx=s.x-passTarget(m,s.t);
+  if(k===2&&s.d>prev&&z>p-43&&z<p&&!s.air){
+   // Crosswind blows away from the sheltered flags. Tucking reduces drift.
+   s.x-=side*(s.d-prev)*.126*Math.sin((p-z)*PI/43)*(1-.74*s.tuck)
+  }
+  if(!(old<p&&z>=p))continue;
+  let hit=false,why='',hint='';
+  if(k===0){
+   hit=abs(dx)<=r;
+   if(!hit){why='擦到冰壁';hint='提前换刃，瞄准两盏蓝灯之间'}
+  }else if(k===1){
+   const bypass=side*s.x>4.25;
+   hit=!s.air&&s.tuck>.48;
+   if(!bypass&&!hit){why='撞到横梁';hint='上推收身，或从亮灯的高门绕过'}
+  }else if(k===2){
+   hit=abs(dx)<=r;
+   if(abs(dx)>r+2.8){why='被横风吹离雪脊';hint='上推收身减小风阻，朝旗门修正方向'}
+  }else if(k===3){
+   hit=s.loft>.16;
+   if(!hit&&side*s.x> -2.7){why='踩空断桥';hint='跳过断口，或走绿灯标记的完整桥面'}
+  }else if(k===4)hit=abs(dx)<r-.36&&!s.air;
+  else if(k===5){
+   hit=abs(dx)>3.15||passTide(m,s.t)<-.28;
+   if(!hit){why='撞上热泉';hint='从喷泉外侧绕行，或减速等喷发结束'}
+  }else if(k===6)hit=s.air&&s.loft>.95&&abs(dx)<3.55;
+  else{
+   hit=abs(dx)>3.32;
+   if(!hit){why='碰到吊箱';hint='观察吊索方向，绕到箱子身后'}
+  }
+  if(hit){s.passHits++;s.chime++;gain(s,8)}
+  if(why){
+   s.passFailed=true;crash(s,why,hint,sg(dx));return
+  }
+ }
+ if(old<a.exit&&z>=a.exit){
+  s.passDone=true;
+  const clean=!s.passFailed&&s.passHits===a.marks.length;
+  if(!clean){s.passStreak=0;note(s,passageNames[a.id],s.passHits+' / '+a.marks.length+'　下次试试全中无伤',1.32);return}
+  s.passMarks|=bit;s.passWins++;s.passStreak++;
+  s.passBest=Math.max(s.passBest,s.passStreak);
+  const coins=35+Math.min(s.passStreak-1,4)*10;
+  s.travelBonus+=coins;markMoment(s,9,passageNames[a.id],'vista');
+  note(s,passageNames[a.id]+'　✓',s.passStreak+' 连胜　·　雪币 +'+coins,1.55)
+ }
+}
+
 const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星',aid:'急救包'};
 // Keep the familiar opening and the weekly seed. Further out, kilometres are
 // real metres: never scale take-off distances, trigger windows or gravity.
@@ -521,7 +832,15 @@ function rolesFor(lap){
    [row[i],row[j]]=[row[j],row[i]]
   }
   // A forced stop must never occupy the exit of a chase.
-  if(row[0]===3)[row[0],row[3]]=[row[3],row[0]]
+  if(row[0]===3)[row[0],row[3]]=[row[3],row[0]];
+  // The route taken on the previous mountain determines the order on this one.
+  // Do not move the next fork or put a pursuit at the entrance.
+  const road=routeAt(legStart(lap*6));
+  if(road){
+   const slots=[0,1,2,3,4,5].filter(i=>row[i]!==2&&row[i]!==3);
+   const old=slots.map(i=>row[i]);
+   slots.forEach((i,j)=>row[i]=old[(j+road.id+1)%4])
+  }
  }
  return row
 }
@@ -530,7 +849,7 @@ function routePlan(block){
  if(itineraries.has(block))return itineraries.get(block);
  const order=[0,1,2,3,4,5],height=[0];
  if(block){
-  let hash=(journeySeed^Math.imul(block,2654435761))>>>0;
+  let hash=(journeySeed^(routeAt(legStart(block*6))?.key||0)^Math.imul(block,2654435761))>>>0;
   for(let i=5;i>1;i--){
    hash=(Math.imul(hash,1664525)+1013904223)>>>0;
    const j=1+hash%i;
@@ -567,6 +886,10 @@ function wildWidth(d){
  const shaped=(terrainWidths[land]-wildWidths[k]+(land===9?1.25*Math.sin(z/16):0))*blend;
  const w=contour-woods+shaped+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
  // Optional spurs always leave a safe downhill line to the left of the arch.
+ if(shape.pass){
+  const hw=[9.4,9.7,11,7.75,12.8,10.5,12,10.2][shape.pass.id];
+  return mix(Math.max(w,8),hw+.52*Math.sin(z/29),smooth(0,65,Math.min(z,len-z)))
+ }
  if(shape.role===2&&i>=12)return Math.max(9.8,mix(w,Math.max(14,w),smooth(0,38,z)*smooth(212,166,z)));
  if(shape.role===3&&i>=12)return Math.max(8,w-2.8*smooth(60,118,z)*smooth(247,177,z));
  // Keep the real clearance for guide poles, the secret chute and landings.
@@ -606,20 +929,25 @@ function wildElevation(d){
 // Crossings move with the valley beyond the two introductory loops.
 // Offsets are measured from the start of the encounter (a 164 m corridor).
 const events=['夜行列车','冰河破晓','山谷救援'];
+// Both sources draw on the same expedition stock. A full-health bonus never
+// spends it, and rescue only resets hearts, never the stock.
+const medLimit=2;
+const canHeal=s=>s.hearts<3&&s.healed<medLimit;
 const airKit={x:-3,p:35,r:3},forestKit={x:-3.8,p:655,r:2.45};
 function kitCue(s,kit,p){
  const dx=kit.x-s.x;
- return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急救包')+(s.hearts<3?' +1 ♥':' · 满心 +10 雪币')+'　'+Math.ceil(kit.p-p)+' m'
+ return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急救包')+(canHeal(s)?' +1 ♥':s.healed>=medLimit?' +10 雪币':' · 满心 +10 雪币')+'　'+Math.ceil(kit.p-p)+' m'
 }
 // The case is collected on contact, independent of the timed patrol route.
 // Keep the high-water mark through a rescue, even if a jump rewinds the run.
 function takeKit(s,d,patrol=false){
  if(s.finished||s.fall||!s.hearts||s.lastKit>=d||s.rescueLedger?.at>=d)return;
  s.lastKit=d;s.supplies++;s.chime++;
- const heal=s.hearts<3;
+ const heal=canHeal(s);
  if(heal){s.hearts++;s.healed++;s.heartAt=s.t}
  else s.travelBonus+=10;
- note(s,heal?'生命 +1':'雪币 +10',patrol?(heal?'接到信标 · 追橙烟':'满心 · 追橙烟'):heal?'急救包 · '+s.hearts+' / 3 颗心':'生命已满 · 补给奖励',1.35)
+ const stock=heal?'剩余补血 '+(medLimit-s.healed)+' 次':s.healed>=medLimit?'补血已用完':'生命已满';
+ note(s,heal?'生命 +1':'雪币 +10',stock+(patrol?' · 追橙烟':heal?'':' · 补给奖励'),1.35)
 }
 const expeditionAt=lap=>lap<2?lap*2160+1738:legStart(lap*6+routePlan(lap).roles.indexOf(5))+53;
 // The valley leads to the train, the ridge to the crossing on the ice.
@@ -632,9 +960,12 @@ function forkMetre(d){
  const i=journeyStage(d);
  return stretch(i).role===2?d-legStart(i)+611:-1
 }
-const forking=d=>forkMetre(d)>=680&&forkMetre(d)<816;
+const forkChoice=680;
+const forking=d=>forkMetre(d)>=forkChoice&&forkMetre(d)<816;
 function expedition(d){
- const lap=Math.floor(journeyStage(d)/6),p=d-expeditionAt(lap);
+ const stage=journeyStage(d);
+ if(stage>=12&&stretch(stage).pass)return null;
+ const lap=Math.floor(stage/6),p=d-expeditionAt(lap);
  return p>=-28&&p<166?{p,lap,type:expeditionType(lap)}:null
 }
 function winEvent(s,i){
@@ -820,6 +1151,7 @@ function personalBestStep(s){
  s.pbFlash=s.t;markMoment(s,7,'刷新纪录');
  if(!quietSlope(s.d))soundMark(s,'summitbell')
 }
+const trainLead=73,vistaMark=90;
 function trekStep(s,prev,u){
  const stage=journeyStage(s.d),a=stretch(stage),z=s.d-legStart(stage),dz=s.d-prev;
  const crossed=m=>z>=m&&z-dz<m;
@@ -829,12 +1161,12 @@ function trekStep(s,prev,u){
   // A fall can carry the board across the marker without a normal tick.
   // Trigger on the first forward movement inside the approach, once.
   const bridge=legStart(stage)+viaductOffset(stage);
-  if(s.d>prev&&s.d>=bridge-73&&s.d<bridge&&s.hearts>0&&!s.finished&&s.trainPass?.bridge!==bridge){
+  if(s.d>prev&&s.d>=bridge-trainLead&&s.d<bridge&&s.hearts>0&&!s.finished&&s.trainPass?.bridge!==bridge){
    s.trainPass={bridge,at:s.t,speed:clamp(s.speed*2.65,29,49)}
   }
  }
- if(a.place>=0&&crossed(90))s.visited|=1<<a.place;
- if(a.place===6&&crossed(90))s.animals|=8;
+ if(a.place>=0&&crossed(vistaMark))s.visited|=1<<a.place;
+ if(a.place===6&&crossed(vistaMark))s.animals|=8;
  if(a.place===11&&crossed(92))s.animals|=16;
  personalBestStep(s);
  if(s.air){
@@ -1000,6 +1332,8 @@ function rotorGain(s){
 function sightCue(s,jump){
  const stage=journeyStage(s.d),id=stretch(stage).place,z=legAt(s.d);
  if(id<0||z>236)return '';
+ const side=trailStories?.resumeCue(s,jump,stage,z);
+ if(side)return side;
  if(z<58)return '← 缓坡　/　'+sightTasks[id]+' →';
  if(s.sight!==1)return '';
  if(id===0)return s.releaseAt?'看准落点':z<160?'← 对准金色雪圈':jump+'　·　松索降落';
@@ -1016,7 +1350,7 @@ function sightCue(s,jump){
 function forkStep(s,prev){
  const z=forkMetre(s.d);
  if(!forking(s.d))return;
- if(z-(s.d-prev)<680||!s.branch){
+ if(z-(s.d-prev)<forkChoice||!s.branch||routeAt(s.d+forkRun)?.at!==Math.round(s.d+forkChoice+forkRun-z)){
   s.branch=s.x>=3?'high':s.d>=4320&&s.x< -6?'secret':'low';s.branchClean=true;
   chooseTrail(s,z)
  }
@@ -1031,8 +1365,9 @@ function forkStep(s,prev){
   }
   return
  }
- // Keep the two branches physically separated until the bridge lands.
- if(z>=680&&z<802){
+ // Stay on the selected surface until the split opens into a full-width valley.
+ if(z>=forkChoice&&z<forkChoice+forkRun){
+  if(s.branch==='low'&&s.d>=4320&&s.x< -5.35){s.x=-5.35;s.yaw=Math.max(0,s.yaw)}
   if(s.branch==='low'&&z<718&&!s.air){s.x=mix(s.x,-2.3,.009);s.yaw*=.965}
   const sign=s.branch==='high'?1:-1;
   if((s.x-2)*sign<.65){s.x=2+.65*sign;s.yaw=sign*.06}
@@ -1054,7 +1389,7 @@ function forkStep(s,prev){
 
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
-const journeyZone=d=>itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
+const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
 const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
 function bestText(s){
  const gap=(s.previousBest||0)-Math.floor(s.d);
@@ -1063,7 +1398,7 @@ function bestText(s){
  if(s.previousBest&&gap>=0&&gap<100&&!quietSlope(s.d))return '距新纪录  '+distanceText(gap+1);
  return (s.week!=null?'本周最佳':'历史最佳')+'  '+(s.previousBest?distanceText(s.previousBest):'—')
 }
-const wolves=d=>d<4320?journeyStage(d)%2===0:!!(snowHash(Math.floor(journeyStage(d)/6),53)&1);
+const wolves=d=>d<4320?journeyStage(d)%2===Number(routeAt(d)?.lane==='high'):!!(snowHash(Math.floor(journeyStage(d)/6),53+(routeAt(legStart(journeyStage(d)))?.key||0))&1);
 const rollerX=(f,t)=>f.x+f.side*f.swing*Math.sin(f.phase+t*f.rate);
 let journeySeed=1,journeyNext=0,journeyFlag=0;
 function plantFlag(){
@@ -1134,10 +1469,19 @@ function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
  }
  // The village has a gentler pair of linked turns than the ridge.
  if(path&&stage===3)turns=path.id===1?[135,180,222]:[158,218];
- const story=late&&role===1?(expeditionDraw(lap-2,1)+offset)%12:-1;
- return {role,story,place,rest,turns,swing:path&&stage===3?(path.id===1?7:5.5):stage<6?6.8:6+(h>>>20)%22*.1,
+ const pass=passagePlan(stage,role,h);
+ if(pass)turns=[];
+ // The sheltered road favours longer, rounded arcs. Alpine roads need
+ // earlier connected turns. Preserve the three teaching gates.
+ if(path&&late&&role===3){
+  const shift=(h>>>12)%13;
+  turns=path.lane==='high'?[113+shift,157+shift,201+shift,246+shift]:
+   path.lane==='secret'?[121+shift,184+shift,237+shift]:[122+shift,179+shift,236+shift]
+ }
+ const story=late&&!pass&&role===1?(expeditionDraw(lap-2,1)+offset)%12:-1;
+ return {role,pass,story,place,rest,turns,swing:path&&stage===3?(path.id===1?7:5.5):stage<6?6.8:6+(h>>>20)%22*.1,
   width:stage<6?0:((h>>>12)%7-3)*.55,sign:path?(h&1?1:-1):journeySign(stage)*(stage===1?-1:1),
-  storm:stage<5||rest?0:role===3?1:1+snowHash(stage,43)%5}
+  storm:pass?([0,0,3,0,0,2,0,4][pass.id]):stage<5||rest?0:role===3?1:1+snowHash(stage,43+(path?.id||0))%5}
 }
 function stretch(stage){
  const i=Math.max(0,stage);
@@ -1174,7 +1518,15 @@ function skyWeather(d){
 function wildLine(d){
  if(d<=0)return 0;
  const {turns,swing,sign,rest}=stretch(journeyStage(d)),z=legAt(d);
- if(!turns.length)return rest?sign*4*Math.sin(PI*z/legSpan(journeyStage(d)))**2:0;
+ if(!turns.length){
+  const path=routeAt(d),u=z/legSpan(journeyStage(d));
+  if(rest)return sign*(path?.lane==='high'?6:4)*Math.sin(PI*u)**2;
+  if(path&&journeyStage(d)===path.stage&&z>0){
+   const t=(d-path.at)/(legStart(path.stage+1)-path.at);
+   return forkLanes[path.lane]*(path.lane==='secret'?2.7:5.2)*Math.sin(PI*t)**2
+  }
+  return 0
+ }
  const start=turns[0],end=turns[turns.length-1];
  const lead=start<130?40:50;
  if(z<start-lead||z>end+50)return 0;
@@ -1281,6 +1633,14 @@ function extendJourney(d){
   }else if(shape.rest){
    place(viaductOffset(stage),'viaduct',0);
   }else if(stage>=12){
+   if(shape.pass){
+    const a=shape.pass;
+    for(const m of a.marks){
+     place(m.p,'crossing',0,0,{m,id:a.id});
+     if(m.k===6)place(m.p-10,'jump',3.9,m.x,{big:true,height:2.15,len:14})
+    }
+    continue
+   }
    if(shape.role===5)place(130,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))});
    if(shape.role===2){
     forkSign();place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
@@ -1562,6 +1922,14 @@ function guestStep(s,f){
 // Predict the crossing using the same sliding board as collision detection.
 // A rider who already went around it need not jump. No automatic input.
 function boardCue(s){
+ if(!s.stop&&!s.fall&&!s.air&&s.speed>=5){
+  const m=activePass(s.d)?.marks.find(a=>a.p>=legAt(s.d));
+  if(m?.k===3&&s.x*m.side> -2.7){
+   const left=m.p-legAt(s.d),jump=clamp(s.speed*.38,3,9);
+   if(left<=jump)return 'release';
+   if(left<=jump+s.speed*.78)return 'hold'
+  }
+ }
  const v=s.visitor;
  if(v?.role!=='board'||s.passedGuest===v.d||s.stop||s.fall||s.air||s.speed<5)return '';
  const board=guestPose(v,s),ahead=board.d-s.d;
@@ -1612,9 +1980,12 @@ function slopeEvents(s,u,prev){
  s.lipLift=s.rampPitch=0;
  if(matchType==='adventure'){
   forkStep(s,prev);
+  courierStep(s,prev);
+  if(!s.fall)passStep(s,prev);
   if(!s.fall)eventStep(s,prev);
   if(!s.fall)sightStep(s,prev);
   if(!s.fall)trekStep(s,prev,u);
+  trailStories?.step(s,prev);
   if(s.fall||s.finished)return;
  }
  for(const f of features){
@@ -1748,6 +2119,7 @@ function setTrack(id){
  mapID=id;course=MAPS[id];TOTAL=course.len;starts=course.start;SECTIONS=course.sections;
  if(matchType==='adventure'){
   courseStyle='adventure';TOTAL=Infinity;starts=[0,Infinity,Infinity,Infinity];SECTIONS=['冒险'];
+  villageHistory=typeof save!=='undefined'&&Array.isArray(save.expedition?.locals)?save.expedition.locals.slice(0,6):[];
   features=[];gates=[];journeyNext=journeyFlag=0;trailHistory.length=0;terrainDirtyFrom=Infinity;itineraries.clear();extendJourney(0);return
  }
  if(matchType==='clinic'){
@@ -1805,7 +2177,7 @@ function steerPad(u,k,now=null){
 }
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
- ...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,healed:0,heartAt:-10,lastKit:-1,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
+ ...(matchType==='adventure'?{lastPost:-1,deliveryCoins:0,deliveryChain:0,deliveries:0,friendBest:0,mailUntil:0,passSeen:0,passMarks:0,passStreak:0,passWins:0,passBest:0,passHits:0,seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,healed:0,heartAt:-10,lastKit:-1,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
  styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -1869,7 +2241,11 @@ function gateResult(s,g,gx,prev){
 function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall||s.finished)return;
  if(matchType==='adventure'){
+  if(s.bellGate)s.bellGate=0;
   if(s.sight===1)s.sight=-1;
+  if(activePass(s.d)&&!s.passDone)s.passFailed=true;
+  if(s.errand?.skill==='clean'){s.errand=null;s.deliveryChain=0;advice='委托中断　·　'+advice}
+  s.passStreak=0;
   s.branchClean=false;s.onTrain=0;s.advice=advice;
   if(expedition(s.d))s.eventMiss=1;
   // Lock the result immediately, but keep the fall pose and cause for the HUD.
@@ -1883,6 +2259,7 @@ function crash(s,why,advice,sign=1){
  s.foot=0;s.plant=0;s.pivot=s.charging=s.air=0;s.grab=s.press=s.rebound=s.loft=s.rate=0;s.beats=s.pendingArc=0;s.arcLen=0;s.arcSide=0;s.blocked=true;s.stance=Math.round(s.yawSpin/PI);s.spinStart=s.yawSpin;
  s.chain=s.combo=s.ttl=0;
 }
+const rescueSeconds=5,rescueApproach=ramp=>ramp.d-ramp.len-18;
 function rescueRamp(s){
  if(s.branch!=='high')return null;
  return features.find(f=>f.chasm&&s.d>=f.d-f.len&&s.d<=f.d+f.chasm)
@@ -1892,7 +2269,7 @@ function rescueRamp(s){
 function rescueRider(s){
  const ramp=rescueRamp(s),center=centerAt(s.d);
  if(ramp){
-  s.d=ramp.d-ramp.len-18;s.x=ramp.x
+  s.d=rescueApproach(ramp);s.x=ramp.x
  }else if(forking(s.d)){
   s.x=s.branch==='high'?6:s.branch==='secret'?-8.6:-2.5
  }else{
@@ -2115,7 +2492,7 @@ function step(s,u,dt=DT,pack=null){
   if(s.rescueReady){
    // Only the flyby advances until the player deliberately pushes off.
    if(!(u.y<-.35))return;
-   s.rescueReady=s.stop=false;s.speed=9;s.safe=5;s.rescueUntil=s.t+5
+   s.rescueReady=s.stop=false;s.speed=9;s.safe=rescueSeconds;s.rescueUntil=s.t+rescueSeconds
   }
  }
  if(matchType==='adventure')extendJourney(s.d);

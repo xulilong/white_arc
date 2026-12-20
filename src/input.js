@@ -94,6 +94,10 @@ function ridingCue(s,u){
  return !u.edge&&abs(s.slip)>.27?'搓雪':''
 }
 function jumpReadout(s,u){
+ if(s.bellGate&&s.charging&&!s.air){
+  const cue=trailStories?.jumpCue(s);
+  if(cue)return cue
+ }
  if(s.air){
   if(s.takeoff>.05&&s.spinLock&&u.jump&&s.air>.4)return '已飞出 · 现在松手';
   const miss=abs(s.angle);
@@ -278,7 +282,7 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const clipCapacity=Math.round(20/DT)+1;
 const poseKeys='t d x yaw yawSpin slip edge skiArc drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
+const poseFlags='trailMemory starVisit foxVisit branch bellStage bellGate bellPaid postFlight reunion week air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 // A marked pose stays immutable while the ring wraps. Only one winning
 // sequence and its local course features survive, even on an endless ride.
 let focusReel=null,tailReel=null;
@@ -322,6 +326,7 @@ function remember(s){
  const f=clip[clipHead]??(clip[clipHead]={});
  for(const k of poseKeys)f[k]=s[k];
  for(const k of poseFlags)f[k]=s[k];
+ f.carryingMail=!!s.errand;
  clipHead=(clipHead+1)%clipCapacity;
  if(s.speed>7&&clipHead%30===0)scenicMoment(s);
  if(s.starAt)keepHighlight(s)
@@ -461,7 +466,9 @@ function play(computer=false,introRace=false,drillIndex=null){
  clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
  if(matchType==='adventure'){
   const {week,best}=adventureChoice;
-  Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});ui('runBest',bestText(state))
+  Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});
+  trailStories?.begin(state,save.expedition);
+  ui('runBest',bestText(state))
  }
 
  if(matchType==='clinic'||(matchType==='free'&&drillIndex!=null)){
@@ -639,6 +646,7 @@ function escapeCue(s){
  if(s.stop)return touchUI?'↑ 上推摇杆起滑':'按 W 起滑';
  const crack=features.find(f=>f.kind==='lake'&&f.d>=s.d-7&&f.d<s.d+clamp(s.speed*2.8,36,74));
  if(crack&&!s.air)return iceAdvice(s,touchUI);
+ const crossing=passCue(s,touchUI);if(crossing)return crossing;
  const placeCue=sightCue(s,touchUI?'跳':'空格');
  if(placeCue)return placeCue;
  if(s.d>285&&s.d<304&&!s.towing)return '对准雪坡　·　自动起跳';
@@ -678,7 +686,9 @@ function escapeHUD(s){
  if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
  ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
  $('huntLife').classList.toggle('healing',s.t-s.heartAt<1.3&&!s.fall);
- ui('wildName',s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
+ const post=postText(s);
+ bar.classList.toggle('posting',!!post);
+ ui('wildName',post|| (s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':''));
  vis('pursuit',!!s.hunt);
  if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
  bar.classList.toggle('near',!!s.hunt&&s.gap<10);
@@ -766,7 +776,7 @@ function update(s,u){
  let gauge=s.air||s.charging||s.foot;
  vis('guideMeter',gauge&&!s.fall);if(gauge){
   let width=s.air?abs(s.angle)/90:s.charging?s.charging/.6:s.flipHold?abs(s.pivot)/PI:clamp(s.pressT/.72);
-  ui('gText',touchUI&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
+  ui('gText',(touchUI||s.bellGate)&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
   $('gLength').style.width=(clamp(width/(s.flipHold?s.pivotGoal:1))*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
  }
  let txt='';

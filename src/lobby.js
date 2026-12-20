@@ -69,7 +69,7 @@ function openBook(index=0){
   '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
   '<div class="stampField">'+marks.join('')+'</div>'+
   '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / '+bookPages+'</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
- dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8][index]]+'")';
+ dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8,11,3][index]]+'")';
  if(!dlg.open)dlg.showModal();
  $('trekBack').onclick=()=>dlg.close();
  $('leafLeft').onclick=()=>openBook((index+bookPages-1)%bookPages);
@@ -134,13 +134,13 @@ function menuSolo(){
   all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
   $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
    '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 急救包回 1 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
+   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 每局最多补 2 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
   $('soloGo').firstElementChild.textContent=action;
   $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
   vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)
  }
  $('fields').onclick=()=>openTrails('free',canRide(mapID)?mapID:1);
- $('trekBook').onclick=()=>openBook();
+ $('trekBook').onclick=()=>openBook(8);
  $('trekWeek').onclick=()=>openWeekly();
  focusMode(soloIndex);
  all('#soloStrip button',(b,i)=>b.onclick=()=>{

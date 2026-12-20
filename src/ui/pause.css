@@ -124,3 +124,12 @@ body #veil{--px:max(6.5vw,env(safe-area-inset-left));--pr:max(5vw,env(safe-area-
 #veil #arcChoice [aria-pressed=true]{background:var(--lime);color:#062536;box-shadow:inset 0 -.15em #95b728}
 #arcTip{position:absolute;right:0;top:calc(100% + .35em);font-size:.94em;font-weight:750;white-space:nowrap;color:#cbfffa;background:#06203fdb;padding:.4em .8em}
 @media(max-aspect-ratio:1.04){#veil #arcChoice{left:var(--px);right:auto}#arcTip{left:0;right:auto}}
+
+#veil .rideActions{display:flex;gap:.4em}
+#veil .rideActions button{flex:auto}
+#veil .rideActions:has(#bankRun:not([hidden])) button{min-width:0;padding:0 .35em;gap:.4em;justify-content:center;font-size:.9em;min-height:3.04em}
+#veil .rideActions #bankRun{background:linear-gradient(106deg,#13656f,#194565);color:#abfff4}
+#veil .rideActions #bankRun.confirm{background:#f4cc62;color:#09283a}
+#veil .rideActions #bankRun[hidden]{display:none}
+@media(max-width:710px),(orientation:portrait){#veil .rideActions:has(#bankRun:not([hidden])) svg{display:none}}
+@media(orientation:portrait){#veil .rideActions:has(#bankRun:not([hidden])){display:contents}}

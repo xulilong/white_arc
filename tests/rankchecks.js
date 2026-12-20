@@ -135,6 +135,9 @@ const document={baseURI:'https://example.test/snow/'},atlasPhotos=['static/peak-
 let drawNow=false,focusReel={title:'山谷救援',d:1740.8};
 matchType='adventure';setTrack(1);
 const offers=[];
+let goalDrawn;
+$('finishObjective').getContext=()=>({clearRect(){}});
+function paintRescueGoal(ctx,plan){goalDrawn=plan}
 const rideStats={offer:s=>offers.push(s)};
 const wild={...fresh(),finished:true,hearts:0,d:2926,why:'直板失稳',advice:'入陡坡前先减速'};
 settled={score:2926,old:2710,coins:328,xp:0,additions:[],earned:[]};
@@ -146,6 +149,9 @@ assert.equal($('finishTitle').textContent,wild.why);
 assert.equal($('finishMoment').textContent,'山谷救援 · 1,740 m');
 assert.equal($('finishAdvice').textContent,wild.advice);
 assert.equal($('finishRescue').hidden,false);
+assert.equal($('finishObjective').hidden,false);
+assert($('finishObjective')['aria-label'].includes(goalDrawn.accent));
+assert.equal($('finishLine').textContent,'');
 assert.equal($('finishScreen').classList.showStats,false);
 $('detailTab').onclick();
 assert.equal($('finishScreen').classList.showStats,true);
@@ -155,6 +161,7 @@ assert.equal($('finishRescue').hidden,false);
 showFinish({...wild,rescueLedger:{}});
 assert.equal($('finishRescue').hidden,true);
 assert.equal($('finishRescue').onclick,null);
+assert.equal($('finishObjective').hidden,true);
 showFinish({...wild,week:0});
 assert.equal($('finishRescue').hidden,true);
 assert.match($('finishDelta').innerHTML,/本周新纪录/);

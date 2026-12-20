@@ -53,7 +53,7 @@ function makeRideMetrics(sink){
  function finish(s){
   if(!run||run.state!==s||run.result)return;
   sample(s);run.result=true;
-  report('wa_result',run.wild?(rideCauses.has(s.why)?s.why:'其他'):'finish')
+  report('wa_result',run.wild&&!s.retired?(rideCauses.has(s.why)?s.why:'其他'):'finish')
  }
  function offer(s){
   if(!run||run.state!==s||!run.result||run.offered||run.mode!=='adventure'||s.rescueLedger)return;

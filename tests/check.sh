@@ -16,6 +16,7 @@ node tests/snow-fan.cjs
 node tests/selfie.cjs
 node tests/reel-choice.cjs
 cat src/motion.js tests/branches.js | node
+cat src/motion.js src/encounters.js tests/encounters.js | node
 (echo 'const T={Matrix4:class{}};'; cat src/motion.js src/guide.js tests/guidechecks.js) | node
 mock_storage() {
   echo 'const localStorage={setItem(k,v){this[k]=v},getItem(k){return this[k]}};'
@@ -36,7 +37,7 @@ node tests/online-checks.cjs
 node tests/trails.cjs
 (mock_storage; cat src/motion.js src/game.js tests/resort.js) | node
 node tests/duels.cjs
-(mock_storage; cat src/motion.js src/game.js tests/journey.js) | node
+(mock_storage; cat src/motion.js src/catalog.js src/game.js src/encounters.js tests/journey.js) | node
 cat src/motion.js tests/racing-moves.js | node
 if [[ "${1:-}" == "--http" ]]; then
   node tests/pages-server-check.cjs

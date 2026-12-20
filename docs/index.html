@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-12%20152%20152%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-12%22%20width%3D%22152%22%20height%3D%22152%22%20rx%3D%2230%22%20fill%3D%22%23061b32%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M143%204C79%206%2027%2020%2024%2043%2021%2064%2056%2067%2079%2073L56%2054C43%2043%2071%2030%20143%204Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M1%20124C65%20122%20117%20108%20120%2085%20123%2064%2088%2061%2065%2055L88%2074C101%2085%2073%2098%201%20124Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M10%2058C6%2039%2023%2023%2066%2012%2040%2022%2018%2038%2019%2051Z%22/%3E%0A%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M134%2070C138%2089%20121%20105%2078%20116%20104%20106%20126%2090%20125%2077Z%22/%3E%3C/svg%3E">
-<title>白弧 · WHITE ARC</title><link rel="preload" as="script" href="static/three.js?v=7fab82e3f9b4ae" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=3453787c65cb97" fetchpriority="high"><link rel="preload" as="style" href="static/controls.css?v=8fdcc69d9a7eae">
+<title>白弧 · WHITE ARC</title><link rel="preload" as="script" href="static/three.js?v=7fab82e3f9b4ae" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=0e5f538b197bd0" fetchpriority="high"><link rel="preload" as="style" href="static/controls.css?v=8fdcc69d9a7eae">
 <meta name="description" content="快叫上你的滑雪搭子一起冒险吧！">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
@@ -232,16 +232,14 @@
 </button>
 </div>
 <div id="plazaModes" role="group" aria-label="选择玩法">
-<button id="hubAdventure" aria-label="雪道冒险，立即出发">
-<svg class="raceStroke" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true">
-<path fill="#171e47" d="M54 33 513 11l-40 111L24 149Z"/>
-<path fill="#98c513" d="m56 29 464-19-49 117-452 18Z"/>
-<path fill="#dcff35" d="m21 20 114-3-17-3L423 2l-40 5 136-4-23 49 9-6-32 70 27-1-83 7 19 1-412 15 21-6-43 2 29-7 11-23-29 1 31-7 9-21-36 1 36-6 21-45-46 2 76-8Z"/>
-<path fill="#f4ff91" d="M75 25 515 4 121 14l35-4-98 6 58 3zM43 35l112-7-100 10zM29 98l49-4-38 6Z"/>
-<path fill="#dfff32" d="M40 45 9 92l11-4 27-45Zm8 0L25 88l8-5 19-39Zm431 76 37-75-12 36zm-32 9-186 8 145-1zm-332 11-92 9 18-5Z"/>
-</svg>
+<button id="hubAdventure" aria-label="雪道冒险，立即开滑">
 <span id="wildMark"></span><span class="raceWords"><strong>雪道冒险</strong><small id="wildBest">无限雪道</small></span>
-<svg class="fastArrows" viewBox="0 0 47 40" fill="currentColor"><path d="M2 1h12l11 19L8 39H-4l17-19Zm21 0h12l11 19-17 19H17l17-19Z"/></svg>
+<span class="launchTag">开滑</span>
+<svg class="tapGlove" aria-hidden="true" viewBox="0 0 44 54" fill="#fff" stroke="#061937" stroke-width="2.6" stroke-linejoin="round">
+<circle cx="13" cy="8" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M9 28V11a4 4 0 0 1 8 0v10q5-4 8 1 6-3 8 2 7-1 7 6v4q0 6-5 10H16L3 31q-4-6 2-7 2 0 4 4Z"/>
+<path d="M15 43h21v8H15z" fill="#70ffed"/>
+</svg>
 </button>
 <button id="hubSolo" class="plazaMode" aria-label="单人模式 · 电脑竞速、生涯模式、冒险模式">
 <svg viewBox="0 0 54 48"><path d="M15 5h24v9c0 13-7 18-12 18S15 27 15 14zM15 10H6q0 14 13 14m20-14h9q0 14-13 14M27 33v8m-10 1h20"/><path class="mint" d="m27 10 2 5 6 .5-4.5 4 1 5L27 22l-4.5 2.5 1-5-4.5-4 6-.5z"/></svg>
@@ -855,7 +853,7 @@ return arcContext
 }
 document.getElementById('careAccept').addEventListener('click',unlockArcSound);
 const care=makeSnowCare();
-const arcFiles={"engine":"static/game.js?v=3453787c65cb97","three":"static/three.js?v=7fab82e3f9b4ae","first":[4,5,10],"lobby":{"url":"static/lobby.bin?v=8c2e3a2dac454e","size":71788,"raw":168457,"gzip":true},"plainLobby":{"url":"static/lobby-raw.bin?v=0a4cd6fa7b24bc","size":168457,"raw":168457,"gzip":false},"moves":{"url":"static/moves.bin?v=a7c3e0cf3c2a6b","size":561041,"raw":1405404,"gzip":true},"friends":"static/friends.js?v=88cdb5d1ab5824","quick":{"url":"static/player.bin?v=f709ad7b5f50e9","size":628498,"raw":1573861,"gzip":true},"legacy":{"url":"static/compat.bin?v=9e8c456b5045e9","size":1573861,"raw":1573861,"gzip":false},"hd":{"url":"static/player-hd.bin?v=6365a749aadd1c","size":3749297,"raw":8902531,"gzip":true},"sky":"static/sky.jpg?v=df11650d4b6dff","pine":"static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine":"static/game.js?v=0e5f538b197bd0","three":"static/three.js?v=7fab82e3f9b4ae","first":[4,5,10],"lobby":{"url":"static/lobby.bin?v=8c2e3a2dac454e","size":71788,"raw":168457,"gzip":true},"plainLobby":{"url":"static/lobby-raw.bin?v=0a4cd6fa7b24bc","size":168457,"raw":168457,"gzip":false},"moves":{"url":"static/moves.bin?v=a7c3e0cf3c2a6b","size":561041,"raw":1405404,"gzip":true},"friends":"static/friends.js?v=88cdb5d1ab5824","quick":{"url":"static/player.bin?v=f709ad7b5f50e9","size":628498,"raw":1573861,"gzip":true},"legacy":{"url":"static/compat.bin?v=9e8c456b5045e9","size":1573861,"raw":1573861,"gzip":false},"hd":{"url":"static/player-hd.bin?v=6365a749aadd1c","size":3749297,"raw":8902531,"gzip":true},"sky":"static/sky.jpg?v=df11650d4b6dff","pine":"static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function requestMotion(file,progress){
 return new Promise((resolve,reject)=>{

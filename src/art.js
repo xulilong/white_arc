@@ -49,12 +49,20 @@ function courseArt(n){
  if(zone===3)b+='<path fill="#dbedff" d="M102 135l87-28h41v16l-63 13z"/><path fill="#164263" d="M167 136l63-29v16z"/><path stroke="#ffcc40" stroke-width="3" d="M167 136l63-29m-41 0h41"/>';
  return artSVG('0 0 360 160',b,'courseArt').replace('class="courseArt"','class="courseArt" preserveAspectRatio="xMidYMid slice"')
 }
+let adventureHintShown=false;
 function gameLook(){
  const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
  if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
  $('wildMark').innerHTML=symbolArt('peaks');
  ui('wildBest',save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
- $('hubAdventure').onclick=()=>startAdventure();
+ const launch=$('hubAdventure');
+ launch.classList.toggle('showTap',!save.adventureTapped&&!adventureHintShown);
+ adventureHintShown=true;
+ launch.onclick=()=>{
+  launch.classList.remove('showTap');
+  if(!save.adventureTapped){save.adventureTapped=true;commit()}
+  startAdventure()
+ };
  $('hubRace').innerHTML=symbolArt('flag');
  $('hubQuickRace').onclick=menuRaces;
  $('hubGuide').onclick=openGuide;

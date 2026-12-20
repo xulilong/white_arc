@@ -31,8 +31,14 @@ const fs=require('node:fs'),path=require('node:path');
   const tap=id=>p.locator('#'+id).tap({timeout:20000});
   await p.goto('https://xulilong.github.io/white_arc/?test=private-query');
   if(await p.locator('#rideAgree').count())assert(!await p.locator('#rideAgree').isChecked());
-  await tap('careAccept');await tap('hubAdventure');await p.waitForFunction(()=>rideQA.mode==='run');
-  await tap('pause');await tap('back');await tap('prefs');await tap('statsOpen');
+  await tap('careAccept');await p.waitForSelector('#hubAdventure.showTap');
+  assert.equal(await p.innerText('#hubAdventure .launchTag'),'开滑');
+  const modes=await p.locator('#plazaModes button').evaluateAll(btns=>btns.map(b=>b.offsetWidth));
+  assert.equal(modes.length,3);assert.equal(new Set(modes).size,1);
+  await p.locator('#hubAdventure .launchTag').tap();await p.waitForFunction(()=>rideQA.mode==='run');
+  await tap('pause');await tap('back');await p.waitForSelector('#hubAdventure');
+  assert.equal(await p.locator('#hubAdventure.showTap').count(),0);
+  await tap('prefs');await tap('statsOpen');
   assert.equal(sent.length,0);assert.equal(await p.locator('#statsExport').count(),0);
   await tap('statsChange');await tap('settingsDone');await tap('hubAdventure');
   const crash=async(hearts,d)=>p.evaluate(d=>{

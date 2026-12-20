@@ -6,7 +6,7 @@ const controlsSkin=document.createElement('link');controlsSkin.rel='stylesheet';
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
 const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=eebb3e5f981718";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
-const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=85ae85008309e7";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
+const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=a6ca8ea470cd24";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
 const uiTemplate=document.getElementById('gameInterface');
 uiTemplate.replaceWith(uiTemplate.content);
@@ -10003,20 +10003,12 @@ if(zone===2)b+='<path fill="#d4e6ff" d="M82 113q45-19 95-2t145 4l42 46H110z"/><p
 if(zone===3)b+='<path fill="#dbedff" d="M102 135l87-28h41v16l-63 13z"/><path fill="#164263" d="M167 136l63-29v16z"/><path stroke="#ffcc40" stroke-width="3" d="M167 136l63-29m-41 0h41"/>';
 return artSVG('0 0 360 160',b,'courseArt').replace('class="courseArt"','class="courseArt" preserveAspectRatio="xMidYMid slice"')
 }
-let adventureHintShown=false;
 function gameLook(){
 const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
 if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
 $('wildMark').innerHTML=symbolArt('peaks');
 ui('wildBest',save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
-const launch=$('hubAdventure');
-launch.classList.toggle('showTap',!save.adventureTapped&&!adventureHintShown);
-adventureHintShown=true;
-launch.onclick=()=>{
-launch.classList.remove('showTap');
-if(!save.adventureTapped){save.adventureTapped=true;commit()}
-startAdventure()
-};
+$('hubAdventure').onclick=()=>startAdventure();
 $('hubRace').innerHTML=symbolArt('flag');
 $('hubQuickRace').onclick=menuRaces;
 $('hubGuide').onclick=openGuide;

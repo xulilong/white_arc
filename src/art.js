@@ -55,7 +55,7 @@ function gameLook(){
  $('wildMark').innerHTML=symbolArt('peaks');
  const stay=savedLodge();
  $('hubAdventure').querySelector('.launchTag').textContent=stay?'续滑':'开滑';
- ui('wildBest',stay?stay.ride.visit.name+'  '+distanceText(stay.ride.d):save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
+ ui('wildBest',stay?stay.ride.visit.name+'  '+distanceText(stay.ride.d):save.bestAdventure?'历史最佳  '+distanceText(save.bestAdventure):'无限雪道');
  $('hubAdventure').onclick=()=>startAdventure();
  $('hubRace').innerHTML=symbolArt('flag');
  $('hubQuickRace').onclick=menuRaces;

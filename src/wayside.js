@@ -1,6 +1,6 @@
-function whiteArcWayside({inAdventure,trailStories,mountainFolk,meeting,trailJob,takeErrand,journeyStage,quietSlope,stretch,legStart,legSpan,
+function whiteArcWayside({inAdventure,trailStories,mountainFolk,meeting,trailJob,takeErrand,snowHash,journeyStage,quietSlope,stretch,legStart,legSpan,
   centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
-  courierStep,trekStep,canHeal,gain,departLodge,saveBreak}){
+  courierStep,trekStep,canHeal,gain,savedLodge,profile,store,journey}){
 // Optional breaks on the same continuous run. No new terrain RNG, fast
 // travel, wall clock timers or profile progression until the run is settled.
 function roadsideClear(s){
@@ -33,12 +33,24 @@ function closePost(s,accept){
  return true
 }
 const lodgeNames=['松灯驿站','雾松木屋','云海驿站','听雪小屋','星火驿站','北风木屋'];
+// Preserve the six original stops. After them each group of 24 visits
+// uses each place once. All strides are coprime to 24, the even offset
+// prevents adjacent repeats at group joins. No list of visited huts.
+const hutPlaces='晚照 逐星 雪铃 听松 照夜 松岚 云杉 晨雾 月白 霜华 长风 鹿鸣 银枝 初晴 青松 云帆 晴川 飞羽 望月 萤火 望舒 新雪 落霞 追光'.split(' ');
+const hutTypes='驿站 木屋 山舍 小屋 客栈 暖阁 旅舍 小筑'.split(' ');
+function lodgeName(index){
+ if(index<lodgeNames.length)return lodgeNames[index];
+ const n=index-lodgeNames.length,group=Math.floor(n/24),key=snowHash(group,9121);
+ const stride=[5,7,11,13,17,19][key%6];
+ const place=((n%24)*stride+2*((key>>>8)%12))%24;
+ return hutPlaces[place]+hutTypes[(group+snowHash(place,9591))%8]
+}
 // One safe valley in each group of twelve legs. This is deliberately
 // independent of travelling guests, and always upstream of the train cue.
 function lodgeSite(stage){
  if(stage<0||!stretch(stage).rest)return null;
  const span=legSpan(stage),at=legStart(stage)+(stage===4?160:Math.min(span-142,Math.round(span*.54)));
- return {stage,at,name:lodgeNames[Math.floor(stage/12)%lodgeNames.length]}
+ return {stage,at,name:lodgeName(Math.floor(stage/12))}
 }
 function lodgeLane(d){return centerAt(d)+halfAt(d)-2.85}
 function lodgePorch(d){
@@ -157,6 +169,37 @@ function haveSnack(s,food){
  }
 }
 
+function saveBreak(s){
+ const v=s.visit;
+ if(v?.kind!=='hut'||s.finished||s.week!=null||s.hearts<=0)return false;
+ const replacing=!!savedLodge()&&!v.returning;
+ if(replacing&&!v.confirm){
+  v.confirm=true;v.message='已有另一趟存档，再点一次替换';return false
+ }
+ const save=profile(),prev=save.hutStay;
+ const ride={...s,old:blank(),visit:{kind:'hut',stage:v.stage,at:v.at,name:v.name,tea:v.tea,bread:v.bread}};
+ try{
+  save.hutStay=JSON.parse(JSON.stringify({version:1,sport:save.sport,...journey(),ride}));
+  if(savedLodge()&&store())return true
+ }catch{/* A corrupt snapshot must not destroy an earlier break. */}
+ if(prev)save.hutStay=prev;else delete save.hutStay;
+ v.message='保存失败，请检查本机空间后重试';v.confirm=false;return false
+}
+function departLodge(s){
+ const v=s.visit;
+ if(!v||v.kind==='talk')return false;
+ if(v.returning){
+  // Consume on departure, not on preview or on coming back to the lobby.
+  const save=profile(),previous=save.hutStay;
+  delete save.hutStay;
+  if(!store()){
+   save.hutStay=previous;v.message='无法写入存档，请检查空间后重试';return false
+  }
+ }
+ s.visit=null;s.stop=false;s.speed=6;s.slip=0;s.yaw=-.13;s.old=blank();s.safe=Math.max(s.safe,1.1);
+ note(s,'重新出发',s.errand?'继续委托　·　'+s.errand.name:'向左汇入主道',1.5);
+ return true
+}
 function visitChoice(s,key){
  const v=s.visit;
  if(!v)return;

@@ -74,8 +74,8 @@ function finishSolo(s){
   $('finishScreen').style.setProperty('--recapPhoto','url("'+photo+'")');
   ui('finishCourse',journeyZone(s.d));ui('resultLabel','返回成绩');ui('finishMode',weekly?'每周挑战':'雪道冒险');
   ui('finishTitle',s.retired?'顺利收板':s.why||'本次冒险');
-  const digits=z.score.toLocaleString('en-US');
-  $('finishTime').innerHTML=digits+' <small>m</small>';
+  const [digits,unit]=distanceText(z.score).split(' ');
+  $('finishTime').innerHTML=digits+' <small>'+unit+'</small>';
   $('finishTime').style.setProperty('--digits',Math.max(5,digits.length));
   const best=pb?(z.old?(weekly?'本周新纪录':'个人新纪录')+'　+'+distanceText(z.score-z.old):'首次纪录'):(weekly?'本周最佳 ':'历史最佳 ')+distanceText(z.old);
   $('finishDelta').classList.toggle('record',pb);

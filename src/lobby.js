@@ -110,7 +110,7 @@ function menuSolo(){
  const options=[
   ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
   ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-  ['soloAdventure','冒险模式','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure({fromSolo:true})]
+  ['soloAdventure','冒险模式','ENDLESS','peaks',best?'历史最佳　'+distanceText(best):'3 颗心　/　无限雪道','开始冒险',()=>startAdventure({fromSolo:true})]
  ];
  const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
  const arrow=menuArrow;

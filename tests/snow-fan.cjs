@@ -85,6 +85,23 @@ const {cuts,roll}=new Function('T','assert',[
   }
   assert(!s.fall);return samples
  }
+ // Cut through a 256 m origin change at exactly one billion metres.
+ // The previous edge sample must still meet the next one after shifting.
+ matchType='adventure';setTrack(1);
+ for(const ski of [false,true]){
+  clearParticles();alpineMode=ski;
+  const s=Object.assign(fresh(),{speed:18,d:worldSpan-.52,edge:.97,turnLoad:.96,slip:.026,yaw:.3});
+  for(let i=0;i<3;i++){snowFX(s,1/60,false);s.d+=.3}
+  const n=ski?2:1;
+  assert.equal(trackN,n*2);
+  for(let j=0;j<n;j++){
+   assert(width(12*j)>.05);
+   for(let k=0;k<6;k++)assert(Math.abs(ribbon[12*j+6+k]-ribbon[12*(n+j)+k])<.0001)
+  }
+  assert(Math.abs(ribbon[2]+track.position.z+worldSpan)<2);
+  assert(Math.abs(ribbon[1]+track.position.y-heightAt(worldSpan))<1)
+ }
+ matchType='free';setTrack(1);clearParticles();
  return {cuts,roll}`
 ].join('\n'))(T,assert);
 for(const fps of [30,60]){
@@ -112,3 +129,30 @@ assert.deepEqual(roll(60),trace);
 assert(trace[26]>.85&&trace[53]<-.85&&Math.abs(trace.at(-1))<.001);
 assert(trace.slice(27,35).some(p=>Math.abs(p)<.16),'the groove must unload between edges');
 console.log('Loaded cuts, edge reversal, powder and ice, skids, lift-off and twin grooves OK');
+
+// Two vertices centimetres apart must not collapse into the same float
+// when a whole range is millions of metres away from the original lodge.
+const terrainFrame=new Function('T',[
+ terrain.slice(terrain.indexOf('function attr('),terrain.indexOf('const sky=new T.Mesh')),
+ terrain.slice(terrain.indexOf('const depthBase='),terrain.indexOf('const chunks=')),
+ 'return {Batch,depthBase}'
+].join('\n'))(T);
+for(const d of [1e9-80,1e9,2**32,1e12,Math.ceil(1e9/4480)*4480]){
+ const x=2075218.0625,y=-d*.16+.011,z=-d-.21875;
+ const original=[x,y,z,x+.027,y+.018,z-.035];
+ for(const isRoad of [true,false]){
+  const mesh=new T.Mesh(new T.BufferGeometry()),road=isRoad?[x,18,0,0,x,18,0,0]:null;
+  terrainFrame.Batch.anchor(mesh,original.slice(),road);
+  const pos=mesh.geometry.attributes.position.array;
+  for(let i=0;i<6;i++)assert(Math.abs(pos[i]+mesh.position.getComponent(i%3)-original[i])<.001);
+  if(isRoad){
+   assert.equal(road[0]+mesh.position.x,x);
+   for(const riderD of [d-42,d+42]){
+    const riderZ=terrainFrame.depthBase(riderD)-riderD;
+    const local=pos[2]+4480*Math.floor(.5+(riderZ-pos[2])/4480);
+    assert(Math.abs(local-riderZ-(z+riderD))<.001)
+   }
+  }
+ }
+}
+console.log('Distant snow, scenery, relative shadows and adjacent depth windows within 1 mm OK');

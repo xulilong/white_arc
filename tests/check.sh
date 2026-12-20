@@ -23,7 +23,7 @@ mock_storage() {
 }
 (mock_storage; cat src/motion.js src/game.js tests/flowchecks.js) | node
 (mock_storage; cat src/motion.js src/catalog.js src/game.js tests/inventory.js) | node
-(mock_storage; cat src/motion.js src/catalog.js src/game.js src/encounters.js src/stays.js src/wayside.js tests/wayside.js) | node
+(mock_storage; cat src/motion.js src/catalog.js src/game.js src/encounters.js src/stays.js src/wayside.js tests/wayside.js tests/horizon.js) | node
 cat src/motion.js tests/checks.js | node | grep 'OK'
 cat src/motion.js tests/handling.js | node
 cat src/motion.js tests/moretests.js | node

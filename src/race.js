@@ -210,8 +210,8 @@ vec3 snowGlass(vec2 uv,vec3 eye,float sunset){
 rideMat.uniforms.webbing={value:new V()};
 rideMat.vertexShader=colorsGL+'varying vec4 cloth;'+rideMat.vertexShader
  .replace('vec4(position,','vec4(tailored(position),')
- .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);')
- .replace('gl_Position=projectionMatrix*viewMatrix*p;', 'gl_Position=(regionID==4.||regionID==5.||(regionID>=7.&&regionID<9.5))?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*p;');
+ .replace('vpos=p.xyz*mat3(viewMatrix);','vpos=p.xyz*mat3(viewMatrix);cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);')
+ .replace('gl_Position=projectionMatrix*p;', 'gl_Position=(regionID==4.||regionID==5.||(regionID>=7.&&regionID<9.5))?vec4(0.,0.,2.,1.):projectionMatrix*p;');
 rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader
  .replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+');
 rideMat.needsUpdate=true;

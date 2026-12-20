@@ -196,9 +196,9 @@ function whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeySt
  return {lookout,begin,step,settle,clearing,releaseDistance,jumpCue,resumeCue,memory,journal,marks:{LETTER,LENS,LIT,FOX,FAMILY,STARS}}
 }
 
-function whiteArcWayside({inAdventure,trailStories,mountainFolk,meeting,trailJob,takeErrand,journeyStage,quietSlope,stretch,legStart,legSpan,
+function whiteArcWayside({inAdventure,trailStories,mountainFolk,meeting,trailJob,takeErrand,snowHash,journeyStage,quietSlope,stretch,legStart,legSpan,
   centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
-  courierStep,trekStep,canHeal,gain,departLodge,saveBreak}){
+  courierStep,trekStep,canHeal,gain,savedLodge,profile,store,journey}){
 // Optional breaks on the same continuous run. No new terrain RNG, fast
 // travel, wall clock timers or profile progression until the run is settled.
 function roadsideClear(s){
@@ -231,12 +231,24 @@ function closePost(s,accept){
  return true
 }
 const lodgeNames=['松灯驿站','雾松木屋','云海驿站','听雪小屋','星火驿站','北风木屋'];
+// Preserve the six original stops. After them each group of 24 visits
+// uses each place once. All strides are coprime to 24, the even offset
+// prevents adjacent repeats at group joins. No list of visited huts.
+const hutPlaces='晚照 逐星 雪铃 听松 照夜 松岚 云杉 晨雾 月白 霜华 长风 鹿鸣 银枝 初晴 青松 云帆 晴川 飞羽 望月 萤火 望舒 新雪 落霞 追光'.split(' ');
+const hutTypes='驿站 木屋 山舍 小屋 客栈 暖阁 旅舍 小筑'.split(' ');
+function lodgeName(index){
+ if(index<lodgeNames.length)return lodgeNames[index];
+ const n=index-lodgeNames.length,group=Math.floor(n/24),key=snowHash(group,9121);
+ const stride=[5,7,11,13,17,19][key%6];
+ const place=((n%24)*stride+2*((key>>>8)%12))%24;
+ return hutPlaces[place]+hutTypes[(group+snowHash(place,9591))%8]
+}
 // One safe valley in each group of twelve legs. This is deliberately
 // independent of travelling guests, and always upstream of the train cue.
 function lodgeSite(stage){
  if(stage<0||!stretch(stage).rest)return null;
  const span=legSpan(stage),at=legStart(stage)+(stage===4?160:Math.min(span-142,Math.round(span*.54)));
- return {stage,at,name:lodgeNames[Math.floor(stage/12)%lodgeNames.length]}
+ return {stage,at,name:lodgeName(Math.floor(stage/12))}
 }
 function lodgeLane(d){return centerAt(d)+halfAt(d)-2.85}
 function lodgePorch(d){
@@ -355,6 +367,37 @@ function haveSnack(s,food){
  }
 }
 
+function saveBreak(s){
+ const v=s.visit;
+ if(v?.kind!=='hut'||s.finished||s.week!=null||s.hearts<=0)return false;
+ const replacing=!!savedLodge()&&!v.returning;
+ if(replacing&&!v.confirm){
+  v.confirm=true;v.message='已有另一趟存档，再点一次替换';return false
+ }
+ const save=profile(),prev=save.hutStay;
+ const ride={...s,old:blank(),visit:{kind:'hut',stage:v.stage,at:v.at,name:v.name,tea:v.tea,bread:v.bread}};
+ try{
+  save.hutStay=JSON.parse(JSON.stringify({version:1,sport:save.sport,...journey(),ride}));
+  if(savedLodge()&&store())return true
+ }catch{/* A corrupt snapshot must not destroy an earlier break. */}
+ if(prev)save.hutStay=prev;else delete save.hutStay;
+ v.message='保存失败，请检查本机空间后重试';v.confirm=false;return false
+}
+function departLodge(s){
+ const v=s.visit;
+ if(!v||v.kind==='talk')return false;
+ if(v.returning){
+  // Consume on departure, not on preview or on coming back to the lobby.
+  const save=profile(),previous=save.hutStay;
+  delete save.hutStay;
+  if(!store()){
+   save.hutStay=previous;v.message='无法写入存档，请检查空间后重试';return false
+  }
+ }
+ s.visit=null;s.stop=false;s.speed=6;s.slip=0;s.yaw=-.13;s.old=blank();s.safe=Math.max(s.safe,1.1);
+ note(s,'重新出发',s.errand?'继续委托　·　'+s.errand.name:'向左汇入主道',1.5);
+ return true
+}
 function visitChoice(s,key){
  const v=s.visit;
  if(!v)return;
@@ -382,7 +425,7 @@ return {lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,v
 function whiteArcTrailArt({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
   col,dim,snowWhite,white,navy,steel,amber,PI,TWO,mix,smooth,sg,abs,clamp,wildlife,
   snowHash,centerAt,heightAt,halfAt,slopeAt,legAt,chalet,crossingDeck,guestCount,guestPose,attr,sightMarks,sightLane,vapourMat,snowMat,swellHeight,journeyStage,jetTime,episodePos,fractureRate,classCount,quietSlope,appearance,
-  scene,shader,cam,dust,smallDevice,pursuitStart,trailStories,mountainGroup,mountainX,meeting,lodgeSite,lodgeLane,lodgePorch,distanceText,missionRules,routeHint,hutMenu,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
+  scene,shader,cam,dust,smallDevice,depthBase,pursuitStart,trailStories,mountainGroup,mountainX,meeting,lodgeSite,lodgeLane,lodgePorch,distanceText,missionRules,routeHint,hutMenu,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
   activePass,basinOpening,expedition,rand,rockFace,rollerX,scenerySeam,snowSpur,sunsetMetre,trailLand,trailSeam,treeLine,localFeatures}){
 // Each group is owned and disposed by its terrain section. Steering,
 // animation, replays and contact all sample the same guest trajectory.
@@ -1374,8 +1417,8 @@ function alpineVista(b,group,f,emit){
       if(i&&n)idx.push(k-columns-1,k-columns,k,k-columns-1,k,k-1)
      }
     }
-    attr(geo,'position',pos,3);attr(geo,'tint',tint,3);attr(geo,'uv',uv,2);geo.setIndex(idx);
-    const root=new T.Mesh(geo,geoMat);root.frustumCulled=false;group.add(root);
+    attr(geo,'tint',tint,3);attr(geo,'uv',uv,2);geo.setIndex(idx);
+    const root=Batch.anchor(new T.Mesh(geo,geoMat),pos);root.frustumCulled=false;group.add(root);
     parts.push({root,kind:'swell',j:pos});
     for(let m=68;m<=224;m+=4){
      const x=sightLane(3,0,m*.007);
@@ -1464,8 +1507,8 @@ function alpineVista(b,group,f,emit){
  }
  if(radii.length){
   const g=new T.BufferGeometry();
-  attr(g,'position',steam,3);attr(g,'radius',radii,1);
-  group.add(new T.Points(g,vapourMat))
+  attr(g,'radius',radii,1);
+  group.add(Batch.anchor(new T.Points(g,vapourMat),steam))
  }
  const bells=installBells(group,trailStories?.clearing(journeyStage(f.d)));
  wildlife.push({f,base,parts,bells,scenic:true})
@@ -1476,16 +1519,16 @@ function thermalJet(a,red,gold){
 function moveVista({f,parts,base,bells},s){
  if(bells)moveBells(bells,s);
  const p=s.d-base,id=f.id,t=s.t;
- if(id===2&&p> -98&&p<270)snowMat.uniforms.gallery.value=base;
+ if(id===2&&p> -98&&p<270)snowMat.uniforms.gallery.value=base-depthBase(s.d);
  const shade=snowMat.uniforms.contactShade.value;
- vapourMat.uniforms.seconds.value=t;vapourMat.uniforms.pixel.value=appearance.pxh;
+ vapourMat.uniforms.seconds.value=t%1000;vapourMat.uniforms.pixel.value=appearance.pxh;
  for(const {root,kind,j} of parts){
   root.visible=p> -98&&p<270;
   if(!root.visible)continue;
   if(kind==='swell'){
    const attr=root.geometry.attributes.position,v=attr.array;
    for(let i=0;i<v.length;i+=51){
-    const z=-j[i+2]-base,x=sightLane(3,0,t+z*.007),amplitude=swellHeight(t,z);
+    const z=-j[i+2]-base-root.position.z,x=sightLane(3,0,t+z*.007),amplitude=swellHeight(t,z);
     for(let n=i;n<i+51;n+=3){
      const distance=abs(j[n]),crest=smooth(6,.6,distance);
      v[n]=x+j[n];v[n+1]=j[n+1]+amplitude*crest+.032-.065*smooth(5,6,distance)
@@ -1512,7 +1555,7 @@ function moveVista({f,parts,base,bells},s){
    const tilt=attached?Math.atan(slopeAt(d)):0,offset=attached?s.loft+1.08:0;
    root.position.set(x,y+(rotor&&!id?1.8:0)-offset*(1-Math.cos(tilt)),-d+offset*Math.sin(tilt)+(rotor&&id?-4.44:0));
    if(kind==='aircraft'&&abs(x)<12){
-    shade[0]=x+1.15;shade[1]=-d;shade[2]=id?3.8:2.7;shade[3]=.18
+    shade[0]=x+1.15;shade[1]=depthBase(s.d)-d;shade[2]=id?3.8:2.7;shade[3]=.18
    }
    if(kind==='rope')root.rotation.y=attached?-s.yaw:0;
    if(rotor){if(id)root.rotation.z=t*36;else root.rotation.y=t*32}
@@ -1522,7 +1565,7 @@ function moveVista({f,parts,base,bells},s){
    const m=sightMarks[j],x=sightLane(id,j,t+(id===3?m*.007:0));
    root.position.set(x,heightAt(base+m)+(id===6?1.23+.61*Math.sin(t*3+j):id===4?4.28:id===11?.11*abs(Math.sin(t*5+j)):.04),-base-m);
    if(kind==='target'&&(id===11||id===2||id===6)&&m-p> -14&&m-p<41){
-    shade[0]=x;shade[1]=-base-m;shade[2]=id===6?.61:id===2?1.73:1.13;shade[3]=.39
+    shade[0]=x;shade[1]=depthBase(s.d)-base-m;shade[2]=id===6?.61:id===2?1.73:1.13;shade[3]=.39
    }
    if(id===11){
     const v=Math.cos(t*.86+j*2.4),ang=PI*smooth(.27,-.27,v);
@@ -2043,7 +2086,10 @@ function buildLodge(section,site,from,to){
  const {at}=site;
  if(at<from||at-176>=to)return;
  const b=new Batch(),blue=col(0x095596),cyan=col(0x20eef4),gold=col(0xffc458);
- const wood=col(0x64392c),pine=col(0x132538);
+ // Wayfinding stays blue. Window lights, porch trim and the roofline
+ // belong to this particular stop even when rebuilt on a resumed run.
+ const variant=site.stage<72?0:snowHash(site.stage,7819);
+ const wood=col([0x64392c,0x753830,0x334953,0x885734][variant%4]),pine=col(0x132538);
  function sign(d,x,lift,r,exit){
   const y=heightAt(d)+lift,z=-d;
   b.box(x,y-4,z,.15,4.2,.15,pine);
@@ -2083,7 +2129,8 @@ function buildLodge(section,site,from,to){
  }
  if(at>=from&&at<to){
   const x=lodgePorch(at),y=heightAt(at),z=-at;
-  chalet(b,()=>{},x+4.15,y-.21,z-9,9.25,1,4.91,Array(16).fill(true));
+  const lamps=Array.from({length:16},(_,i)=>i%3===0||!(variant&(1<<(i+5))));
+  chalet(b,()=>{},x+4.15,y-.21,z-9,9.25,1,4.91+(variant>>>2)%4*.51,lamps);
   for(let j=0;j<4;j++)b.box(x+.76,y-.33+j*.118,z-4.94+j*.39,3,.45,.52,wood,-3);
   for(const k of [-1,1]){
    b.box(x+.76+k*1.55,y-.4,z-3.76,.19,2.94,.19,wood);
@@ -2394,6 +2441,29 @@ function moveCrossing({root,f},s){
 
 // Independent snow surfaces on either side of the rock spine. Their far
 // ends are 76 m apart. Only the selected one leads into the next valley.
+function projectSlope(points,from,to,stride=12){
+ if(!localFeatures().some(f=>f.kind==='fork'&&f.d+25<to+96&&f.d+25+forkRun>from-90)){
+  const delta=mountainX(from);
+  if(delta)for(let i=0;i<points.length;i+=3)points[i]+=delta;
+  return
+ }
+ // Indexed surfaces (round pylons, rocks) can end on any vertex.
+ if(points.length%stride)stride=3;
+ // Classify complete quads, so a trunk or the rim of a jump never straddles
+ // two charts. Outside the short fork, a whole buffer is a rigid translation.
+ for(let i=0;i<points.length;i+=stride){
+  const d=-points[i+2],z=fanOf(d);
+  let lane=0;
+  if(z||stride>3&&fanOf(-points[i+5])){
+   const x=stride===3?points[i]:(points[i]+points[i+3]+points[i+6]+points[i+9])*.25;
+   lane=x>2?1:d>=4320&&x< -6?-2:-1
+  }
+  for(let j=i;j<i+stride;j+=3){
+   const u=-points[j+2],v=fanOf(u);
+   points[j]+=v?mountainX(u-v+forkChoice-1)+(lane||-1)*forkFan(v):mountainX(u)
+  }
+ }
+}
 function splitSnow(from,to,pos,spec,tints,idx){
  const features=localFeatures();
  for(let d=from+1;d<=to;d++){
@@ -3627,5 +3697,5 @@ function renderWayside(s,render,{showTerrain,changeHorizon,adventureVista,animat
  }
 }
 
-return {updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}
+return {projectSlope,updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}
 }

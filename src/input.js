@@ -13,7 +13,12 @@ function setupCourse(){
 for(let b of document.querySelectorAll('#feelbar button'))b.onclick=()=>{feel=save.feel=Number(b.dataset.feel);commit();for(let a of document.querySelectorAll('#feelbar button'))a.classList.toggle('sel',a===b)};
 let touchUI=smallDevice||innerWidth<=670;
 document.body.classList.toggle('touch',touchUI);$('touch').hidden=!touchUI;
-const key=k=>+pressed.has(k),strtime=t=>{const cs=Math.round(t*100+1e-8);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')};
+const key=k=>+pressed.has(k),strtime=t=>{
+ const cs=Math.round(t*100+1e-8);
+ if(cs<360000)return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0');
+ const h=Math.floor(cs/360000),days=Math.floor(h/24);
+ return (days?days+' 天 ':'')+[h%24,Math.floor(cs/6000)%60,Math.floor(cs/100)%60].map(n=>String(n).padStart(2,'0')).join(':')
+};
 const ui=(id,text)=>{let el=$(id);if(el.textContent!==String(text))el.textContent=text};
 const vis=(id,show)=>{if($(id).hidden===!!show)$(id).hidden=!show};
 // Build these adventure controls with the engine, off the boot page.

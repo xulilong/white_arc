@@ -196,7 +196,7 @@ function readChallenge(hash,w){
  try{
   const [week,name,d,bends,air]=JSON.parse(decodeURIComponent(hash.slice(6)));
   if(w===week&&typeof name==='string'&&name.trim()&&name.length<=12&&
-     [d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8)&&
+     [d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0)&&
      bends<=3*(1+Math.floor(d/sector))+Number(d>=sector+260)&&air<=d+1)
    return {name,d,bends,air}
  }catch{}

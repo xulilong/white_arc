@@ -405,7 +405,14 @@ const itinerariesByName=[
  {name:'云海悬道',land:[11,5,8,1,7,2],next:[4,1]},
  {name:'极光秘境',land:[0,2,9,10,8,7],next:[2,5]}
 ];
-const trailHistory=[];
+// The first choice keys the story decks. Each later fork contains its own
+// absolute origin, drop and chained seed. Keep 48 recent forks so even a
+// 50 km reverse seek can reconstruct its 64-leg chime history.
+const trailHistory=[],roadWindow=48;
+function rememberRoad(road){
+ trailHistory.push(road);
+ if(trailHistory.length>roadWindow+1)trailHistory.splice(1,trailHistory.length-roadWindow-1)
+}
 let villageHistory=[],trailStories;
 let terrainDirtyFrom=Infinity;
 function routeAt(d){
@@ -486,7 +493,7 @@ function chooseTrail(s,z){
  const grade=[-.009,.017,-.012,.002,.012,.022,.007][id];
  const drop=[-3,8,-2,3,6,8,4][id];
  const origin=mountainX(at-forkRun),base=existing?routeDrop(existing,at):0;
- trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,grade,base,origin});
+ rememberRoad({at,id,stage,key,land,lane:s.branch,drop,grade,base,origin});
  // Invalidate only unseen geometry beyond the entrance. Do not reseed
  // history or move objects the rider is already approaching.
  terrainDirtyFrom=Math.min(terrainDirtyFrom,Math.floor(at/80)*80);
@@ -809,7 +816,14 @@ const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',
 // Keep the familiar opening and the weekly seed. Further out, kilometres are
 // real metres: never scale take-off distances, trigger windows or gravity.
 // Bounded boundary jitter permits O(1) seeking without building past terrain.
-const sector=360;
+// One million kilometres is a seed interval, not a finish line. Derive
+// each seed from the absolute location where that piece starts. A fork,
+// a valley or an event straddling the boundary never changes underfoot.
+const sector=360,worldSpan=1_000_000_000;
+function worldMix(d){
+ const region=Math.floor(d/worldSpan);
+ return region>0?Math.imul(region,0x6d2b79f5):0
+}
 function legStart(i){
  return i<=12?i*sector:4320+(i-12)*436+snowHash(i,731)%113-56
 }
@@ -851,7 +865,7 @@ function routePlan(block){
  if(itineraries.has(block))return itineraries.get(block);
  const order=[0,1,2,3,4,5],height=[0];
  if(block){
-  let hash=(journeySeed^(routeAt(legStart(block*6))?.key||0)^Math.imul(block,2654435761))>>>0;
+  let hash=(journeySeed^worldMix(legStart(block*6))^(routeAt(legStart(block*6))?.key||0)^Math.imul(block,2654435761))>>>0;
   for(let i=5;i>1;i--){
    hash=(Math.imul(hash,1664525)+1013904223)>>>0;
    const j=1+hash%i;
@@ -1392,7 +1406,12 @@ function forkStep(s,prev){
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
 const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
-const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
+function distanceText(d){
+ const m=Math.floor(d);
+ if(m<1000000)return m.toLocaleString('en-US')+' m';
+ const km=Math.floor(m/1000),rest=m%1000;
+ return km.toLocaleString('en-US')+(rest?'.'+String(rest).padStart(3,'0'):'')+' km'
+}
 function bestText(s){
  const gap=(s.previousBest||0)-Math.floor(s.d);
  if(s.pbFlash&&s.t-s.pbFlash<2.2&&!quietSlope(s.d))return '新纪录  '+distanceText(s.d);
@@ -1413,6 +1432,9 @@ const journeySign=stage=>((journeySeed>>>(stage%24))&1)?1:-1;
 // No per-frame randomness or elapsed-time difficulty. The week uses one seed.
 function snowHash(i,salt=0){
  let h=journeySeed^Math.imul(i+37,0x9e3779b1)^Math.imul(salt+5,0x85ebca6b);
+ // Math.imul uses only the low 32 bits. Keep distant metre and stage
+ // addresses distinct after crossing the unsigned 32-bit boundary.
+ if(i>=4294967296)h^=Math.imul(Math.floor(i/4294967296),0x27d4eb2d);
  h=Math.imul(h^(h>>>16),0x7feb352d);
  h=Math.imul(h^(h>>>15),0x846ca68b);
  return (h^(h>>>16))>>>0
@@ -1448,7 +1470,7 @@ function expeditionDraw(index,kind){
  return (first+stride*order[slot])%12
 }
 function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
- const path=routeAt(legStart(stage)),h=snowHash(stage,path?.key||0),lap=Math.floor(stage/6),slot=stage%6;
+ const base=legStart(stage),path=routeAt(base),h=snowHash(stage,(path?.key||0)^worldMix(base)),lap=Math.floor(stage/6),slot=stage%6;
  // A ridge lets go above an open valley. On alternate loops the ice
  // and wolves take this route instead. Vary the approach on every visit.
  const role=roles[slot],late=stage>=12;
@@ -1583,7 +1605,7 @@ function extendJourney(d){
  while(legStart(journeyNext)<=d+780){
   const stage=journeyNext++,base=legStart(stage),zone=wildZone(base),shape=stretch(stage);
   const path=routeAt(base);
-  let hash=((journeySeed^(path?.key||0))+Math.imul(stage,2654435761))>>>0;
+  let hash=((journeySeed^worldMix(base)^(path?.key||0))+Math.imul(stage,2654435761))>>>0;
   const draw=()=>((hash=(Math.imul(hash,1664525)+1013904223)>>>0)/4294967296);
   const side=draw()<.5?-1:1;
   function place(at,kind,r,off=0,extra={}){

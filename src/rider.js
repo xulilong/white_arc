@@ -39,11 +39,11 @@ function installRider({rig,gear,shape,prefix}){
 }
 installRider(initialRig);
 let rideMat=shader(`attribute vec3 shade;varying vec3 c;varying vec3 vpos;uniform float lumi;
-void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
+void main(){vec4 p=modelViewMatrix*vec4(position,1.);vpos=p.xyz*mat3(viewMatrix);
  c=(shade*vec3(.96,.998,1.05))*lumi;
- gl_Position=projectionMatrix*viewMatrix*p;}`,`
+ gl_Position=projectionMatrix*p;}`,`
  uniform vec4 arcAir;varying vec3 c;varying vec3 vpos;
- void main(){vec3 n=normalize(cross(dFdx(vpos),dFdy(vpos)));vec3 e=normalize(cameraPosition-vpos);
+ void main(){vec3 n=normalize(cross(dFdx(vpos),dFdy(vpos)));vec3 e=normalize(-vpos);
  float rim=pow(max(0.,1.-abs(dot(n,e))),2.4);
  vec3 z=c+vec3(.049,.091,.12)*rim*max(0.,dot(n,vec3(.31,.78,-.49)));
  float key=clamp(dot(n,vec3(.50,.65,-.57)),0.,1.);
@@ -62,9 +62,9 @@ void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
 const mount=new T.Group(),actor=new T.Mesh(riderGeo,rideMat);
 actor.rotation.order='YXZ';actor.frustumCulled=false;mount.add(actor);scene.add(mount);
 const shTarget=new T.WebGLRenderTarget(smallDevice?192:320,smallDevice?192:320,{depthBuffer:false}),shScene=new T.Scene(),shCam=new T.Camera();
-const shActor=new T.Mesh(riderGeo,shader(`uniform vec3 root;uniform vec4 arcAir;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz-root;
+const shActor=new T.Mesh(riderGeo,shader(`uniform vec4 arcAir;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz;
  gl_Position=vec4((d.xz+mix(vec2(.89,.52),vec2(-1.2,.96),arcAir.x)*d.y)*.38,0.,1.);}`,`
- void main(){gl_FragColor=vec4(1.);}`,{root:new V()},{depthTest:false,depthWrite:false}));
+ void main(){gl_FragColor=vec4(1.);}`,{},{depthTest:false,depthWrite:false}));
 shActor.frustumCulled=false;shActor.matrixAutoUpdate=false;shScene.add(shActor);
 snowMat.uniforms.mask={value:shTarget.texture};
 snowMat.fragmentShader=snowMat.fragmentShader.replace('uniform sampler2D grain;','uniform sampler2D grain;uniform sampler2D mask;').replace('c=mix(c,vec3(.29',`
@@ -262,9 +262,12 @@ function animatePlayer(s,dt,ready){
  mount.updateMatrixWorld(true);
  if(ready&&screenMode==='fit'&&kitTab&&rack?.zoom&&rack.face)framePortrait(portrait?0:.54);
  rideMat.uniforms.lumi.value=1.05+.051*Math.sin(s.d*.224+s.x*.06)+.015*Math.sin(.67*s.d);
- shActor.matrix.copy(actor.matrixWorld);shActor.matrixWorldNeedsUpdate=true;shActor.material.uniforms.root.value.copy(mount.position);
+ shActor.matrix.copy(actor.matrixWorld);
+ const shPose=shActor.matrix.elements;
+ shPose[12]-=mount.position.x;shPose[13]-=mount.position.y;shPose[14]-=mount.position.z;
+ shActor.matrixWorldNeedsUpdate=true;
  renderer.setRenderTarget(shTarget);renderer.setClearColor(0);renderer.render(shScene,shCam);renderer.setRenderTarget(null);
- snowMat.uniforms.rider.value.set(s.x+pivotX,Math.exp(-s.loft*5),-s.d+pivotZ);snowMat.uniforms.shadowAxis.value.set(Math.cos(yaw),Math.sin(yaw),0);
+ snowMat.uniforms.rider.value.set(s.x+pivotX,Math.exp(-s.loft*5),-s.d+pivotZ+(matchType==='adventure'?depthBase(s.d):0));snowMat.uniforms.shadowAxis.value.set(Math.cos(yaw),Math.sin(yaw),0);
  // The beam follows the rider's travel, never a spin of the board.
  snowMat.uniforms.headlamp.value.set(Math.sin(s.yaw),-Math.cos(s.yaw),ready||s.fall?0:Math.exp(-s.loft*.25));
 }
@@ -299,13 +302,13 @@ const furrow=new Float32Array(4*ns);
 for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
 streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
 let markMat=shader(`attribute float lip;attribute vec2 imprint;varying vec3 world,profile;
- void main(){profile=vec3(lip,imprint);world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+ void main(){profile=vec3(lip,imprint);vec4 p=modelViewMatrix*vec4(position,1.);world=vec3(position.x,p.z,position.z);gl_Position=projectionMatrix*p;}`,`
  uniform sampler2D grain;uniform vec4 arcAir;varying vec3 world,profile;
  void main(){
   float edge=profile.x,rub=profile.y,pressure=profile.z;
   float ridge=texture2D(grain,world.xz*.012).r-.5;
   float q=abs(edge);
-  float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
+  float fade=1.-smoothstep(6.,26.,abs(world.y));
   if(rub>=0.){
    // The base compresses a soft patch. Rolling onto steel deepens the
    // shaded cut and piles a little displaced snow outside the turn.
@@ -370,8 +373,8 @@ function makeSnowFan(){
   mesh.visible=linked=false;head=carry=0;
   for(const v of slots)v.age=1
  }
- function update(s,dt,x,d,dir,side,contact,load,origin=0){
-  mesh.position.x=-origin;
+ function update(s,dt,x,d,dir,side,contact,load,origin=0,base={x:0,y:0,z:0}){
+  mesh.position.set(base.x-origin,base.y,base.z);
   if(dt<=0)return;
   const length=linked?Math.hypot(x-priorX,d-priorD):0;
   if(!contact||length>3.8||d<priorD-.25)carry=0;
@@ -402,7 +405,7 @@ function makeSnowFan(){
    const alpha=(.17+.49*v.load)*(1-smooth(.11,1,t))*smooth(0,.072,t);
    const px=v.x+a*v.dx,py=v.y+a*(v.up-4.95*a),pz=-v.d+a*v.dz;
    for(let j=4*n;j<4*n+4;j++){
-    xyz[3*j]=px;xyz[3*j+1]=py;xyz[3*j+2]=pz;
+    xyz[3*j]=px-base.x;xyz[3*j+1]=py-base.y;xyz[3*j+2]=pz-base.z;
     shape[4*j]=r;shape[4*j+1]=alpha;shape[4*j+2]=v.side*.41;shape[4*j+3]=v.salt
    }
    n++
@@ -412,8 +415,26 @@ function makeSnowFan(){
  }
  return {reset,update}
 }
-const snowFan=makeSnowFan();
+const snowFan=makeSnowFan(),sprayBase={x:0,y:0,z:0};
+// Move surviving particle and edge samples together on a window change.
+// OldTrack remains in doubles so a turn can straddle two windows.
+function pinSpray(d,origin){
+ const z=d>4096?-Math.floor(d/256)*256:0;
+ if(z===sprayBase.z)return;
+ const x=z?Math.trunc(origin/128)*128:0,y=z?Math.trunc(heightAt(d)/128)*128:0;
+ for(const a of [ribbon,snowPts])for(let i=0;i<a.length;i+=3){
+  a[i]+=sprayBase.x-x;a[i+1]+=sprayBase.y-y;a[i+2]+=sprayBase.z-z
+ }
+ Object.assign(sprayBase,{x,y,z});streakGeom.attributes.position.needsUpdate=true
+}
+function deposit(points,i){
+ for(let j=0;j<points.length;j+=3){
+  points[j]-=sprayBase.x;points[j+1]-=sprayBase.y;points[j+2]-=sprayBase.z
+ }
+ ribbon.set(points,i)
+}
 function clearParticles(){
+ sprayBase.x=sprayBase.y=sprayBase.z=0;
  snowFan.reset();ribbon.fill(0);trackProfile.fill(-1);life.fill(0);
  oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;
  streakGeom.attributes.imprint.needsUpdate=streakGeom.attributes.position.needsUpdate=true
@@ -432,12 +453,13 @@ function snowFX(s,dt,ready){
  // Imprints and spray are deposited in mountain coordinates. Match the
  // terrain's floating origin, including when a replay seeks to another fork.
  const origin=matchType==='adventure'?mountainX(s.d):0;
- track.position.x=powder.position.x=-origin;
+ pinSpray(s.d,origin);
+ track.position.set(sprayBase.x-origin,sprayBase.y,sprayBase.z);powder.position.copy(track.position);
  const x=s.x+origin-.46*sinDir+offset*(alpineMode?1:cosDir);
  const d=s.d-.46*cosDir-(alpineMode?0:offset*sinDir);
  const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
  const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
- snowFan.update(s,dt,x,d,dir,side,contact,load,origin);
+ snowFan.update(s,dt,x,d,dir,side,contact,load,origin,sprayBase);
  if(contact){
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
@@ -457,11 +479,11 @@ function snowFX(s,dt,ready){
      const spacing=.16+.038*abs(s.edge)+.103*clamp(s.old?.y||0)*(1-smooth(4,10,s.speed));
      for(const side of [-1,1]){
       const dx=side*spacing*cosDir,dz=side*spacing*sinDir,dy=-dz*slopeAt(d);
-      ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
+      deposit([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
      }
     }else{
      const i=trackN++%ns,j=i*8;
-     ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*12);
+     deposit([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*12);
      trackProfile[j]=trackProfile[j+2]=oldTrack[6];
      trackProfile[j+1]=trackProfile[j+3]=oldTrack[7];
      trackProfile[j+4]=trackProfile[j+6]=rub;
@@ -476,7 +498,7 @@ function snowFX(s,dt,ready){
   emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
   while(emitAcc>=1){
    emitAcc--;let i=(pIndex++%snowN),j=i*3;
-   snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
+   snowPts[j]=x-sprayBase.x+(rand()-.5)*.16;snowPts[j+1]=-sprayBase.y+heightAt(d)+.025;snowPts[j+2]=-sprayBase.z-d+rand()*.18;
    if(alpineMode){
     const track=(i%2?1:-1)*(.16+.038*bite);
     snowPts[j]+=track*cosDir;snowPts[j+2]+=track*sinDir
@@ -495,7 +517,7 @@ function snowFX(s,dt,ready){
   const n=flakes*dt*(lowQuality?82:174);
   for(let k=0;k<n&&k+rand()<n;k++){
    const i=pIndex++%snowN,j=i*3,p=s.d+rand()*23;
-   snowPts[j]=s.x+origin+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
+   snowPts[j]=s.x+origin-sprayBase.x+(rand()-.5)*19;snowPts[j+1]=-sprayBase.y+heightAt(p)+2.4+rand()*7;snowPts[j+2]=-sprayBase.z-p;
    snowVers[j]=wind*7+rand()-.5;snowVers[j+1]=-rand()*.9;snowVers[j+2]=rand();
    sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
   }
@@ -503,7 +525,7 @@ function snowFX(s,dt,ready){
  if(s.hunt==='slide'&&!ready&&dt>0){
   for(let k=0;k<dt*(lowQuality?380:710);k++){
    const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
-   snowPts[j]=s.x+origin+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
+   snowPts[j]=s.x+origin-sprayBase.x+sign*(.88+rand()*3);snowPts[j+1]=-sprayBase.y+heightAt(s.d)+rand()*2.7;snowPts[j+2]=-sprayBase.z-s.d+rand()*3;
    snowVers[j]=sign*rand()*3;snowVers[j+1]=rand()*5;snowVers[j+2]=-s.speed;
    life[i]=.18+rand()*.31;sSize[i]=.03+rand()*.13
   }
@@ -653,7 +675,7 @@ function cameraFollow(s,dt,mode,instant){
   cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
  }
  viewRoll=mix(viewRoll,-(.046+.027*bank)*s.edge,instant?1:f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
- mountainFlow[0]=s.t||0;
+ mountainFlow[0]=(s.t||0)%10000;
  mountainFlow[1]=1.18*mountainFlow[0]+1.6*Math.sin(mountainFlow[0]*.28);
  if(matchType==='adventure')changeHorizon(adventureVista(s.d),true);
  showTerrain(s.d);

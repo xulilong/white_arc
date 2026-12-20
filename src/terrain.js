@@ -222,13 +222,15 @@ function makeRange(){
 const farPeaks=makeRange();
 const groundVS=`
  attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec4 road;varying float dist;
- void main(){wp=position;road=specs;wp.x+=modelMatrix[3].x;road.x+=modelMatrix[3].x;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
+ void main(){wp=position;road=specs;wp.x+=modelMatrix[3].x;road.x+=modelMatrix[3].x;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);wp.y=abs(dot(p.xyz,viewMatrix[1].xyz))/max(.001,length(p.xyz));dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
  varying vec3 wp,albedo;varying vec4 road;varying float dist;
  uniform vec2 drift;uniform vec4 arcAir,contactShade;uniform float gallery,backcountry;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
  float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
  void main(){
  float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
+ // Resolve neighbouring depth windows against the player's current one.
+ float localZ=wp.z+(backcountry>.99?4480.*floor(.5+(rider.z-wp.z)/4480.):0.);
  float near=1.-smoothstep(7.,54.,dist);
  // Lights alternate on either side. Cross their falloff through the middle.
  float left=abs(mod(d+14.,28.)-14.);
@@ -275,7 +277,7 @@ const groundFS=`
   c=mix(c,powder,drift);
  }
  float ice=(1.-step(.5,theme))*smoothstep(869.5,870.5,d)*(1.-smoothstep(1169.5,1170.5,d))*(1.-smoothstep(4.68,5.02,abs(dx)+h*1.9));
- vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
+ vec2 band=vec2(abs(-localZ-frostA.x),abs(-localZ-frostB.x));
  vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.081*sin(d*.91)+h*1.8;
  vec2 coat=(1.-smoothstep(vec2(17.68),vec2(18.32),band))*(1.-smoothstep(vec2(4.01),vec2(4.39),edgeIce));
  float bank=road.z< -4.99?smoothstep(-5.22,-4.78,dx+h*1.9):1.-smoothstep(-.22,.22,abs(dx)-road.y*${iceShoulder}+h*2.);
@@ -286,8 +288,7 @@ const groundFS=`
   vec2 iceP=vec2(x,d);
   float ripple=noise2(iceP*.77)+.17*noise2(iceP*2.4);
   float cloud=noise2(iceP*1.23+.6*ripple);
-  vec3 eye=normalize(cameraPosition-wp);
-  float grazing=1.-clamp(abs(eye.y)+h*.31,.0,1.);
+  float grazing=1.-clamp(wp.y+h*.31,.0,1.);
   float vein=abs(ripple+.39*cloud-.078);
   float fissure=1.-smoothstep(.004,.014+min(.03,fwidth(vein)),vein);
   float fine=1.-smoothstep(.003,.016,abs(cloud+.085*ripple));
@@ -304,7 +305,7 @@ const groundFS=`
  c=mix(c,bankLight,piled);
  c+=.055*exp(-abs(windrow+1.15)*3.6)*near;
  c*=1.-.27*smoothstep(.6,13.,ex);
- vec2 rel=wp.xz-rider.xz;float proj=dot(rel,shadowAxis.xy);vec2 vv2=vec2(proj,dot(rel,vec2(-shadowAxis.y,shadowAxis.x)));
+ vec2 rel=vec2(wp.x,localZ)-rider.xz;float proj=dot(rel,shadowAxis.xy);vec2 vv2=vec2(proj,dot(rel,vec2(-shadowAxis.y,shadowAxis.x)));
  c*=1.-.36*exp(-dot(vv2*vec2(3.5,1.55),vv2*vec2(3.5,1.55)))*rider.y;
  c=mix(c,vec3(.29,.52,.736),smoothstep(14.,211.,dist)*.9);
  if(palette>.5&&palette<1.5)c=c*vec3(1.08,.969,.927)+vec3(.128,.02,0.)*pool;
@@ -359,13 +360,13 @@ const groundFS=`
  }
  snow=mix(snow,vec3(.658,.785,.89),arcAir.z*smoothstep(21.,122.,dist));
  if(gallery>0.){
-  float m=d-gallery;
+  float m=-localZ-gallery;
   float roof=smoothstep(71.,88.,m)*(1.-smoothstep(212.,231.,m))*smoothstep(-4.,-2.,x);
   float well=pow(abs(cos((m-96.)*.05712)),12.);
   snow*=mix(vec3(1.),vec3(.39,.58,.78)+well*vec3(.18,.22,.2),roof);
  }
  if(contactShade.z>0.){
-  vec2 q=(wp.xz-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
+  vec2 q=(vec2(wp.x,localZ)-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
   snow*=1.-contactShade.w*exp(-dot(q,q));
  }
  // Blue skylight in the hollows and warm glints on the windward crest.
@@ -607,7 +608,24 @@ function labelTex(type){
  let tex=new T.CanvasTexture(c);tex.anisotropy=6;return surface(tex);
 }
 const logoMat=labelTex('WHITE  ARC'),endMat=labelTex('FINISH'),midMat=labelTex('WHITE  ARC');
+// Keep 80 m sections and the 28 m lamp rhythm aligned. Only the
+// GPU sees this short depth range. The simulation always uses metres.
+const depthBase=d=>d>=8960?(Math.floor(d/4480)-1)*4480:0;
 class Batch{
+ // Three composes modelView in doubles. Move absolute metres onto the
+ // node BEFORE converting the vertex buffer to single precision.
+ static anchor(node,points,road){
+  if(points[2]<-4096&&road!==false){
+   const x=Math.trunc(points[0]/128)*128,y=Math.trunc(points[1]/128)*128;
+   const z=road?-depthBase(-points[2]):Math.trunc(points[2]/128)*128;
+   for(let i=0;i<points.length;i+=3){
+    points[i]-=x;points[i+1]-=y;points[i+2]-=z;
+    if(road)road[i/3*4]-=x
+   }
+   node.position.set(x,y,z)
+  }
+  attr(node.geometry,'position',points,3);return node
+ }
  constructor(){this.pos=[];this.rgb=[];this.uv=[];this.idx=[]}
  q(a,b,c,d,t,u=0,k=1,bottom=0,top=1){
   let off=this.pos.length/3;this.pos.push(...a,...b,...c,...d);this.uv.push(u,bottom,k,bottom,k,top,u,top);this.rgb.push(...t,...t,...t,...t);
@@ -630,8 +648,8 @@ class Batch{
  }
  build(mat,group){
   if(!this.pos.length)return;
-  let g=new T.BufferGeometry();attr(g,'position',this.pos,3);attr(g,'tint',this.rgb,3);attr(g,'uv',this.uv,2);g.setIndex(this.idx);
-  let mesh=new T.Mesh(g,mat);group.add(mesh);return mesh;
+  let g=new T.BufferGeometry();attr(g,'tint',this.rgb,3);attr(g,'uv',this.uv,2);g.setIndex(this.idx);
+  let mesh=Batch.anchor(new T.Mesh(g,mat),this.pos);group.add(mesh);return mesh;
  }
 }
 const chunks=[],snowWhite=col(0xd5e9ff),white=[1,1,1],navy=col(0x0b2437),steel=col(0x33516c),amber=col(0xffaf60);let mint=col(0x68faff);
@@ -1090,29 +1108,6 @@ function fanOf(d){
  const z=forkMetre(d);
  return z>forkChoice&&z<=forkChoice+forkRun?z:0
 }
-function projectSlope(points,from,to,stride=12){
- if(!features.some(f=>f.kind==='fork'&&f.d+25<to+96&&f.d+25+forkRun>from-90)){
-  const delta=mountainX(from);
-  if(delta)for(let i=0;i<points.length;i+=3)points[i]+=delta;
-  return
- }
- // Indexed surfaces (round pylons, rocks) can end on any vertex.
- if(points.length%stride)stride=3;
- // Classify complete quads, so a trunk or the rim of a jump never straddles
- // two charts. Outside the short fork, a whole buffer is a rigid translation.
- for(let i=0;i<points.length;i+=stride){
-  const d=-points[i+2],z=fanOf(d);
-  let lane=0;
-  if(z||stride>3&&fanOf(-points[i+5])){
-   const x=stride===3?points[i]:(points[i]+points[i+3]+points[i+6]+points[i+9])*.25;
-   lane=x>2?1:d>=4320&&x< -6?-2:-1
-  }
-  for(let j=i;j<i+stride;j+=3){
-   const u=-points[j+2],v=fanOf(u);
-   points[j]+=v?mountainX(u-v+forkChoice-1)+(lane||-1)*forkFan(v):mountainX(u)
-  }
- }
-}
 function mountainGroup(parent,d){
  const shift=matchType==='adventure'?mountainX(d):0;
  if(!shift)return parent;
@@ -1154,7 +1149,7 @@ function makeSection(from,to){
   }
  }
  if(wild)splitSnow(from,to,pos,spec,tints,idx);
- attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
+ const sheetMesh=Batch.anchor(new T.Mesh(grid,snowMat),pos,wild?spec:false);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(sheetMesh);
  if(wild){
   wildBanks(main,trees,from,to,emit,group);
   // A familiar departure point before the valley turns wild. No objects
@@ -1403,8 +1398,8 @@ function makeSection(from,to){
  }
  pineShadows(trees,group,wild);
  main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
- let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
- group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
+ let gl=new T.BufferGeometry();attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
+ group.add(Batch.anchor(new T.Points(gl,glowMat),lights));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
 }
 
 // Keep the terrain random sequence independent of the rider's snow spray.
@@ -1452,7 +1447,7 @@ function showTerrain(d,scouting=false){
   while(wildlife[0]?.f.d<d-540)wildlife.shift();
   let i=0;
   for(const f of features)if(f.kind==='ice'&&f.d>d-23){
-   snowMat.uniforms[i?'frostB':'frostA'].value.set(f.d,f.off,0);if(++i===2)break
+   snowMat.uniforms[i?'frostB':'frostA'].value.set(f.d-depthBase(d),f.off,0);if(++i===2)break
   }
   if(i<2)snowMat.uniforms.frostB.value.set(-500,0,0);
   if(!i)snowMat.uniforms.frostA.value.set(-500,0,0)

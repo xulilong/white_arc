@@ -392,7 +392,11 @@ const itinerariesByName=[
 {name:'云海悬道',land:[11,5,8,1,7,2],next:[4,1]},
 {name:'极光秘境',land:[0,2,9,10,8,7],next:[2,5]}
 ];
-const trailHistory=[];
+const trailHistory=[],roadWindow=48;
+function rememberRoad(road){
+trailHistory.push(road);
+if(trailHistory.length>roadWindow+1)trailHistory.splice(1,trailHistory.length-roadWindow-1)
+}
 let villageHistory=[],trailStories;
 let terrainDirtyFrom=Infinity;
 function routeAt(d){
@@ -463,7 +467,7 @@ s.routeName=card.name;
 const grade=[-.009,.017,-.012,.002,.012,.022,.007][id];
 const drop=[-3,8,-2,3,6,8,4][id];
 const origin=mountainX(at-forkRun),base=existing?routeDrop(existing,at):0;
-trailHistory.push({at,id,stage,key,land,lane:s.branch,drop,grade,base,origin});
+rememberRoad({at,id,stage,key,land,lane:s.branch,drop,grade,base,origin});
 terrainDirtyFrom=Math.min(terrainDirtyFrom,Math.floor(at/80)*80);
 const resume=legStart(stage+1);
 if(stage===2||stage===8){
@@ -757,7 +761,11 @@ note(s,passageNames[a.id]+'　✓',s.passStreak+' 连胜　·　雪币 +'+coins,
 }
 
 const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星',aid:'急救包'};
-const sector=360;
+const sector=360,worldSpan=1_000_000_000;
+function worldMix(d){
+const region=Math.floor(d/worldSpan);
+return region>0?Math.imul(region,0x6d2b79f5):0
+}
 function legStart(i){
 return i<=12?i*sector:4320+(i-12)*436+snowHash(i,731)%113-56
 }
@@ -794,7 +802,7 @@ function routePlan(block){
 if(itineraries.has(block))return itineraries.get(block);
 const order=[0,1,2,3,4,5],height=[0];
 if(block){
-let hash=(journeySeed^(routeAt(legStart(block*6))?.key||0)^Math.imul(block,2654435761))>>>0;
+let hash=(journeySeed^worldMix(legStart(block*6))^(routeAt(legStart(block*6))?.key||0)^Math.imul(block,2654435761))>>>0;
 for(let i=5;i>1;i--){
 hash=(Math.imul(hash,1664525)+1013904223)>>>0;
 const j=1+hash%i;
@@ -1294,7 +1302,12 @@ s.souvenirs|=8;collectSupply(s,'rush');gain(s,30);note(s,'峡谷飞越','补给�
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
 const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
-const distanceText=d=>Math.floor(d).toLocaleString('en-US')+' m';
+function distanceText(d){
+const m=Math.floor(d);
+if(m<1000000)return m.toLocaleString('en-US')+' m';
+const km=Math.floor(m/1000),rest=m%1000;
+return km.toLocaleString('en-US')+(rest?'.'+String(rest).padStart(3,'0'):'')+' km'
+}
 function bestText(s){
 const gap=(s.previousBest||0)-Math.floor(s.d);
 if(s.pbFlash&&s.t-s.pbFlash<2.2&&!quietSlope(s.d))return '新纪录  '+distanceText(s.d);
@@ -1313,6 +1326,7 @@ const middleBend=stage=>stage<2?212:[204,212,220][((journeySeed>>>4)+stage*7)%3]
 const journeySign=stage=>((journeySeed>>>(stage%24))&1)?1:-1;
 function snowHash(i,salt=0){
 let h=journeySeed^Math.imul(i+37,0x9e3779b1)^Math.imul(salt+5,0x85ebca6b);
+if(i>=4294967296)h^=Math.imul(Math.floor(i/4294967296),0x27d4eb2d);
 h=Math.imul(h^(h>>>16),0x7feb352d);
 h=Math.imul(h^(h>>>15),0x846ca68b);
 return (h^(h>>>16))>>>0
@@ -1345,7 +1359,7 @@ const pos=order.findIndex(i=>i>=6);
 return (first+stride*order[slot])%12
 }
 function wildLayout(stage,roles=rolesFor(Math.floor(stage/6))){
-const path=routeAt(legStart(stage)),h=snowHash(stage,path?.key||0),lap=Math.floor(stage/6),slot=stage%6;
+const base=legStart(stage),path=routeAt(base),h=snowHash(stage,(path?.key||0)^worldMix(base)),lap=Math.floor(stage/6),slot=stage%6;
 const role=roles[slot],late=stage>=12;
 const stops=late?roles.map((r,i)=>r===0||r===4&&lap%2?i:-1).filter(n=>n>=0):[1,3];
 const visit=lap>0&&stops.includes(slot);
@@ -1465,7 +1479,7 @@ features=features.filter(f=>f.d>d-540);
 while(legStart(journeyNext)<=d+780){
 const stage=journeyNext++,base=legStart(stage),zone=wildZone(base),shape=stretch(stage);
 const path=routeAt(base);
-let hash=((journeySeed^(path?.key||0))+Math.imul(stage,2654435761))>>>0;
+let hash=((journeySeed^worldMix(base)^(path?.key||0))+Math.imul(stage,2654435761))>>>0;
 const draw=()=>((hash=(Math.imul(hash,1664525)+1013904223)>>>0)/4294967296);
 const side=draw()<.5?-1:1;
 function place(at,kind,r,off=0,extra={}){
@@ -2651,9 +2665,11 @@ s.old={...u};
 let lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu;
 function installStops(){
 ({lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu}=whiteArcWayside({inAdventure:()=>matchType==='adventure',trailStories,
-mountainFolk,meeting,trailJob,takeErrand,journeyStage,quietSlope,stretch,legStart,legSpan,
+mountainFolk,meeting,trailJob,takeErrand,snowHash,journeyStage,quietSlope,stretch,legStart,legSpan,
 centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
-courierStep,trekStep,canHeal,gain,departLodge,saveBreak}))
+courierStep,trekStep,canHeal,gain,savedLodge,profile:()=>save,
+store:()=>{commit();return stored},
+journey:()=>({seed:journeySeed,residents:villageHistory,roads:trailHistory,xp:Math.max(0,save.xp-runStartXP)})}))
 }
 function savedLodge(){
 const p=save.hutStay,s=p?.ride,q=s?.errand;
@@ -2672,27 +2688,10 @@ q&&(!count(q.id)||q.id>=6||!count(q.lap)||!count(q.step)||typeof q.route!=='stri
 [r.stage,r.key,r.grade,r.base,r.origin,r.drop].every(Number.isFinite)))return null;
 return p
 }
-function saveBreak(s){
-const v=s.visit;
-if(v?.kind!=='hut'||s.finished||s.week!=null||s.hearts<=0)return false;
-const replacing=!!savedLodge()&&!v.returning;
-if(replacing&&!v.confirm){
-v.confirm=true;v.message='已有另一趟存档，再点一次替换';return false
-}
-const prev=save.hutStay;
-const ride={...s,old:blank(),visit:{kind:'hut',stage:v.stage,at:v.at,name:v.name,tea:v.tea,bread:v.bread}};
-try{
-save.hutStay=JSON.parse(JSON.stringify({version:1,sport:save.sport,seed:journeySeed,
-residents:villageHistory,roads:trailHistory,xp:Math.max(0,save.xp-runStartXP),ride}));
-if(savedLodge()){commit();if(stored)return true}
-}catch{/* A corrupt snapshot must not destroy an earlier break. */}
-if(prev)save.hutStay=prev;else delete save.hutStay;
-v.message='保存失败，请检查本机空间后重试';v.confirm=false;return false
-}
 function restoreBreak(p,fromSolo){
 const s=JSON.parse(JSON.stringify(p.ride));
 villageHistory=p.residents.slice();
-trailHistory.length=0;for(const r of p.roads)trailHistory.push(r);
+trailHistory.length=0;for(const r of p.roads)rememberRoad(r);
 itineraries.clear();journeyNext=Math.max(0,journeyStage(s.d)-1);features=[];
 s.previousBest=Math.max(s.previousBest||0,save.bestAdventure||0);
 journeyFlag=s.previousBest>s.d?s.previousBest:0;
@@ -2700,20 +2699,6 @@ extendJourney(s.d);
 s.fromSolo=!!fromSolo;s.visit.returning=true;s.old=blank();
 runStartXP=save.xp-p.xp;
 return s
-}
-function departLodge(s){
-const v=s.visit;
-if(!v||v.kind==='talk')return false;
-if(v.returning){
-const previous=save.hutStay;
-delete save.hutStay;commit();
-if(!stored){
-save.hutStay=previous;v.message='无法写入存档，请检查空间后重试';return false
-}
-}
-s.visit=null;s.stop=false;s.speed=6;s.slip=0;s.yaw=-.13;s.old=blank();s.safe=Math.max(s.safe,1.1);
-note(s,'重新出发',s.errand?'继续委托　·　'+s.errand.name:'向左汇入主道',1.5);
-return true
 }
 
 setTrack(1);
@@ -2922,13 +2907,14 @@ const peaks=new T.Mesh(grid,mat);peaks.renderOrder=-98;sky.add(peaks);return pea
 const farPeaks=makeRange();
 const groundVS=`
 attribute vec3 snowLight;attribute vec4 specs;varying vec3 wp,albedo;varying vec4 road;varying float dist;
-void main(){wp=position;road=specs;wp.x+=modelMatrix[3].x;road.x+=modelMatrix[3].x;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);dist=-p.z;gl_Position=projectionMatrix*p;}`;
+void main(){wp=position;road=specs;wp.x+=modelMatrix[3].x;road.x+=modelMatrix[3].x;albedo=snowLight;vec4 p=modelViewMatrix*vec4(position,1.);wp.y=abs(dot(p.xyz,viewMatrix[1].xyz))/max(.001,length(p.xyz));dist=-p.z;gl_Position=projectionMatrix*p;}`;
 const groundFS=`
 varying vec3 wp,albedo;varying vec4 road;varying float dist;
 uniform vec2 drift;uniform vec4 arcAir,contactShade;uniform float gallery,backcountry;uniform vec3 frostA,frostB;uniform float theme,palette;uniform sampler2D grain;uniform vec3 rider;uniform vec3 shadowAxis,headlamp;
 float noise2(vec2 p){return texture2D(grain,p/1024.).r-.5;}
 void main(){
 float x=wp.x,d=-wp.z,dx=x-road.x,ex=abs(dx)-road.y;
+float localZ=wp.z+(backcountry>.99?4480.*floor(.5+(rider.z-wp.z)/4480.):0.);
 float near=1.-smoothstep(7.,54.,dist);
 float left=abs(mod(d+14.,28.)-14.);
 float off=mix(left,14.-left,smoothstep(-6.,6.,dx));
@@ -2971,7 +2957,7 @@ powder+=vec3(.16,.13,.105)*smoothstep(.27,.69,relief+.12*ridge);
 c=mix(c,powder,drift);
 }
 float ice=(1.-step(.5,theme))*smoothstep(869.5,870.5,d)*(1.-smoothstep(1169.5,1170.5,d))*(1.-smoothstep(4.68,5.02,abs(dx)+h*1.9));
-vec2 band=vec2(abs(d-frostA.x),abs(d-frostB.x));
+vec2 band=vec2(abs(-localZ-frostA.x),abs(-localZ-frostB.x));
 vec2 edgeIce=abs(dx-vec2(frostA.y,frostB.y))+.081*sin(d*.91)+h*1.8;
 vec2 coat=(1.-smoothstep(vec2(17.68),vec2(18.32),band))*(1.-smoothstep(vec2(4.01),vec2(4.39),edgeIce));
 float bank=road.z< -4.99?smoothstep(-5.22,-4.78,dx+h*1.9):1.-smoothstep(-.22,.22,abs(dx)-road.y*${iceShoulder}+h*2.);
@@ -2980,8 +2966,7 @@ if(ice>.0){
 vec2 iceP=vec2(x,d);
 float ripple=noise2(iceP*.77)+.17*noise2(iceP*2.4);
 float cloud=noise2(iceP*1.23+.6*ripple);
-vec3 eye=normalize(cameraPosition-wp);
-float grazing=1.-clamp(abs(eye.y)+h*.31,.0,1.);
+float grazing=1.-clamp(wp.y+h*.31,.0,1.);
 float vein=abs(ripple+.39*cloud-.078);
 float fissure=1.-smoothstep(.004,.014+min(.03,fwidth(vein)),vein);
 float fine=1.-smoothstep(.003,.016,abs(cloud+.085*ripple));
@@ -2998,7 +2983,7 @@ vec3 bankLight=vec3(.57,.69,.846)+.132*pool+relief*.094+h*1.15;
 c=mix(c,bankLight,piled);
 c+=.055*exp(-abs(windrow+1.15)*3.6)*near;
 c*=1.-.27*smoothstep(.6,13.,ex);
-vec2 rel=wp.xz-rider.xz;float proj=dot(rel,shadowAxis.xy);vec2 vv2=vec2(proj,dot(rel,vec2(-shadowAxis.y,shadowAxis.x)));
+vec2 rel=vec2(wp.x,localZ)-rider.xz;float proj=dot(rel,shadowAxis.xy);vec2 vv2=vec2(proj,dot(rel,vec2(-shadowAxis.y,shadowAxis.x)));
 c*=1.-.36*exp(-dot(vv2*vec2(3.5,1.55),vv2*vec2(3.5,1.55)))*rider.y;
 c=mix(c,vec3(.29,.52,.736),smoothstep(14.,211.,dist)*.9);
 if(palette>.5&&palette<1.5)c=c*vec3(1.08,.969,.927)+vec3(.128,.02,0.)*pool;
@@ -3049,13 +3034,13 @@ snow=mix(snow,light,arcAir.w);
 }
 snow=mix(snow,vec3(.658,.785,.89),arcAir.z*smoothstep(21.,122.,dist));
 if(gallery>0.){
-float m=d-gallery;
+float m=-localZ-gallery;
 float roof=smoothstep(71.,88.,m)*(1.-smoothstep(212.,231.,m))*smoothstep(-4.,-2.,x);
 float well=pow(abs(cos((m-96.)*.05712)),12.);
 snow*=mix(vec3(1.),vec3(.39,.58,.78)+well*vec3(.18,.22,.2),roof);
 }
 if(contactShade.z>0.){
-vec2 q=(wp.xz-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
+vec2 q=(vec2(wp.x,localZ)-contactShade.xy)*vec2(1.,1.62)/contactShade.z;
 snow*=1.-contactShade.w*exp(-dot(q,q));
 }
 float openSky=arcAir.w+.58*arcAir.x;
@@ -3283,7 +3268,20 @@ g.fillStyle='#e4f9ff';g.textAlign='center';g.font='italic 900 118px Arial, sans-
 let tex=new T.CanvasTexture(c);tex.anisotropy=6;return surface(tex);
 }
 const logoMat=labelTex('WHITE  ARC'),endMat=labelTex('FINISH'),midMat=labelTex('WHITE  ARC');
+const depthBase=d=>d>=8960?(Math.floor(d/4480)-1)*4480:0;
 class Batch{
+static anchor(node,points,road){
+if(points[2]<-4096&&road!==false){
+const x=Math.trunc(points[0]/128)*128,y=Math.trunc(points[1]/128)*128;
+const z=road?-depthBase(-points[2]):Math.trunc(points[2]/128)*128;
+for(let i=0;i<points.length;i+=3){
+points[i]-=x;points[i+1]-=y;points[i+2]-=z;
+if(road)road[i/3*4]-=x
+}
+node.position.set(x,y,z)
+}
+attr(node.geometry,'position',points,3);return node
+}
 constructor(){this.pos=[];this.rgb=[];this.uv=[];this.idx=[]}
 q(a,b,c,d,t,u=0,k=1,bottom=0,top=1){
 let off=this.pos.length/3;this.pos.push(...a,...b,...c,...d);this.uv.push(u,bottom,k,bottom,k,top,u,top);this.rgb.push(...t,...t,...t,...t);
@@ -3306,8 +3304,8 @@ this.q(f(a,-1),f(b,-1),f(b,1),f(a,1),c)
 }
 build(mat,group){
 if(!this.pos.length)return;
-let g=new T.BufferGeometry();attr(g,'position',this.pos,3);attr(g,'tint',this.rgb,3);attr(g,'uv',this.uv,2);g.setIndex(this.idx);
-let mesh=new T.Mesh(g,mat);group.add(mesh);return mesh;
+let g=new T.BufferGeometry();attr(g,'tint',this.rgb,3);attr(g,'uv',this.uv,2);g.setIndex(this.idx);
+let mesh=Batch.anchor(new T.Mesh(g,mat),this.pos);group.add(mesh);return mesh;
 }
 }
 const chunks=[],snowWhite=col(0xd5e9ff),white=[1,1,1],navy=col(0x0b2437),steel=col(0x33516c),amber=col(0xffaf60);let mint=col(0x68faff);
@@ -3736,26 +3734,6 @@ function fanOf(d){
 const z=forkMetre(d);
 return z>forkChoice&&z<=forkChoice+forkRun?z:0
 }
-function projectSlope(points,from,to,stride=12){
-if(!features.some(f=>f.kind==='fork'&&f.d+25<to+96&&f.d+25+forkRun>from-90)){
-const delta=mountainX(from);
-if(delta)for(let i=0;i<points.length;i+=3)points[i]+=delta;
-return
-}
-if(points.length%stride)stride=3;
-for(let i=0;i<points.length;i+=stride){
-const d=-points[i+2],z=fanOf(d);
-let lane=0;
-if(z||stride>3&&fanOf(-points[i+5])){
-const x=stride===3?points[i]:(points[i]+points[i+3]+points[i+6]+points[i+9])*.25;
-lane=x>2?1:d>=4320&&x< -6?-2:-1
-}
-for(let j=i;j<i+stride;j+=3){
-const u=-points[j+2],v=fanOf(u);
-points[j]+=v?mountainX(u-v+forkChoice-1)+(lane||-1)*forkFan(v):mountainX(u)
-}
-}
-}
 function mountainGroup(parent,d){
 const shift=matchType==='adventure'?mountainX(d):0;
 if(!shift)return parent;
@@ -3795,7 +3773,7 @@ if(k&&j>from&&!voidBelow&&!(wild&&fanOf(j)))idx.push(b-1,a-1,a,b-1,a,b)
 }
 }
 if(wild)splitSnow(from,to,pos,spec,tints,idx);
-attr(grid,'position',pos,3);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(new T.Mesh(grid,snowMat));
+const sheetMesh=Batch.anchor(new T.Mesh(grid,snowMat),pos,wild?spec:false);attr(grid,'specs',spec,4);attr(grid,'snowLight',tints,3);grid.setIndex(idx);group.add(sheetMesh);
 if(wild){
 wildBanks(main,trees,from,to,emit,group);
 if(from===0){
@@ -4041,8 +4019,8 @@ divideMountain(main,trees,from,to,emit)
 }
 pineShadows(trees,group,wild);
 main.build(geoMat,group);trees.build(pineMat,group);net.build(netMat,group);brand.build(logoMat,group);ends.build(endMat,group);shops.build(midMat,group);
-let gl=new T.BufferGeometry();attr(gl,'position',lights,3);attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
-group.add(new T.Points(gl,glowMat));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
+let gl=new T.BufferGeometry();attr(gl,'tint',radiance,3);attr(gl,'scale',scl,1);
+group.add(Batch.anchor(new T.Points(gl,glowMat),lights));scene.add(group);chunks.push({from,to:wild?to+103:to,group})
 }
 
 let sectionSeed=0,sectionStart=0,sectionMap=-1;
@@ -4084,7 +4062,7 @@ while(chunks[0]?.to<keepFrom)releaseSection(chunks.shift());
 while(wildlife[0]?.f.d<d-540)wildlife.shift();
 let i=0;
 for(const f of features)if(f.kind==='ice'&&f.d>d-23){
-snowMat.uniforms[i?'frostB':'frostA'].value.set(f.d,f.off,0);if(++i===2)break
+snowMat.uniforms[i?'frostB':'frostA'].value.set(f.d-depthBase(d),f.off,0);if(++i===2)break
 }
 if(i<2)snowMat.uniforms.frostB.value.set(-500,0,0);
 if(!i)snowMat.uniforms.frostA.value.set(-500,0,0)
@@ -4467,14 +4445,14 @@ runningRig(entry,gait,.65);shade.position.x=x;shade.scale.z=.365-lift*.069
 }
 }
 
-let updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery;
+let projectSlope,updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery;
 function installTrailArt(factory){
 trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
 installStops();
-({updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
+({projectSlope,updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
 col,dim,snowWhite,white,navy,steel,amber,PI,TWO,mix,smooth,sg,abs,clamp,wildlife,
 snowHash,centerAt,heightAt,halfAt,slopeAt,legAt,chalet,crossingDeck,guestCount,guestPose,attr,sightMarks,sightLane,vapourMat,snowMat,swellHeight,journeyStage,jetTime,episodePos,fractureRate,classCount,quietSlope,
-scene,shader,cam,dust,smallDevice,pursuitStart,trailStories,mountainGroup,mountainX,meeting,lodgeSite,lodgeLane,lodgePorch,distanceText,missionRules,routeHint,hutMenu,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
+scene,shader,cam,dust,smallDevice,depthBase,pursuitStart,trailStories,mountainGroup,mountainX,meeting,lodgeSite,lodgeLane,lodgePorch,distanceText,missionRules,routeHint,hutMenu,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
 activePass,basinOpening,expedition,rand,rockFace,rollerX,scenerySeam,snowSpur,sunsetMetre,trailLand,trailSeam,treeLine,localFeatures:()=>features,
 appearance:{get portrait(){return portrait},get mint(){return mint},get lowQuality(){return lowQuality},get pxh(){return pxh}}}))
 }
@@ -4542,11 +4520,11 @@ riderGeo.setDrawRange(0,hairLimit)
 }
 installRider(initialRig);
 let rideMat=shader(`attribute vec3 shade;varying vec3 c;varying vec3 vpos;uniform float lumi;
-void main(){vec4 p=modelMatrix*vec4(position,1.);vpos=p.xyz;
+void main(){vec4 p=modelViewMatrix*vec4(position,1.);vpos=p.xyz*mat3(viewMatrix);
 c=(shade*vec3(.96,.998,1.05))*lumi;
-gl_Position=projectionMatrix*viewMatrix*p;}`,`
+gl_Position=projectionMatrix*p;}`,`
 uniform vec4 arcAir;varying vec3 c;varying vec3 vpos;
-void main(){vec3 n=normalize(cross(dFdx(vpos),dFdy(vpos)));vec3 e=normalize(cameraPosition-vpos);
+void main(){vec3 n=normalize(cross(dFdx(vpos),dFdy(vpos)));vec3 e=normalize(-vpos);
 float rim=pow(max(0.,1.-abs(dot(n,e))),2.4);
 vec3 z=c+vec3(.049,.091,.12)*rim*max(0.,dot(n,vec3(.31,.78,-.49)));
 float key=clamp(dot(n,vec3(.50,.65,-.57)),0.,1.);
@@ -4564,9 +4542,9 @@ gl_FragColor=vec4(z,1.);}`,{lumi:1});
 const mount=new T.Group(),actor=new T.Mesh(riderGeo,rideMat);
 actor.rotation.order='YXZ';actor.frustumCulled=false;mount.add(actor);scene.add(mount);
 const shTarget=new T.WebGLRenderTarget(smallDevice?192:320,smallDevice?192:320,{depthBuffer:false}),shScene=new T.Scene(),shCam=new T.Camera();
-const shActor=new T.Mesh(riderGeo,shader(`uniform vec3 root;uniform vec4 arcAir;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz-root;
+const shActor=new T.Mesh(riderGeo,shader(`uniform vec4 arcAir;void main(){vec3 d=(modelMatrix*vec4(position,1.)).xyz;
 gl_Position=vec4((d.xz+mix(vec2(.89,.52),vec2(-1.2,.96),arcAir.x)*d.y)*.38,0.,1.);}`,`
-void main(){gl_FragColor=vec4(1.);}`,{root:new V()},{depthTest:false,depthWrite:false}));
+void main(){gl_FragColor=vec4(1.);}`,{},{depthTest:false,depthWrite:false}));
 shActor.frustumCulled=false;shActor.matrixAutoUpdate=false;shScene.add(shActor);
 snowMat.uniforms.mask={value:shTarget.texture};
 snowMat.fragmentShader=snowMat.fragmentShader.replace('uniform sampler2D grain;','uniform sampler2D grain;uniform sampler2D mask;').replace('c=mix(c,vec3(.29',`
@@ -4744,9 +4722,12 @@ mount.rotation.x=Math.atan(slope);mount.position.set(s.x,heightAt(s.d)+lift,-s.d
 mount.updateMatrixWorld(true);
 if(ready&&screenMode==='fit'&&kitTab&&rack?.zoom&&rack.face)framePortrait(portrait?0:.54);
 rideMat.uniforms.lumi.value=1.05+.051*Math.sin(s.d*.224+s.x*.06)+.015*Math.sin(.67*s.d);
-shActor.matrix.copy(actor.matrixWorld);shActor.matrixWorldNeedsUpdate=true;shActor.material.uniforms.root.value.copy(mount.position);
+shActor.matrix.copy(actor.matrixWorld);
+const shPose=shActor.matrix.elements;
+shPose[12]-=mount.position.x;shPose[13]-=mount.position.y;shPose[14]-=mount.position.z;
+shActor.matrixWorldNeedsUpdate=true;
 renderer.setRenderTarget(shTarget);renderer.setClearColor(0);renderer.render(shScene,shCam);renderer.setRenderTarget(null);
-snowMat.uniforms.rider.value.set(s.x+pivotX,Math.exp(-s.loft*5),-s.d+pivotZ);snowMat.uniforms.shadowAxis.value.set(Math.cos(yaw),Math.sin(yaw),0);
+snowMat.uniforms.rider.value.set(s.x+pivotX,Math.exp(-s.loft*5),-s.d+pivotZ+(matchType==='adventure'?depthBase(s.d):0));snowMat.uniforms.shadowAxis.value.set(Math.cos(yaw),Math.sin(yaw),0);
 snowMat.uniforms.headlamp.value.set(Math.sin(s.yaw),-Math.cos(s.yaw),ready||s.fall?0:Math.exp(-s.loft*.25));
 }
 const snowN=990,particleGeo=new T.BufferGeometry(),snowPts=new Float32Array(snowN*3),snowVers=new Float32Array(snowN*3),life=new Float32Array(snowN),sSize=new Float32Array(snowN);
@@ -4777,13 +4758,13 @@ const furrow=new Float32Array(4*ns);
 for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
 streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
 let markMat=shader(`attribute float lip;attribute vec2 imprint;varying vec3 world,profile;
-void main(){profile=vec3(lip,imprint);world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+void main(){profile=vec3(lip,imprint);vec4 p=modelViewMatrix*vec4(position,1.);world=vec3(position.x,p.z,position.z);gl_Position=projectionMatrix*p;}`,`
 uniform sampler2D grain;uniform vec4 arcAir;varying vec3 world,profile;
 void main(){
 float edge=profile.x,rub=profile.y,pressure=profile.z;
 float ridge=texture2D(grain,world.xz*.012).r-.5;
 float q=abs(edge);
-float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
+float fade=1.-smoothstep(6.,26.,abs(world.y));
 if(rub>=0.){
 float depth=abs(pressure),bite=smoothstep(.025,.21,depth)*(1.-rub);
 float bed=1.-smoothstep(.18,1.,abs(edge+ridge*(.13+.28*rub)));
@@ -4843,8 +4824,8 @@ function reset(){
 mesh.visible=linked=false;head=carry=0;
 for(const v of slots)v.age=1
 }
-function update(s,dt,x,d,dir,side,contact,load,origin=0){
-mesh.position.x=-origin;
+function update(s,dt,x,d,dir,side,contact,load,origin=0,base={x:0,y:0,z:0}){
+mesh.position.set(base.x-origin,base.y,base.z);
 if(dt<=0)return;
 const length=linked?Math.hypot(x-priorX,d-priorD):0;
 if(!contact||length>3.8||d<priorD-.25)carry=0;
@@ -4875,7 +4856,7 @@ const r=(.115+(1.42+.65*v.salt)*a)*(.62+.92*v.load);
 const alpha=(.17+.49*v.load)*(1-smooth(.11,1,t))*smooth(0,.072,t);
 const px=v.x+a*v.dx,py=v.y+a*(v.up-4.95*a),pz=-v.d+a*v.dz;
 for(let j=4*n;j<4*n+4;j++){
-xyz[3*j]=px;xyz[3*j+1]=py;xyz[3*j+2]=pz;
+xyz[3*j]=px-base.x;xyz[3*j+1]=py-base.y;xyz[3*j+2]=pz-base.z;
 shape[4*j]=r;shape[4*j+1]=alpha;shape[4*j+2]=v.side*.41;shape[4*j+3]=v.salt
 }
 n++
@@ -4885,8 +4866,24 @@ if(n)centers.needsUpdate=sizes.needsUpdate=true
 }
 return {reset,update}
 }
-const snowFan=makeSnowFan();
+const snowFan=makeSnowFan(),sprayBase={x:0,y:0,z:0};
+function pinSpray(d,origin){
+const z=d>4096?-Math.floor(d/256)*256:0;
+if(z===sprayBase.z)return;
+const x=z?Math.trunc(origin/128)*128:0,y=z?Math.trunc(heightAt(d)/128)*128:0;
+for(const a of [ribbon,snowPts])for(let i=0;i<a.length;i+=3){
+a[i]+=sprayBase.x-x;a[i+1]+=sprayBase.y-y;a[i+2]+=sprayBase.z-z
+}
+Object.assign(sprayBase,{x,y,z});streakGeom.attributes.position.needsUpdate=true
+}
+function deposit(points,i){
+for(let j=0;j<points.length;j+=3){
+points[j]-=sprayBase.x;points[j+1]-=sprayBase.y;points[j+2]-=sprayBase.z
+}
+ribbon.set(points,i)
+}
 function clearParticles(){
+sprayBase.x=sprayBase.y=sprayBase.z=0;
 snowFan.reset();ribbon.fill(0);trackProfile.fill(-1);life.fill(0);
 oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;
 streakGeom.attributes.imprint.needsUpdate=streakGeom.attributes.position.needsUpdate=true
@@ -4899,12 +4896,13 @@ const side=-sg((abs(s.slip)>.15?s.slip:s.edge)||s.slip||s.yaw||1);
 const dir=s.yaw+s.slip,sinDir=Math.sin(dir),cosDir=Math.cos(dir);
 const offset=alpineMode?.1*Math.tanh(4*s.edge):.13*Math.tanh(3.2*s.edge)*Math.cos(1.1*s.edge);
 const origin=matchType==='adventure'?mountainX(s.d):0;
-track.position.x=powder.position.x=-origin;
+pinSpray(s.d,origin);
+track.position.set(sprayBase.x-origin,sprayBase.y,sprayBase.z);powder.position.copy(track.position);
 const x=s.x+origin-.46*sinDir+offset*(alpineMode?1:cosDir);
 const d=s.d-.46*cosDir-(alpineMode?0:offset*sinDir);
 const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
 const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
-snowFan.update(s,dt,x,d,dir,side,contact,load,origin);
+snowFan.update(s,dt,x,d,dir,side,contact,load,origin,sprayBase);
 if(contact){
 if(s.fall)oldTrack=null;
 if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
@@ -4922,11 +4920,11 @@ if(alpineMode){
 const spacing=.16+.038*abs(s.edge)+.103*clamp(s.old?.y||0)*(1-smooth(4,10,s.speed));
 for(const side of [-1,1]){
 const dx=side*spacing*cosDir,dz=side*spacing*sinDir,dy=-dz*slopeAt(d);
-ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
+deposit([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
 }
 }else{
 const i=trackN++%ns,j=i*8;
-ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*12);
+deposit([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*12);
 trackProfile[j]=trackProfile[j+2]=oldTrack[6];
 trackProfile[j+1]=trackProfile[j+3]=oldTrack[7];
 trackProfile[j+4]=trackProfile[j+6]=rub;
@@ -4941,7 +4939,7 @@ const plume=clamp(factor*(s.powder?1.19:s.ice?.59:1)+.32*s.landing);
 emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
 while(emitAcc>=1){
 emitAcc--;let i=(pIndex++%snowN),j=i*3;
-snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
+snowPts[j]=x-sprayBase.x+(rand()-.5)*.16;snowPts[j+1]=-sprayBase.y+heightAt(d)+.025;snowPts[j+2]=-sprayBase.z-d+rand()*.18;
 if(alpineMode){
 const track=(i%2?1:-1)*(.16+.038*bite);
 snowPts[j]+=track*cosDir;snowPts[j+2]+=track*sinDir
@@ -4960,7 +4958,7 @@ const {flakes,wind}=matchType==='adventure'?skyWeather(s.d):{flakes:mountainAir[
 const n=flakes*dt*(lowQuality?82:174);
 for(let k=0;k<n&&k+rand()<n;k++){
 const i=pIndex++%snowN,j=i*3,p=s.d+rand()*23;
-snowPts[j]=s.x+origin+(rand()-.5)*19;snowPts[j+1]=heightAt(p)+2.4+rand()*7;snowPts[j+2]=-p;
+snowPts[j]=s.x+origin-sprayBase.x+(rand()-.5)*19;snowPts[j+1]=-sprayBase.y+heightAt(p)+2.4+rand()*7;snowPts[j+2]=-sprayBase.z-p;
 snowVers[j]=wind*7+rand()-.5;snowVers[j+1]=-rand()*.9;snowVers[j+2]=rand();
 sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
 }
@@ -4968,7 +4966,7 @@ sSize[i]=.012+rand()*.035;life[i]=.55+rand()*.43
 if(s.hunt==='slide'&&!ready&&dt>0){
 for(let k=0;k<dt*(lowQuality?380:710);k++){
 const i=pIndex++%snowN,j=i*3,sign=rand()<.5?-1:1;
-snowPts[j]=s.x+origin+sign*(.88+rand()*3);snowPts[j+1]=heightAt(s.d)+rand()*2.7;snowPts[j+2]=-s.d+rand()*3;
+snowPts[j]=s.x+origin-sprayBase.x+sign*(.88+rand()*3);snowPts[j+1]=-sprayBase.y+heightAt(s.d)+rand()*2.7;snowPts[j+2]=-sprayBase.z-s.d+rand()*3;
 snowVers[j]=sign*rand()*3;snowVers[j+1]=rand()*5;snowVers[j+2]=-s.speed;
 life[i]=.18+rand()*.31;sSize[i]=.03+rand()*.13
 }
@@ -5098,7 +5096,7 @@ cam.projectionMatrix.elements[8]=contact.x+1-(box.left+box.right)/innerWidth;
 cam.projectionMatrix.elements[9]=contact.y-1+2*box.bottom/innerHeight
 }
 viewRoll=mix(viewRoll,-(.046+.027*bank)*s.edge,instant?1:f);cam.rotateZ(viewRoll);sky.position.copy(cam.position);
-mountainFlow[0]=s.t||0;
+mountainFlow[0]=(s.t||0)%10000;
 mountainFlow[1]=1.18*mountainFlow[0]+1.6*Math.sin(mountainFlow[0]*.28);
 if(matchType==='adventure')changeHorizon(adventureVista(s.d),true);
 showTerrain(s.d);
@@ -6415,8 +6413,8 @@ return lens+.34*smoothstep(.93,.985,seal)+.14*pow(abs(q.x),4.);
 rideMat.uniforms.webbing={value:new V()};
 rideMat.vertexShader=colorsGL+'varying vec4 cloth;'+rideMat.vertexShader
 .replace('vec4(position,','vec4(tailored(position),')
-.replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);')
-.replace('gl_Position=projectionMatrix*viewMatrix*p;', 'gl_Position=(regionID==4.||regionID==5.||(regionID>=7.&&regionID<9.5))?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*p;');
+.replace('vpos=p.xyz*mat3(viewMatrix);','vpos=p.xyz*mat3(viewMatrix);cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);')
+.replace('gl_Position=projectionMatrix*p;', 'gl_Position=(regionID==4.||regionID==5.||(regionID>=7.&&regionID<9.5))?vec4(0.,0.,2.,1.):projectionMatrix*p;');
 rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader
 .replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+');
 rideMat.needsUpdate=true;
@@ -6777,7 +6775,7 @@ if(!hash.startsWith('#snow=')||hash.length>480)return;
 try{
 const [week,name,d,bends,air]=JSON.parse(decodeURIComponent(hash.slice(6)));
 if(w===week&&typeof name==='string'&&name.trim()&&name.length<=12&&
-[d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8)&&
+[d,bends,air].every(n=>Number.isSafeInteger(n)&&n>=0)&&
 bends<=3*(1+Math.floor(d/sector))+Number(d>=sector+260)&&air<=d+1)
 return {name,d,bends,air}
 }catch{}
@@ -7454,8 +7452,8 @@ const photo=new URL(atlasPhotos[adventureVista(s.d)],document.baseURI).href;
 $('finishScreen').style.setProperty('--recapPhoto','url("'+photo+'")');
 ui('finishCourse',journeyZone(s.d));ui('resultLabel','返回成绩');ui('finishMode',weekly?'每周挑战':'雪道冒险');
 ui('finishTitle',s.retired?'顺利收板':s.why||'本次冒险');
-const digits=z.score.toLocaleString('en-US');
-$('finishTime').innerHTML=digits+' <small>m</small>';
+const [digits,unit]=distanceText(z.score).split(' ');
+$('finishTime').innerHTML=digits+' <small>'+unit+'</small>';
 $('finishTime').style.setProperty('--digits',Math.max(5,digits.length));
 const best=pb?(z.old?(weekly?'本周新纪录':'个人新纪录')+'　+'+distanceText(z.score-z.old):'首次纪录'):(weekly?'本周最佳 ':'历史最佳 ')+distanceText(z.old);
 $('finishDelta').classList.toggle('record',pb);
@@ -8280,7 +8278,12 @@ return s
 for(let b of document.querySelectorAll('#feelbar button'))b.onclick=()=>{feel=save.feel=Number(b.dataset.feel);commit();for(let a of document.querySelectorAll('#feelbar button'))a.classList.toggle('sel',a===b)};
 let touchUI=smallDevice||innerWidth<=670;
 document.body.classList.toggle('touch',touchUI);$('touch').hidden=!touchUI;
-const key=k=>+pressed.has(k),strtime=t=>{const cs=Math.round(t*100+1e-8);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')};
+const key=k=>+pressed.has(k),strtime=t=>{
+const cs=Math.round(t*100+1e-8);
+if(cs<360000)return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0');
+const h=Math.floor(cs/360000),days=Math.floor(h/24);
+return (days?days+' 天 ':'')+[h%24,Math.floor(cs/6000)%60,Math.floor(cs/100)%60].map(n=>String(n).padStart(2,'0')).join(':')
+};
 const ui=(id,text)=>{let el=$(id);if(el.textContent!==String(text))el.textContent=text};
 const vis=(id,show)=>{if($(id).hidden===!!show)$(id).hidden=!show};
 $('run').insertAdjacentHTML('beforeend','<button id="roadStop" type="button" hidden><canvas id="roadSign" width="408" height="126"></canvas></button>');
@@ -9616,7 +9619,7 @@ all('.pauseTrack i',(b,i)=>b.style.left=(clinic?(i+1)*25:mileage(starts[i+1])/su
 }
 const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
 matchType==='school'?(s.firstSlide?'首滑 '+(lesson+1)+' / '+firstMoves.length:'进阶练习 '+(lesson+1-firstMoves.length)+' / '+(lessons.length-firstMoves.length)):'已滑 '+Math.round(s.snowMeters)+' m';
-ui('intro',adventure?(postText(s,true)||'已滑 '+Math.floor(s.d)+' m　·　剩余 '+s.hearts+' 颗心　·　补血 '+s.healed+'/'+medLimit):clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
+ui('intro',adventure?(postText(s,true)||'已滑 '+distanceText(s.d)+'　·　剩余 '+s.hearts+' 颗心　·　补血 '+s.healed+'/'+medLimit):clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
 $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
 pausePage(false);drawNow=true
 }
@@ -9774,7 +9777,7 @@ const stage=firstStory(),best=save.bestAdventure||0;
 const options=[
 ['soloRace','电脑竞速','RACE','flag','3 名对手　/　自选赛道','选择赛道',()=>openTrails('cpu',canRide(mapID)?mapID:1)],
 ['hubStory','生涯模式','CAREER','crown',MAPS[stage].name+'　·　★ '+allStars()+' / '+MAPS.length*3,'选择章节',()=>openTrails('career',stage)],
-['soloAdventure','冒险模式','ENDLESS','peaks',best?'历史最佳　'+best.toLocaleString('en-US')+' m':'3 颗心　/　无限雪道','开始冒险',()=>startAdventure({fromSolo:true})]
+['soloAdventure','冒险模式','ENDLESS','peaks',best?'历史最佳　'+distanceText(best):'3 颗心　/　无限雪道','开始冒险',()=>startAdventure({fromSolo:true})]
 ];
 const images=soloArt.map(layers=>layers.map(src=>'url('+src+')').join(','));
 const arrow=menuArrow;
@@ -11060,7 +11063,7 @@ if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(
 $('wildMark').innerHTML=symbolArt('peaks');
 const stay=savedLodge();
 $('hubAdventure').querySelector('.launchTag').textContent=stay?'续滑':'开滑';
-ui('wildBest',stay?stay.ride.visit.name+'  '+distanceText(stay.ride.d):save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
+ui('wildBest',stay?stay.ride.visit.name+'  '+distanceText(stay.ride.d):save.bestAdventure?'历史最佳  '+distanceText(save.bestAdventure):'无限雪道');
 $('hubAdventure').onclick=()=>startAdventure();
 $('hubRace').innerHTML=symbolArt('flag');
 $('hubQuickRace').onclick=menuRaces;
@@ -11588,7 +11591,7 @@ if(next)next()
 };
 script.onerror=fail;
 const timer=setTimeout(fail,18000);
-script.src="static/backcountry.js?v=ecc893a44ec6a7";
+script.src="static/backcountry.js?v=7cacb23efa31a9";
 document.head.appendChild(script)
 };
 load();return true

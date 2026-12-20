@@ -142,7 +142,7 @@ void Scene::makeRider(){
  V chest=pelvis+U*(.508f-.025f*fit);
  // Tailored cloth, with asymmetric creasing around the knees and elbows.
  auto cloth=[&](V a,V b,V axis,float ru,float rv,float r0,float r1,V col,float seed,int style){
-  const float width=.842f-.092f*fit;ru*=width;rv*=width;
+  const float width=.842f-.092f*fit+(style>=2?.023f-.057f*fit:0.f);ru*=width;rv*=width;
   V l=unit(b-a);V m=unit(slide(axis,l)),n=cross(l,m);float L=len(b-a);
   auto pos=[&](float h,float k){
    float c=cosf(h),s=sinf(h),fold=sin(k*pi);
@@ -209,24 +209,27 @@ void Scene::makeRider(){
  V lo=ank+calf*.063f;
   cloth(lo,knee+calf*.015f,ex*side,1,1.055,.103,.1,g,3*side+.28f,1);
   ball(lo,ex*(.089f-.009f*fit),ey*(.093f-.009f*fit),calf*.024f,dark);
-  ball(knee,ex*(.094f-.010f*fit),ey*(.098f-.01f*fit),ez*.098f,V(15,95,81),30,20);
-  cloth(knee-thigh*.015f,hip+thigh*.038f,ex*side,1,1.08,.106,.129,g,7*side,0);
+  ball(knee,ex*(.089f-.009f*fit),ey*(.093f-.01f*fit),ez*.093f,V(15,95,81),30,20);
+  cloth(knee-thigh*.015f,hip+thigh*.038f,ex*side,1,1.072,.103,.127,g,7*side,0);
   V se=unit(slide(ex*side,thigh)),pe=cross(thigh,se);
   auto patch=[&](float u,float v){float h=(u-.5f)*1.48f;V n=se*cosf(h)+pe*sinf(h);V q=mix(knee,hip,.124f+.365f*v)+n*(.105f+.009f*v-.012f*fit);return Vertex{q,shade(side==1?V(11,87,74):deep,n,q)};};
   sheet(quick?5:12,quick?3:8,patch);
   if(!quick)for(int k=0;k<12;k++)stitch(patch(k/12.f,.86f).p,patch((k+1)/12.f,.86f).p,.003f,side==1?deep:mint);
  }
  region(1);
-  // White oversized anorak. Curved hem, shaped shoulder yoke, welt pockets, hood.
+  // Athletic snow shell. Curved hem, shaped shoulder yoke, welt pockets, hood.
  auto jacket=[&](float h,float v){
   float c=cosf(h),d=sinf(h);float f=.006f*sinf(h*6+v*3)+.0033f*sinf(h*13-v*5+sin(h*3))+.0052f*sinf(h*3+23*v+1.6f*sinf(h*2))+.003f*sinf(41*v+2.9f*c+4*h)*sm(.9,.36,v);
-  float waist=bell((v-.40f)/.23f);
+  float waist=bell((v-.335f)/.217f);
   float radius=.221f-.024f*sinf(v*pi)-.016f*sm(.00,.50,v)-.061f*sm(.86,1,v)+.026f*sm(.42,.77,v)+.75f*f;
-  radius-=fit*(.009f+.021f*sm(.25f,.66f,v)+.016f*waist);
-  float hgt=-.101f+v*.691f+.043f*(1-v)*d+.008f*sinf(h*3+1.7f)*(1-v)+.012f*sm(.7,1,v)*c;
-  hgt+=fit*(.029f-.054f*v);
+  // Taper the shell into the belt without changing joints or the collar.
+  radius-=.016f*waist+.009f*(1-sm(.06f,.49f,v));
+  radius+=.014f*bell((v-.778f)/.179f);
+  radius-=fit*(.003f+.035f*sm(.09f,.60f,v)+.025f*waist);
+  float hgt=-.057f+v*.647f+.031f*(1-v)*d+.008f*sinf(h*3+1.7f)*(1-v)+.012f*sm(.7,1,v)*c;
+  hgt+=fit*(.043f-.068f*v+.018f*c*c*sq(1-v));
   V rad=R*c+A*d;
-  V q=pelvis+U*hgt+R*(radius*c)+A*((.858f*radius+.014f*sinf(v*pi))*d-.011f*(1-v));
+  V q=pelvis+U*hgt+R*(radius*c)+A*((.833f*radius+.014f*sinf(v*pi)+fit*.016f*bell((v-.625f)/.152f)*sm(.12f,.95f,d))*d-.011f*(1-v));
   if(v<.62f){
    V push=unit(rad*.45f+U*.94f);
    float disp=0;
@@ -251,7 +254,10 @@ void Scene::makeRider(){
  };
  sheet(quick?20:44,quick?15:31,[&](float u,float v){float h=u*T;V q=jacket(h,v);V n=unit(cross(jacket(h+.01f,v)-jacket(h-.01f,v),jacket(h,v+.005f)-jacket(h,v-.005f)));
   return Vertex{q,shade(white,n,q,.012f,(.76f+.24f*sm(.0,.28,v))*(1-.14f*sm(.79,1,v)))};});
+ // This panel is visible below cropped shells and takes the pants dye.
+ region(2);
  ball(pelvis-U*.019f,ex*(.196f-.011f*fit),ey*.142f,ez*.105f,deep);
+ region(1);
  int hem=quick?20:90;
  for(int i=0;i<hem;i++){
   V a=jacket(T*i/hem,0),b=jacket(T*(i+1)/hem,0);
@@ -306,10 +312,14 @@ void Scene::makeRider(){
   V arm=unit(elbow-shoulder),fore=unit(wrist-elbow);
   V rr=unit(slide(R,fore)),ff=cross(fore,rr);
  region(1);
-   ball(shoulder,R*(.101f-.012f*fit),A*(.11f-.015f*fit),U*(.095f-.012f*fit),V(194,208,213),32,19);
-  cloth(shoulder-arm*.017f,elbow+arm*.024f,A,1,1.02,.108f,.091f,white,1.2f*k,2);
+  // Slope the yoke gradually from the collar onto the sleeve. The high
+  // point sits inboard, the lower part follows the arm through a pole plant.
+  V cap=shoulder-R*(k*.012f)+arm*.025f;
+  ball(cap,R*(.111f-.021f*fit),A*(.094f-.016f*fit),
+       U*(.108f-.018f*fit)-R*(k*.029f),V(181,199,211),32,19);
+  cloth(shoulder-arm*.017f,elbow+arm*.024f,A,1,1.02,.101f,.087f,white,1.2f*k,2);
   ball(elbow,R*(.079f-.011f*fit),A*(.079f-.011f*fit),U*(.08f-.01f*fit),white);
-  cloth(elbow-fore*.041f,wrist-fore*.017f,A,1,1.035,.096f,.076f,white,2.2f*k,3);
+  cloth(elbow-fore*.041f,wrist-fore*.017f,A,1,1.035,.091f,.073f,white,2.2f*k,3);
   tube(wrist-fore*.035f,wrist-fore*.013f,.065f-.007f*fit,.062f-.007f*fit,V(207,216,218));
  region(0);
    tube(wrist-fore*.014f,wrist+fore*.014f,.062,.052,dark2);

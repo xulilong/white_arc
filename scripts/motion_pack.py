@@ -21,6 +21,10 @@ def motion_pack(folder, step=1, order=None):
             (value - (raw[i-1] if i else 0)) & 65535 for i, value in enumerate(raw)))
     out = bytearray(pack('<4I', count, indices, frames, step) + faces + gear)
     prev = [0] * (3 * count)
+    # In the streamed rig, adjacent idle frames share most of their clothing
+    # colours and shape offsets. Store the exact byte differences across poses.
+    streamed = order is not None
+    prior = None
     if order is None:
         order = range(frames)
     assert sorted(order) == list(range(frames))
@@ -46,7 +50,10 @@ def motion_pack(folder, step=1, order=None):
         if step > 1:
             color = bytes(c & 252 for c in color)
             offsets = bytes(o & 254 for o in offsets)
-        out.extend(color)
-        for axis in range(3):
-            out.extend(offsets[axis::3])
+        attributes = color + b"".join(offsets[axis::3] for axis in range(3))
+        if streamed and prior is not None:
+            out.extend((v - u) & 255 for u, v in zip(prior, attributes))
+        else:
+            out.extend(attributes)
+        prior = attributes
     return bytes(out)

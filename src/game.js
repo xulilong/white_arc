@@ -1,7 +1,7 @@
-const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition').split(' ');
+const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover pack xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition').split(' ');
 const rideSnapshot=data=>Object.fromEntries(sportKeys.filter(k=>Object.prototype.hasOwnProperty.call(data,k)).map(k=>[k,data[k]]));
 const STORE='whitearc-save-1';
-let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
+let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,pack:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
 let stored=true;
 try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&Array.isArray(j.stars)&&j.stars.length>=3){
  Object.assign(save,j);
@@ -55,7 +55,7 @@ function changeDiscipline(next){
   lead:'left',board:0,stars:MAPS.map(()=>0),times:{},records:{},splits:{},skill:[0,0,0,0,0],legacyTracks:false,
   rankedLog:[],rankedWins:0,rankedRaces:0,summit:0,looks:{}};
  // A new career can start in the rider's current outerwear.
- for(const k of ['worn','legs','helm','lensID','hair','pad','ribbon','cover'])fresh[k]=save[k];
+ for(const k of ['worn','legs','helm','lensID','hair','pad','ribbon','cover','pack'])fresh[k]=save[k];
  const incoming={...fresh,...reserve};
  incoming.stars=MAPS.map((_,i)=>(incoming.stars[i]||0)&7);
  if(!Array.isArray(incoming.skill))incoming.skill=fresh.skill;
@@ -217,7 +217,7 @@ const expeditionKit=[
  ['雪鹰带飞','羽翼飘带',['ribbon-6'],5],
  ['逃离雪崩','幸存者雪服',['worn-30'],3],
  ['连续空翻','特技雪板',['board-30'],23],
- ['单局里程','远征背包',['pad-6'],1],
+ ['单局里程','远征背包',['pack-6'],1],
  ['集齐图鉴','探险家套装',['worn-31','legs-31','board-31','helm-31','lensID-31'],7]
 ];
 function rewardCode(c){return save.sport==='ski'?c.replace(/^board-/,'ski-'):c}

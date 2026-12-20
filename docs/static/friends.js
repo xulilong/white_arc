@@ -42,7 +42,7 @@ function profile(data){
  const nick=String(data.nick||'').replace(/[<>&"'`\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12)||'初雪滑手';
  const opt=(x,b)=>Number.isInteger(x)&&x>=0&&x<=b?x:0;
  const sport=data.sport==='ski'?'ski':'snowboard';
- return {nick,sport,suit:opt(data.worn,29),legs:opt(data.legs,14),board:opt(data.board,14),helm:opt(data.helm,14),lens:opt(data.lensID,14),lead:sport==='snowboard'&&data.lead==='left'?-1:1,avatar:data.avatar==='woman'?'woman':'man',hair:!!data.hair,pad:opt(data.pad,5),ribbon:opt(data.ribbon,5),cover:opt(data.cover,5)}
+ return {nick,sport,suit:opt(data.worn,29),legs:opt(data.legs,14),board:opt(data.board,14),helm:opt(data.helm,14),lens:opt(data.lensID,14),lead:sport==='snowboard'&&data.lead==='left'?-1:1,avatar:data.avatar==='woman'?'woman':'man',hair:!!data.hair,pad:opt(data.pad,5),ribbon:opt(data.ribbon,6),cover:opt(data.cover,8),pack:opt(data.pack,6)}
 }
 function controls(a){
  return {x:num(a.x,-1,1),y:num(a.y,-1,1),edge:a.edge===true,jump:a.jump===true,grab:a.grab===true,boost:a.boost===true,balanceOnly:a.balanceOnly===true,trick:Math.sign(num(a.trick,-1,1)),spin:num(a.spin,-3,3),invert:Math.sign(num(a.invert,-1,1)),load:num(a.load,-1,1)}
@@ -2589,7 +2589,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
    (s.team&&r.phase==='complete'&&(!Array.isArray(r.totals)||r.totals.length!==2||!r.totals.every(n=>index(n,18))))||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
-    (p.sport==null||p.sport==='ski'||p.sport==='snowboard')&&[p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
+    (p.sport==null||p.sport==='ski'||p.sport==='snowboard')&&[p.pad,p.ribbon,p.cover,p.pack].every((n,i)=>n===undefined||index(n,[5,6,8,6][i]))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
     (!s.team||index(p.team,1)&&(p.racePoints==null||index(p.racePoints,6)))&&
     (p.rank==null||index(p.rank,6))&&(p.line==null||index(p.line,6))&&
     (r.phase==='waiting'||[p.d,p.x,p.tick,p.pass,p.checked].every(Number.isFinite)))||

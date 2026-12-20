@@ -29,7 +29,7 @@ vec3 recolor(vec3 z,vec3 p,float regionID){
  // NPCs use the same packed portrait and lens vertices with a simpler material.
  if(regionID==7.)return vec3(.71,.445,.338);
  if(regionID==8.)return mix(vec3(.047,.154,.24),visorOn>.5?visorTone:vec3(.065,.72,.90),z.g);
- if(regionID==1. && outerDye>.5){
+ if((regionID==1.||regionID==10.) && outerDye>.5){
   // The baked jacket has a dark zipper down the front. Half zips stop at the chest.
   if((cut==2.||cut==7.||cut==11.)&&p.x<0.&&abs(p.z+.11)<.028&&p.y<1.04&&z.g<.43)
    z=vec3(.60,.65,.71);
@@ -77,6 +77,7 @@ for(let [k,v] of Object.entries(uniformLook(0)))rideMat.uniforms[k]={value:v};
 const panelGL=`
 varying vec4 cloth;
 uniform float cut;
+uniform vec3 webbing;
 float stitch(float d){return 1.-smoothstep(.003,.003+max(.002,fwidth(d)),abs(d));}
 vec3 seams(vec3 c){
  vec3 p=cloth.xyz;
@@ -84,6 +85,20 @@ vec3 seams(vec3 c){
   float rail=abs(p.z+.03)-.257;
   float line=stitch(rail+.18*(p.y-.42));
   return c*(1.-.29*line-.18*stitch(p.y-.248-.052*p.x));
+ }
+ if(abs(cloth.w-10.)<.01){
+  float zone=p.y+.18*p.x;
+  float band=zone-1.074;
+  float joinLine=zone-1.133+.21*abs(p.z+.038);
+  if(cut<.5)c*=mix(vec3(1.),vec3(.58,.69,.77),smoothstep(-.02,.012,joinLine));
+  c*=1.-.19*stitch(joinLine+.007);
+  c*=1.-.24*stitch(zone-.771);
+  float armBadge=1.-smoothstep(.018,.024,abs(band));
+  if(p.z>.19&&armBadge>0.){
+   c=mix(c,vec3(.043,.072,.092),.74*armBadge);
+   c+=vec3(.22,.57,.61)*stitch(band+.009);
+  }
+  return c*(1.-.19*stitch(band+.024));
  }
  if(abs(cloth.w-1.)>.01)return c;
  // Orthogonal basis of the neutral torso. All placements stay on the
@@ -122,6 +137,30 @@ vec3 seams(vec3 c){
   c=mix(c,thread,.77*stitch(seam));
   if(abs(seam)<.009&&abs(front-.082)<.026)c=vec3(.72,.97,.18);
  }
+ // Raised webbing follows the actual curved shell, even when the arms fold.
+ if(webbing.x>0.&&side<.227&&high>.025){
+  float belt=abs(high-.108+.038*front);
+  float strap=abs(side-(.087+.24*abs(high-.37)+.016*smoothstep(.43,.56,high)));
+  float bridge=abs(high-.327+.036*side);
+  float w=.026+.009*smoothstep(.21,.48,high);
+  float pad=1.-smoothstep(.0,.005,strap-w);
+  float hem=1.-smoothstep(.031,.037,belt);
+  float link=(1.-smoothstep(.012,.016,bridge))*step(side,.093);
+  float frontPanel=smoothstep(.035,.079,front)*smoothstep(.125,.23,high);
+  float mask=max(hem,max(link,pad)*frontPanel);
+  c*=1.-.34*(max(1.-smoothstep(.029,.05,belt),frontPanel*(1.-smoothstep(w,w+.014,strap))));
+  vec3 band=vec3(.059,.096,.143)+vec3(.059,.076,.087)*smoothstep(.0,w,strap);
+  band+=.072*stitch(strap-w+.008)*frontPanel;
+  if(high>.347&&high<.425&&strap<.006)band=webbing;
+  if(belt<.024)band=thread*.8;
+  if(link>.5)band=thread;
+  if(front>.12&&((belt<.035&&side<.05)||(bridge<.019&&side<.032))){
+   mask=1.;band=vec3(.21,.27,.32);
+   if((side<.035&&belt<.021)||(side<.021&&bridge<.011))band=thread;
+   if(side<.012&&min(belt,bridge)<.009)band=webbing;
+  }
+  c=mix(c,band,mask);
+ }
  if(cut<.5)return c;
  float y=p.y,u=p.z+.11+(y-1.)*.043,x=abs(u);
  if(cut==6.&&y<1.17)c*=.94+.06*cos((y-.86)*56.)-.24*stitch(mod(y-.804,.112)-.056);
@@ -141,32 +180,7 @@ vec3 seams(vec3 c){
  }
  return mix(c,vec3(.025,.047,.075),.82*ink);
 }`;
-const portraitGL=`
-// Linear millimetres in the face patch, independent of camera, LOD and stance.
-float lobe(vec2 d){return exp(-dot(d,d));}
-vec3 portrait(vec3 uv,vec3 n){
- float x=(uv.r*255.-127.5)/1.12,y=(uv.g*255.-23.)/1.4,w=abs(x),effort=uv.b;
- float aa=clamp(fwidth(x)*.5,.75,4.);
- float warmth=lobe(vec2((w-47.)/28.,(y-58.)/18.));
- float nose=lobe(vec2(x/17.,(y-57.)/13.));
- vec3 skin=mix(vec3(.936,.628,.487),vec3(.985,.515,.417),.66*warmth+.44*nose);
- skin*=.762+.26*max(0.,dot(n,vec3(-.34,.76,-.54)));
- skin*=.53+.47*smoothstep(28.,60.,y+12.*exp(-x*x/520.));
- skin*=1.-.23*smoothstep(105.,148.,y)-.27*smoothstep(47.,91.,w);
- skin+=.085*lobe(vec2(x/8.,(y-51.)/6.));
- skin*=1.-.58*lobe(vec2((w-10.)/5.,(y-65.)/2.9))-.19*lobe(vec2(x/19.,(y-68.)/4.));
- // Lift the corners at rest. Pressure relaxes the smile, then opens the jaw slightly.
- float span=26.-3.5*effort,t=min(1.,w/span);
- float seam=92.+1.5*effort-(5.2-6.*effort)*t*t+.9*cos(t*6.);
- float d=y-seam,k=1.-t*t;
- float mask=1.-smoothstep(span-aa,span+aa,w);
- float part=(1.05+3.*effort)*k;
- float lip=1.-smoothstep(4.*k+part,6.*k+part+aa,abs(d));
- skin=mix(skin,mix(vec3(.49,.222,.174),vec3(.78,.392,.334),smoothstep(-2.,3.,d)),lip*mask*.83);
- skin=mix(skin,vec3(.175,.069,.068),mask*(1.-smoothstep(max(.0,part-aa),part+aa,abs(d))));
- skin+=.074*lobe(vec2(x/14.,(d-5.8)/1.8));
- return skin;
-}
+const portraitGlass=`
 vec3 snowGlass(vec2 uv,vec3 eye,float sunset){
  vec2 q=uv*2.-1.;
  float a=q.x+.19*eye.x-.13*eye.z;
@@ -193,12 +207,13 @@ vec3 snowGlass(vec2 uv,vec3 eye,float sunset){
 }
 
 `;
+rideMat.uniforms.webbing={value:new V()};
 rideMat.vertexShader=colorsGL+'varying vec4 cloth;'+rideMat.vertexShader
  .replace('vec4(position,','vec4(tailored(position),')
- .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);if(regionID>6.5)cloth.xyz=shade;');
-rideMat.fragmentShader=panelGL+dyeGL+portraitGL+rideMat.fragmentShader
- .replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+')
- .replace('float key=clamp','if(cloth.w>7.5)z=snowGlass(cloth.xy,e,arcAir.x);else if(cloth.w>6.5)z=portrait(cloth.xyz,n);float key=clamp');
+ .replace('vpos=p.xyz;','vpos=p.xyz;cloth=vec4(restPose/14000.-vec3(0.,.15,0.),regionID);')
+ .replace('gl_Position=projectionMatrix*viewMatrix*p;', 'gl_Position=(regionID==4.||regionID==5.||(regionID>=7.&&regionID<9.5))?vec4(0.,0.,2.,1.):projectionMatrix*viewMatrix*p;');
+rideMat.fragmentShader=panelGL+dyeGL+rideMat.fragmentShader
+ .replace('vec3 z=c+','vec3 z=seams(recolor(c,cloth.xyz,floor(cloth.w+.5)))+');
 rideMat.needsUpdate=true;
 const followers=[],botGeos=[];
 function makeBotShapes(){

@@ -27,11 +27,19 @@ function readMotion(data,first=[],preview=false){
    }
    src+=count*2;
   }
-  new Uint8Array(rig,dst,count*3).set(packed.subarray(src,src+count*3));
+  const color=new Uint8Array(rig,dst,count*3);
+  color.set(packed.subarray(src,src+count*3));
   src+=count*3;
   for(let axis=0;axis<3;axis++){
    for(let j=0,k=i*count*3+axis;j<count;j++,k+=3)shape[k]=packed[src+j];
    src+=count
+  }
+  // Leave the encoded lobby prefix intact for retries.
+  if(first.length&&row){
+   const delta=i-order[row-1],last=new Uint8Array(rig,dst-delta*(9*count+count%2),count*3);
+   for(let j=0,k=i*count*3;j<3*count;j++,k++){
+    color[j]+=last[j];shape[k]+=shape[k-delta*count*3]
+   }
   }
  }
  return {rig,gear,shape,prefix:preview?data:null}

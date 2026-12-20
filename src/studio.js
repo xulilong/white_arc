@@ -124,8 +124,8 @@ function renderStudio(){
  }
  const {x,y,unit,rect}=studio;
  const col=s.item?.col;
- const focus=[1.29,.54,.08,1.64,1.61,.92,1.4,1.64][col];
- const factor=s.zoom?[1.78,1.55,1.26,2.55,2.65,1.95,1.86,2.32][col]:1;
+ const focus=[1.29,.54,.08,1.64,1.61,.92,1.4,1.64,1.19][col];
+ const factor=s.zoom?[1.78,1.55,1.26,2.55,2.65,1.95,1.86,2.32,2.05][col]:1;
  const aim=s.zoom?focus:.91,ppm=Math.min(unit*factor,col===2?rect.width/1.67:Infinity);
  camera.position.set(0,aim+(s.zoom&&col===2?4.4:.74),5);camera.lookAt(0,aim,0);
  camera.left=-x/ppm;camera.right=(w-x)/ppm;camera.top=y/ppm;camera.bottom=-(h-y)/ppm;camera.updateProjectionMatrix();

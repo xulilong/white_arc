@@ -1,7 +1,7 @@
 let screenMode='home',originView='home',preview=null,leadSign=1,spinPreview=0,spinPointer=null;
 let kitTab=0;
 const savedLook=p=>Object.fromEntries([...slotKeys,'hair'].map(k=>[k,p[k]||0]));
-const firstLook=code=>({worn:0,legs:0,board:0,helm:0,lensID:0,hair:code==='woman'?1:0});
+const firstLook=code=>({worn:0,legs:0,board:0,helm:0,lensID:0,pack:1,hair:code==='woman'?1:0});
 const deckNames=['全能板','刻滑板','平花板'];
 function applyKit(data){
  alpineMode=data.sport==='ski';selectRack(data.sport);
@@ -65,12 +65,12 @@ function openStep(n,review=false){
  ui('lockNote',save.joined?'返回大厅可切换单双板，等级和成绩分开记录':'昵称、性别创建后固定，可在大厅切换单双板');
  ui('priorTab',checking?'返回修改':'上一步');
  $('fitTabs').firstElementChild.textContent=save.joined?'资料':'角色';
- if(n>0)chooseCategory(n===2?3:-1);
+ if(n>0)chooseCategory(n===2?7:-1);
  ui('fitTitle',checking?'确认滑手':save.joined?(n?'装备箱':'滑手资料'):['创建滑手','选择穿搭','选择装饰'][n]);
  all('[data-group]',g=>g.hidden=+g.dataset.group!==n);
  all('[data-tab]',b=>{b.classList.toggle('selected',+b.dataset.tab===n);b.setAttribute('aria-pressed',String(+b.dataset.tab===n))});
  vis('priorTab',checking||!save.joined&&kitTab>0);
- spinPreview=0;
+ spinPreview=n===2&&preview.pack?packAngle():0;
  showKit();$('settingsBody').scrollTop=0
 }
 function startSchool(){

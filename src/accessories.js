@@ -22,7 +22,7 @@ function bodyPins(){
   if(Math.abs(u-127)<=3&&(!v||v>=252))head[v?0:1]=j;
   if(v>=252&&(!u||u>=252))head[u?3:2]=j
  }
- pins={gear:gearBytes,head,hip:[pick(1,.33,.84,.042),pick(1,.24,1.20,.04),pick(1,.25,.88,-.19),pick(1,.24,.88,.19)]};
+ pins={gear:gearBytes,pick,head,cheek:gearBytes.indexOf(7)*3+2,hip:[pick(1,.33,.84,.042),pick(1,.24,1.20,.04),pick(1,.25,.88,-.19),pick(1,.24,.88,.19)]};
  return pins
 }
 const charmBall=new T.SphereGeometry(1,14,10),charmPeak=new T.ConeGeometry(1,2,12),charmCache=new Map(),clothMats=new Map();
@@ -83,15 +83,8 @@ function charm(g){
   const m=new T.Mesh(geo,plushMat(color));
   m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.x=tilt;root.add(m);return m
  }
- if(g.key==='pad'&&g.id===6){
-  part(c,.072,.302,0,.123,.246,.177);
-  part(a,.151,.225,0,.065,.123,.149);
-  part(c,.171,.231,0,.057,.096,.134);
-  part(a,.083,.487,0,.107,.065,.169);
-  for(const side of [-1,1]){
-   part(a,.181,.332,side*.089,.017,.162,.017);
-   part('#fce7a1',.193,.356,side*.089,.016,.025,.02)
-  }
+ if(g.key==='pack'||g.key==='cover'&&g.id>=7){
+  root.add(kitMesh(g))
  }else if(g.key==='pad'){
   const penguin=g.id===5;
   part(c,.021,-.035,0,.078,.167,.154);
@@ -152,7 +145,7 @@ function charm(g){
  charmCache.set(g.code,root);return root.clone()
 }
 const pinA=new V(),pinB=new V(),pinC=new V(),pinD=new V(),pinX=new V(),pinY=new V(),pinZ=new V(),pinBasis=new T.Matrix4();
-const attachments=new WeakMap();
+const headFit=new V(.936,.942,.936),attachments=new WeakMap();
 function readPins(coords,scale,indices){
  pinA.fromArray(coords,indices[0]).multiplyScalar(scale);pinB.fromArray(coords,indices[1]).multiplyScalar(scale);
  pinC.fromArray(coords,indices[2]).multiplyScalar(scale);pinD.fromArray(coords,indices[3]).multiplyScalar(scale)
@@ -181,8 +174,20 @@ function steadyHead(v){
 }
 function dressExtras(body,look,coords,scale,speed){
  const last=attachments.get(body);
- if(!last&&!look.pad&&!look.ribbon&&!look.cover)return;
- const ids=(look.pad||0)*49+(look.ribbon||0)*7+(look.cover||0);
+ const band=body.material?.uniforms?.webbing;
+ if(band){
+  headFrame(coords,scale);
+  pinBasis.scale(headFit);
+  fitPortrait(body,look,speed);
+  const pack=look.pack&&getPiece('pack',look.pack);
+  if(pack){
+   if(!pack.webbing)pack.webbing=new V(...gearRGB(pack.accent));
+   band.value.copy(pack.webbing)
+  }else band.value.set(0,0,0)
+ }
+ if(!last&&!look.pad&&!look.ribbon&&!look.cover&&!look.pack)return;
+ // A nibble per slot. Changing a helmet must never alias another ribbon or pack.
+ const ids=(look.pad|0)|((look.ribbon|0)<<4)|((look.cover|0)<<8)|((look.pack|0)<<12);
  let parts=last?.parts;
  if(ids!==last?.ids){
   if(parts)for(const child of Object.values(parts))body.remove(child);
@@ -194,13 +199,15 @@ function dressExtras(body,look,coords,scale,speed){
   if(ids===0){attachments.delete(body);return}
   attachments.set(body,{ids,parts})
  }
+ if(parts.pack)mountPack(parts.pack,coords,scale,look);
  if(parts.pad){
   readPins(coords,scale,bodyPins().hip);pinY.subVectors(pinB,pinA).normalize();pinZ.subVectors(pinD,pinC).normalize();
   pinX.crossVectors(pinY,pinZ).normalize();pinZ.crossVectors(pinX,pinY);
-  parts.pad.position.copy(pinA);parts.pad.quaternion.setFromRotationMatrix(pinBasis.makeBasis(pinX,pinY,pinZ))
+  parts.pad.position.copy(pinA);if(parts.pack)parts.pad.position.addScaledVector(pinY,-.052).addScaledVector(pinX,.025);
+  parts.pad.quaternion.setFromRotationMatrix(pinBasis.makeBasis(pinX,pinY,pinZ))
  }
  if(parts.cover||parts.ribbon){
-  headFrame(coords,scale);
+  headFrame(coords,scale);if(band)pinBasis.scale(headFit);
   for(const k of ['cover','ribbon'])if(parts[k]){
    parts[k].matrixAutoUpdate=false;parts[k].matrix.copy(pinBasis);parts[k].matrixWorldNeedsUpdate=true
   }
@@ -213,8 +220,23 @@ function accessoryArt({key,id,color:c,accent:a}){
  const ellipse=(x,y,w,h,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+f+'"/>';
  const ink='#11243b';
  let art='';
- if(key==='pad'&&id===6){
-  art='<rect x="28" y="10" width="44" height="61" rx="14" fill="'+c+'"/><path d="M31 24H69M39 10V68M61 10V68" stroke="'+a+'" stroke-width="5"/><rect x="34" y="38" width="32" height="25" rx="6" fill="'+a+'"/><path d="M41 54L48 44L53 50L56 47L61 54Z" fill="#fff"/>'
+ if(key==='pack'){
+  const roll=id===4||id===5,thin=id===2||id===3;
+  const box=(x,y,w,h,r,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>';
+  const stroke=(d,f,w)=>'<path d="'+d+'" fill="none" stroke="'+f+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+  art=stroke('M42 16V7H58V16M30 26H21V55H28M70 26H79V55H72','#7996ac',4)
+   +box(23,11,54,63,13,ink)+box(25,10,50,60,13,c)+box(24,38,52,29,8,'#061d343d')
+   +box(30,25,40,40,9,c)+stroke('M27 25L30 60M73 25L70 60','#0c223a',3)
+   +stroke('M34 33L50 27L66 33M37 60H63',ink,2);
+  if(roll)art+=box(24,12,52,21,5,id===4?a:c)+box(20,8,60,10,5,id===5?a:c)+stroke('M34 7V49M66 7V49',ink,5)+stroke('M30 37H38M62 37H70','#f8faf7',4);
+  else if(thin)art+=stroke('M34 31L44 53L50 60L56 53L66 31',a,6)+stroke('M50 28V58',ink,2);
+  else art+=stroke('M36 34L64 45L36 56M64 34L36 45L64 56',ink,2.6)+stroke('M33 33H39M61 33H67M33 56H39M61 56H67',id===6?'#ffdf76':a,4);
+  if(id===6)art+=stroke('M58 48Q47 25 59 24Q71 25 62 48Z','#ffd671',4);
+  art+=box(41,14,18,11,2,ink)+stroke('M55 16L46 18L54 21L45 23','#abfff3',1.9)
+ }else if(key==='cover'&&id>=7){
+  art=ellipse(50,50,31,21,ink)+ellipse(50,46,31,20,'#66839e')+ellipse(50,53,32,14,ink)+ellipse(50,52,28,9,'#32b9d5');
+  if(id===7)art+='<path d="M40 32V22H60V32Z" fill="'+ink+'"/><rect x="27" y="3" width="46" height="25" rx="5" fill="'+c+'" stroke="#8aa7bb" stroke-width="2"/>'+ellipse(59,15,9,9,ink)+ellipse(59,15,6,6,a)+ellipse(59,15,3,3,ink)+ellipse(35,10,2,2,'#fe6f4e');
+  else art+='<rect x="28" y="18" width="44" height="23" rx="5" fill="'+c+'"/>'+[40,60].map(x=>ellipse(x,29,9,9,ink)+ellipse(x,29,6,6,a)).join('')
  }else if(key==='pad'){
   for(const x of [23,77])art+=ellipse(x,37,12,8,c)+ellipse(50+(x-50)*.61,64,9,9,id===5?'#ffb442':c);
   art+=ellipse(50,44,27,27,c)+ellipse(50,44,22,23,a);

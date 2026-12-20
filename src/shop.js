@@ -1,6 +1,6 @@
 // The store borrows a copy of the current look. Only a confirmed sale changes inventory.
 let storefront=null;
-const shopSections=['全部',...gearTypes,'护具','饰品'];
+const shopSections=['全部',...gearTypes,'护具','饰品','背包'];
 const shopIcons=[
  'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
  'M8 5l2-2h4l2 2 4 2 2 10-4 1-2-6v9H8v-9l-2 6-4-1L4 7zM8 5l4 3 4-3m-4 3v13',
@@ -9,9 +9,10 @@ const shopIcons=[
  'M3 14C1 2 19-2 21 11h-8v7l-4 3-6-4zM5 15h4m11-4v4h-7',
  'M2 7q10-3 20 0l-1 8q-1 4-6 2l-3-3-3 3q-5 2-6-2zM6 10l3-1',
  'M12 2 3 5v6q0 7 9 11 9-4 9-11V5zM8 12l3 3 5-6',
- 'M11 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9ZM19 2v5m-2.5-2.5h5'
+ 'M11 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9ZM19 2v5m-2.5-2.5h5',
+ 'M9 5V2h6v3M5 10Q5 5 10 5h4q5 0 5 5v11H5zM5 13h14M9 13v3m6-3v3M2 13v5m20-5v5'
 ];
-const featureOrder=['worn-10','cover-2','board-7','pad-3','worn-16','ribbon-2','lensID-12','helm-8','legs-4','worn-21'];
+const featureOrder=['worn-10','pack-3','cover-2','board-7','pad-3','worn-16','ribbon-2','lensID-12','helm-8','legs-4','worn-21'];
 const coinMark='<i class="snowCoin"></i>';
 function openShop(category=-1){
  if(!save.joined||screenMode==='shop')return;
@@ -35,7 +36,7 @@ function closeShop(locker=false,wear=null){
   if(locker)showGear()
  }
  if(locker&&hasGear(wear)){
-  chooseCategory(Math.min(6,wear.col),wear);wearPiece(wear)
+  chooseCategory(wear.col===8?7:Math.min(6,wear.col),wear);wearPiece(wear)
  }
  if(screenMode==='home')checkInvitation()
 }
@@ -80,6 +81,8 @@ function fitSample(){
  applyKit(s.look)
 }
 function shopCaption(g){
+ if(g.key==='pack')return ['双扣压缩带，背负水壶与交叉弹力绳。','轻量窄背板，冰蓝反光条。','夜光织带和侧挂冰镐。','卷口翻盖，配双排快扣。','顶绑防潮垫，配松绿双层袋。','冰镐和攀登绳随行。'][g.id-1];
+ if(g.key==='cover'&&g.id>=7)return g.id===7?'头盔顶置运动相机，仅改变外观。':'琥珀色双灯，固定在雪镜上方。';
  if(g.col===0)return [
   '宽松连帽剪裁，适合日常滑行。','对比色肩片，勾出利落肩线。','半拉链配宽松廓形，保留街头风格。','高领与侧身拼片，线条干净。','收腰长下摆，轮廓随转弯舒展。','立体口袋配撞色下摆，硬朗工装风。',
   '横向绗缝，蓬松的复古轮廓。','斜向撞色拼接，灵感来自雪道上的弧线。','简洁短款，领口点缀对比色。','胸前折线拼色，致敬复古速降服。','加长下摆，拉出舒展的直线。','不对称拼色，斜襟延伸至下摆。'

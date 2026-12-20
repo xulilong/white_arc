@@ -208,7 +208,7 @@ function drawFinishArt(){
  try{
   geo.setAttribute('position',new T.BufferAttribute(wild?new Float32Array(xyz.length):Float32Array.from(frame.p,x=>x/14000),3));
   geo.setAttribute('shade',new T.BufferAttribute(wild?new Uint8Array(clrs.length):frame.c,3,true));
-  geo.setAttribute('regionID',new T.BufferAttribute(gearBytes,1));
+  geo.setAttribute('regionID',regionID);
   geo.setAttribute('restPose',new T.BufferAttribute(keyframes[4].original,3));
   geo.setIndex(new T.BufferAttribute(riderGeo.index.array,1));geo.setDrawRange(0,riderGeo.drawRange.count);
   mat.uniforms.lumi.value=1.13;

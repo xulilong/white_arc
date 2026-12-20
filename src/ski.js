@@ -1,11 +1,14 @@
 // Retarget the neutral suit, face and gloves to a forward-facing skeleton.
 // Ranges are the boundaries of thigh, sleeve and collar panels in scripts/rider.
 // Three levels of detail share the same bind joints, measured in metres.
-const skiPanels={
- 3549:[719,1250,1955,2126,2296,2467,2637],
- 6039:[1309,2057,3166,3392,3620,3846,4074],
- 20091:[4351,7378,11126,12134,13091,14099,15056]
-};
+function suitPanels(n){
+ switch(n){
+  case 3549:return [719,1250,1955,2126,2296,2467,2637];
+  case 6040:return [1309,2057,3167,3393,3621,3847,4075];
+  case 20092:return [4351,7378,11127,12135,13092,14100,15057];
+  default:throw Error('无法匹配滑手骨架')
+ }
+}
 const skiBind=[[[0.0,0.02597,0.275],[-0.98331,-0.0,0.18191],[0.03147,0.13797,0.26918],[-0.05163,0.53035,0.18908],[0.121,0.9,0.07],[0.0,0.02597,-0.275],[-0.94238,0.0,-0.33454],[0.03016,0.13797,-0.26429],[-0.05645,0.53763,-0.2715],[0.121,0.9,-0.138],[-0.02771,1.40276,0.12531],[-0.05043,1.102,0.19265],[-0.09234,0.82418,0.23445],[0.10461,1.40443,-0.24367],[0.18223,1.12283,-0.34448],[0.01158,0.90679,-0.4142],[0.115,0.9,-0.034],[0.33755,0.00424,-0.9413],[-0.15009,0.98744,-0.04937],[-0.028,1.64079,-0.08486],[0.90843,0.01665,-0.4177],[-0.03831,0.99832,-0.04354]],[[0.0,0.02597,0.275],[-0.98331,-0.0,0.18191],[0.03147,0.13797,0.26918],[-0.05984,0.5147,0.19326],[0.121,0.867,0.076],[0.0,0.02597,-0.275],[-0.94238,0.0,-0.33454],[0.03016,0.13797,-0.26429],[-0.06216,0.5218,-0.27763],[0.121,0.867,-0.144],[-0.01417,1.3452,0.09925],[-0.01384,1.06188,0.17393],[-0.06976,0.79909,0.18717],[0.09858,1.34662,-0.21514],[0.17455,1.07807,-0.30435],[0.00534,0.87678,-0.36101],[0.115,0.867,-0.034],[0.33755,0.00424,-0.9413],[-0.15009,0.98744,-0.04937],[-0.02229,1.57027,-0.08298],[0.90843,0.01665,-0.4177],[-0.03831,0.99832,-0.04354]]].map(body=>body.map(v=>new V(...v)));
 const skiBasis=(x,y)=>new T.Matrix4().makeBasis(x,y,new V().crossVectors(x,y));
 const skiRotate=(v,m)=>v.clone().applyMatrix4(m);
@@ -25,7 +28,7 @@ function skiWedge(s){
 function poseSkier(s,ready,out,colors,female=keyframes[4].p===keyframes[4].alternate){
  const rest=keyframes[4],p=female?rest.alternate:rest.original;
  colors.set(rest.c);
- const b=skiBind[+female],panels=skiPanels[count],boot=gearBytes.indexOf(0),shin=gearBytes.indexOf(2);
+ const b=skiBind[+female],panels=riderPanels,boot=gearBytes.indexOf(0),shin=gearBytes.indexOf(2);
  const boot2=gearBytes.indexOf(0,shin),shin2=gearBytes.indexOf(2,boot2),jacket=gearBytes.indexOf(1,shin2);
  const [thigh,thigh2,sleeve,cuff,sleeve2,cuff2,neck]=panels;
  out.fill(0,0,boot*3);

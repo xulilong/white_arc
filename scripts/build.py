@@ -83,7 +83,7 @@ def template():
     # Keep newlines between inline elements, but skip template indentation
     # on the initial download. Do this before inserting source and brand SVG.
     page = re.sub(r"(?m)^[ \t]+(?=<)", "", page)
-    for name in ("care", "motion", "terrain", "features", "escape", "rider", "ski", "catalog", "accessories", "race", "game", "metrics", "transport", "webstats", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
+    for name in ("care", "motion", "terrain", "features", "escape", "rider", "ski", "catalog", "outfitting", "portrait", "accessories", "race", "game", "metrics", "transport", "webstats", "finish", "guide", "input", "audio", "pause", "lobby", "briefing", "trails", "player", "wardrobe", "shop", "studio", "art", "online", "boot"):
         tag = name.upper() + ("_JS" if name in {"art", "online", "boot"} else "")
         page = page.replace("@@" + tag + "@@", read(SRC / (name + ".js")))
     return brand_art(page)
@@ -273,8 +273,10 @@ def fast_pages(page, rooms, hd):
     shell = shell.replace("</title>", "</title>" + preload, 1)
     # Compact the inline bootstrap too, leaving the HTML, SVG and game copy intact.
     markup, bootstrap = shell.split("<script>", 1)
-    # Block boundaries in the menu shell do not need indentation or a newline.
-    markup = re.sub(r">\n(?=</?(?:div|section|article|dialog|nav|header|footer)\b)", ">", markup)
+    # Keep spaces in text runs, omit layout whitespace for menu
+    # buttons and block elements in the initial HTML.
+    markup = re.sub(r"<!--.*?-->", "", markup, flags=re.S)
+    markup = re.sub(r">\s+(?=</?(?:div|section|article|dialog|nav|header|footer|meta|button|canvas)\b)", ">", markup)
     loader = re.sub(r'(?m)^[ \t]*//[^\n]*\n|^[ \t]+', '', bootstrap + loader)
     loader = loader.replace("@@UNPACK@@", read(SRC / "unpack.js"))
     result = markup + "<script>" + loader + "</script></body></html>"

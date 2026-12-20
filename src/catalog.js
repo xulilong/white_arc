@@ -53,7 +53,9 @@ function normalizeGear(look){
  gearFields.forEach((key,col)=>{
   if(!Number.isInteger(look[key])||!gearSets[look[key]]?.[col])look[key]=0
  });
- for(const key of extras)if(!Number.isInteger(look[key])||look[key]<0||look[key]>6)look[key]=0;
+ // Earlier versions stored the expedition pack in the hip protector slot.
+ if(look.pad===6){look.pack=look.pack||6;look.pad=0}
+ for(const key of extras)if(!Number.isInteger(look[key])||!byCode.has(key+'-'+look[key]))look[key]=0;
  return look
 }
 function gearRGB(color){return color.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255)}
@@ -66,7 +68,7 @@ const jacketDesigns=[
  ...extraTops.map(([,,,cut,trim])=>[cut,trim]),[11,'#273955'],[8,'#ffd063']
 ];
 // These attachment slots are independent of the board. ID 0 means unequipped.
-const extras=['pad','ribbon','cover'],slotKeys=[...gearFields,...extras];
+const extras=['pad','ribbon','cover','pack'],slotKeys=[...gearFields,...extras];
 const addOns=[
  [['小绿龟','#56cd8a','#ffdc82'],['蜜桃龟','#ff9cae','#ffe4bd'],['冰川龟','#55ccf7','#baf6ff'],['紫芋龟','#b995ff','#ffdbac'],['小企鹅','#294268','#f6fafb']],
  [['流萤','#beff52','#54ffc7'],['晚霞','#ff616d','#ffca77'],['冰河','#72eaff','#4a8cff'],['樱吹雪','#ff8cca','#fff4eb'],['霓虹','#a787ff','#ff60ea']],
@@ -74,14 +76,27 @@ const addOns=[
 ].flatMap((rows,i)=>rows.map(([name,color,accent],j)=>({
  id:j+1,col:i+5,key:extras[i],type:['护臀','飘带','头盔套'][i],name,color,accent
 })));
-[['远征背包','#ff9439','#293d56'],['羽翼','#ffffff','#64d4ed'],['狼耳','#8192ae','#f2ebe4']].forEach(([name,color,accent],i)=>
- addOns.push({id:6,col:i+5,key:extras[i],type:['背包','飘带','头盔套'][i],name,color,accent,trophy:true}));
+addOns.push(
+ {key:'ribbon',col:6,id:6,name:'羽翼',color:'#ffffff',accent:'#64d4ed',type:'飘带',trophy:true},
+ {key:'cover',col:7,id:6,name:'狼耳',color:'#8192ae',accent:'#f2ebe4',type:'头盔套',trophy:true},
+ {key:'cover',col:7,id:7,name:'雪线相机',color:'#283952',accent:'#48e5fb',type:'头饰',level:1},
+ {key:'cover',col:7,id:8,name:'极光头灯',color:'#f88436',accent:'#ffedad',type:'头饰',level:4}
+);
+const packs=[
+ ['山脊','#32455c','#ff7825',{level:1}],
+ ['冰川轻行','#d6edf2','#0bcad3',{level:3}],
+ ['夜航','#22293d','#d1fa36',{price:280}],
+ ['落日邮差','#eb4939','#ffd79b',{price:340}],
+ ['松林露营','#346456','#e8b868',{level:8}],
+ ['远征背包','#fb7524','#243752',{trophy:true}]
+];
+packs.forEach(([name,color,accent,gate],i)=>addOns.push({key:'pack',col:8,id:i+1,type:'背包',name,color,accent,...gate}));
 const gearCatalog=[...outfitCatalog,...addOns],byCode=new Map();
 const unlockLevels={2:2,3:5,5:3,6:4,9:7,11:9,13:12,14:15,15:2,18:4,19:6,22:8,24:10,28:14};
 for(const g of gearCatalog){
  g.code=g.key+'-'+g.id;byCode.set(g.code,g);
  g.sport=g.key==='board'?'snowboard':'shared';
- if(g.trophy)continue;
+ if(g.trophy||g.level||g.price)continue;
  // Starter selection, progression rewards and coin exclusives never overlap.
  if(g.col<5){
   if(g.id<2||g.key==='board'&&g.id===2)g.level=1;
@@ -109,7 +124,7 @@ const hasGear=g=>!!g&&((g.level!=null&&(g.sport==='shared'?Math.max(level(),leve
 const lockedParts=look=>slotKeys.map(key=>getPiece(key,look[key])).filter(g=>g&&!hasGear(g));
 function categoryItems(category){
  return gearCatalog.map(localItem).filter(g=>(!g.trophy||hasGear(g))&&
-  (category<0||(category===6?g.col>=6:g.col===category)))
+  (category<0||(category===6?g.col===6||g.col===7:category===7?g.key==='pack':g.col===category)))
 }
 const rackContents=category=>categoryItems(category).filter(hasGear);
 const shopContents=(category,rewards)=>categoryItems(category).filter(g=>!hasGear(g)&&(rewards?!!g.level:!!g.price));
@@ -120,7 +135,14 @@ function ownedSet(g){
 }
 function initInventory(){
  selectRack(save.sport);
- normalizeGear(save);
+ for(const career of [save,save.reserve]){
+  if(!career||typeof career!=='object')continue;
+  normalizeGear(career);
+  for(const look of Object.values(career.looks||{}))if(look&&typeof look==='object')normalizeGear(look)
+ }
+ if(Array.isArray(save.owned)&&save.owned.includes('pad-6')){
+  save.owned=[...new Set(save.owned.map(c=>c==='pad-6'?'pack-6':c))]
+ }
  if(!Array.isArray(save.owned)){
   const inherited=new Set();
   if(save.joined){

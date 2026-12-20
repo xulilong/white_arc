@@ -10,6 +10,17 @@ function load(initial){
  vm.runInContext(source+'\ninitInventory()',context);
  return {read,run:cmd=>vm.runInContext(cmd,context),fail:()=>failed=true}
 }
+const kitSave=load({joined:true,stars:[1,0,0],nick:'山风',avatar:'man',pad:6,owned:['pad-6'],coins:800});
+assert.equal(kitSave.run('save.pack'),6);
+assert(kitSave.run("changeDiscipline('ski')"));
+assert(kitSave.run("buyGear(getPiece('pack',3))"));
+kitSave.run('save.pack=3;save.pad=1;save.cover=7;commit()');
+assert(kitSave.run("changeDiscipline('snowboard')"));
+assert.deepEqual([kitSave.read().pack,kitSave.read().pad,kitSave.read().coins],[6,0,520]);
+assert(kitSave.run("hasGear(getPiece('pack',3))"));
+const reloaded=load(kitSave.read());
+assert(reloaded.run("changeDiscipline('ski')"));
+assert.deepEqual([reloaded.read().pack,reloaded.read().pad,reloaded.read().cover],[3,1,7]);
 const newRider=load();
 assert(newRider.run("createIdentity({nick:'白雪',avatar:'woman',sport:'ski'})"));
 assert.equal(newRider.run('firstMoves[0]'),'蹬杖');

@@ -80,9 +80,11 @@ function resetRack(){
  swipe=null
 }
 function chooseCategory(col,focus=null){
+ if(col===7)spinPreview=packAngle();
+ else if(col!==rack.category)spinPreview=0;
  rack.category=col;
  if(col===1||col===2||col===5)rack.zoom=false;
- const key=slotKeys[Math.max(0,col)],items=rackContents(col);
+ const key=col===7?'pack':slotKeys[Math.max(0,col)],items=rackContents(col);
  const current=getPiece(key,preview[key]);
  rack.focus=items.includes(focus)?focus:items.includes(current)?current:items[0]||null;
  rack.page=Math.max(0,Math.floor(items.indexOf(rack.focus)/rackSize));
@@ -133,19 +135,20 @@ function renderRack(){
   const col=+b.dataset.col,key=slotKeys[col],g=getPiece(key,preview[key]);
   b.hidden=(col>=5)!==(category>=5||focus?.col>=5);
   if(b.dataset.id!==rackSport+preview[key]){
-   b.innerHTML=g&&hasGear(g)?kitArt(g,true):['护具','飘带','盔套'][col-5]||'';
+   b.innerHTML=g&&hasGear(g)?kitArt(g,true):['护具','飘带','头饰','背包'][col-5]||'';
    b.dataset.id=rackSport+preview[key];
    b.setAttribute('aria-label',g?g.type+' · '+g.name:b.textContent)
   }
   b.setAttribute('aria-pressed',String(focus?.col===col))
  });
- ui('gearZoom',rack.zoom?'看全身':'看上身');
+ rack.face=[3,4,7].includes(focus?.col)||category===3||category===4;
+ ui('gearZoom',rack.zoom?'看全身':rack.face?'看面部':'看上身');
  $('gearZoom').setAttribute('aria-pressed',String(rack.zoom));
  ui('hairSwitch',preview.hair?'发型 · 编发':'发型 · 束发');
  $('hairSwitch').setAttribute('aria-pressed',String(!!preview.hair));
  $('restoreKit').disabled=Object.entries(originalLook(preview.avatar)).every(([key,value])=>preview[key]===value);
  if(!focus){
-  ui('gearName',category===6?'饰品':'护具');ui('gearNote','尚未获得');
+  ui('gearName',category===7?'背包':category===6?'饰品':'护具');ui('gearNote','尚未获得');
   vis('trySet',false);return
  }
  const wearing=preview[focus.key]===focus.id;
@@ -157,6 +160,7 @@ function renderRack(){
  ui('trySet',!wearing?'穿戴':focus.col<5?'穿戴整套':'卸下')
 }
 function turnToPiece(g){
+ if(g.key==='pack')return packAngle()*leadSign;
  if(g.col===5||g.col===6)return -Math.PI-.34;
  return g.col===2?-.72:0
 }
@@ -168,15 +172,19 @@ function wearPiece(g){
 }
 function initRack(){
  const tab=(name,col)=>'<button type="button" data-col="'+col+'">'+name+'</button>';
- $('rackTabs').innerHTML=tab('全部',-1)+[...gearTypes,'护具','饰品'].map(tab).join('');
- $('wornSlots').innerHTML=[...gearTypes,'护具','飘带','盔套'].map(tab).join('');
+ $('rackTabs').innerHTML=tab('全部',-1)+[...gearTypes,'护具','饰品','背包'].map(tab).join('');
+ $('wornSlots').innerHTML=[...gearTypes,'护具','飘带','头饰','背包'].map(tab).join('');
  all('#rackTabs button',b=>b.onclick=()=>chooseCategory(+b.dataset.col));
  all('#wornSlots button',b=>b.onclick=()=>{
   const col=+b.dataset.col,k=slotKeys[col];
-  chooseCategory(Math.min(6,col),getPiece(k,preview[k]))
+  chooseCategory(col===8?7:Math.min(6,col),getPiece(k,preview[k]))
  });
  $('swapShop').onclick=()=>openShop(rack.category);
- $('gearZoom').onclick=()=>{rack.zoom=!rack.zoom;drawNow=true;renderRack()};
+ $('gearZoom').onclick=()=>{
+  rack.zoom=!rack.zoom;
+  if(rack.zoom&&rack.face)spinPreview=alpineMode?.46:.34*leadSign;
+  drawNow=true;renderRack()
+ };
  $('editRider').onclick=()=>openStep(0);
  $('toRack').onclick=()=>openStep(1);
  $('hairSwitch').onclick=()=>{preview.hair=+!preview.hair;showKit()};

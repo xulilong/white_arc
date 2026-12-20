@@ -1,4 +1,4 @@
-let count,idxN,gearBytes,hairLimit,keyframes,riderGeo,xyz,clrs,vertBuf,colorBuf,regionID;
+let riderPanels,count,idxN,gearBytes,hairLimit,keyframes,riderGeo,xyz,clrs,vertBuf,colorBuf,regionID;
 let headBegin,headEnd;
 function installRider({rig,gear,shape,prefix}){
  const [vertices,indices,nposes]=new Uint32Array(rig,0,3);
@@ -20,7 +20,14 @@ function installRider({rig,gear,shape,prefix}){
  riderGeo.setIndex(new T.BufferAttribute(new Uint16Array(rig,12,idxN),1));
  vertBuf=new T.BufferAttribute(xyz,3).setUsage(T.DynamicDrawUsage);
  colorBuf=new T.BufferAttribute(clrs,3,true).setUsage(T.DynamicDrawUsage);
- regionID=new T.BufferAttribute(gearBytes,1);
+ // Tag the original seal and buckles as part of the low-detail head.
+ // Keep the motion stream intact for head tracking and remote riders.
+ const regions=gearBytes.slice();
+ riderPanels=suitPanels(count);
+ // Separate sleeves from torso panels so harnesses never paint onto a bent arm.
+ for(let i=riderPanels[2];i<riderPanels[6];i++)if(gear[i]===1)regions[i]=10;
+ for(let i=gear.indexOf(4);i<=gear.lastIndexOf(8);i++)if(regions[i]===0)regions[i]=9;
+ regionID=new T.BufferAttribute(regions,1);
  riderGeo.setAttribute('position',vertBuf);riderGeo.setAttribute('shade',colorBuf);riderGeo.setAttribute('regionID',regionID);
  riderGeo.setAttribute('restPose',new T.BufferAttribute(keyframes[4].original,3));
  // The helmet pole is the neck pivot. Include the frame, seal, face and lens
@@ -253,6 +260,7 @@ function animatePlayer(s,dt,ready){
  }
  mount.rotation.x=Math.atan(slope);mount.position.set(s.x,heightAt(s.d)+lift,-s.d);
  mount.updateMatrixWorld(true);
+ if(ready&&screenMode==='fit'&&kitTab&&rack?.zoom&&rack.face)framePortrait(portrait?0:.54);
  rideMat.uniforms.lumi.value=1.05+.051*Math.sin(s.d*.224+s.x*.06)+.015*Math.sin(.67*s.d);
  shActor.matrix.copy(actor.matrixWorld);shActor.matrixWorldNeedsUpdate=true;shActor.material.uniforms.root.value.copy(mount.position);
  renderer.setRenderTarget(shTarget);renderer.setClearColor(0);renderer.render(shScene,shCam);renderer.setRenderTarget(null);

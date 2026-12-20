@@ -5,7 +5,7 @@ const files=JSON.parse(page.match(/const arcFiles=(.+);/)[1]);
 const stream=page.slice(page.indexOf('const arcFiles='),page.indexOf('</script>'));
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
-function launch({gzip=true,local=false}={}){
+function launch({gzip=true,local=false,three={}}={}){
  const requests=[],scripts=[],runs=[],errors=[],ticket={open:true,poster:false},timers={};
  const preload={href:files.engine,addEventListener(name,handler){this[name]=handler}};
  let admit;
@@ -16,7 +16,7 @@ function launch({gzip=true,local=false}={}){
    head:{appendChild(s){scripts.push(s.src);s.onload()}}},
   care:{enter(start){admit=()=>{ticket.open=false;return start()}}},
   bootFailed:false,bootProgress(){},bootFailure(message){errors.push(message)},
-  runWhiteArc(rig){runs.push(rig)},revealPoster(){ticket.poster=true},
+  THREE:three,runWhiteArc(rig){runs.push(rig)},revealPoster(){ticket.poster=true},
   Blob,Response,DecompressionStream:gzip?DecompressionStream:undefined,
   setTimeout(fn,ms){timers[ms]=fn},clearTimeout(){},
   XMLHttpRequest:class{
@@ -64,6 +64,9 @@ function launch({gzip=true,local=false}={}){
  assert.equal(retry.runs.length,1);assert.equal(retry.runs[0].prefix,null);
  const local=launch({local:true});await local.admit();
  assert.equal(local.requests.length,0);assert.equal(local.errors.length,1);
+ const missing=launch({three:false});
+ const loading=missing.admit();missing.requests[0].complete();await loading;
+ assert.equal(missing.runs.length,0);assert.match(missing.errors[0],/组件未就绪/);
  // Run the actual embedded fallback with neither native decoder available.
  const offline=fs.readFileSync('build/白弧-单文件.html','utf8');
  const source=offline.slice(offline.indexOf('var ArcZip='),offline.indexOf('admitted.then('));

@@ -60,6 +60,10 @@ bootRetry.onclick=()=>{
  const url=new URL(location.href);url.searchParams.set('retry',Date.now());location.replace(url.href)
 };
 window.addEventListener('error',event=>{
+ // In-app browsers can inject scripts whose cross-origin exceptions arrive
+ // with no source or error object. They say nothing about our own loader.
+ // Keep the event visible to developer tools and the stall timer running.
+ if(/^Script error\.?$/i.test(event.message)&&!event.filename&&!event.lineno&&!event.colno&&!event.error)return;
  if(event.message)bootFailure('启动失败 · '+event.message.slice(0,110))
 });
 watchDownload();

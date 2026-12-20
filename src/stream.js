@@ -83,6 +83,8 @@ async function startArc(){
  }):compatibility();
  const [rig]=await Promise.all([player,script(arcFiles.three),script(arcFiles.engine)]);
  if(bootFailed)return;
+ // A script load event alone doesn't guarantee that the file executed.
+ if(typeof THREE!=='object'||typeof runWhiteArc!=='function')return bootFailure('游戏组件未就绪，请重新加载或用系统浏览器打开');
  bootProgress(91,'正在铺设雪道');
  runWhiteArc(rig)
 }

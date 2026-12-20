@@ -8,11 +8,22 @@ async function check(browser,touch){
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',request=>{
   const u=new URL(request.request().url());
+  if(u.hostname==='helper.test')return request.fulfill({contentType:'application/javascript',body:'throw Error("browser helper")'});
   const file=path.resolve('docs',u.pathname.slice(1)||'index.html');
   if(u.hostname!=='whitearc.test'||!file.startsWith(path.resolve('docs')+path.sep))return request.abort();
   return request.fulfill({path:file})
  });
  await page.goto('https://whitearc.test/');
+ if(touch){
+  // Exercise a real muted cross-origin error before the entry tap.
+  const event=await page.evaluate(()=>new Promise(resolve=>{
+   window.addEventListener('error',e=>resolve([e.message,e.filename,e.lineno]),{once:true});
+   const script=document.createElement('script');
+   script.src='https://helper.test/overlay.js';document.head.append(script)
+  }));
+  assert.deepEqual(event,['Script error.','',0]);
+  assert.equal(errors.shift(),'browser helper')
+ }
  const click=id=>page.click('#'+id),step=n=>page.waitForFunction(n=>
   document.querySelector('#liveTitle').textContent.includes(n+' / 4')&&!document.querySelector('#coachLive').hidden,n);
  await click('careAccept');await page.fill('#alias','雪里走');

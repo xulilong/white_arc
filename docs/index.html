@@ -649,6 +649,7 @@ bootRetry.onclick=()=>{
 const url=new URL(location.href);url.searchParams.set('retry',Date.now());location.replace(url.href)
 };
 window.addEventListener('error',event=>{
+if(/^Script error\.?$/i.test(event.message)&&!event.filename&&!event.lineno&&!event.colno&&!event.error)return;
 if(event.message)bootFailure('启动失败 · '+event.message.slice(0,110))
 });
 watchDownload();
@@ -970,6 +971,7 @@ return download(arcFiles.quick)
 }):compatibility();
 const [rig]=await Promise.all([player,script(arcFiles.three),script(arcFiles.engine)]);
 if(bootFailed)return;
+if(typeof THREE!=='object'||typeof runWhiteArc!=='function')return bootFailure('游戏组件未就绪，请重新加载或用系统浏览器打开');
 bootProgress(91,'正在铺设雪道');
 runWhiteArc(rig)
 }

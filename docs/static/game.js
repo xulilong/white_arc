@@ -5,7 +5,7 @@ const controlsSkin=document.createElement('link');controlsSkin.rel='stylesheet';
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
 const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=ea34527b1409df";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
-const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=0fef153d66e2f0";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
+const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=85d5b93b67b308";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
 const uiTemplate=document.getElementById('gameInterface');
 uiTemplate.replaceWith(uiTemplate.content);
@@ -339,7 +339,7 @@ add(s,rail?'滑轨出杆':'滑箱完成',rail?470:260,'出杆提速',.96)
 }
 }
 const journeyNames=['极光猎场','滚雪球谷','断云崖','赤狐林','裂镜湖','鹰栖岭'];
-const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星'};
+const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星',aid:'急救包'};
 const sector=360;
 function legStart(i){
 return i<=12?i*sector:4320+(i-12)*436+snowHash(i,731)%113-56
@@ -429,6 +429,19 @@ y+=(wildGrade[other]*sector/legSpan(stage+(offset>=0?-1:1))-wildGrade[k]*sector/
 return y
 }
 const events=['夜行列车','冰河破晓','山谷救援'];
+const airKit={x:-3,p:35,r:3},forestKit={x:-3.8,p:655,r:2.45};
+function kitCue(s,kit,p){
+const dx=kit.x-s.x;
+return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急救包')+(s.hearts<3?' +1 ♥':' · 满心 +10 雪币')+'　'+Math.ceil(kit.p-p)+' m'
+}
+function takeKit(s,d,patrol=false){
+if(s.finished||s.fall||!s.hearts||s.lastKit>=d||s.rescueLedger?.at>=d)return;
+s.lastKit=d;s.supplies++;s.chime++;
+const heal=s.hearts<3;
+if(heal){s.hearts++;s.healed++;s.heartAt=s.t}
+else s.travelBonus+=10;
+note(s,heal?'生命 +1':'雪币 +10',patrol?(heal?'接到信标 · 追橙烟':'满心 · 追橙烟'):heal?'急救包 · '+s.hearts+' / 3 颗心':'生命已满 · 补给奖励',1.35)
+}
 const expeditionAt=lap=>lap<2?lap*2160+1738:legStart(lap*6+routePlan(lap).roles.indexOf(5))+53;
 const expeditionType=lap=>(journeySeed%3+lap)%3;
 const trainGaps=[57,96],iceGaps=[64,103],iceBeds=[[29,62],[66,101],[105,135]];
@@ -454,6 +467,12 @@ if(!e)return;
 const {lap,p,type}=e,old=p-(s.d-prev);
 if(s.eventLap!==lap){
 s.eventLap=lap;s.eventMiss=s.onTrain=s.beacon=0;s.crossed=0;s.rescueBy=0
+}
+if(type===2&&old<airKit.p&&p>=airKit.p){
+if(abs(s.x-airKit.x)<=airKit.r&&s.loft<2.6){
+if(!s.eventMiss){s.beacon=1;s.rescueBy=s.t+11.5}
+takeKit(s,expeditionAt(lap)+airKit.p,!s.eventMiss)
+}else if(!s.eventMiss){s.eventMiss=1;note(s,'错过空投','继续滑行')}
 }
 if(s.eventMiss){
 if(type===0&&p<152&&s.x>.55){s.x=.55;s.yaw=Math.min(0,s.yaw)}
@@ -497,10 +516,6 @@ miss('落入冰河','看准浮冰，提前松跳');return
 }
 if(i>s.crossed&&!s.air)s.crossed=i
 }else{
-if(old<35&&p>=35){
-if(abs(s.x+3)>3){s.eventMiss=1;note(s,'错过信标','继续滑行');return}
-s.beacon=1;s.rescueBy=s.t+11.5;note(s,'接到信标','跟随橙烟',1.1)
-}
 if(s.beacon&&s.t>s.rescueBy){s.eventMiss=1;note(s,'救援超时','巡逻队已接手');return}
 if(old<91&&p>=91&&s.beacon&&abs(s.x-4)<3.2){s.beacon=2;gain(s,25);note(s,'定位成功','左侧接应',1)}
 if(old<142&&p>=142){
@@ -983,6 +998,11 @@ features.push({kind,r,d,x,off,side,...extra})
 }
 const item=(at,type,off,drop=false)=>place(at,'item',type==='wing'||type==='eagle'?2.8:2.25,off,{type,drop});
 const guest=(at,role)=>place(at,'guest',role==='dash'?1.12:role==='spill'?1.93:1.65,side*.65,{role});
+function forkSign(){
+const at=forestKit.p-forkMetre(base);
+place(at,'fork',0);
+place(at,'item',forestKit.r,forestKit.x-centerAt(base+at),{type:'aid'})
+}
 function wing(at,lane){
 item(at,zone===5||stage===6&&(journeySeed&2)?'eagle':'wing',lane);
 for(let j=0;j<3;j++)place(at+23+21*j,'ring',3.4,lane+(j===1?side*3.95:0),{n:j,y:j===1?8.95:8.2})
@@ -1014,7 +1034,7 @@ place(viaductOffset(stage),'viaduct',0);
 }else if(stage>=12){
 if(shape.role===5)place(130,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))});
 if(shape.role===2){
-place(44,'fork',0);place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
+forkSign();place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
 place(159,'arch',0,6);place(106,'secret',0,-9);
 }
 if(shape.role===3){
@@ -1078,7 +1098,7 @@ if(stage>6&&stage%6!==1&&draw()<.38){
 guest(320,['selfie','spill','dash','duck'][Math.floor(draw()*4)]);continue
 }
 if(stage%6===1){
-place(295,'fork',0);place(320,'split',1.82,6);continue
+forkSign();place(320,'split',1.82,6);continue
 }
 if(stage%6===0&&stage>0){
 obstacle(43,'ice',-side);
@@ -1356,7 +1376,10 @@ if(f.kind==='wall'&&prev<f.d&&s.d>=f.d&&abs(dx)>f.r&&s.loft<4.3){
 crash(s,'撞上冰棱','对准两根发光的冰柱',sg(dx));return
 }
 if(f.kind==='item'){
-if(prev<f.d&&s.d>=f.d&&abs(dx)<=f.r&&s.loft<2.6)collectSupply(s,f.type);
+if(prev<f.d&&s.d>=f.d&&abs(dx)<=f.r&&s.loft<2.6){
+if(f.type==='aid')takeKit(s,f.d);
+else collectSupply(s,f.type)
+}
 continue
 }
 if(f.park||f.kind==='tree'){
@@ -1475,7 +1498,7 @@ u.y=k.braking?Math.max(.6,k.y):Math.min(.59,k.y);
 }
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
-...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
+...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,healed:0,heartAt:-10,lastKit:-1,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
 styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
 chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
 heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -1581,7 +1604,7 @@ s.x=[0,-3,3,-6,6,-9,9,-12,12].map(dx=>center+dx).find(x=>abs(x-center)<halfAt(s.
 }
 if(s.rockD&&s.d>=s.rockD-9){s.rockDone=s.rockD;s.rockD=s.wave=0}
 Object.assign(s,{
-finished:false,hearts:1,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
+finished:false,hearts:1,heartAt:-10,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
 hunt:'',huntTime:0,retreat:'',exitAt:-10,gap:28,fracture:0,towing:false,eagle:false,monkey:false,
 bridge:0,rejoin:0,fall:0,safe:0,jolt:0,err:0,stumble:0,wallLock:0,landing:0,blocked:false,
 speed:0,yaw:0,edge:0,skiArc:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,
@@ -3426,6 +3449,10 @@ if(kind==='expedition'){expeditionArt(b,group,f,emit);continue}
 if(kind==='personal')buildEpisode(b,group,f,emit);
 if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
 if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
+if(f.type==='aid'){
+const root=aidCase().build(geoMat,group);
+root.position.set(x,y+1.25,z);wildlife.push({f,root,pickup:true});continue
+}
 if(f.drop||f.type==='eagle')airDelivery(group,f);
 const spark=f.type==='spark',tint=spark?gold:f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
 const marker=new Batch(),vertex=([u,v],front=0)=>[u,v,front];
@@ -3586,6 +3613,7 @@ const ahead=f.d-s.d;
 root.visible=ahead>0&&ahead<134;
 if(root.visible){
 root.scale.setScalar(.24+.76*smooth(0,5,ahead));
+if(f.type==='aid')root.position.y=heightAt(f.d)+1.25+.09*Math.sin(s.t*3);
 if(f.type==='spark'){
 const phase=s.t*3+f.d;
 root.rotation.y=.48*Math.sin(phase);root.rotation.z=.1*Math.cos(phase);
@@ -4393,7 +4421,7 @@ b.box(px,h+.11,-d,.22,1.5,.22,leaf);emit(px,h+1.65,-d,3,leaf)
 return
 }
 for(const k of [-1,1]){
-const c=k<0?-3.8:6,y=h+4.5,t=k<0?leaf:fire;
+const c=k<0?forestKit.x:6,y=h+4.5,t=k<0?leaf:fire;
 b.box(c+k*2.8,h,-d,.26,6.8,.28,steel);b.box(c,y,-d,6.2,3.32,.42,navy);b.box(c,y,-d+.23,6.2,.19,.08,t);
 const v=(u,l)=>[c+u,y+l,-d+.28];
 for(const dir of [-1,1])b.tube(v(k*2.5,1.63),v(k*.98,1.63+dir*.99),.39,t);
@@ -4413,6 +4441,19 @@ const a=c+4.45*k,y=heightAt(n);
 trees.q([a-2,y,-n],[a+2,y,-n],[a+2,y+11,-n],[a-2,y+11,-n],white,.002,.248)
 }
 }
+}
+function aidCase(){
+const b=new Batch(),red=col(0xff3848),bright=col(0xff7681);
+b.box(0,-.62,0,1.65,1.26,.84,navy);
+b.box(0,-.56,0,1.53,1.14,.91,red);
+for(const k of [-1,1]){
+b.box(k*.63,-.56,.46,.10,1.14,.05,bright);
+b.box(k*.32,.61,0,.11,.19,.16,navy)
+}
+b.box(0,.78,0,.75,.11,.16,navy);
+b.box(0,-.135,.49,.90,.27,.04,white);
+b.box(0,-.45,.50,.27,.90,.04,white);
+return b
 }
 function expeditionArt(b,group,f,emit){
 const base=f.d-77,fire=col(0xff5722),gold=col(0xffce43),teal=col(0x40faff),parts=[];
@@ -4470,19 +4511,18 @@ if(i%7===0)ice.tube(v(x,i,.07),v(k*1.2,i+1,.07),.1,col(0x67c4f3),true)
 build(ice,{id})
 })
 }else{
-const heli=new Batch(),rotor=new Batch(),pod=new Batch();
+const heli=new Batch(),rotor=new Batch();
 oval(heli,0,0,0,1.78,1.45,2.2,0,fire);oval(heli,0,.18,.55,1.67,1.2,1.92,0,navy);
 heli.tube([0,0,-1],[5.6,1,-2.9],.62,fire,true);heli.box(5.3,.9,-2.9,.55,1.61,.25,white);
 heli.box(0,1.24,0,.2,.72,.2,steel);rotor.box(0,0,0,12,.11,.32,navy);rotor.box(0,0,0,.32,.11,12,navy);
 for(const k of [-1,1]){
 heli.box(k,-1.73,0,.15,.12,4,steel);heli.box(k,-1.7,0,.11,.84,.11,steel)
 }
-pod.box(0,0,0,1.2,1.28,1.2,fire);pod.box(0,.53,.63,.94,.24,.05,white);pod.box(0,.17,.63,.24,.94,.05,white);
-build(heli,{heli:true});build(rotor,{rotor:true});build(pod,{pod:true});
-for(const [x,p] of [[-3,35],[4,91],[-3,142]]){
+build(heli,{heli:true});build(rotor,{rotor:true});build(aidCase(),{pod:true});
+for(const [x,p] of [[airKit.x,airKit.p],[4,91],[-3,142]]){
 const [a,y,z]=ground(x,p);
 for(const k of [-1,1]){b.box(x+k*3,y,z,.18,3.4,.18,fire);emit(x+k*3,y+3.4,z,4,fire)}
-if(p>35)for(let i=0;i<9;i++)emit(x+Math.sin(i*.5)*i*.27,y+1+i*.84,z,4+i*.64,[1,.18,.01]);
+if(p>airKit.p)for(let i=0;i<9;i++)emit(x+Math.sin(i*.5)*i*.27,y+1+i*.84,z,4+i*.64,[1,.18,.01]);
 if(p===142){
 b.box(a,y+.3,z,.91,1.17,.61,fire);oval(b,a,y+1.77,z,.43,.46,.44,0,gold);
 for(const k of [-1,1])b.tube([x+k*.35,y+1.3,z],[x+k*.9,y+2,z],.21,fire,true);
@@ -4502,10 +4542,13 @@ root.rotation.x=Math.atan((heightAt(l+z)-heightAt(l+a))/(z-a));
 root.scale.z=1/Math.cos(root.rotation.x)
 }else if(f.typeID===1)root.position.x=floeX(id,t);
 else{
-const d=base+35,q=smooth(-15,20,p),y=heightAt(d);
-if(pod){root.visible=p<36;root.position.set(-3,y+1+6.5*(1-q),-d)}
+const d=base+airKit.p,q=smooth(-15,20,p),y=heightAt(d);
+if(pod){
+root.visible=p<airKit.p;root.scale.setScalar(.32+.68*smooth(0,3,airKit.p-p));
+root.position.set(airKit.x,y+1.25+6.5*(1-q),-d)
+}
 if(heli||rotor){
-root.position.set(-3+22*smooth(6,61,p),y+8.7+1.96*Number(!!rotor)+.45*Math.sin(3*t),-d);
+root.position.set(airKit.x+22*smooth(6,61,p),y+8.7+1.96*Number(!!rotor)+.45*Math.sin(3*t),-d);
 if(rotor)root.rotation.y=t*31
 }
 }
@@ -5454,16 +5497,27 @@ const powder=new T.Points(particleGeo,snowSh);powder.frustumCulled=false;scene.a
 const streakGeom=new T.BufferGeometry(),ns=420,ribbon=new Float32Array(3*4*ns),indices=[];
 for(let j=0;j<ns;j++){let i=4*j;indices.push(i,i+1,i+2,i+2,i+1,i+3)}
 streakGeom.setIndex(indices);streakGeom.setAttribute('position',new T.BufferAttribute(ribbon,3));
+const scuff=new Float32Array(4*ns).fill(-1);
+streakGeom.setAttribute('scuff',new T.BufferAttribute(scuff,1).setUsage(T.DynamicDrawUsage));
 const furrow=new Float32Array(4*ns);
 for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
 streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
-let markMat=shader(`attribute float lip;varying vec3 world;varying float edge;
-void main(){edge=lip;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
-uniform sampler2D grain;varying vec3 world;varying float edge;
+let markMat=shader(`attribute float lip,scuff;varying vec3 world;varying float edge,rub;
+void main(){edge=lip;rub=scuff;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+uniform sampler2D grain;varying vec3 world;varying float edge,rub;
 void main(){
 float ridge=texture2D(grain,world.xz*.012).r-.5;
 float q=abs(edge),lip=smoothstep(.23,.72,q+ridge*.55);
 float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
+if(rub>=0.){
+float e=edge+ridge*(.14+.32*rub);
+float cut=1.-smoothstep(.06,.63+rub*.31,abs(e+.09));
+float glint=1.-smoothstep(.04,.42,abs(e-.48));
+vec3 ink=mix(vec3(.086,.192,.32),vec3(.97,.99,1.),glint);
+float alpha=mix(cut*.34+glint*.28,.115*(1.-smoothstep(.22,1.,abs(e))),rub);
+gl_FragColor=vec4(ink,fade*alpha*(1.-smoothstep(.81,1.,q)));
+return;
+}
 vec3 c=mix(vec3(.052,.192,.349),vec3(.94,.977,1.),lip);
 gl_FragColor=vec4(c,fade*(.295+.22*lip)*(1.-smoothstep(.72,1.,q)));
 }`,{grain:dust},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
@@ -5547,7 +5601,11 @@ if(n)centers.needsUpdate=sizes.needsUpdate=true
 return {reset,update}
 }
 const snowFan=makeSnowFan();
-function clearParticles(){snowFan.reset();ribbon.fill(0);life.fill(0);oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
+function clearParticles(){
+snowFan.reset();ribbon.fill(0);scuff.fill(-1);life.fill(0);
+oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;
+streakGeom.attributes.scuff.needsUpdate=streakGeom.attributes.position.needsUpdate=true
+}
 function snowFX(s,dt,ready){
 const bite=abs(s.edge)*(.26+.35*(s.turnLoad||0));
 const unload=.19*Math.sin(PI*s.rollOver/.26);
@@ -5558,11 +5616,13 @@ const contact=!s.air&&!s.lipLift&&!s.onBox&&!ready&&s.speed>1.2;
 const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
 snowFan.update(s,dt,x,d,dir,side,contact,load);
 if(contact){
-let width=(.029+.058*abs(s.edge)+.178*abs(s.slip)+s.boostFX*.038)*(soft?1.61:s.ice?.66:1);
 if(s.fall)oldTrack=null;
 if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
-if(alpineMode)width*=.66;
-const ex=width*Math.cos(dir),ez=width*Math.sin(dir);
+const rub=alpineMode?-1:smooth(.065,1.06,abs(s.slip));
+const width=alpineMode?(.029+.058*abs(s.edge)+.178*abs(s.slip)+s.boostFX*.038)*(soft?1.61:s.ice?.66:1)*.66:
+(.024+.003*abs(s.edge)+.11*rub)*(soft?1.24:s.ice?.8:1);
+const heading=alpineMode?dir:s.yaw;
+const ex=width*Math.cos(heading),ez=width*Math.sin(heading);
 const left=heightAt(d+ez)+.014,right=heightAt(d-ez)+.014;
 if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
 const [xx,dd,wx,wz,yl,yr]=oldTrack;
@@ -5572,10 +5632,15 @@ for(const side of [-1,1]){
 const dx=side*spacing*Math.cos(dir),dz=side*spacing*Math.sin(dir),dy=-dz*slopeAt(d);
 ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
 }
-}else ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
+}else{
+const i=(trackN++%ns)*4;
+ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*3);
+scuff[i]=scuff[i+1]=oldTrack[6];scuff[i+2]=scuff[i+3]=rub;
+streakGeom.attributes.scuff.needsUpdate=true
+}
 streakGeom.attributes.position.needsUpdate=true;
 }
-oldTrack=[x,d,ex,ez,left,right]
+oldTrack=[x,d,ex,ez,left,right,rub]
 }
 const plume=clamp(factor*(s.powder?1.19:s.ice?.59:1)+.32*s.landing);
 emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
@@ -7461,7 +7526,7 @@ if(Number.isFinite(s.rescueLedger?.at))ride.push(['雪山救援',distanceText(s.
 const add=(rows,pairs)=>{for(const pair of pairs)if(pair[1]>0)rows.push(pair)};
 add(ride,[['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
 add(skill,[['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
-add(finds,[['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
+add(finds,[['恢复爱心',s.healed],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
 return [
 ['滑行距离',distanceText(result.score),ride],
 ['技巧得分',(s.points+s.chain).toLocaleString('en-US'),skill],
@@ -9292,6 +9357,7 @@ if(s.d<116&&s.sparks===3&&s.energy===100&&!boostBlock(s,s.old))return touchUI?'�
 if(s.d>=98&&s.d<116&&!s.boost)return '前三道弯门　·　漏门不扣心';
 if(s.d>=451&&s.d<476)return '顺箭头转弯　·　漏门扣心';
 const z=forkMetre(s.d),e=expedition(s.d);
+if(z>=621&&z<forestKit.p)return kitCue(s,forestKit,z);
 if(z>=621&&z<680&&s.d>=4320)return '← 紫晶洞　·　林场　·　飞台 →';
 if(z>=680&&z<802&&s.branch==='secret')return '跟紧紫晶　·　保持在洞内';
 if(z>=621&&z<680)return '← 林场　/　峡谷跳台 →';
@@ -9299,7 +9365,7 @@ if(z>=680&&z<808&&s.branch==='low')return z<774?'穿绿灯　·　林场线':'�
 if(e&&(!s.eventMiss||s.eventLap!==e.lap)){
 const {type,p}=e,button=touchUI?'跳':'空格';
 if(type===2){
-if(p<35)return '← 左侧接信标';
+if(p<airKit.p)return kitCue(s,airKit,p);
 const time=Math.max(0,s.rescueBy-s.t).toFixed(1)+' s';
 return p<91?'追橙烟 →　'+time:p<142?'← 接应巡逻员　'+time:''
 }
@@ -9320,6 +9386,7 @@ $('run').classList.toggle('gliding',!!s.glide);
 $('run').classList.toggle('rockStop',!!s.rockD);
 if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
 ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
+$('huntLife').classList.toggle('healing',s.t-s.heartAt<1.3&&!s.fall);
 ui('wildName',s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
 vis('pursuit',!!s.hunt);
 if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));
@@ -10095,7 +10162,7 @@ all('.sceneFrame',(frame,i)=>frame.classList.toggle('on',i===soloIndex));
 all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
 $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
 '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-(soloIndex===2?'<div class="supplyKey"><b>♥</b> 满 300 m 可救援一次　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
+(soloIndex===2?'<div class="supplyKey"><b>♥</b> 急救包回 1 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
 $('soloGo').firstElementChild.textContent=action;
 $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
 vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)

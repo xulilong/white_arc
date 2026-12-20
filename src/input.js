@@ -649,6 +649,7 @@ function escapeCue(s){
  if(s.d>=98&&s.d<116&&!s.boost)return '前三道弯门　·　漏门不扣心';
  if(s.d>=451&&s.d<476)return '顺箭头转弯　·　漏门扣心';
  const z=forkMetre(s.d),e=expedition(s.d);
+ if(z>=621&&z<forestKit.p)return kitCue(s,forestKit,z);
  if(z>=621&&z<680&&s.d>=4320)return '← 紫晶洞　·　林场　·　飞台 →';
  if(z>=680&&z<802&&s.branch==='secret')return '跟紧紫晶　·　保持在洞内';
  if(z>=621&&z<680)return '← 林场　/　峡谷跳台 →';
@@ -656,7 +657,7 @@ function escapeCue(s){
  if(e&&(!s.eventMiss||s.eventLap!==e.lap)){
   const {type,p}=e,button=touchUI?'跳':'空格';
   if(type===2){
-   if(p<35)return '← 左侧接信标';
+   if(p<airKit.p)return kitCue(s,airKit,p);
    const time=Math.max(0,s.rescueBy-s.t).toFixed(1)+' s';
    return p<91?'追橙烟 →　'+time:p<142?'← 接应巡逻员　'+time:''
   }
@@ -677,6 +678,7 @@ function escapeHUD(s){
  $('run').classList.toggle('rockStop',!!s.rockD);
  if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
  ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
+ $('huntLife').classList.toggle('healing',s.t-s.heartAt<1.3&&!s.fall);
  ui('wildName',s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':'');
  vis('pursuit',!!s.hunt);
  if(s.hunt)$('pursuit').style.setProperty('--gap',clamp(s.gap/36));

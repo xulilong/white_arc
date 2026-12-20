@@ -243,6 +243,48 @@ for(let type=0;type<3;type++){
  const bypass=valleyRun(type,14,true,true);
  assert.equal(bypass.hearts,3);assert.equal(bypass.eventWins,0)
 }
+// The two cases share a one-heart limit. A patrol can fail afterwards
+// without taking the recovered heart back. Misses, flyovers and retries
+// must not grant anything. Late forks use the same sign-relative position.
+{
+ const previous=journeySeed,discipline=alpineMode;
+ journeySeed=2;setTrack(1);
+ const drop=expeditionAt(0)+airKit.p;
+ for(alpineMode of [false,true])for(const [d,x] of [[655,-3.8],[drop,-3]]){
+  for(const hearts of [1,2,3]){
+   const rider=at(d-.04,x,24);
+   rider.hearts=hearts;run(rider,2);
+   assert.equal(rider.hearts,Math.min(3,hearts+1));
+   assert.equal(rider.healed,Number(hearts<3));
+   assert.equal(rider.travelBonus,hearts===3?10:0);
+   assert.equal(rider.chime,1);assert.equal(rider.supplies,1);
+   assert.equal(rider.tip,hearts===3?'雪币 +10':'生命 +1');
+   assert.equal(!!rider.beacon,d===drop);
+   const before=[rider.hearts,rider.travelBonus,rider.supplies];
+   slopeEvents(rider,blank(),d-.05);
+   assert.deepEqual([rider.hearts,rider.travelBonus,rider.supplies],before);
+   if(d===drop){
+    rider.t=rider.rescueBy+.1;run(rider,1);
+    assert.equal(rider.eventMiss,1);assert.equal(rider.hearts,before[0])
+   }
+  }
+  for(const props of [{x:4},{loft:3.5},{rescueLedger:{at:d+2}},{hearts:0,finished:true}]){
+   const s=Object.assign(at(d-.1,x),{hearts:1,d},props);
+   slopeEvents(s,blank(),d-.1);assert.equal(s.supplies,0);
+   assert.equal(s.hearts,props.hearts??1);assert.equal(s.travelBonus,0)
+  }
+ }
+ for(let lap=0;lap<18;lap++){
+  const start=lap<2?lap*2160+655:legStart(lap*6+routePlan(lap).roles.indexOf(2))+44;
+  const s=at(start-.05,-3.8);
+  const f=features.find(f=>f.type==='aid'&&f.d===start);
+  assert(f&&Math.abs(f.x-forestKit.x)<1e-6);
+  assert.equal(forkMetre(f.d),forestKit.p);
+  s.hearts=1;run(s,2);assert.equal(s.hearts,2)
+ }
+ alpineMode=discipline;journeySeed=previous;setTrack(1)
+}
+console.log('First aid, full-health bonus, missed and repeated drops, patrol timeout and 18 forest forks OK');
 const forest=at(624);
 while(forest.d<818&&forest.t<24)step(forest,blank());
 assert.equal(forest.hearts,3);assert.equal(forest.forestRuns,1);assert.equal(forest.clears,0);

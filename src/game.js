@@ -307,7 +307,7 @@ function adventureReport(s,result){
  const add=(rows,pairs)=>{for(const pair of pairs)if(pair[1]>0)rows.push(pair)};
  add(ride,[['冲刺次数',s.boosts],['出弯回弹',s.bonus]]);
  add(skill,[['手动压刃',s.manualBends],['花式完成',s.tricks],['飞行穿环',s.rings]]);
- add(finds,[['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
+ add(finds,[['恢复爱心',s.healed],['雪狐领跑',s.foxWins],['飞越断崖',s.clears],['黄金捷径',s.goldPass],['山谷奇遇',s.eventWins+s.sightWins],['穿过林场',s.forestRuns]]);
  return [
   ['滑行距离',distanceText(result.score),ride],
   ['技巧得分',(s.points+s.chain).toLocaleString('en-US'),skill],

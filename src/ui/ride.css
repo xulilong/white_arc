@@ -14,6 +14,7 @@ body.hunting #runMetrics{display:flex;align-items:baseline;justify-content:cente
 @media(orientation:landscape) and (max-width:675px){body.hunting #runMetrics>span:first-child{display:none}}
 body.hunting #objective{display:flex;align-items:center;gap:.8em;border-radius:0;clip-path:var(--slant);padding:.33em 1.26em;background:linear-gradient(105deg,#081a35ed,#103150df);line-height:1.1;font-weight:850;color:white;font-variant-numeric:tabular-nums}
 #huntLife{color:#ff6775;font-size:1.42em;letter-spacing:.09em;text-shadow:0 0 .37em #ff586960}
+#huntLife.healing{color:#8dffdf;text-shadow:0 0 .48em #33ffba;transform:scale(1.12)}
 #pursuit{width:4.8em;height:.46em;transform:skew(-23deg);background:#254660;overflow:hidden}
 #pursuit:before{content:'';display:block;height:100%;background:#78ffea;transform-origin:left;transform:scaleX(var(--gap))}
 .near #pursuit:before{background:#ff5351}

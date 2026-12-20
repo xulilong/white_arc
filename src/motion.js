@@ -345,7 +345,7 @@ function terrainContact(s,f,prev,dx,u){
  }
 }
 const journeyNames=['极光猎场','滚雪球谷','断云崖','赤狐林','裂镜湖','鹰栖岭'];
-const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星'};
+const supplyName={wing:'极光翼',eagle:'雪鹰',freeze:'冰封',rush:'闪电',spark:'雪星',aid:'急救包'};
 // Keep the familiar opening and the weekly seed. Further out, kilometres are
 // real metres: never scale take-off distances, trigger windows or gravity.
 // Bounded boundary jitter permits O(1) seeking without building past terrain.
@@ -454,6 +454,21 @@ function wildElevation(d){
 // Crossings move with the valley beyond the two introductory loops.
 // Offsets are measured from the start of the encounter (a 164 m corridor).
 const events=['夜行列车','冰河破晓','山谷救援'];
+const airKit={x:-3,p:35,r:3},forestKit={x:-3.8,p:655,r:2.45};
+function kitCue(s,kit,p){
+ const dx=kit.x-s.x;
+ return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急救包')+(s.hearts<3?' +1 ♥':' · 满心 +10 雪币')+'　'+Math.ceil(kit.p-p)+' m'
+}
+// The case is collected on contact, independent of the timed patrol route.
+// Keep the high-water mark through a rescue, even if a jump rewinds the run.
+function takeKit(s,d,patrol=false){
+ if(s.finished||s.fall||!s.hearts||s.lastKit>=d||s.rescueLedger?.at>=d)return;
+ s.lastKit=d;s.supplies++;s.chime++;
+ const heal=s.hearts<3;
+ if(heal){s.hearts++;s.healed++;s.heartAt=s.t}
+ else s.travelBonus+=10;
+ note(s,heal?'生命 +1':'雪币 +10',patrol?(heal?'接到信标 · 追橙烟':'满心 · 追橙烟'):heal?'急救包 · '+s.hearts+' / 3 颗心':'生命已满 · 补给奖励',1.35)
+}
 const expeditionAt=lap=>lap<2?lap*2160+1738:legStart(lap*6+routePlan(lap).roles.indexOf(5))+53;
 const expeditionType=lap=>(journeySeed%3+lap)%3;
 const trainGaps=[57,96],iceGaps=[64,103],iceBeds=[[29,62],[66,101],[105,135]];
@@ -479,6 +494,12 @@ function eventStep(s,prev){
  const {lap,p,type}=e,old=p-(s.d-prev);
  if(s.eventLap!==lap){
   s.eventLap=lap;s.eventMiss=s.onTrain=s.beacon=0;s.crossed=0;s.rescueBy=0
+ }
+ if(type===2&&old<airKit.p&&p>=airKit.p){
+  if(abs(s.x-airKit.x)<=airKit.r&&s.loft<2.6){
+   if(!s.eventMiss){s.beacon=1;s.rescueBy=s.t+11.5}
+   takeKit(s,expeditionAt(lap)+airKit.p,!s.eventMiss)
+  }else if(!s.eventMiss){s.eventMiss=1;note(s,'错过空投','继续滑行')}
  }
  if(s.eventMiss){
   if(type===0&&p<152&&s.x>.55){s.x=.55;s.yaw=Math.min(0,s.yaw)}
@@ -522,10 +543,6 @@ function eventStep(s,prev){
   }
   if(i>s.crossed&&!s.air)s.crossed=i
  }else{
-  if(old<35&&p>=35){
-   if(abs(s.x+3)>3){s.eventMiss=1;note(s,'错过信标','继续滑行');return}
-   s.beacon=1;s.rescueBy=s.t+11.5;note(s,'接到信标','跟随橙烟',1.1)
-  }
   if(s.beacon&&s.t>s.rescueBy){s.eventMiss=1;note(s,'救援超时','巡逻队已接手');return}
   if(old<91&&p>=91&&s.beacon&&abs(s.x-4)<3.2){s.beacon=2;gain(s,25);note(s,'定位成功','左侧接应',1)}
   if(old<142&&p>=142){
@@ -1044,6 +1061,12 @@ function extendJourney(d){
   }
   const item=(at,type,off,drop=false)=>place(at,'item',type==='wing'||type==='eagle'?2.8:2.25,off,{type,drop});
   const guest=(at,role)=>place(at,'guest',role==='dash'?1.12:role==='spill'?1.93:1.65,side*.65,{role});
+  function forkSign(){
+   const at=forestKit.p-forkMetre(base);
+   place(at,'fork',0);
+   // The left sign is fixed in world space, not relative to the last bend.
+   place(at,'item',forestKit.r,forestKit.x-centerAt(base+at),{type:'aid'})
+  }
   function wing(at,lane){
    item(at,zone===5||stage===6&&(journeySeed&2)?'eagle':'wing',lane);
    for(let j=0;j<3;j++)place(at+23+21*j,'ring',3.4,lane+(j===1?side*3.95:0),{n:j,y:j===1?8.95:8.2})
@@ -1077,7 +1100,7 @@ function extendJourney(d){
   }else if(stage>=12){
    if(shape.role===5)place(130,'expedition',0,0,{typeID:expeditionType(Math.floor(stage/6))});
    if(shape.role===2){
-    place(44,'fork',0);place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
+    forkSign();place(138,'jump',3.2,6,{big:true,height:2.6,len:15,chasm:13,branch:true});
     place(159,'arch',0,6);place(106,'secret',0,-9);
    }
    if(shape.role===3){
@@ -1143,7 +1166,7 @@ function extendJourney(d){
    guest(320,['selfie','spill','dash','duck'][Math.floor(draw()*4)]);continue
   }
   if(stage%6===1){
-   place(295,'fork',0);place(320,'split',1.82,6);continue
+   forkSign();place(320,'split',1.82,6);continue
   }
   if(stage%6===0&&stage>0){
    obstacle(43,'ice',-side);
@@ -1435,7 +1458,10 @@ function slopeEvents(s,u,prev){
    crash(s,'撞上冰棱','对准两根发光的冰柱',sg(dx));return
   }
   if(f.kind==='item'){
-   if(prev<f.d&&s.d>=f.d&&abs(dx)<=f.r&&s.loft<2.6)collectSupply(s,f.type);
+   if(prev<f.d&&s.d>=f.d&&abs(dx)<=f.r&&s.loft<2.6){
+    if(f.type==='aid')takeKit(s,f.d);
+    else collectSupply(s,f.type)
+   }
    continue
   }
   if(f.park||f.kind==='tree'){
@@ -1562,7 +1588,7 @@ function steerPad(u,k,now=null){
 }
 const blank=()=>({x:0,y:0,edge:false,jump:false,spin:0,invert:0,load:0,grab:false,trick:0});
 function fresh(){return {
- ...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
+ ...(matchType==='adventure'?{seen:0,chime:0,finds:0,lastFind:-1,manualBends:0,manualSeal:-1,sightWins:0,sunsets:0,animals:0,visited:0,tales:0,caves:0,longestFlight:0,slideEscapes:0,wolfEscapes:0,flipChain:0,bestChain:0,rideLift:0,travelBonus:0,eventWins:0,souvenirs:0,forestRuns:0,hearts:3,healed:0,heartAt:-10,lastKit:-1,gap:28,foxRun:0,foxWins:0,goldPass:0,clears:0,bridge:0,hunt:'',huntTime:0,huntStage:-1,escapes:0,retreat:'',exitAt:-10,rockD:0,rockDone:0,wave:0,freeze:0,glide:0,rings:0,triples:0,ringRun:0,flights:0,bends:0,carveSeal:-1,sparks:0,supplies:0}:{}),
  styleTime:0,styleCap:0,styleCount:0,lastStyle:-100,flatRun:0,somersault:0,flipAt:0,inversions:0,autoTurn:0,pivotGoal:1,lastButter:-10,fromButter:false,woods:0,powder:false,powderLine:0,onBox:0,railBalance:0,boxes:0,rails:0,maxSpin:0,grabs:0,butterAir:0,
  chaseHits:0,chaseWindow:0,chaseLock:0,chases:0,pursuing:false,
  heat:0,yieldAt:-100,yieldSide:0,contacts:0,contactLock:0,impact:0,impactName:'',impactSide:1,savedHits:0,jumps:0,rampLands:0,lipLift:0,rampPitch:0,takeoff:0,jumpLatch:false,rollOver:0,turnLoad:0,
@@ -1673,7 +1699,7 @@ function rescueRider(s){
  // Retain the seed, pursuit stage, earned energy, discoveries and run totals.
  // Never invoke endHunt here: a rescue does not count as escaping a chase.
  Object.assign(s,{
-  finished:false,hearts:1,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
+  finished:false,hearts:1,heartAt:-10,rescueReady:true,rescueAge:0,stop:true,starAt:0,old:blank(),
   hunt:'',huntTime:0,retreat:'',exitAt:-10,gap:28,fracture:0,towing:false,eagle:false,monkey:false,
   bridge:0,rejoin:0,fall:0,safe:0,jolt:0,err:0,stumble:0,wallLock:0,landing:0,blocked:false,
   speed:0,yaw:0,edge:0,skiArc:0,drive:0,slip:0,skid:0,low:0,tuck:0,stance:0,switchF:0,

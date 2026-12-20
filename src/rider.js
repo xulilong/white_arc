@@ -291,17 +291,31 @@ const powder=new T.Points(particleGeo,snowSh);powder.frustumCulled=false;scene.a
 const streakGeom=new T.BufferGeometry(),ns=420,ribbon=new Float32Array(3*4*ns),indices=[];
 for(let j=0;j<ns;j++){let i=4*j;indices.push(i,i+1,i+2,i+2,i+1,i+3)}
 streakGeom.setIndex(indices);streakGeom.setAttribute('position',new T.BufferAttribute(ribbon,3));
-// A pressed groove with raised lips, fading back into the surface.
+// Store the amount of sideways scraping per sample. Braking must not
+// change the appearance of the clean arc already left behind the rider.
+const scuff=new Float32Array(4*ns).fill(-1);
+streakGeom.setAttribute('scuff',new T.BufferAttribute(scuff,1).setUsage(T.DynamicDrawUsage));
 const furrow=new Float32Array(4*ns);
 for(let i=0;i<ns;i++)furrow.set([-1,1,-1,1],i*4);
 streakGeom.setAttribute('lip',new T.BufferAttribute(furrow,1));
-let markMat=shader(`attribute float lip;varying vec3 world;varying float edge;
- void main(){edge=lip;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
- uniform sampler2D grain;varying vec3 world;varying float edge;
+let markMat=shader(`attribute float lip,scuff;varying vec3 world;varying float edge,rub;
+ void main(){edge=lip;rub=scuff;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,`
+ uniform sampler2D grain;varying vec3 world;varying float edge,rub;
  void main(){
   float ridge=texture2D(grain,world.xz*.012).r-.5;
   float q=abs(edge),lip=smoothstep(.23,.72,q+ridge*.55);
   float fade=1.-smoothstep(6.,26.,length(cameraPosition-world));
+  if(rub>=0.){
+   // A single fine incision and a light-catching edge. A skidded tail
+   // brushes out the groove instead of painting a wider dark stripe.
+   float e=edge+ridge*(.14+.32*rub);
+   float cut=1.-smoothstep(.06,.63+rub*.31,abs(e+.09));
+   float glint=1.-smoothstep(.04,.42,abs(e-.48));
+   vec3 ink=mix(vec3(.086,.192,.32),vec3(.97,.99,1.),glint);
+   float alpha=mix(cut*.34+glint*.28,.115*(1.-smoothstep(.22,1.,abs(e))),rub);
+   gl_FragColor=vec4(ink,fade*alpha*(1.-smoothstep(.81,1.,q)));
+   return;
+  }
   vec3 c=mix(vec3(.052,.192,.349),vec3(.94,.977,1.),lip);
   gl_FragColor=vec4(c,fade*(.295+.22*lip)*(1.-smoothstep(.72,1.,q)));
  }`,{grain:dust},{transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false});
@@ -388,7 +402,11 @@ function makeSnowFan(){
  return {reset,update}
 }
 const snowFan=makeSnowFan();
-function clearParticles(){snowFan.reset();ribbon.fill(0);life.fill(0);oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;streakGeom.attributes.position.needsUpdate=true}
+function clearParticles(){
+ snowFan.reset();ribbon.fill(0);scuff.fill(-1);life.fill(0);
+ oldTrack=null;emitAcc=trackN=pIndex=0;pivotX=pivotZ=0;
+ streakGeom.attributes.scuff.needsUpdate=streakGeom.attributes.position.needsUpdate=true
+}
 function snowFX(s,dt,ready){
  // Throw the accumulated crest towards the outside of the turn. The
  // direction is taken from the loaded edge, even with a trace of old slip.
@@ -401,11 +419,15 @@ function snowFX(s,dt,ready){
  const soft=s.powder&&!s.ice,load=clamp((factor+.13*bite+.44*s.landing)*(soft?1.12:s.ice?.16:1))*smooth(2,15,s.speed);
  snowFan.update(s,dt,x,d,dir,side,contact,load);
  if(contact){
-  let width=(.029+.058*abs(s.edge)+.178*abs(s.slip)+s.boostFX*.038)*(soft?1.61:s.ice?.66:1);
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
-   if(alpineMode)width*=.66;
-   const ex=width*Math.cos(dir),ez=width*Math.sin(dir);
+   // Width is a half-width in metres. The snowboard cuts on one steel
+   // edge regardless of boost, and only fans out with actual side slip.
+   const rub=alpineMode?-1:smooth(.065,1.06,abs(s.slip));
+   const width=alpineMode?(.029+.058*abs(s.edge)+.178*abs(s.slip)+s.boostFX*.038)*(soft?1.61:s.ice?.66:1)*.66:
+    (.024+.003*abs(s.edge)+.11*rub)*(soft?1.24:s.ice?.8:1);
+   const heading=alpineMode?dir:s.yaw;
+   const ex=width*Math.cos(heading),ez=width*Math.sin(heading);
    const left=heightAt(d+ez)+.014,right=heightAt(d-ez)+.014;
    if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
     const [xx,dd,wx,wz,yl,yr]=oldTrack;
@@ -415,10 +437,15 @@ function snowFX(s,dt,ready){
       const dx=side*spacing*Math.cos(dir),dz=side*spacing*Math.sin(dir),dy=-dz*slopeAt(d);
       ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
      }
-    }else ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
+    }else{
+     const i=(trackN++%ns)*4;
+     ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],i*3);
+     scuff[i]=scuff[i+1]=oldTrack[6];scuff[i+2]=scuff[i+3]=rub;
+     streakGeom.attributes.scuff.needsUpdate=true
+    }
     streakGeom.attributes.position.needsUpdate=true;
    }
-   oldTrack=[x,d,ex,ez,left,right]
+   oldTrack=[x,d,ex,ez,left,right,rub]
   }
   const plume=clamp(factor*(s.powder?1.19:s.ice?.59:1)+.32*s.landing);
   emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);

@@ -133,7 +133,7 @@ function menuSolo(){
   all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
   $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
    '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 满 300 m 可救援一次　<b>◆</b> 穿环　<b>ϟ</b> 加速</div>':'');
+   (soloIndex===2?'<div class="supplyKey"><b>♥</b> 急救包回 1 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
   $('soloGo').firstElementChild.textContent=action;
   $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
   vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)

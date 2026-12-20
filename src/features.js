@@ -25,6 +25,10 @@ function buildCourseArt(b,group,from,to,emit,trees){
   if(kind==='personal')buildEpisode(b,group,f,emit);
   if(['personal','fork','arch'].includes(kind)){passArt(b,trees,f,emit);continue}
   if(['bend','wall','ring','rock','ball','paw','lake','split'].includes(kind)){wildArt(b,group,f,emit,trees)}else if(kind==='item'){
+   if(f.type==='aid'){
+    const root=aidCase().build(geoMat,group);
+    root.position.set(x,y+1.25,z);wildlife.push({f,root,pickup:true});continue
+   }
    if(f.drop||f.type==='eagle')airDelivery(group,f);
    const spark=f.type==='spark',tint=spark?gold:f.type==='eagle'?gold:f.type==='wing'?cyan:f.type==='rush'?gold:col(0xaf92ff);
    const marker=new Batch(),vertex=([u,v],front=0)=>[u,v,front];
@@ -189,6 +193,7 @@ function animateCrossings(s){
    root.visible=ahead>0&&ahead<134;
    if(root.visible){
     root.scale.setScalar(.24+.76*smooth(0,5,ahead));
+    if(f.type==='aid')root.position.y=heightAt(f.d)+1.25+.09*Math.sin(s.t*3);
     if(f.type==='spark'){
      const phase=s.t*3+f.d;
      root.rotation.y=.48*Math.sin(phase);root.rotation.z=.1*Math.cos(phase);

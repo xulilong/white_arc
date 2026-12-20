@@ -811,7 +811,7 @@ function passArt(b,trees,f,emit){
   return
  }
  for(const k of [-1,1]){
-  const c=k<0?-3.8:6,y=h+4.5,t=k<0?leaf:fire;
+  const c=k<0?forestKit.x:6,y=h+4.5,t=k<0?leaf:fire;
   b.box(c+k*2.8,h,-d,.26,6.8,.28,steel);b.box(c,y,-d,6.2,3.32,.42,navy);b.box(c,y,-d+.23,6.2,.19,.08,t);
   const v=(u,l)=>[c+u,y+l,-d+.28];
   for(const dir of [-1,1])b.tube(v(k*2.5,1.63),v(k*.98,1.63+dir*.99),.39,t);
@@ -831,6 +831,21 @@ function passArt(b,trees,f,emit){
    trees.q([a-2,y,-n],[a+2,y,-n],[a+2,y+11,-n],[a-2,y+11,-n],white,.002,.248)
   }
  }
+}
+// Shared by the helicopter and forest turnoff. The white cross stays
+// readable through snow glare, and the handle distinguishes it from a gate.
+function aidCase(){
+ const b=new Batch(),red=col(0xff3848),bright=col(0xff7681);
+ b.box(0,-.62,0,1.65,1.26,.84,navy);
+ b.box(0,-.56,0,1.53,1.14,.91,red);
+ for(const k of [-1,1]){
+  b.box(k*.63,-.56,.46,.10,1.14,.05,bright);
+  b.box(k*.32,.61,0,.11,.19,.16,navy)
+ }
+ b.box(0,.78,0,.75,.11,.16,navy);
+ b.box(0,-.135,.49,.90,.27,.04,white);
+ b.box(0,-.45,.50,.27,.90,.04,white);
+ return b
 }
 function expeditionArt(b,group,f,emit){
  const base=f.d-77,fire=col(0xff5722),gold=col(0xffce43),teal=col(0x40faff),parts=[];
@@ -888,19 +903,18 @@ function expeditionArt(b,group,f,emit){
    build(ice,{id})
   })
  }else{
-  const heli=new Batch(),rotor=new Batch(),pod=new Batch();
+  const heli=new Batch(),rotor=new Batch();
   oval(heli,0,0,0,1.78,1.45,2.2,0,fire);oval(heli,0,.18,.55,1.67,1.2,1.92,0,navy);
   heli.tube([0,0,-1],[5.6,1,-2.9],.62,fire,true);heli.box(5.3,.9,-2.9,.55,1.61,.25,white);
   heli.box(0,1.24,0,.2,.72,.2,steel);rotor.box(0,0,0,12,.11,.32,navy);rotor.box(0,0,0,.32,.11,12,navy);
   for(const k of [-1,1]){
    heli.box(k,-1.73,0,.15,.12,4,steel);heli.box(k,-1.7,0,.11,.84,.11,steel)
   }
-  pod.box(0,0,0,1.2,1.28,1.2,fire);pod.box(0,.53,.63,.94,.24,.05,white);pod.box(0,.17,.63,.24,.94,.05,white);
-  build(heli,{heli:true});build(rotor,{rotor:true});build(pod,{pod:true});
-  for(const [x,p] of [[-3,35],[4,91],[-3,142]]){
+  build(heli,{heli:true});build(rotor,{rotor:true});build(aidCase(),{pod:true});
+  for(const [x,p] of [[airKit.x,airKit.p],[4,91],[-3,142]]){
    const [a,y,z]=ground(x,p);
    for(const k of [-1,1]){b.box(x+k*3,y,z,.18,3.4,.18,fire);emit(x+k*3,y+3.4,z,4,fire)}
-   if(p>35)for(let i=0;i<9;i++)emit(x+Math.sin(i*.5)*i*.27,y+1+i*.84,z,4+i*.64,[1,.18,.01]);
+   if(p>airKit.p)for(let i=0;i<9;i++)emit(x+Math.sin(i*.5)*i*.27,y+1+i*.84,z,4+i*.64,[1,.18,.01]);
    if(p===142){
     b.box(a,y+.3,z,.91,1.17,.61,fire);oval(b,a,y+1.77,z,.43,.46,.44,0,gold);
     for(const k of [-1,1])b.tube([x+k*.35,y+1.3,z],[x+k*.9,y+2,z],.21,fire,true);
@@ -920,10 +934,13 @@ function moveExpedition({f,parts,base},s){
    root.scale.z=1/Math.cos(root.rotation.x)
   }else if(f.typeID===1)root.position.x=floeX(id,t);
   else{
-   const d=base+35,q=smooth(-15,20,p),y=heightAt(d);
-   if(pod){root.visible=p<36;root.position.set(-3,y+1+6.5*(1-q),-d)}
+   const d=base+airKit.p,q=smooth(-15,20,p),y=heightAt(d);
+   if(pod){
+    root.visible=p<airKit.p;root.scale.setScalar(.32+.68*smooth(0,3,airKit.p-p));
+    root.position.set(airKit.x,y+1.25+6.5*(1-q),-d)
+   }
    if(heli||rotor){
-    root.position.set(-3+22*smooth(6,61,p),y+8.7+1.96*Number(!!rotor)+.45*Math.sin(3*t),-d);
+    root.position.set(airKit.x+22*smooth(6,61,p),y+8.7+1.96*Number(!!rotor)+.45*Math.sin(3*t),-d);
     if(rotor)root.rotation.y=t*31
    }
   }

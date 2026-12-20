@@ -85,3 +85,13 @@ body.touch #run #guideMeter{font-variant-numeric:tabular-nums;background:#061d38
 body.hunting #objective.posting{gap:.5em;max-width:90vw;white-space:nowrap}
 #objective.posting #wildName{color:#ffde75;font-size:clamp(10px,1.34vw,16px)}
 @media(orientation:portrait){#objective.posting #huntLife{font-size:1em}}
+
+#roadStop{position:fixed;pointer-events:auto;right:max(4%,env(safe-area-inset-right));top:max(19%,calc(env(safe-area-inset-top) + 56px));width:clamp(146px,36vh,222px);border:0;background:none;padding:0;filter:drop-shadow(0 3px 6px #00112788);touch-action:manipulation;z-index:5}
+#roadStop:active{scale:.96}
+#roadSign{width:100%;height:auto;display:block}
+#visitScene{position:fixed;inset:0;z-index:8;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) max(env(safe-area-inset-left),env(safe-area-inset-right));outline:none;touch-action:none}
+#visitPlate,#visitTargets{position:absolute;inset:0;width:100%;height:100%}
+#visitTargets button{position:absolute;display:block;pointer-events:auto;background:none;border:0;padding:0;touch-action:manipulation}
+#visitTargets button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#visitTargets button:active{background:#fff2;clip-path:var(--slant)}
+@media(orientation:portrait){#roadStop{top:25%;right:4%;width:min(48vw,195px)}}

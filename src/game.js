@@ -1,4 +1,4 @@
-const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover pack xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition').split(' ');
+const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover pack xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition hutStay').split(' ');
 const rideSnapshot=data=>Object.fromEntries(sportKeys.filter(k=>Object.prototype.hasOwnProperty.call(data,k)).map(k=>[k,data[k]]));
 const STORE='whitearc-save-1';
 let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,pack:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
@@ -245,7 +245,7 @@ function valleyBook(p){
  });
  cards.push({id:2,name:'雪山邮袋',detail:'完成 3 篇',kit:'pack-7',own:total>=3},
   {id:7,name:'群峰之约',detail:'完成 18 篇',kit:'pack-8',own:total>=18});
- return {title:'雪山故人',total,goal:18,cards,prize:total>=18?'故人仍会托你捎信　·　连续履约有额外雪币':'滑过金信封接委托　·　直行可略过　·　再遇见，故事会继续'}
+ return {title:'雪山故人',total,goal:18,cards,prize:total>=18?'故人仍会托你捎信　·　连续履约有额外雪币':'点「停下聊聊」或滑过金信封接委托　·　直行可略过'}
 }
 function passBook(p){
  const found=p.passMarks||0,total=passageCount(found);

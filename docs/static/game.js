@@ -5,7 +5,7 @@ const controlsSkin=document.createElement('link');controlsSkin.rel='stylesheet';
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
 const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=0ba947cbc94fe0";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
-const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=9c4dadb5da0b7e";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
+const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=34f59e1a882211";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
 const uiTemplate=document.getElementById('gameInterface');
 uiTemplate.replaceWith(uiTemplate.content);
@@ -599,6 +599,10 @@ function closeJob(s,reason){
 s.errand=null;s.deliveryChain=0;
 if(!s.fall)note(s,reason,'委托未完成　·　下次再遇见',1.65)
 }
+function takeErrand(s,q){
+s.errand=q;s.mailUntil=s.t+3.3;
+s.chime++;note(s,q.who+'　·　'+q.name,q.line+'　+'+q.prize+' 雪币',2.35)
+}
 function courierStep(s,prev){
 if(s.d<=prev||s.finished||s.d<254)return;
 if(!s.locals){
@@ -609,10 +613,8 @@ if(a.lap>s.lastPost&&prev<a.at&&s.d>=a.at){
 s.lastPost=a.lap;
 if(!s.errand&&!s.fall){
 const offer=a.offers.find(o=>abs(s.x-(centerAt(a.at)+o.side*5.1))<2.52);
-if(offer){
-const q=s.errand=trailJob(s,a,offer.id);s.mailUntil=s.t+3.3;
-s.chime++;note(s,q.who+'　·　'+q.name,q.line+'　+'+q.prize+' 雪币',2.35)
-}
+if(offer)takeErrand(s,trailJob(s,a,offer.id));
+else if(a.offers.length)s.missedPost=a.lap
 }
 }
 const q=s.errand;
@@ -2280,6 +2282,7 @@ s.beatAt=s.t;s.rhythm=type;s.beatSide=side
 }
 const boostViewed=s=>s.boostEnd!=null&&!s.boost&&s.t-s.boostEnd>=.45;
 function step(s,u,dt=DT,pack=null){
+if(s.visit)return;
 const racing=matchType==='race'||matchType==='lan';
 s.flowRate=0;
 if(s.finished)return;
@@ -2321,7 +2324,10 @@ if(!(u.y<-.35))return;
 s.rescueReady=s.stop=false;s.speed=9;s.safe=rescueSeconds;s.rescueUntil=s.t+rescueSeconds
 }
 }
-if(matchType==='adventure')extendJourney(s.d);
+if(matchType==='adventure'){
+extendJourney(s.d);
+if(typeof lodgeApproach==='function'&&lodgeApproach(s,u,dt))return
+}
 
 s.styleTime=Math.max(0,s.styleTime-dt);
 s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);
@@ -2640,6 +2646,74 @@ s.turnGate=approach(s.turnGate,0,3,dt);
 if(part(s.d)!==s.section){s.section=part(s.d);note(s,SECTIONS[s.section],s.section===1?'连续换刃，穿过两侧旗门':s.section===2?course.tip:'最后一段，向拱门冲线',2)}
 if(s.d>=TOTAL){s.d=TOTAL;bank(s);s.finished=true}
 s.old={...u};
+}
+
+let lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu;
+function installStops(){
+({lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu}=whiteArcWayside({inAdventure:()=>matchType==='adventure',trailStories,
+mountainFolk,meeting,trailJob,takeErrand,journeyStage,quietSlope,stretch,legStart,legSpan,
+centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
+courierStep,trekStep,canHeal,gain,departLodge,saveBreak}))
+}
+function savedLodge(){
+const p=save.hutStay,s=p?.ride,q=s?.errand;
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+if(p?.version!==1||p.sport!==save.sport||!s||s.week!=null||s.finished||s.hearts<1||s.hearts>3||
+!Number.isInteger(s.hearts)||!count(p.seed)||p.seed>=4294967296||!count(s.d)||s.d<1600||
+s.speed!==0||s.stop!==true||s.lastLodge!==s.d||!count(s.healed)||s.healed>medLimit||
+!Number.isFinite(s.energy)||s.energy<0||s.energy>100||
+!Number.isFinite(p.xp)||!Number.isFinite(s.t)||!Number.isFinite(s.x)||s.visit?.kind!=='hut'||
+s.visit.at!==s.d||!count(s.visit.stage)||typeof s.visit.name!=='string'||!s.visit.name||
+!Array.isArray(p.residents)||!p.residents.every(count)||!Array.isArray(s.locals)||s.locals.length!==6||!s.locals.every(count)||
+q&&(!count(q.id)||q.id>=6||!count(q.lap)||!count(q.step)||typeof q.route!=='string'||!/^[LRS]+$/.test(q.route)||q.step>q.route.length)||
+!Array.isArray(p.roads)||!p.roads.every((r,i)=>r&&Number.isFinite(r.at)&&r.at<s.d&&
+(!i||r.at>p.roads[i-1].at)&&itinerariesByName[r.id]&&Array.isArray(r.land)&&r.land.length===6&&
+['low','high','secret'].includes(r.lane)&&r.land.every(n=>count(n)&&n<12)&&
+[r.stage,r.key,r.grade,r.base,r.origin,r.drop].every(Number.isFinite)))return null;
+return p
+}
+function saveBreak(s){
+const v=s.visit;
+if(v?.kind!=='hut'||s.finished||s.week!=null||s.hearts<=0)return false;
+const replacing=!!savedLodge()&&!v.returning;
+if(replacing&&!v.confirm){
+v.confirm=true;v.message='已有另一趟存档，再点一次替换';return false
+}
+const prev=save.hutStay;
+const ride={...s,old:blank(),visit:{kind:'hut',stage:v.stage,at:v.at,name:v.name,tea:v.tea,bread:v.bread}};
+try{
+save.hutStay=JSON.parse(JSON.stringify({version:1,sport:save.sport,seed:journeySeed,
+residents:villageHistory,roads:trailHistory,xp:Math.max(0,save.xp-runStartXP),ride}));
+if(savedLodge()){commit();if(stored)return true}
+}catch{/* A corrupt snapshot must not destroy an earlier break. */}
+if(prev)save.hutStay=prev;else delete save.hutStay;
+v.message='保存失败，请检查本机空间后重试';v.confirm=false;return false
+}
+function restoreBreak(p,fromSolo){
+const s=JSON.parse(JSON.stringify(p.ride));
+villageHistory=p.residents.slice();
+trailHistory.length=0;for(const r of p.roads)trailHistory.push(r);
+itineraries.clear();journeyNext=Math.max(0,journeyStage(s.d)-1);features=[];
+s.previousBest=Math.max(s.previousBest||0,save.bestAdventure||0);
+journeyFlag=s.previousBest>s.d?s.previousBest:0;
+extendJourney(s.d);
+s.fromSolo=!!fromSolo;s.visit.returning=true;s.old=blank();
+runStartXP=save.xp-p.xp;
+return s
+}
+function departLodge(s){
+const v=s.visit;
+if(!v||v.kind==='talk')return false;
+if(v.returning){
+const previous=save.hutStay;
+delete save.hutStay;commit();
+if(!stored){
+save.hutStay=previous;v.message='无法写入存档，请检查空间后重试';return false
+}
+}
+s.visit=null;s.stop=false;s.speed=6;s.slip=0;s.yaw=-.13;s.old=blank();s.safe=Math.max(s.safe,1.1);
+note(s,'重新出发',s.errand?'继续委托　·　'+s.errand.name:'向左汇入主道',1.5);
+return true
 }
 
 setTrack(1);
@@ -4023,7 +4097,7 @@ ch.group.visible=ch.from<far&&ch.to>d-(scouting?50:44);
 if(ch.group.visible&&courseStyle==='adventure')ch.group.position.x=-origin
 }
 }
-function rebuild(whole=false,opening=false){
+function rebuild(whole=false,opening=false,resumeAt){
 terrainDirtyFrom=Infinity;
 mountainAir.fill(0);
 farPeaks.position.y=courseStyle==='adventure'?0:-64*smooth(.11,.44,course.drop/course.len);
@@ -4036,7 +4110,8 @@ sky.material.uniforms.canyon.value=course.ridge?1:0;
 snowMat.uniforms.backcountry.value=courseStyle==='adventure'?1:course.zone===2?.94:course.zone===1?.34:0;
 chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
 sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=courseStyle==='adventure'?0:skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
-if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
+if(resumeAt!=null)sectionStart=Math.max(-80,Math.floor(resumeAt/80)*80-80);
+else if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
 const ahead=opening&&lowQuality?235:305;
 buildThrough(whole&&Number.isFinite(TOTAL)?TOTAL+140:sectionStart+ahead)
 }
@@ -4352,6 +4427,7 @@ snowMat.uniforms.contactShade.value[2]=0;
 snowMat.uniforms.gallery.value=0;
 for(const entry of wildlife){
 const {f,root,shade}=entry;
+if(entry.lodge){entry.root.visible=s.week==null;continue}
 if(entry.post||entry.thanks||entry.story){moveMeeting(entry,s);continue}
 if(entry.passage){moveCrossing(entry,s);continue}
 if(entry.trailGuest){moveTrailGuest(entry,s);continue}
@@ -4391,171 +4467,16 @@ runningRig(entry,gait,.65);shade.position.x=x;shade.scale.z=.365-lift*.069
 }
 }
 
-let wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery;
+let updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery;
 function installTrailArt(factory){
 trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
-({wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
+installStops();
+({updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
 col,dim,snowWhite,white,navy,steel,amber,PI,TWO,mix,smooth,sg,abs,clamp,wildlife,
 snowHash,centerAt,heightAt,halfAt,slopeAt,legAt,chalet,crossingDeck,guestCount,guestPose,attr,sightMarks,sightLane,vapourMat,snowMat,swellHeight,journeyStage,jetTime,episodePos,fractureRate,classCount,quietSlope,
-trailStories,mountainGroup,mountainX,meeting,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
+scene,shader,cam,dust,smallDevice,pursuitStart,trailStories,mountainGroup,mountainX,meeting,lodgeSite,lodgeLane,lodgePorch,distanceText,missionRules,routeHint,hutMenu,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
 activePass,basinOpening,expedition,rand,rockFace,rollerX,scenerySeam,snowSpur,sunsetMetre,trailLand,trailSeam,treeLine,localFeatures:()=>features,
 appearance:{get portrait(){return portrait},get mint(){return mint},get lowQuality(){return lowQuality},get pxh(){return pxh}}}))
-}
-function makeSlide(){
-const geo=new T.BufferGeometry();
-attr(geo,'position',[-1,-1,0,3,-1,0,-1,3,0],3);
-const sheet=shader(`varying vec2 q;
-void main(){q=position.xy;gl_Position=vec4(q,0.,1.);}`,`
-varying vec2 q; uniform sampler2D grain;
-uniform float tm,nearby,hit,width,opacity;
-float n(vec2 p){return texture2D(grain,p/1024.).r-.5;}
-void main(){
-float edge=abs(q.x);
-float front=max(.84*edge-.32*q.y,-.78*q.y+.25*edge*edge);
-float depth=front-.895+.36*nearby+1.32*hit;
-if(depth<-.43)discard;
-vec2 p=q*vec2(6.*width,3.6);
-p*=1.+.22*sin(tm*1.3+edge*3.);
-p.y+=.52*cos(p.x*1.65+tm*1.48)-tm*1.73;
-p.x+=.46*sin(p.y*1.45+tm*.9)+tm*1.13;
-float bank=n(p*.98)+.55*n(p*2.14-tm*.42);
-vec2 flow=p+vec2(bank*.44,bank*.53);
-float plume=bank+.32*n(flow*4.6)+.21*n(flow*10.3+tm)+.13*n(flow*24.1)+.08*n(flow*56.);
-float mass=depth+.29*plume;
-float a=.76*smoothstep(-.12,.25,mass)+.23*smoothstep(-.34,.18,depth);
-float light=clamp(.67-.26*depth+plume*.49-.16*sin(p.y*2.4+bank*4.-tm*1.2),0.,1.);
-vec3 c=mix(vec3(.47,.66,.82),vec3(1.),light);
-gl_FragColor=vec4(c,a*opacity);
-}`,{grain:dust},{transparent:true,depthWrite:false,depthTest:false});
-const snow=new T.Mesh(geo,sheet);snow.frustumCulled=false;snow.renderOrder=3;
-const bits=new T.BufferGeometry(),spray=[];
-for(let i=0;i<(smallDevice?610:1030);i++)spray.push(i*.618034%1,i*.732051%1,i*.414214%1);
-attr(bits,'position',spray,3);
-const flakes=shader(`
-uniform float tm,nearby,hit,width,opacity,pixels;
-varying float alpha;
-void main(){
-float life=fract(position.y+tm*(.56+position.z*.74));
-float x=position.x*14.-7.;
-float side=smoothstep(.34,4.1,abs(x));
-float crest=.3+side*(.9+1.66*nearby)+hit*1.9;
-float z=2.33-1.69*nearby-side*4.5-hit*1.9;
-float y=crest*(position.z*.62+life*(2.6-2.72*life));
-vec3 p=vec3((x+life*sin(x*9.)*.9)*width,y,z-life*(1.1+position.z*3.5));
-vec4 v=modelViewMatrix*vec4(p,1.);
-gl_Position=projectionMatrix*v;
-gl_PointSize=clamp(pixels*(.013+.065*position.z)/max(1.,-v.z),1.,16.);
-alpha=opacity*sin(life*3.14159);
-}`,`varying float alpha;void main(){gl_FragColor=vec4(.93,.98,1.,alpha*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));}`,
-{pixels:1},{transparent:true,depthWrite:false});
-for(const k of ['tm','nearby','hit','width','opacity'])sheet.uniforms[k]=flakes.uniforms[k]={value:0};
-const sprayCloud=new T.Points(bits,flakes);sprayCloud.frustumCulled=false;sprayCloud.renderOrder=4;snow.add(sprayCloud);
-const rims=new T.BufferGeometry(),verts=[];
-for(const side of [-1,1])for(let i=1;i<=4;i++)
-for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])verts.push(x,y,side*i);
-attr(rims,'position',verts,3);
-const rolls=shader(`
-uniform float tm,nearby,width;
-varying vec2 uvRim;varying vec3 motion;varying vec2 viewX;
-void main(){
-float id=abs(position.z),side=sign(position.z);
-float life=fract(.41*tm+.25*id+.07*side);
-float range=life*(6.+nearby*3.)+.34;
-float surge=.5+.5*sin(tm*1.63+id*.71+side*1.57);
-float radius=(1.42+life*1.69+nearby*.9)*(.91+.53*surge);
-float offset=(3.74+range*.65-nearby-.34*surge)*width;
-vec3 centre=vec3(side*offset,.21+radius*.16,-range);
-vec4 v=modelViewMatrix*vec4(centre,1.);
-v.xy+=position.xy*radius*vec2(1.32*width,1.);
-gl_Position=projectionMatrix*v;
-uvRim=position.xy;
-motion=vec3(position.z*9.63,life,sin(life*3.14159));
-viewX=gl_Position.xw;
-}`,`
-uniform float tm,nearby,opacity;uniform sampler2D grain;
-varying vec2 uvRim;varying vec3 motion;varying vec2 viewX;
-float drift(vec2 q){return texture2D(grain,q/1024.).r-.5;}
-void main(){
-float x=abs(viewX.x/max(viewX.y,.01));
-float r=dot(uvRim,uvRim);
-if(x<.24||r>1.05)discard;
-vec2 p=uvRim*3.6+vec2(motion.x,-motion.y*4.);
-float n=drift(p)+.5*drift(p*2.53+.67*tm);
-n+=.27*drift(p*6.8+n)+.16*drift(p*15.7-tm);
-float a=1.-smoothstep(.13,1.,r+.41*n);
-a*=smoothstep(.25,.69,x)*motion.z*opacity*(.76+.2*nearby);
-float light=clamp(.54+.31*uvRim.y+.52*n+.19*r,0.,1.);
-gl_FragColor=vec4(mix(vec3(.40,.56,.74),vec3(.99,1.,1.),light),a);
-}`,{grain:dust},{transparent:true,depthWrite:false});
-for(const k of ['tm','nearby','width','opacity'])rolls.uniforms[k]=sheet.uniforms[k];
-const bank=new T.Mesh(rims,rolls);bank.frustumCulled=false;bank.renderOrder=2;snow.add(bank);
-scene.add(snow);return snow
-}
-let escapeRig;
-function makeEscape(){
-const pack=[],wings=new T.Group(),snow=makeSlide();
-scene.add(wings);
-for(const side of [-1,1]){
-const {root:group,plume,legs}=animalRig(scene,'wolf',side>0?1:.78),wing=new Batch();
-pack.push({group,plume,legs,side,shadow:contactPatch(scene,.61,1.43)});
-const ice=col(0x40fff3),blue=col(0x148fd5);
-for(let j=0;j<7;j++){
-const u=j/7,v=u+1/7;
-const pt=k=>[side*(.17+1.04*k),1+.63*k,.24-.65*k];
-const tip=[side*(1.35+2.04*v),1.15+1.19*v,1.65-1.8*v];
-const mid=[side*(1.28+1.76*u),1.04+1.09*u,1.59-1.8*u];
-wing.q(pt(u),pt(v),tip,mid,dim(blue,.52+v*.54));
-wing.q(mid,tip,pt(v),mid,dim(ice,.44+.57*u));
-wing.tube(pt(v),tip,.059,white,true)
-}
-wing.tube([side*.16,1,.24],[side*1.21,1.63,-.41],.149,navy,true);
-wing.tube([side*1.21,1.63,-.41],[side*3.39,2.34,-.15],.098,ice,true);
-wing.build(geoMat,wings);
-
-}
-return {pack,wings,snow}
-}
-function makeRescueFlight(){
-const group=new T.Group(),hull=new Batch(),blades=new Batch(),tail=new Batch();
-const fire=col(0xff4721),lemon=col(0xffcd45),glass=col(0x163859);
-oval(hull,0,0,0,2.34,1.18,1.13,0,fire);
-oval(hull,1.06,.18,0,1.36,.89,1.06,-.16,glass);
-oval(hull,-.38,.97,0,1.01,.4,.7,0,white);
-hull.box(0,1.18,0,.2,.52,.2,steel);
-hull.tube([-1,0,0],[-6.1,.86,0],.56,fire,true);
-hull.tube([-5.86,.68,0],[-6.29,2.08,0],.58,lemon,true);
-hull.box(-5.37,.78,0,.56,.1,2.76,white);
-for(const sign of [-1,1]){
-const side=sign*1.14;
-hull.box(-.98,-.52,side,1.08,1.12,.05,fire);
-hull.box(-.98,-.09,side*1.03,.9,.28,.04,white);
-hull.box(-.98,-.4,side*1.03,.28,.9,.04,white);
-hull.box(.19,.05,side,.7,.64,.06,glass);
-hull.box(.19,.58,side*1.01,.66,.09,.04,steel);
-hull.tube([-1.8,-1.57,side],[1.69,-1.57,side],.115,navy,true);
-hull.tube([1.69,-1.57,side],[2,-1.34,side],.115,navy,true);
-for(const x of [-.98,.98])hull.tube([x,-.8,side*.63],[x,-1.57,side],.12,steel,true);
-for(const [dx,dz] of [[sign,0],[0,sign]]){
-blades.tube([0,0,0],[dx*5.45,0,dz*5.45],.22,navy,true);
-blades.tube([dx*5.45,0,dz*5.45],[dx*5.84,0,dz*5.84],.22,lemon,true)
-}
-}
-tail.box(0,-.84,0,.1,1.68,.08,navy);tail.box(0,-.05,0,1.68,.1,.08,navy);
-hull.build(geoMat,group);
-const main=blades.build(geoMat,group),fin=tail.build(geoMat,group);
-main.position.y=1.72;fin.position.set(-6.09,1.28,.23);scene.add(group);
-return {group,main,fin}
-}
-function rescueFlyby(s,active){
-const t=s.rescueAge,visible=active&&t>=0&&t<3;
-if(visible&&!escapeRig.flight)escapeRig.flight=makeRescueFlight();
-if(!escapeRig.flight)return;
-const {group,main,fin}=escapeRig.flight;
-group.visible=visible;if(!visible)return;
-const p=t-1.35,lift=p*p,d=s.d+14+4*lift;
-group.position.set(s.x+12*p+8*p*lift,heightAt(d)+5.6+3.2*lift,-d);
-group.rotation.set(.08,-.39*p,-.06+.12*p);
-main.rotation.y=t*32;fin.rotation.z=-t*46
 }
 const lastHitSeconds=1.08;
 function lastHitPose(s,elapsed){
@@ -4566,50 +4487,8 @@ return {...s,d,t:s.t+elapsed,fall:1.38-phase*.72,speed:s.speed*Math.exp(-6*phase
 jolt:Math.max(0,1-5*phase),boostFX:0}
 }
 function animateEscape(s,ready){
-const active=!ready&&matchType==='adventure'&&s.gap!=null&&mode!=='help'&&mode!=='finish';
-if(!escapeRig){if(!active)return;escapeRig=makeEscape()}
-const {pack,wings,snow}=escapeRig,fade=clamp((s.t-s.exitAt)/1.15);
-const hunt=active&&(s.hunt||(fade<1?s.retreat:'')),exit=s.hunt?0:fade;
-rescueFlyby(s,active);
-const wash=active&&s.rescueAge<1.55;
-wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide'||wash;
-if(wings.visible){
-wings.position.set(s.x,heightAt(s.d)+s.loft,-s.d);
-wings.rotation.set(.045*Math.sin(s.t*6),-s.yaw,-s.yaw*.76);
-wings.scale.x=(portrait?.58:1)*(.2+.8*smooth(0,.36,Math.min(4.4-s.glide,s.glide)))
+if(updateEscape)updateEscape(s,!ready&&matchType==='adventure'&&s.gap!=null&&mode!=='help'&&mode!=='finish')
 }
-if(snow.visible){
-const u=snow.material.uniforms,hit=s.fall&&s.gap<=0?1:0;
-snow.position.set(s.x,heightAt(s.d),-s.d);
-snow.rotation.x=Math.atan(slopeAt(s.d));
-u.tm.value=s.t%512;u.nearby.value=1-clamp(s.gap/36);
-u.hit.value=hit*(1-smooth(.07,.72,exit));
-u.width.value=clamp(cam.aspect/1.54,.36,1);
-u.opacity.value=(1-smooth(hit?.24:0,1,exit))*(s.hunt?smooth(0,.36,10.5-s.huntTime):1);
-if(wash){
-u.tm.value=s.rescueAge;u.nearby.value=.82;
-u.hit.value=.59*smooth(.94,0,s.rescueAge);
-u.opacity.value=.78*smooth(1.55,.2,s.rescueAge)
-}
-snow.children[0].material.uniforms.pixels.value=pxh
-}
-const incoming=active&&!hunt&&s.howlStage===journeyStage(s.d)?pursuitStart(s.howlStage)-legAt(s.d):Infinity;
-const approach=incoming>0&&incoming<43;
-for(const {group,legs,plume,side,shadow} of pack){
-shadow.visible=group.visible=hunt==='wolf'||approach;if(!group.visible)continue;
-const gait=(s.t+(s.freeze||0))*15+side,close=1-clamp(s.gap/36);
-const closing=approach?smooth(0,43,incoming):0;
-const x=s.x+side*(closing*10+(portrait?1.28:2.55)*(1.12-.43*close)+exit*exit*9);
-const d=s.d+closing*19-1.06+close*1.43+side*.42-exit*2.4+.28*Math.cos(gait*.18);
-shadow.position.set(x,heightAt(d)+.048,-d);shadow.rotation.set(Math.atan(slopeAt(d)),side*.29,0);
-group.scale.setScalar(.87*(approach?smooth(43,32,incoming):1));
-group.position.set(x,heightAt(d)+.038+.155*(1+Math.cos(gait)), -d);
-group.rotation.order='YXZ';group.rotation.set(0,PI/2+side*(.32-exit),-.11+.125*Math.sin(gait));
-plume.rotation.z=.23*Math.sin(gait+.55);plume.rotation.y=.22*Math.cos(gait);
-for(const {paw,k,front} of legs)paw.rotation.z=.83*front*Math.cos(gait+.37*k)+.14*front
-}
-}
-
 function aidCase(gold=false){
 const b=new Batch(),red=col(gold?0xffbf21:0xff3848),bright=col(gold?0xffed81:0xff7681);
 b.box(0,-.62,0,1.65,1.26,.84,navy);
@@ -6714,7 +6593,7 @@ remoteGeos.set(id,g)
 return remoteGeos.get(id)
 }
 
-const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover pack xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition').split(' ');
+const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover pack xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition hutStay').split(' ');
 const rideSnapshot=data=>Object.fromEntries(sportKeys.filter(k=>Object.prototype.hasOwnProperty.call(data,k)).map(k=>[k,data[k]]));
 const STORE='whitearc-save-1:'+location.pathname.replace(/index\.html$/,'');
 let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,pack:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
@@ -6942,7 +6821,7 @@ return {id:passageIcons[i],name:name+' '+Math.min(n,3)+'/3',detail,own:n>=3}
 });
 cards.push({id:2,name:'雪山邮袋',detail:'完成 3 篇',kit:'pack-7',own:total>=3},
 {id:7,name:'群峰之约',detail:'完成 18 篇',kit:'pack-8',own:total>=18});
-return {title:'雪山故人',total,goal:18,cards,prize:total>=18?'故人仍会托你捎信　·　连续履约有额外雪币':'滑过金信封接委托　·　直行可略过　·　再遇见，故事会继续'}
+return {title:'雪山故人',total,goal:18,cards,prize:total>=18?'故人仍会托你捎信　·　连续履约有额外雪币':'点「停下聊聊」或滑过金信封接委托　·　直行可略过'}
 }
 function passBook(p){
 const found=p.passMarks||0,total=passageCount(found);
@@ -8404,6 +8283,73 @@ document.body.classList.toggle('touch',touchUI);$('touch').hidden=!touchUI;
 const key=k=>+pressed.has(k),strtime=t=>{const cs=Math.round(t*100+1e-8);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')};
 const ui=(id,text)=>{let el=$(id);if(el.textContent!==String(text))el.textContent=text};
 const vis=(id,show)=>{if($(id).hidden===!!show)$(id).hidden=!show};
+$('run').insertAdjacentHTML('beforeend','<button id="roadStop" type="button" hidden><canvas id="roadSign" width="408" height="126"></canvas></button>');
+document.body.insertAdjacentHTML('beforeend',`<div id="visitScene" tabindex="-1" role="dialog" aria-modal="true" hidden>
+<canvas id="visitPlate" aria-hidden="true"></canvas><div id="visitTargets"></div>
+</div>`);
+let roadOffer='',lastRoadInk='';
+function promptVisit(s){
+const p=waysidePrompt(s),el=$('roadStop');
+vis('roadStop',!!p);roadOffer=p?.[0]||'';
+if(!p)return '';
+const id=p.join('|')+touchUI;
+if(lastRoadInk!==id){
+const canvas=$('roadSign'),c=canvas.getContext('2d');
+c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,204,63);paintRoadSign(c,p,touchUI);
+el.setAttribute('aria-label',p[1]+' '+p[2]+(p[3]>0?' '+p[3]+' 米':'')+(touchUI?'':'，回车键'));
+lastRoadInk=id
+}
+return roadDirection(p)
+}
+function roadTap(){
+if(mode!=='run'||!roadOffer||!visitAction(state,roadOffer))return;
+if(state.visit)openVisit();
+else{clearKeys();state.charging=0;promptVisit(state)}
+}
+$('roadStop').onclick=roadTap;
+function openVisit(){
+if(!state.visit)return;
+flushSnow();previous='run';clearKeys();clearHeldTricks();
+mode='pause';acc=0;drawNow=true;heads();drawVisitPanel()
+}
+function visitSelect(key){
+if(mode!=='pause'||!state.visit)return;
+const action=visitChoice(state,key);
+if(action==='ride'){resume();return}
+if(action==='home'){leaveRun('home');return}
+if(action==='fresh'){rideStats.leave();startAdventure({fresh:true,fromSolo:state.fromSolo});return}
+drawNow=true;drawVisitPanel()
+}
+function drawVisitPanel(){
+const el=$('visitScene'),cv=$('visitPlate'),w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio||1,2);
+cv.width=Math.round(w*r);cv.height=Math.round(h*r);
+const g=cv.getContext('2d');g.scale(r,r);
+const safe=getComputedStyle(el),controls=$('visitTargets'),focus=document.activeElement?.id;
+controls.replaceChildren();
+const details=visitDetails(state);
+el.setAttribute('aria-label',[details.title,details.line,details.goal,details.route,details.prize].filter(Boolean).join('，'));
+paintVisitMenu(g,state,w,h,{left:Math.max(12,parseFloat(safe.paddingLeft)),top:Math.max(9,parseFloat(safe.paddingTop)),bottom:Math.max(11,parseFloat(safe.paddingBottom))},(key,label,x,y,width,height)=>{
+const btn=document.createElement('button');
+btn.type='button';btn.id='visit-'+key;btn.setAttribute('aria-label',label);
+btn.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px';
+btn.onclick=()=>visitSelect(key);controls.append(btn)
+});
+if(focus?.startsWith('visit-')&&$(focus))$(focus).focus({preventScroll:true});
+else el.focus({preventScroll:true})
+}
+function visitKeys(e){
+if(e.metaKey||e.ctrlKey||e.altKey)return;
+const k=e.code,v=state.visit;
+if(k==='Tab'){
+e.preventDefault();const a=[...$('visitTargets').children],i=a.indexOf(document.activeElement);
+a[i<0?0:(i+a.length+(e.shiftKey?-1:1))%a.length]?.focus();return
+}
+if((k==='Enter'||k==='Space')&&$('visitTargets').contains(e.target)&&!e.repeat)return;
+e.preventDefault();if(e.repeat)return;
+if(k==='Escape'||k==='KeyP')visitSelect(v.kind==='talk'?'skip':v.returning?'save':'depart');
+if(k==='Enter')visitSelect(v.kind==='talk'?'accept':v.kind==='door'?'enter':'depart');
+if(k==='ArrowLeft'||k==='ArrowRight')visitSelect(k==='ArrowLeft'?'person0':'person1')
+}
 let tapBalance=null,trickTap=0;
 const pressKeys=new Map();
 function clearKeys(){
@@ -8631,7 +8577,10 @@ hands.delete(e.pointerId)
 for(let id of ['pad','edge','jump','butter']){let e=$(id);e.onpointerdown=finger;e.onpointermove=drag;e.onpointerup=release;e.onpointercancel=release;e.onlostpointercapture=release;e.oncontextmenu=()=>false}
 function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
-function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
+function heads(){
+vis('visitScene',mode==='pause'&&!!state.visit);
+if(mode!=='run'||matchType!=='adventure'){roadOffer='';vis('roadStop',false)}
+document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
 const ready=mode==='ready',preview=mode==='help';
 document.body.classList.toggle('practicing',mode==='run'&&state.practiceIndex!=null);
 vis('drillGo',false);
@@ -8643,7 +8592,7 @@ document.body.classList.remove('coaching');
 pointHands(null);vis('coachLive',false);showHands(preview?coach.touch:touchUI);
 if(ready)useHD();
 vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
-vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run'||preview);vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
+vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run'||preview);vis('race',mode==='run');vis('veil',mode==='pause'&&!state.visit);vis('academy',mode==='help');
 vis('finishScreen',mode==='finish'||mode==='netwait');
 vis('lastHit',mode==='lastHit');
 document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||preview||(ready&&screenMode!=='shop'));syncAudio();
@@ -8808,15 +8757,18 @@ flushSnow();
 if(matchType==='race'&&computer!==true){menuSolo();return}
 if(online()&&!multi.room)return;
 if(waitForMoves(()=>play(computer,introRace,drillIndex)))return;
+let stay=null;
 if(matchType==='adventure'){
 const choice=adventureChoice;
+if(choice.resumeBreak&&!choice.weekly)stay=savedLodge();
+choice.resumeBreak=false;
 choice.week=choice.weekly?snowWeek():null;
 choice.best=choice.weekly?weeklyResults(choice.week).best?.d||0:save.bestAdventure||0;
-journeySeed=choice.weekly?weekSeed(choice.week):Math.floor(Math.random()*4294967296);
+journeySeed=stay?stay.seed:choice.weekly?weekSeed(choice.week):Math.floor(Math.random()*4294967296);
 setTrack(1);
 journeyFlag=choice.best;
 if(journeyFlag&&journeyFlag<=600)plantFlag();
-rebuild();refreshCourseHUD()
+if(!stay)rebuild();refreshCourseHUD()
 }
 practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
 if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
@@ -8825,7 +8777,8 @@ clip=[];clipHead=0;initAudio();clearKeys();state=setupCourse();
 if(matchType==='adventure'){
 const {week,best}=adventureChoice;
 Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});
-trailStories?.begin(state,save.expedition);
+if(stay){state=restoreBreak(stay,adventureChoice.fromSolo);rebuild(false,false,state.d)}
+else trailStories?.begin(state,save.expedition);
 ui('runBest',bestText(state))
 }
 
@@ -8836,7 +8789,7 @@ if(matchType==='school')prepareSchool(state);
 if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
 if(matchType!=='adventure')changeHorizon(sectorOf(mapID));
 rideStats.start(state,matchType,mapID);
-clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');pulse(450,.18,.056)}
+clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');if(stay)openVisit();else pulse(450,.18,.056)}
 function leaveRun(target=runDestination(),id=mapID){
 if(online())return;
 rideStats.leave();
@@ -8901,7 +8854,7 @@ if(screenMode==='shop'&&mode==='ready'){shopKey(e);return}
 if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
 if(panelOpen){if(k==='Escape')backPanel();else if(multi.view==='solo')soloKey(e);else if(multi.view==='rules'||multi.view==='soloRules')briefKey(e);return}
 if(mode==='help'&&!guideKey(e))return;
-if(mode==='pause'){pauseKeys(e);return}
+if(mode==='pause'){if(state.visit)visitKeys(e);else pauseKeys(e);return}
 if(mode==='finish'||mode==='netwait'){
 if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
 if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())leaveRun();return}
@@ -8931,6 +8884,7 @@ return
 }
 if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey||!keysValid.includes(k))return;
 if(k==='Tab'&&mode!=='run')return;e.preventDefault();if(e.repeat)return;
+if(mode==='run'&&k==='Enter'&&roadOffer){roadTap();return}
 if(mode==='run'&&k==='Enter'&&!$('drillGo').hidden){$('drillGo').click();return}
 if(k==='KeyH'){openGuide();return}
 if(k==='KeyR'&&mode!=='ready'){if(!online())restartRun();return}
@@ -9043,7 +8997,7 @@ $('run').classList.toggle('rockStop',!!s.rockD);
 if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
 ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
 $('huntLife').classList.toggle('healing',s.t-s.heartAt<1.3&&!s.fall);
-const post=postText(s);
+const post=roadOffer==='talk'?'':postText(s);
 bar.classList.toggle('posting',!!post);
 ui('wildName',post|| (s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':''));
 vis('pursuit',!!s.hunt);
@@ -9148,6 +9102,7 @@ else if(s.t>24&&s.t<28)txt=touchUI?'点右上角相机切换视角':'Tab 切换�
 const flowHint=raceHUD(s,danger,gauge,u);
 if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
 const duel=isRace(),story=matchType==='career';vis('objective',duel||story||adventure);
+const roadside=adventure?promptVisit(s):'';
 if(adventure){
 escapeHUD(s);txt=s.stop&&!s.rockD?(touchUI?'上推起滑':'按 W 起滑'):s.powder&&!gauge&&!danger?'粉雪　·　走刃蓄能':'';
 if(!s.glide&&s.charging&&!s.air&&!u.spin&&!u.invert&&escapeCue(s))ui('gText',escapeCue(s))
@@ -9166,6 +9121,7 @@ meter.style.setProperty('--arc',clamp(s.releaseTime>0?s.releaseTime/1.18:s.arcLe
 }
 if(accent)txt=cue;
 if(adventure&&!s.rockD&&(danger||quietSlope(s.d)&&!s.stop))txt='';
+if(roadside&&!danger&&!gauge&&(!cue||s.parking))txt=roadside;
 vis('hint',!!txt);if(txt)ui('hint',txt);
 const chaseHint=s.chaseWindow>0&&!danger&&!gauge&&!(s.linkTime>0&&s.energy===100);
 $('hint').classList.toggle('chasing',chaseHint);
@@ -9251,7 +9207,11 @@ if(launchDone&&((document.hidden&&!drawNow)||(mode==='ready'&&!drawNow&&(panelOp
 if(mode==='ready')prevReady=now;
 
 let dt=prior?clamp((now-prior)/1000,0,.075):DT;prior=now;
-if(!lost&&mode==='pause'){if(drawNow)drawPause(pausedPose||state);requestAnimationFrame(frame);return}
+if(!lost&&mode==='pause'){
+if(drawNow&&state.visit){drawVisitPanel();renderWayside(state,()=>renderer.render(scene,cam),{showTerrain,changeHorizon,adventureVista,animateCrossings,mount,powder,sky});drawNow=false}
+else if(drawNow)drawPause(pausedPose||state);
+requestAnimationFrame(frame);return
+}
 if(!lost&&mode==='help'){renderGuide(dt);requestAnimationFrame(frame);return}
 if(!lost&&mode==='review'){drawReview(dt);requestAnimationFrame(frame);return}
 if(!lost&&mode==='lastHit'&&!document.hidden){
@@ -9299,6 +9259,7 @@ const split=s.t+gatePenalty,last=save.splits?.[mapID]?.[s.checked-1];
 s.splits.push(split);
 if(Number.isFinite(last)){s.gapPB=split-last;s.pbUntil=s.t+1.36}
 }
+if(matchType==='adventure'&&settleAtRoadside(s)){openVisit();requestAnimationFrame(frame);return}
 updateAudio(s);
 adaptQuality(dt);
 if(smallDevice&&dt<.0105&&!s.finished&&!drawNow&&now<nextPaint-1){
@@ -9730,7 +9691,7 @@ panelOpen=true;$('panel').className=type;ui('panelName',title);$('details').inne
 function startAdventure(choice={}){
 const begin=()=>startAdventure(choice);
 if(waitForMoves(begin)||waitForTrail(begin))return;
-adventureChoice=choice;closePanel();matchType='adventure';startID=0;play()
+adventureChoice={...choice,resumeBreak:!choice.weekly&&!choice.fresh};closePanel();matchType='adventure';startID=0;play()
 }
 function weeklyLink(week,{name,d,bends,air}){
 const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://xulilong.github.io/white_arc/';
@@ -11097,7 +11058,9 @@ function gameLook(){
 const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
 if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
 $('wildMark').innerHTML=symbolArt('peaks');
-ui('wildBest',save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
+const stay=savedLodge();
+$('hubAdventure').querySelector('.launchTag').textContent=stay?'续滑':'开滑';
+ui('wildBest',stay?stay.ride.visit.name+'  '+distanceText(stay.ride.d):save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
 $('hubAdventure').onclick=()=>startAdventure();
 $('hubRace').innerHTML=symbolArt('flag');
 $('hubQuickRace').onclick=menuRaces;
@@ -11625,7 +11588,7 @@ if(next)next()
 };
 script.onerror=fail;
 const timer=setTimeout(fail,18000);
-script.src="static/backcountry.js?v=875bdcc3376a1a";
+script.src="static/backcountry.js?v=ecc893a44ec6a7";
 document.head.appendChild(script)
 };
 load();return true

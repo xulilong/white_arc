@@ -26,7 +26,7 @@ function panel(title,html,type=''){
 function startAdventure(choice={}){
  const begin=()=>startAdventure(choice);
  if(waitForMoves(begin)||waitForTrail(begin))return;
- adventureChoice=choice;closePanel();matchType='adventure';startID=0;play()
+ adventureChoice={...choice,resumeBreak:!choice.weekly&&!choice.fresh};closePanel();matchType='adventure';startID=0;play()
 }
 function weeklyLink(week,{name,d,bends,air}){
  const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://xulilong.github.io/white_arc/';

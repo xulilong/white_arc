@@ -1467,7 +1467,7 @@ function showTerrain(d,scouting=false){
   if(ch.group.visible&&courseStyle==='adventure')ch.group.position.x=-origin
  }
 }
-function rebuild(whole=false,opening=false){
+function rebuild(whole=false,opening=false,resumeAt){
  terrainDirtyFrom=Infinity;
  mountainAir.fill(0);
  // Lower the apparent skyline on a steep descent. Keep it fixed to the
@@ -1482,7 +1482,9 @@ function rebuild(whole=false,opening=false){
  snowMat.uniforms.backcountry.value=courseStyle==='adventure'?1:course.zone===2?.94:course.zone===1?.34:0;
  chunks.length=0;sectionMap=mapID;sectionStart=-80;sectionSeed=11191+mapID*17;mint=col(course.tint||[0x68faff,0xffdc8a,0xff9729][mapID]);
  sky.material.uniforms.resort.value=snowMat.uniforms.palette.value=courseStyle==='adventure'?0:skiTheme(mapID);snowMat.uniforms.theme.value=mapID;
- if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
+ // A quiet valley can have no features at all before the bridge.
+ if(resumeAt!=null)sectionStart=Math.max(-80,Math.floor(resumeAt/80)*80-80);
+ else if(courseStyle==='adventure'&&features.length)sectionStart=Math.max(-80,Math.floor(features[0].d/80)*80-80);
  // The stationary mobile camera sees only up to 155 m. Build the spare
  // section with the first movement, keeping the same seeded sequence.
  const ahead=opening&&lowQuality?235:305;

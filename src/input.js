@@ -16,6 +16,76 @@ document.body.classList.toggle('touch',touchUI);$('touch').hidden=!touchUI;
 const key=k=>+pressed.has(k),strtime=t=>{const cs=Math.round(t*100+1e-8);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+((cs%6000)/100).toFixed(2).padStart(5,'0')};
 const ui=(id,text)=>{let el=$(id);if(el.textContent!==String(text))el.textContent=text};
 const vis=(id,show)=>{if($(id).hidden===!!show)$(id).hidden=!show};
+// Build these adventure controls with the engine, off the boot page.
+$('run').insertAdjacentHTML('beforeend','<button id="roadStop" type="button" hidden><canvas id="roadSign" width="408" height="126"></canvas></button>');
+document.body.insertAdjacentHTML('beforeend',`<div id="visitScene" tabindex="-1" role="dialog" aria-modal="true" hidden>
+ <canvas id="visitPlate" aria-hidden="true"></canvas><div id="visitTargets"></div>
+</div>`);
+// HTML buttons own focus, keyboard activation and accessible names. The
+// two editions draw their lettering and hit areas from the same layout.
+let roadOffer='',lastRoadInk='';
+function promptVisit(s){
+ const p=waysidePrompt(s),el=$('roadStop');
+ vis('roadStop',!!p);roadOffer=p?.[0]||'';
+ if(!p)return '';
+ const id=p.join('|')+touchUI;
+ if(lastRoadInk!==id){
+  const canvas=$('roadSign'),c=canvas.getContext('2d');
+  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,204,63);paintRoadSign(c,p,touchUI);
+  el.setAttribute('aria-label',p[1]+' '+p[2]+(p[3]>0?' '+p[3]+' 米':'')+(touchUI?'':'，回车键'));
+  lastRoadInk=id
+ }
+ return roadDirection(p)
+}
+function roadTap(){
+ if(mode!=='run'||!roadOffer||!visitAction(state,roadOffer))return;
+ if(state.visit)openVisit();
+ else{clearKeys();state.charging=0;promptVisit(state)}
+}
+$('roadStop').onclick=roadTap;
+function openVisit(){
+ if(!state.visit)return;
+ flushSnow();previous='run';clearKeys();clearHeldTricks();
+ mode='pause';acc=0;drawNow=true;heads();drawVisitPanel()
+}
+function visitSelect(key){
+ if(mode!=='pause'||!state.visit)return;
+ const action=visitChoice(state,key);
+ if(action==='ride'){resume();return}
+ if(action==='home'){leaveRun('home');return}
+ if(action==='fresh'){rideStats.leave();startAdventure({fresh:true,fromSolo:state.fromSolo});return}
+ drawNow=true;drawVisitPanel()
+}
+function drawVisitPanel(){
+ const el=$('visitScene'),cv=$('visitPlate'),w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio||1,2);
+ cv.width=Math.round(w*r);cv.height=Math.round(h*r);
+ const g=cv.getContext('2d');g.scale(r,r);
+ const safe=getComputedStyle(el),controls=$('visitTargets'),focus=document.activeElement?.id;
+ controls.replaceChildren();
+ const details=visitDetails(state);
+ el.setAttribute('aria-label',[details.title,details.line,details.goal,details.route,details.prize].filter(Boolean).join('，'));
+ paintVisitMenu(g,state,w,h,{left:Math.max(12,parseFloat(safe.paddingLeft)),top:Math.max(9,parseFloat(safe.paddingTop)),bottom:Math.max(11,parseFloat(safe.paddingBottom))},(key,label,x,y,width,height)=>{
+  const btn=document.createElement('button');
+  btn.type='button';btn.id='visit-'+key;btn.setAttribute('aria-label',label);
+  btn.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px';
+  btn.onclick=()=>visitSelect(key);controls.append(btn)
+ });
+ if(focus?.startsWith('visit-')&&$(focus))$(focus).focus({preventScroll:true});
+ else el.focus({preventScroll:true})
+}
+function visitKeys(e){
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const k=e.code,v=state.visit;
+ if(k==='Tab'){
+  e.preventDefault();const a=[...$('visitTargets').children],i=a.indexOf(document.activeElement);
+  a[i<0?0:(i+a.length+(e.shiftKey?-1:1))%a.length]?.focus();return
+ }
+ if((k==='Enter'||k==='Space')&&$('visitTargets').contains(e.target)&&!e.repeat)return;
+ e.preventDefault();if(e.repeat)return;
+ if(k==='Escape'||k==='KeyP')visitSelect(v.kind==='talk'?'skip':v.returning?'save':'depart');
+ if(k==='Enter')visitSelect(v.kind==='talk'?'accept':v.kind==='door'?'enter':'depart');
+ if(k==='ArrowLeft'||k==='ArrowRight')visitSelect(k==='ArrowLeft'?'person0':'person1')
+}
 let tapBalance=null,trickTap=0;
 const pressKeys=new Map();
 function clearKeys(){
@@ -261,7 +331,10 @@ function release(e){
 for(let id of ['pad','edge','jump','butter']){let e=$(id);e.onpointerdown=finger;e.onpointermove=drag;e.onpointerup=release;e.onpointercancel=release;e.onlostpointercapture=release;e.oncontextmenu=()=>false}
 function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
-function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
+function heads(){
+ vis('visitScene',mode==='pause'&&!!state.visit);
+ if(mode!=='run'||matchType!=='adventure'){roadOffer='';vis('roadStop',false)}
+ document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready',preview=mode==='help';
  document.body.classList.toggle('practicing',mode==='run'&&state.practiceIndex!=null);
  vis('drillGo',false);
@@ -273,7 +346,7 @@ function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchTyp
  pointHands(null);vis('coachLive',false);showHands(preview?coach.touch:touchUI);
  if(ready)useHD();
  vis('hub',ready&&screenMode==='home');vis('boutique',ready&&screenMode==='shop');vis('fitting',ready&&screenMode==='fit');
- vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run'||preview);vis('race',mode==='run');vis('veil',mode==='pause');vis('academy',mode==='help');
+ vis('prefs',ready&&screenMode!=='fit');vis('phone',ready&&canScan());vis('run',mode==='run'||preview);vis('race',mode==='run');vis('veil',mode==='pause'&&!state.visit);vis('academy',mode==='help');
  vis('finishScreen',mode==='finish'||mode==='netwait');
  vis('lastHit',mode==='lastHit');
  document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(online()&&mode==='run'));vis('pause',mode==='run');$('pause').setAttribute('aria-label',online()?'退出比赛':'暂停');vis('view',mode==='run');vis('hud',mode==='run'||preview||(ready&&screenMode!=='shop'));syncAudio();
@@ -450,15 +523,18 @@ function play(computer=false,introRace=false,drillIndex=null){
  if(matchType==='race'&&computer!==true){menuSolo();return}
  if(online()&&!multi.room)return;
  if(waitForMoves(()=>play(computer,introRace,drillIndex)))return;
+ let stay=null;
  if(matchType==='adventure'){
   const choice=adventureChoice;
+  if(choice.resumeBreak&&!choice.weekly)stay=savedLodge();
+  choice.resumeBreak=false;
   choice.week=choice.weekly?snowWeek():null;
   choice.best=choice.weekly?weeklyResults(choice.week).best?.d||0:save.bestAdventure||0;
-  journeySeed=choice.weekly?weekSeed(choice.week):Math.floor(Math.random()*4294967296);
+  journeySeed=stay?stay.seed:choice.weekly?weekSeed(choice.week):Math.floor(Math.random()*4294967296);
   setTrack(1);
   journeyFlag=choice.best;
   if(journeyFlag&&journeyFlag<=600)plantFlag();
-  rebuild();refreshCourseHUD()
+  if(!stay)rebuild();refreshCourseHUD()
  }
  practiceDrill=null;settled=null;runStartXP=save.xp;lesson=matchType==='school'?save.checkpoint:0;lessonEnd=0;lessonPhase=0;gatePenalty=0;ranking=1;rivals=[];hideOpponents();
  if(matchType==='race')makeRivals(++raceHeat,introRace);vis('charge',true);vis('gateCue',isRace());vis('rushFX',false);
@@ -467,7 +543,8 @@ function play(computer=false,introRace=false,drillIndex=null){
  if(matchType==='adventure'){
   const {week,best}=adventureChoice;
   Object.assign(state,{week,previousBest:best,fromSolo:!!adventureChoice.fromSolo});
-  trailStories?.begin(state,save.expedition);
+  if(stay){state=restoreBreak(stay,adventureChoice.fromSolo);rebuild(false,false,state.d)}
+  else trailStories?.begin(state,save.expedition);
   ui('runBest',bestText(state))
  }
 
@@ -478,7 +555,7 @@ function play(computer=false,introRace=false,drillIndex=null){
  if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
  if(matchType!=='adventure')changeHorizon(sectorOf(mapID));
  rideStats.start(state,matchType,mapID);
- clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');pulse(450,.18,.056)}
+ clearParticles();drawNow=true;mode='run';acc=0;prior=performance.now();lastGate=0;navTo('slope');if(stay)openVisit();else pulse(450,.18,.056)}
 function leaveRun(target=runDestination(),id=mapID){
  if(online())return;
  rideStats.leave();
@@ -543,7 +620,7 @@ window.addEventListener('keydown',e=>{
  if(screenMode==='fit'&&mode==='ready'){if(k==='Escape'&&identityReview)openStep(0);else if(k==='Escape'&&save.joined)$('cancelFit').click();else if(kitTab)rackKey(e);return}
  if(panelOpen){if(k==='Escape')backPanel();else if(multi.view==='solo')soloKey(e);else if(multi.view==='rules'||multi.view==='soloRules')briefKey(e);return}
  if(mode==='help'&&!guideKey(e))return;
- if(mode==='pause'){pauseKeys(e);return}
+ if(mode==='pause'){if(state.visit)visitKeys(e);else pauseKeys(e);return}
  if(mode==='finish'||mode==='netwait'){
   if(e.metaKey||e.ctrlKey||e.altKey||k==='Tab')return;
   if(k==='Escape'){e.preventDefault();if(!$('detailView').hidden)selectFinishTab(false);else if(!online())leaveRun();return}
@@ -573,6 +650,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey||!keysValid.includes(k))return;
  if(k==='Tab'&&mode!=='run')return;e.preventDefault();if(e.repeat)return;
+ if(mode==='run'&&k==='Enter'&&roadOffer){roadTap();return}
  if(mode==='run'&&k==='Enter'&&!$('drillGo').hidden){$('drillGo').click();return}
  if(k==='KeyH'){openGuide();return}
  if(k==='KeyR'&&mode!=='ready'){if(!online())restartRun();return}
@@ -686,7 +764,7 @@ function escapeHUD(s){
  if(!$('huntLife'))bar.innerHTML='<b id="huntLife"></b><span id="wildName"></span><i id="pursuit"></i>';
  ui('huntLife','♥'.repeat(s.hearts)+'♡'.repeat(3-s.hearts));
  $('huntLife').classList.toggle('healing',s.t-s.heartAt<1.3&&!s.fall);
- const post=postText(s);
+ const post=roadOffer==='talk'?'':postText(s);
  bar.classList.toggle('posting',!!post);
  ui('wildName',post|| (s.rescueReady?'救援成功':s.rescueUntil>s.t?'保护 '+Math.ceil(s.rescueUntil-s.t)+' s':s.rockD?(s.wave?'落石封路':'道路已开'):s.freeze?'冰封 '+s.freeze.toFixed(1)+' s':s.hunt?(s.hunt==='wolf'?'狼群追击 ':'雪崩来袭 ')+Math.ceil(s.gap)+' m':''));
  vis('pursuit',!!s.hunt);
@@ -791,6 +869,7 @@ function update(s,u){
  const flowHint=raceHUD(s,danger,gauge,u);
  if(flowHint&&(s.releaseTime>0||s.energy===100||isRace()))txt=flowHint;
  const duel=isRace(),story=matchType==='career';vis('objective',duel||story||adventure);
+ const roadside=adventure?promptVisit(s):'';
  if(adventure){
   escapeHUD(s);txt=s.stop&&!s.rockD?(touchUI?'上推起滑':'按 W 起滑'):s.powder&&!gauge&&!danger?'粉雪　·　走刃蓄能':'';
   if(!s.glide&&s.charging&&!s.air&&!u.spin&&!u.invert&&escapeCue(s))ui('gText',escapeCue(s))
@@ -809,6 +888,7 @@ function update(s,u){
  }
  if(accent)txt=cue;
  if(adventure&&!s.rockD&&(danger||quietSlope(s.d)&&!s.stop))txt='';
+ if(roadside&&!danger&&!gauge&&(!cue||s.parking))txt=roadside;
  vis('hint',!!txt);if(txt)ui('hint',txt);
  const chaseHint=s.chaseWindow>0&&!danger&&!gauge&&!(s.linkTime>0&&s.energy===100);
  $('hint').classList.toggle('chasing',chaseHint);
@@ -902,7 +982,11 @@ function frame(now){
  if(mode==='ready')prevReady=now;
 
  let dt=prior?clamp((now-prior)/1000,0,.075):DT;prior=now;
- if(!lost&&mode==='pause'){if(drawNow)drawPause(pausedPose||state);requestAnimationFrame(frame);return}
+ if(!lost&&mode==='pause'){
+  if(drawNow&&state.visit){drawVisitPanel();renderWayside(state,()=>renderer.render(scene,cam),{showTerrain,changeHorizon,adventureVista,animateCrossings,mount,powder,sky});drawNow=false}
+  else if(drawNow)drawPause(pausedPose||state);
+  requestAnimationFrame(frame);return
+ }
  if(!lost&&mode==='help'){renderGuide(dt);requestAnimationFrame(frame);return}
  if(!lost&&mode==='review'){drawReview(dt);requestAnimationFrame(frame);return}
  if(!lost&&mode==='lastHit'&&!document.hidden){
@@ -951,6 +1035,7 @@ function frame(now){
     s.splits.push(split);
     if(Number.isFinite(last)){s.gapPB=split-last;s.pbUntil=s.t+1.36}
    }
+   if(matchType==='adventure'&&settleAtRoadside(s)){openVisit();requestAnimationFrame(frame);return}
    updateAudio(s);
    adaptQuality(dt);
    // Keep sampling input and stepping the simulation at every refresh.

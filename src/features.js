@@ -320,6 +320,7 @@ function animateCrossings(s){
  snowMat.uniforms.gallery.value=0;
  for(const entry of wildlife){
   const {f,root,shade}=entry;
+  if(entry.lodge){entry.root.visible=s.week==null;continue}
   if(entry.post||entry.thanks||entry.story){moveMeeting(entry,s);continue}
   if(entry.passage){moveCrossing(entry,s);continue}
   if(entry.trailGuest){moveTrailGuest(entry,s);continue}

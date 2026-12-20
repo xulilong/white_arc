@@ -196,10 +196,193 @@ function whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeySt
  return {lookout,begin,step,settle,clearing,releaseDistance,jumpCue,resumeCue,memory,journal,marks:{LETTER,LENS,LIT,FOX,FAMILY,STARS}}
 }
 
+function whiteArcWayside({inAdventure,trailStories,mountainFolk,meeting,trailJob,takeErrand,journeyStage,quietSlope,stretch,legStart,legSpan,
+  centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
+  courierStep,trekStep,canHeal,gain,departLodge,saveBreak}){
+// Optional breaks on the same continuous run. No new terrain RNG, fast
+// travel, wall clock timers or profile progression until the run is settled.
+function roadsideClear(s){
+ return inAdventure()&&!s.finished&&s.hearts>0&&!s.fall&&!s.air&&!s.onBox&&
+  !s.hunt&&!s.rockD&&!s.glide&&!s.rideLift&&!s.impact&&!s.freeze&&!s.rescueReady&&!(s.rescueUntil>s.t)
+}
+function availablePost(s){
+ if(!s.locals||s.errand||s.parking||s.visit||!roadsideClear(s)||quietSlope(s.d))return null;
+ const a=meeting(Math.floor(journeyStage(s.d)/6)),gap=a.at-s.d;
+ // A short grace strip after a missed pickup. Never invite a rider to
+ // change their mind once they have committed to a road or passed a rescue.
+ if(!a.offers.length||gap>100||gap< -32||s.d>a.fork-35||s.rescueLedger?.at>=a.at)return null;
+ return (gap>=0&&s.lastPost<a.lap||gap<=0&&s.missedPost===a.lap)?a:null
+}
+function talkToPost(s,a=availablePost(s)){
+ if(!a||a!==availablePost(s))return false;
+ const choices=a.offers.slice().sort((l,r)=>l.side-r.side).map(o=>({...o,job:trailJob(s,a,o.id)}));
+ const preferred=s.x>centerAt(s.d)+1?1:-1;
+ s.visit={kind:'talk',at:a.at,choices,pick:Math.max(0,choices.findIndex(o=>o.side===preferred))};
+ return true
+}
+function closePost(s,accept){
+ const v=s.visit;
+ if(v?.kind!=='talk')return false;
+ const j=v.choices[v.pick].job;
+ s.visit=null;s.lastPost=j.lap;s.missedPost=null;
+ if(accept)takeErrand(s,j);
+ else note(s,'下次见','顺坡继续滑行',1.1);
+ s.old=blank();s.stop=false;
+ return true
+}
+const lodgeNames=['松灯驿站','雾松木屋','云海驿站','听雪小屋','星火驿站','北风木屋'];
+// One safe valley in each group of twelve legs. This is deliberately
+// independent of travelling guests, and always upstream of the train cue.
+function lodgeSite(stage){
+ if(stage<0||!stretch(stage).rest)return null;
+ const span=legSpan(stage),at=legStart(stage)+(stage===4?160:Math.min(span-142,Math.round(span*.54)));
+ return {stage,at,name:lodgeNames[Math.floor(stage/12)%lodgeNames.length]}
+}
+function lodgeLane(d){return centerAt(d)+halfAt(d)-2.85}
+function lodgePorch(d){
+ // Leave room for both the board and the following camera, even when the
+ // piste bends behind the entrance. The chalet starts beyond the bank.
+ let bank=-Infinity;
+ for(let i=0;i<=15;i+=3)bank=Math.max(bank,centerAt(d+i)+halfAt(d+i));
+ return bank+2.4
+}
+function nearLodge(s){
+ if(s.week!=null||s.visit||s.d<1380||s.finished||!inAdventure())return null;
+ const stage=journeyStage(s.d);
+ const site=lodgeSite(stage)||lodgeSite(stage+1);
+ if(!site||!quietSlope(s.d)||site.at<=s.lastLodge||site.at<=s.rescueLedger?.at)return null;
+ const left=site.at-s.d;
+ // Do not offer a last-frame turn across the entire piste.
+ return left>210||left<Math.max(6,s.speed*s.speed/18,Math.abs(s.x-lodgeLane(s.d))*2.1)?null:site
+}
+function pullOver(s,site=nearLodge(s)){
+ if(!site||!roadsideClear(s)||s.parking||site.at!==nearLodge(s)?.at)return false;
+ s.parking={...site};return true
+}
+function leaveLane(s){
+ if(!s.parking)return;
+ s.lastLodge=s.parking.at;s.parking=null;s.stop=false;s.old=blank();
+ note(s,'继续滑行','已离开驿站引道',1.05)
+}
+function lodgeApproach(s,u,dt){
+ if(s.visit)return true;
+ if(s.week!=null||s.d<1380)return false;
+ let p=s.parking;
+ if(!p){
+  // Deliberately steer into the blue lane. Drifting across an arbitrary
+  // x coordinate, straight-lining and watching a replay never opt in.
+  if(u.x<.32&&u.y<.6)return false;
+  const a=nearLodge(s);
+  if(!a||a.at-s.d>77||a.at-s.d<8||abs(s.x-lodgeLane(s.d))>1.78||!pullOver(s,a))return false;
+  p=s.parking
+ }
+ if(!roadsideClear(s)||s.d>p.at){s.parking=null;return false}
+ if(u.x<-.55){leaveLane(s);return false}
+ const left=p.at-s.d;
+
+ if(p.start==null){
+  p.start=s.d;p.offset=s.x-centerAt(s.d);
+  p.cruise=clamp(s.speed,15,21);
+  p.brake=Math.max(4.35,s.speed*s.speed/(2*left));
+  p.merge=Math.min(left,Math.max(54,Math.min(109,.59*left)));
+  s.charging=s.foot=s.boost=s.lineBoost=s.burst=s.tuck=s.flatRun=s.danger=s.stumble=s.autoTurn=s.press=s.pivot=0;
+  s.hazard=s.warning='';s.stop=false;resetSurges(s);bank(s)
+ }
+ // Follow a continuous easing curve and brake to zero at a fixed position.
+ // Even a very late tap consumes the actual remaining metres, never a warp.
+ const prev=s.d,x=s.x,v=s.speed;
+ const fraction=clamp((s.d-p.start)/p.merge);
+ const pace=Math.min(p.cruise,Math.sqrt(2*p.brake*left));
+ s.speed=v<pace?Math.min(pace,v+dt*4.3):Math.max(pace,v-dt*Math.max(p.brake,v*v/Math.max(.1,2*left)));
+ const advance=Math.min(left,dt*(s.speed+v)*.5/Math.hypot(1,slopeAt(s.d)));
+ s.d+=advance;
+ const lane=lodgeLane(s.d),offset=lane-centerAt(s.d);
+ const k=smooth(0,.94,(s.d-p.start)/p.merge);
+ s.x=centerAt(s.d)+clamp(mix(p.offset,offset,k),-halfAt(s.d)+1,halfAt(s.d)-1);
+ s.yaw=approach(s.yaw,Math.atan2(s.x-x,Math.max(.001,advance)),10,dt);
+ s.edge=approach(s.edge,(1-fraction)*.24,7,dt);
+ s.low=approach(s.low,left<27?.85:.22,7,dt);
+ s.slip=approach(s.slip,1.12*smooth(31,0,left),6,dt);
+ s.tactic=left>50?'靠右进站':'靠站减速';s.old=blank();s.t+=dt;s.tipT-=dt;s.safe=Math.max(0,s.safe-dt);
+ s.snowTicks++;s.snowMeters+=advance;s.gap=Math.min(60,s.gap+advance);
+ if(s.d>prev){courierStep(s,prev);trekStep(s,prev,u);trailStories?.step(s,prev)}
+ if(p.at-s.d<.018){
+  s.snowMeters+=p.at-s.d;s.d=p.at;s.x=lodgeLane(p.at);s.speed=s.yaw=s.drive=s.rollOver=s.low=s.edge=s.boostFX=0;
+  s.stop=true;s.slip=1.28;s.tactic='停稳';s.parking=null;s.lastLodge=p.at;
+  s.visit={kind:'door',at:p.at,name:p.name,stage:p.stage,tea:false,bread:false}
+ }
+ return true
+}
+function waysidePrompt(s){
+ if(s.parking)return ['cancel','取消靠站',s.parking.at-s.d>50?'沿引道进站':'正在减速',Math.ceil(s.parking.at-s.d)];
+ const site=nearLodge(s);
+ if(site&&roadsideClear(s)){
+  const left=Math.ceil(site.at-s.d);
+  return ['dock','靠右进站',site.name,left]
+ }
+ const a=availablePost(s);
+ if(!a)return null;
+ return ['talk','停下聊聊',a.offers.map(o=>mountainFolk[o.id][0].slice(-2)).join(' · '),Math.ceil(a.at-s.d)]
+}
+function visitAction(s,key){
+ if(key==='talk')return talkToPost(s);
+ if(key==='dock')return pullOver(s);
+ if(key==='cancel'){leaveLane(s);return true}
+ return false
+}
+function settleAtRoadside(s){
+ if(s.visit)return true;
+ if(!s.stop)return false;
+ const a=availablePost(s);
+ return a&&abs(s.d-a.at)<=24&&talkToPost(s,a)
+}
+function hutMenu(s){
+ const v=s.visit;
+ return {water:v.tea?'喝过了':'喝热水',food:v.bread?'吃过了':'吃面包',
+  waterNote:v.tea?'热乎起来了':s.energy<100?'冲刺能量 +30':'冲刺能量已满',
+  foodNote:v.bread?'下站再补给':canHeal(s)?'恢复 1 颗心':s.energy<100?'冲刺能量 +40':'体力已满'}
+}
+function haveSnack(s,food){
+ const v=s.visit;
+ if(v?.kind!=='hut'||!['tea','bread'].includes(food)||v[food])return;
+ v[food]=true;v.confirm=false;
+ if(food==='bread'&&canHeal(s)){
+  s.hearts++;s.healed++;s.heartAt=s.t;v.message='刚出炉的面包，恢复了 1 颗心'
+ }else{
+  const old=s.energy;
+  gain(s,food==='tea'?30:40);
+  v.message=(food==='tea'?'喝了杯热水':'吃了块面包')+(old===s.energy?'，歇一会儿吧':'　·　冲刺能量 +'+(s.energy-old))
+ }
+}
+
+function visitChoice(s,key){
+ const v=s.visit;
+ if(!v)return;
+ if(v.kind==='talk'){
+  if(key==='accept'||key==='skip'){closePost(s,key==='accept');return 'ride'}
+  if(key==='person0'||key==='person1'&&v.choices.length>1)v.pick=Number(key.slice(-1));
+ }else if(key==='enter'&&v.kind==='door')v.kind='hut';
+ else if(key==='depart'){if(departLodge(s))return 'ride'}
+ else if(v.kind==='hut'){
+  if(key==='save'){if(saveBreak(s))return 'home'}
+  else if(key==='fresh'&&v.returning)return 'fresh';
+  else haveSnack(s,key)
+ }
+ return 'redraw'
+}
+function roadDirection(p){
+ if(!p)return '';
+ if(p[0]==='talk')return p[3]<=0?'刚刚路过　·　还可以聊聊':'滑过金信封也能接单　·　直行略过';
+ if(p[0]==='cancel')return '自动靠站中　·　向左推杆取消';
+ return p[3]>110?'前方驿站　·　休息 / 补给 / 存档':'滑入右侧蓝道　·　直行通过'
+}
+return {lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu}
+}
+
 function whiteArcTrailArt({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
   col,dim,snowWhite,white,navy,steel,amber,PI,TWO,mix,smooth,sg,abs,clamp,wildlife,
   snowHash,centerAt,heightAt,halfAt,slopeAt,legAt,chalet,crossingDeck,guestCount,guestPose,attr,sightMarks,sightLane,vapourMat,snowMat,swellHeight,journeyStage,jetTime,episodePos,fractureRate,classCount,quietSlope,appearance,
-  trailStories,mountainGroup,mountainX,meeting,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
+  scene,shader,cam,dust,smallDevice,pursuitStart,trailStories,mountainGroup,mountainX,meeting,lodgeSite,lodgeLane,lodgePorch,distanceText,missionRules,routeHint,hutMenu,replyAt,passTarget,passTide,forkFan,fanOf,forkChoice,forkSpan,forkRun,forestKit,trainShift,floeX,iceBeds,airKit,medLimit,aidCase,
   activePass,basinOpening,expedition,rand,rockFace,rollerX,scenerySeam,snowSpur,sunsetMetre,trailLand,trailSeam,treeLine,localFeatures}){
 // Each group is owned and disposed by its terrain section. Steering,
 // animation, replays and contact all sample the same guest trajectory.
@@ -1674,7 +1857,18 @@ function moveEpisode({f,base,parts},s){
 // Huts, the people outside them and their parcels are deliberately in
 // separate local frames. They can wave, change a flag, or vanish on delivery
 // without invalidating the terrain the player is standing on.
-function resident(group,id,side){
+// At talking distance use the rider face rig. Keep only two head meshes
+// and one uniform set per host, detached from streamed chunks after a draw.
+const guestPortraits=[],hosts=new Map();
+function meetHost(id,side){
+ const key=id*2+Number(side===1);
+ if(!hosts.has(key)){
+  const host=new T.Group(),wave=resident(host,id,side,true);
+  wave.rotation.z=-side*.24;hosts.set(key,host)
+ }
+ return hosts.get(key)
+}
+function resident(group,id,side,close=false){
  const body=new Batch(),hand=new Batch(),coat=col([0xdb5039,0x398ad9,0xe09122,0x318c6e,0xe62e40,0x663ba4][id]);
  const boot=col(0x142435),face=col(0xb57253),lens=col(0x2fcede);
  for(const j of [-1,1]){
@@ -1688,18 +1882,48 @@ function resident(group,id,side){
  body.box(0,.91,.208,.022,.59,.018,navy);
  body.box(-side*.17,1.28,.212,.18,.099,.025,amber);
  oval(body,0,1.57,0,.284,.136,.244,0,boot);
- oval(body,0,1.806,0,.218,.256,.22,0,face);
- oval(body,0,1.938,-.015,.252,.215,.235,0,coat);
- oval(body,0,2.121,-.016,.085,.086,.085,0,snowWhite);
- oval(body,0,1.827,.141,.257,.119,.126,0,boot);
- oval(body,0,1.83,.154,.225,.081,.126,0,lens);
- body.box(-.068,1.863,.274,.133,.014,.016,white);
+ if(close){
+  const shape=Number([1,3,5].includes(id));
+  const base=guestPortraits[shape]??=sculptHead(!!shape);
+  const head=new T.Mesh(base.geometry,base.material.clone());
+  const u=head.material.uniforms;
+  u.helmetTone.value.set(...coat);u.shellOn.value=1;
+  u.visorTone.value.set(.11,.75,.91);u.visorOn.value=1;
+  head.position.set(0,1.849,.042);head.scale.setScalar(1.46);head.rotation.y=PI*.5;
+  group.add(head);
+  // Reflective vest piping, radio cord, ID badge and boot fasteners.
+  const trim=dim(coat,.56);
+  for(const k of [-1,1]){
+   body.tube([.245*k,1.494,.146],[.053*k,1.44,.225],.018,snowWhite,true);
+   body.tube([.244*k,1.11,.144],[.131*k,.958,.208],.028,trim,true);
+   body.box(.211*k,.058,.271,.202,.035,.015,steel);
+   body.box(.207*k,.192,.147,.17,.037,.045,boot);
+   body.box(.207*k,.206,.175,.078,.017,.024,snowWhite)
+  }
+  body.box(-side*.17,1.307,.229,.12,.015,.012,navy);
+  body.box(-side*.20,1.333,.229,.058,.013,.012,navy);
+  body.box(side*.176,1.254,.197,.093,.132,.045,navy);
+  body.box(side*.176,1.326,.225,.063,.039,.017,lens);
+  body.tube([side*.196,1.367,.209],[side*.231,1.515,.147],.022,navy,true);
+  body.box(0,1.447,.224,.039,.055,.029,snowWhite)
+ }else{
+  oval(body,0,1.806,0,.218,.256,.22,0,face);
+  oval(body,0,1.938,-.015,.252,.215,.235,0,coat);
+  oval(body,0,2.121,-.016,.085,.086,.085,0,snowWhite);
+  oval(body,0,1.827,.141,.257,.119,.126,0,boot);
+  oval(body,0,1.83,.154,.225,.081,.126,0,lens);
+  body.box(-.068,1.863,.274,.133,.014,.016,white);
+ }
  for(const k of [-1,1]){
   const arm=k===side?body:hand,a=k===side?[k*.29,1.423,0]:[0,0,0];
   const to=(x,y,z)=>[a[0]+k*x,a[1]+y,a[2]+z];
   const mid=to(.179,k===side?-.33:.19,.023),end=to(.22,k===side?-.54:.46,.18);
   joint(arm,a,mid,.136,.116,coat,8,true);joint(arm,mid,end,.106,.085,coat);
-  oval(arm,...end,.107,.13,.105,.07,boot)
+  oval(arm,...end,.107,.13,.105,.07,boot);
+  if(close){
+   oval(arm,end[0]-k*.078,end[1]-.012,end[2]+.067,.052,.077,.05,.29*k,boot);
+   joint(arm,end,end.map((v,i)=>v*.68+mid[i]*.32),.089,.103,boot,10)
+  }
  }
  body.build(geoMat,group);const wave=hand.build(geoMat,group);wave.position.set(-side*.292,1.423,0);return wave
 }
@@ -1813,7 +2037,79 @@ function iceLens(group,d){
  const root=b.build(geoMat,group);root.visible=false;
  wildlife.push({story:true,lens:true,f:{d},root})
 }
+// Blue service signs face uphill. Nothing here is a collision object.
+// The parking stripe follows the same centreline as the physics assist.
+function buildLodge(section,site,from,to){
+ const {at}=site;
+ if(at<from||at-176>=to)return;
+ const b=new Batch(),blue=col(0x095596),cyan=col(0x20eef4),gold=col(0xffc458);
+ const wood=col(0x64392c),pine=col(0x132538);
+ function sign(d,x,lift,r,exit){
+  const y=heightAt(d)+lift,z=-d;
+  b.box(x,y-4,z,.15,4.2,.15,pine);
+  b.box(x,y,z,3.6*r,1.85*r,.19,white);
+  b.box(x,y+.085*r,z+.104,3.44*r,1.68*r,.045,blue);
+  const point=(u,h)=>[x+u*r,y+h*r,z+.15];
+  const stroke=(u,v,i,j,w=.1)=>b.tube(point(u,v),point(i,j),w*r,white);
+  // A steaming cup and the turn arrow read even without the HUD.
+  b.q(point(-1.34,1.03),point(-.27,1.03),point(-.41,.51),point(-1.19,.51),white);
+  stroke(-1.43,.35,-.19,.35,.09);
+  stroke(-.32,.96,-.07,.92);stroke(-.07,.92,-.11,.72);stroke(-.11,.72,-.42,.66);
+  for(const u of [-1,-.66]){stroke(u,1.15,u+.075,1.34,.067);stroke(u+.075,1.34,u,1.53,.065)}
+  const tip=exit?1.35:.96;
+  stroke(.41,.49,tip,1.34,.15);stroke(tip-.67,1.31,tip+.075,1.31,.15);
+  stroke(tip,1.38,tip,.64,.15);
+  b.box(x,y+1.85*r,z,3.7*r,.105,.31,snowWhite)
+ }
+ for(const off of [176,86,32]){
+  const d=at-off;
+  if(d>=from&&d<to)sign(d,lodgeLane(d)+2.36,1.15,off===176?1.1:.83,true)
+ }
+ for(let j=0;j<=108;j+=3){
+  const d=at-j;
+  if(d<from||d>=to)continue;
+  const x=lodgeLane(d),z=-d,y=heightAt(d);
+  const stripe=(a,h=.062)=>[lodgeLane(a)-1.94,heightAt(a)+h,-a];
+  const p=stripe(d),q=stripe(d+2.97);
+  if(j>0)b.q(p,q,[q[0]+.29,q[1],q[2]],[p[0]+.29,p[1],p[2]],blue);
+  if(j>0&&j%12===0){
+   b.box(x+2.13,y-.23,z,.15,1.18,.15,blue);
+   b.box(x+2.13,y+.87,z,.195,.41,.195,cyan);
+   b.box(x+2.13,y+1.27,z,.24,.07,.22,snowWhite)
+  }
+  if(j%12===6){
+   for(const k of [-1,1])b.tube([x+k*1.16,y+.1,z+.57],[x,heightAt(d+1.1)+.1,z-1.1],.28,cyan,true)
+  }
+ }
+ if(at>=from&&at<to){
+  const x=lodgePorch(at),y=heightAt(at),z=-at;
+  chalet(b,()=>{},x+4.15,y-.21,z-9,9.25,1,4.91,Array(16).fill(true));
+  for(let j=0;j<4;j++)b.box(x+.76,y-.33+j*.118,z-4.94+j*.39,3,.45,.52,wood,-3);
+  for(const k of [-1,1]){
+   b.box(x+.76+k*1.55,y-.4,z-3.76,.19,2.94,.19,wood);
+   b.box(x+.76+k*1.55,y+1.6,z-3.6,.29,.45,.28,gold);
+   b.box(x+.76+k*1.55,y+2,z-3.6,.38,.095,.35,pine)
+  }
+  b.box(x+.76,y+2.51,z-4,4.04,.32,2.43,wood,-3);
+  b.box(x+.76,y+2.83,z-4,4.13,.18,2.52,snowWhite);
+  for(let i=0;i<3;i++){
+   const u=x+3.65+.37*i;
+   b.tube([u,y,z-3.1],[u+.26,y+2.24-i*.12,z-3.5],.22,[cyan,gold,col(0xc63029)][i],true)
+  }
+  for(let i=0;i<16;i++){
+   b.box(x+2.5+i*.52,y+2.83-.44*Math.sin(i*PI/15),z-5.12,.123,.2,.12,i%3===0?cyan:gold)
+  }
+ }
+ if(b.pos.length){
+  const root=b.build(geoMat,mountainGroup(section,at));
+  wildlife.push({f:{d:from},root,lodge:true})
+ }
+}
 function buildMeetings(section,from,to){
+ for(let i=journeyStage(Math.max(0,from));i<=journeyStage(to+176);i++){
+  const site=lodgeSite(i);
+  if(site)buildLodge(section,site,from,to)
+ }
  for(let i=journeyStage(Math.max(0,from));i<=journeyStage(to);i++){
   const d=trailStories.lookout(i);
   if(d!=null&&d>=from&&d<to)hillside(mountainGroup(section,d),{d})
@@ -2652,9 +2948,11 @@ function wildBanks(b,trees,from,to,emit,group){
  for(let n=from;n<to;n+=20){
   const zone=trailLand(n+10),forest=shoreWeight(n+10,3),lake=shoreWeight(n+10,4);
   const crossing=activePass(n+10),bridge=crossing?.id===3;
+  const hut=quietSlope(n)&&lodgeSite(journeyStage(n+10));
   if(!crossing&&zone>=6&&!quietSlope(n)&&!expedition(n+10))wayside(b,mountainGroup(group,n+10),n,zone,emit);
   for(const side of [-1,1]){
    const edge=d=>centerAt(d)+side*halfAt(d);
+   const porch=hut&&side>0&&n<hut.at+31&&n+20>hut.at-16;
    if(bridge||!crossing&&(zone===2||zone===5||zone===8||zone===11)&&!quietSlope(n)&&!expedition(n+10)){
     const open=bridge||zone===11||side===(zone===2?1:zone===5?-1:0);
     rockFace(b,trees,n,n+20,edge,side,open,emit);
@@ -2677,6 +2975,10 @@ function wildBanks(b,trees,from,to,emit,group){
      const roll=u*shore*(.54+.36*Math.sin(.086*k+side)+.19*Math.cos(.196*k+.45*h))*smooth(46,10,h);
      const basin=basinOpening(k)*smooth(0,25,h);
      const base=heightAt(k)+(1-shore)*hill-.052-.19*shore*u+roll-basin*(16+h*.24);
+     if(porch){
+      const apron=smooth(0,3,h)*smooth(27,14,h)*smooth(21,9,abs(k-hut.at-6));
+      return [edge(k)+h,mix(base,heightAt(hut.at)-.12,apron),-k]
+     }
      const shelf=side>0&&k>25&&k<55?smooth(0,3,h)*smooth(20,12,h)*smooth(25,35,k)*smooth(55,46,k):0;
      return [edge(k)+side*h,shelf?mix(base,heightAt(42)+.88,shelf):base,-k]
     };
@@ -2708,7 +3010,7 @@ function wildBanks(b,trees,from,to,emit,group){
     for(let i=0;i<(zone===6?3:zone===7?1:zone===9?5:zone===10?2:Math.round(9+8*forest-6*lake));i++){
      const d=n+20*rand(),u=rand(),clearing=side>0&&d>28&&d<51;
      const away=38*lake+(zone===6||zone===7?17:zone===9?8:clearing?16:1.1)+u**1.88*30;
-     const [x,ground]=pt(d,away),y=ground-.82;
+     const [x,ground]=pt(d,porch?away+18:away),y=ground-.82;
      const scale=rand(),h=(4.1+scale*14.8+5*forest)*(.74+.26*smooth(1,11,away))*(1-.76*basinOpening(d));
      const k=Math.floor(rand()*4),w=h*(.225+.051*Math.sin(d*.91+k));
      const slant=.024*h*Math.sin(.31*d),az=d*.45+k;
@@ -2723,7 +3025,7 @@ function wildBanks(b,trees,from,to,emit,group){
     // Isolated clumps of spruce on the near shore. Keep the sun and
     // the railway in view. Placement is stable on a replay or a return trip.
     const a=snowHash(n,side+81);
-    if(lake>.63&&a%5<2&&abs(sunsetMetre(n)-1717)>45){
+    if(!porch&&lake>.63&&a%5<2&&abs(sunsetMetre(n)-1717)>45){
      for(let i=0;i<3;i++){
       const d=n+3+i*5,x=edge(d)+side*(8+(a>>>(6*i))%17),y=heightAt(d)-.41;
       const h=4.6+((a>>>(5*i))%9)*.88,w=h*.216;
@@ -2731,7 +3033,7 @@ function wildBanks(b,trees,from,to,emit,group){
      }
     }
     // Trade the fluorescent boundary stakes for a few timber trail posts.
-    if(n%40===0){
+    if(!porch&&n%40===0){
      const x=edge(n),y=heightAt(n);
      b.box(x,y,-n,.19,1.25,.18,col(0x845847));b.box(x,y+1.14,-n,.23,.16,.23,snowWhite)
     }
@@ -2853,5 +3155,477 @@ function moveEncounter(entry,s){
 }
 
 
-return {wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}
+function makeLodgeRoom(){
+ const room=new T.Group(),b=new Batch(),timber=col(0x693c25),coal=col(0x18202a),rim=col(0xad6436),sun=col(0xffcc75),birch=col(0xf4cc8f);
+ const box=(...a)=>b.box(...a);
+ for(let i=0;i<16;i++)box(0,-.06,i*.42-2.85,16,.06,.407,dim(timber,.88+(i%4)*.08),-3);
+ // A real opening looking downhill. No billboard or duplicate world.
+ const glass=new Batch();
+ for(let i=0;i<3;i++)glass.box(0,.25*i,-1.91,15,.255,.36,timber,-3);
+ for(let w=-4;w<=4;w++){
+  const x=w*1.97;
+  glass.box(x,.5,-1.93,.16,2.9,.26,timber,-3);
+  glass.box(x,.5,-1.78,.13,2.9,.09,rim,-3);
+  glass.box(x+.98,2.24,-1.96,1.9,.058,.07,coal);
+  glass.box(x+.98,2.92,-1.92,1.93,.66,.24,timber,-3);
+  glass.box(x+.98,.71,-1.78,2,.095,.58,rim,-3)
+ }
+ glass.box(0,3.19,-1.82,16,.33,.57,timber,-3);
+ glass.box(0,3.44,0,16,.15,7,timber,-3);
+ glass.build(geoMat,room);
+ // Countertop and bench.
+ for(let i=0;i<6;i++)box(.2,.72,.65+.31*i,7,.14,.304,dim(rim,.87+.072*(i%3)),-3);
+ box(0,.45,-1.1,8,.17,.48,timber,-3);
+ for(let i=-6;i<=6;i++){
+  const x=i*.45,h=2.75-.18*Math.cos(x*1.9);
+  if(i<6)b.tube([x,h,-1.34],[x+.45,2.75-.18*Math.cos((x+.45)*1.9),-1.34],.019,coal,true);
+  b.tube([x,h,-1.34],[x,h-.1,-1.34],.028,coal,true);
+  oval(b,x,h-.15,-1.34,.055,.078,.055,0,sun)
+ }
+ // Cast iron stove, brass trim, stacked logs and orange firelight.
+ box(1.34,0,-.52,1.04,.19,.79,coal);box(1.34,.16,-.52,.95,1.04,.63,coal);
+ box(1.34,.34,-.186,.79,.65,.063,rim);box(1.34,.38,-.14,.71,.57,.06,col(0x6b2218));
+ for(let i=0;i<12;i++){
+  const x=1.04+i*.054,y=.68+.23*Math.sin(2.72*i);
+  b.tube([x,.43,-.091],[x+.04,y,-.091],.087,col(0xf45014));
+  b.tube([x,.43,-.077],[x-.02,.77*y,-.077],.057,sun)
+ }
+ box(1.34,1.17,-.52,1.06,.09,.78,coal);box(1.34,1.26,-.52,.235,2.23,.24,coal);
+ for(const h of [1.43,2.78])box(1.34,h,-.52,.27,.07,.27,rim);
+ for(let i=0;i<5;i++){
+  const x=2.03+.202*(i%3)+(i>2?.1:0),y=.1+.18*(i>2);
+  joint(b,[x,y,-.99],[x,y,-.17],.098,.105,timber,9);oval(b,x,y,-.169,.088,.09,.014,0,birch)
+ }
+ // Restock the mug and board only at the next stop.
+ const tea=new Batch(),loaf=new Batch();
+ box(-.29,.866,1.33,1.22,.012,.79,col(0x994137));
+ for(let i=0;i<4;i++)box(-.8+i*.31,.878,1.33,.018,.009,.77,birch);
+ joint(b,[-.38,.88,1.37],[-.38,1.245,1.37],.149,.189,col(0x166e72),22);
+ for(const [h,r,c] of [[1.234,.192,birch],[1.24,.163,col(0x352123)],[.908,.157,coal]]){
+  oval(b,-.38,h,1.37,r,.013,r,0,c)
+ }
+ for(let i=0;i<12;i++){
+  const pt=j=>[-.54-.137*Math.sin(j*PI/12),1.069+.108*Math.cos(j*PI/12),1.37];
+  joint(b,pt(i),pt(i+1),.022,.022,col(0x219e98),6)
+ }
+ oval(tea,-.38,1.25,1.37,.159,.01,.159,0,col(0x89cade));
+ const peak=(x,y)=>[-.38+x,1.04+y,1.546-.05*Math.abs(x)];
+ for(const [x,h,u,a] of [[-.091,0,-.024,.093],[-.024,.093,.048,0],[.008,.04,.049,.079],[.049,.079,.103,0],[-.085,-.025,.084,-.025]]){
+  b.tube(peak(x,h),peak(u,a),.016,birch,true)
+ }
+ box(.41,.867,1.48,.97,.057,.58,birch,-3);
+ for(let i=0;i<13;i++){
+  const z=1.28+.37*(.5+.5*Math.sin(i*17));
+  oval(b,.072+.058*i,.929,z,.013,.009,.014,0,rim)
+ }
+ for(let i=0;i<6;i++){
+  const x=.115+.119*i,h=.092+.056*Math.sin(PI*i/5);
+  oval(loaf,x,.961,1.45,.109,h,.173,0,i%2?col(0xb45318):col(0xdb8021));
+  loaf.tube([x-.034,.954+h,1.42],[x+.031,.932+h,1.55],.023,sun,true)
+ }
+ room.userData.loaf=loaf.build(geoMat,room);room.userData.tea=tea.build(geoMat,room);
+ b.build(geoMat,room);room.visible=false;return room
+}
+function visitDetails(s){
+ const v=s.visit;
+ if(v.kind==='talk'){
+  const q=v.choices[v.pick].job,first=routeHint(q);
+  const line=[
+   ['顺路的话，能帮我把这封信捎给小川吗？','小川回信了！能帮忙送到山顶报亭吗？','灯塔那儿，有人在等这两封家书。'],
+   ['风正好！帮我去前面的塔测个风速吧。','想把昨夜的霜，留在山下的冰芯箱里。','风停之前，帮我穿过两道绿门吧。'],
+   ['地图上只有两道弯。你能找到宝箱吗？','慢些滑，冰壁下还藏着半张图。','两张图合起来，指向了旧矿道。'],
+   ['小鹿跟丢了鹿群，帮我找找它吧。','那只小鹿还记得你，给它捎点草料吧。','带它回家吧，别惊动林子里的鹿群。'],
+   ['巡逻站还等着这箱药，路上别摔了。','断崖那边的救援队还缺绷带。','天黑前，帮我点亮最后一盏灯吧。'],
+   ['前面有颗星落进林子了，想去找找吗？','把这点星光带去照亮下一座信标吧。','穿过绿门，帮我把底片带回暗房。']
+  ][q.id][q.index];
+  const next=q.route[1],later=next==='S'?'最左秘径':next==='R'?'右线跳台':q.lap>=1?'中线':'左侧林道';
+  return {title:q.name,line,route:first+(next?'　›　'+later:''),goal:missionRules[q.skill],prize:'雪币 +'+q.prize}
+ }
+ return {title:v.name,line:(v.returning?'上次停在这里':'靠站休息')+'　/　'+distanceText(s.d),goal:v.message||(s.errand?'带着委托　·　'+s.errand.name:v.returning?'出发后，本次存档将清除。':'保存后，下次从这间木屋继续。')}
+}
+
+// The same art, affordances and type hierarchy are used on both clients.
+// All coordinates below are local to this sign or to the left-hand menu.
+function roadPaint(g){
+ function shape(ps,c){
+  g.beginPath();g.moveTo(ps[0],ps[1]);for(let i=2;i<ps.length;i+=2)g.lineTo(ps[i],ps[i+1]);
+  g.closePath();g.fillStyle=c;g.fill()
+ }
+ function slant(x,y,w,h,c,d=8){shape([x+d,y,x+w,y,x+w-d,y+h,x,y+h],c)}
+ function line(ps,c,size=2){
+  g.lineWidth=size;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(ps[0],ps[1]);
+  for(let i=2;i<ps.length;i+=2)g.lineTo(ps[i],ps[i+1]);
+  g.strokeStyle=c;g.stroke()
+ }
+ function word(t,x,y,size,c,max=400,align='left',slant=.1){
+  g.save();g.translate(x,y);g.transform(1,0,-slant,1,0,0);
+  g.font='bold '+size+'px sans-serif';g.fillStyle=c;g.textAlign=align;g.textBaseline='middle';
+  const width=g.measureText(t).width;if(width>max)g.scale(max/width,1);
+  if(size>20&&g.strokeText){g.strokeStyle=c;g.lineWidth=size*.022;g.strokeText(t,0,0)}
+  g.fillText(t,0,0);g.restore()
+ }
+ function icon(type,x,y,c,k=1){
+  g.save();g.translate(x,y);g.scale(k,k);
+  if(type==='bread'){
+   line([-15,6,-14,-1,-9,-7,0,-9,9,-7,14,-1,15,6,10,9,-10,9,-15,6],c,2.4);
+   for(const d of [-6,0,6])line([d-1,-5,d+1,0],c,2.1)
+  }else if(type==='talk'){
+   line([-13,-9,13,-9,13,9,-13,9,-13,-9,0,1,13,-9],c,2.5)
+  }else if(type==='save'){
+   line([-12,-12,7,-12,12,-7,12,12,-12,12,-12,-12,-6,-12,-6,-4,5,-4,5,-12],c,2.3);
+   line([-6,11,-6,3,6,3,6,11],c,2.3)
+  }else{
+   line([-12,-4,8,-4,7,4,4,8,-7,8,-11,4,-12,-4],c,2.4);line([9,-3,14,-2,14,2,8,4],c,2.2);
+   line([-13,12,11,12],c,2.5);
+   for(const dx of [-6,1])line([dx,-8,dx+1,-11,dx,-14],c,2)
+  }
+  g.restore()
+ }
+ return {shape,slant,line,word,icon}
+}
+function paintRoadSign(g,p,touch){
+ const {slant,word,icon,line}=roadPaint(g);
+ const [kind,title,place,left]=p,talk=kind==='talk',cancel=kind==='cancel';
+ const c=talk?'#ffdc77':cancel?'#e7f6ff':'#74fff0';
+ slant(0,0,204,63,'rgba(3,19,40,.96)',11);
+ slant(0,0,10,63,c,11);slant(12,60,180,3,c,1);
+ icon(kind,33,30,c,.94);
+ word(title,55,20,21,c,101);
+ word(place+(left<=0?'　刚路过':'　'+left+' m'),55,43,14,'#fff',130);
+ if(!touch)word('↵',177,19,20,c,24,'center');
+ else if(cancel)word('×',177,19,25,c,24,'center');
+ else if(talk)line([171,14,178,21,171,28],c,3);
+ else{line([169,26,181,14],c,3);line([170,14,181,14,181,25],c,3)}
+}
+function paintVisitMenu(g,s,w,h,bounds,add){
+ const v=s.visit,info=visitDetails(s),talk=v.kind==='talk',hut=v.kind==='hut',tall=w<h*1.1;
+ const {slant,line,word,icon,shape}=roadPaint(g);
+ const lime='#dcff39',aqua='#78ffef',gold='#ffda78',white='#f5fbff',navy='#061e37',ice='#cce3f7',glass='rgba(25,61,98,.94)';
+ const {left,top,bottom}=bounds;
+ const scale=Math.min((w-(left*2))/(tall?456:808),(h-top-bottom)/(tall?694:418));
+ const x=tall?(w-424*scale)/2:Math.max(left,w*.058),y=tall?h-bottom-387*scale:top+(h-top-bottom-383*scale)*.5;
+ const grad=tall?g.createLinearGradient(0,h,0,0):g.createLinearGradient(0,0,w,0);
+ grad.addColorStop(0,'rgba(3,15,37,.99)');grad.addColorStop(tall?.45:.29,'rgba(4,23,49,.91)');
+ grad.addColorStop(tall?.7:.64,'rgba(4,24,48,0)');
+ g.fillStyle=grad;g.fillRect(0,0,w,h);g.save();g.translate(x,y);g.scale(scale,scale);
+ function hit(key,label,a,b,c,d){add(key,label,x+a*scale,y+b*scale,c*scale,d*scale)}
+ function action(key,label,a,b,width,primary=false){
+  const h=63,c=primary?navy:white;
+  slant(a,b+4,width,h,primary?'#8ca826':'#102840',12);
+  slant(a,b,width,h,primary?lime:glass,12);
+  if(primary){
+   shape([a-5,b+7,a+32,b-2,a+width*.67,b-3,a+width*.56,b+5],lime);
+   for(const n of [0,10])line([a+width-50+n,b+22,a+width-41+n,b+31,a+width-50+n,b+40],c,4)
+  }
+  if(key==='save')icon('save',a+29,b+31,aqua,.83);
+  const dx=primary?-11:key==='save'?14:0;
+  word(label,a+width/2+dx,b+32,primary?25:20,c,width-(primary?75:key==='save'?63:26),'center',.16);
+  hit(key,label,a,b,width,h)
+ }
+ slant(4,7,18,13,lime,5);slant(24,7,8,13,aqua,5);
+ word(talk?'雪山故人    /    沿途委托':hut?(v.returning?'驿站续滑':'山间小憩')+'    /    '+distanceText(s.d):'已停稳    /    '+distanceText(s.d),44,13,16,aqua,348);
+ if(talk){
+  v.choices.forEach(({job},i)=>{
+   const a=i*186,on=i===v.pick;
+   slant(a,44,181,48,on?aqua:glass);
+   word(job.who,a+90,68,20,on?navy:ice,157,'center');
+   if(v.choices.length>1)hit('person'+i,job.who,a,44,181,48)
+  });
+  word(info.title,0,136,44,white,396);
+  word('“'+info.line+'”',3,188,18,white,416,'left',0);
+  slant(2,219,5,65,aqua,0);
+  word(info.route,21,235,21,aqua,385);
+  word(info.goal,21,269,18,ice,235);word(info.prize,410,269,19,gold,139,'right');
+  action('skip','继续滑行',0,316,168);action('accept','接下委托',175,316,246,true)
+ }else{
+  word(info.title,1,69,47,white,404,'left',.16);
+  slant(2,106,129,4,aqua,3);
+  if(!hut){
+   word('雪板就放在门口，进来暖暖吧。',2,163,24,white,415);
+   word('热水　/　面包　/　保存进度',3,211,19,gold,413);
+   word('进屋保存，下次从这里出发。',3,263,17,ice,418);
+   action('depart','继续滑行',0,316,164);action('enter','进入驿站',171,316,251,true)
+  }else{
+   const items=hutMenu(s);
+   word('♥ '.repeat(s.hearts)+'♡ '.repeat(3-s.hearts),1,136,23,'#ff8891',97);
+   word('冲刺 '+s.energy+'%',109,137,17,aqua,105);
+   word('本局还可补血 '+(medLimit-s.healed)+' 次',235,137,17,ice,168);
+   for(const i of [0,1]){
+    const key=i?'bread':'tea',a=i*215,used=v[key],c=used?ice:gold;
+    const label=i?items.food:items.water;
+    slant(a,165,206,68,used?'rgba(25,54,79,.75)':glass,11);
+    icon(key,a+33,198,c);
+    word(label,a+62,186,21,c,134);
+    word(i?items.foodNote:items.waterNote,a+62,213,15,ice,127);
+    if(!used)hit(key,label,a,165,206,68)
+   }
+   word(info.goal,2,259,17,v.message?gold:ice,414);
+   if(v.returning){
+    word('另开一局，保留存档  ›',3,291,15,aqua,198);
+    hit('fresh','另开一局，保留存档',0,271,210,40)
+   }
+   action('save',v.confirm?'确认替换':'保存回大厅',0,316,197);
+   action('depart','继续滑行',204,316,218,true)
+  }
+ }
+ g.restore()
+}
+
+// Avalanche country. All distances and openings use the collision features.
+function makeSlide({shader,scene,dust,smallDevice}){
+ const geo=new T.BufferGeometry();
+ attr(geo,'position',[-1,-1,0,3,-1,0,-1,3,0],3);
+ const sheet=shader(`varying vec2 q;
+ void main(){q=position.xy;gl_Position=vec4(q,0.,1.);}`,`
+ varying vec2 q; uniform sampler2D grain;
+ uniform float tm,nearby,hit,width,opacity;
+ float n(vec2 p){return texture2D(grain,p/1024.).r-.5;}
+ void main(){
+  float edge=abs(q.x);
+  float front=max(.84*edge-.32*q.y,-.78*q.y+.25*edge*edge);
+  float depth=front-.895+.36*nearby+1.32*hit;
+  if(depth<-.43)discard;
+  vec2 p=q*vec2(6.*width,3.6);
+  p*=1.+.22*sin(tm*1.3+edge*3.);
+  p.y+=.52*cos(p.x*1.65+tm*1.48)-tm*1.73;
+  p.x+=.46*sin(p.y*1.45+tm*.9)+tm*1.13;
+  float bank=n(p*.98)+.55*n(p*2.14-tm*.42);
+  vec2 flow=p+vec2(bank*.44,bank*.53);
+  float plume=bank+.32*n(flow*4.6)+.21*n(flow*10.3+tm)+.13*n(flow*24.1)+.08*n(flow*56.);
+  float mass=depth+.29*plume;
+  float a=.76*smoothstep(-.12,.25,mass)+.23*smoothstep(-.34,.18,depth);
+  float light=clamp(.67-.26*depth+plume*.49-.16*sin(p.y*2.4+bank*4.-tm*1.2),0.,1.);
+  vec3 c=mix(vec3(.47,.66,.82),vec3(1.),light);
+  gl_FragColor=vec4(c,a*opacity);
+ }`,{grain:dust},{transparent:true,depthWrite:false,depthTest:false});
+ const snow=new T.Mesh(geo,sheet);snow.frustumCulled=false;snow.renderOrder=3;
+ const bits=new T.BufferGeometry(),spray=[];
+ for(let i=0;i<(smallDevice?610:1030);i++)spray.push(i*.618034%1,i*.732051%1,i*.414214%1);
+ attr(bits,'position',spray,3);
+ const flakes=shader(`
+ uniform float tm,nearby,hit,width,opacity,pixels;
+ varying float alpha;
+ void main(){
+  float life=fract(position.y+tm*(.56+position.z*.74));
+  float x=position.x*14.-7.;
+  float side=smoothstep(.34,4.1,abs(x));
+  float crest=.3+side*(.9+1.66*nearby)+hit*1.9;
+  float z=2.33-1.69*nearby-side*4.5-hit*1.9;
+  float y=crest*(position.z*.62+life*(2.6-2.72*life));
+  vec3 p=vec3((x+life*sin(x*9.)*.9)*width,y,z-life*(1.1+position.z*3.5));
+  vec4 v=modelViewMatrix*vec4(p,1.);
+  gl_Position=projectionMatrix*v;
+  gl_PointSize=clamp(pixels*(.013+.065*position.z)/max(1.,-v.z),1.,16.);
+  alpha=opacity*sin(life*3.14159);
+ }`,`varying float alpha;void main(){gl_FragColor=vec4(.93,.98,1.,alpha*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));}`,
+ {pixels:1},{transparent:true,depthWrite:false});
+ for(const k of ['tm','nearby','hit','width','opacity'])sheet.uniforms[k]=flakes.uniforms[k]={value:0};
+ const sprayCloud=new T.Points(bits,flakes);sprayCloud.frustumCulled=false;sprayCloud.renderOrder=4;snow.add(sprayCloud);
+ // Roll the two lateral fronts through the trees in world space. Ground
+ // occlusion and parallax distinguish the avalanche from lens snow. Reserve
+ // the centre for the next gate and the rider, even on a hard edge.
+ const rims=new T.BufferGeometry(),verts=[];
+ for(const side of [-1,1])for(let i=1;i<=4;i++)
+  for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])verts.push(x,y,side*i);
+ attr(rims,'position',verts,3);
+ const rolls=shader(`
+ uniform float tm,nearby,width;
+ varying vec2 uvRim;varying vec3 motion;varying vec2 viewX;
+ void main(){
+  float id=abs(position.z),side=sign(position.z);
+  float life=fract(.41*tm+.25*id+.07*side);
+  float range=life*(6.+nearby*3.)+.34;
+  float surge=.5+.5*sin(tm*1.63+id*.71+side*1.57);
+  float radius=(1.42+life*1.69+nearby*.9)*(.91+.53*surge);
+  float offset=(3.74+range*.65-nearby-.34*surge)*width;
+  vec3 centre=vec3(side*offset,.21+radius*.16,-range);
+  vec4 v=modelViewMatrix*vec4(centre,1.);
+  v.xy+=position.xy*radius*vec2(1.32*width,1.);
+  gl_Position=projectionMatrix*v;
+  uvRim=position.xy;
+  motion=vec3(position.z*9.63,life,sin(life*3.14159));
+  viewX=gl_Position.xw;
+ }`,`
+ uniform float tm,nearby,opacity;uniform sampler2D grain;
+ varying vec2 uvRim;varying vec3 motion;varying vec2 viewX;
+ float drift(vec2 q){return texture2D(grain,q/1024.).r-.5;}
+ void main(){
+  float x=abs(viewX.x/max(viewX.y,.01));
+  float r=dot(uvRim,uvRim);
+  if(x<.24||r>1.05)discard;
+  vec2 p=uvRim*3.6+vec2(motion.x,-motion.y*4.);
+  float n=drift(p)+.5*drift(p*2.53+.67*tm);
+  n+=.27*drift(p*6.8+n)+.16*drift(p*15.7-tm);
+  float a=1.-smoothstep(.13,1.,r+.41*n);
+  a*=smoothstep(.25,.69,x)*motion.z*opacity*(.76+.2*nearby);
+  float light=clamp(.54+.31*uvRim.y+.52*n+.19*r,0.,1.);
+  gl_FragColor=vec4(mix(vec3(.40,.56,.74),vec3(.99,1.,1.),light),a);
+ }`,{grain:dust},{transparent:true,depthWrite:false});
+ for(const k of ['tm','nearby','width','opacity'])rolls.uniforms[k]=sheet.uniforms[k];
+ const bank=new T.Mesh(rims,rolls);bank.frustumCulled=false;bank.renderOrder=2;snow.add(bank);
+ scene.add(snow);return snow
+}
+function makeEscape({scene,shader,dust,smallDevice}){
+ const pack=[],wings=new T.Group(),snow=makeSlide({shader,scene,dust,smallDevice});
+ scene.add(wings);
+ for(const side of [-1,1]){
+  const {root:group,plume,legs}=animalRig(scene,'wolf',side>0?1:.78),wing=new Batch();
+  pack.push({group,plume,legs,side,shadow:contactPatch(scene,.61,1.43)});
+  const ice=col(0x40fff3),blue=col(0x148fd5);
+  for(let j=0;j<7;j++){
+   const u=j/7,v=u+1/7;
+   const pt=k=>[side*(.17+1.04*k),1+.63*k,.24-.65*k];
+   const tip=[side*(1.35+2.04*v),1.15+1.19*v,1.65-1.8*v];
+   const mid=[side*(1.28+1.76*u),1.04+1.09*u,1.59-1.8*u];
+   wing.q(pt(u),pt(v),tip,mid,dim(blue,.52+v*.54));
+   wing.q(mid,tip,pt(v),mid,dim(ice,.44+.57*u));
+   wing.tube(pt(v),tip,.059,white,true)
+  }
+  wing.tube([side*.16,1,.24],[side*1.21,1.63,-.41],.149,navy,true);
+  wing.tube([side*1.21,1.63,-.41],[side*3.39,2.34,-.15],.098,ice,true);
+  wing.build(geoMat,wings);
+
+ }
+ return {pack,wings,snow}
+}
+// One reusable airframe. Assemble it only on the first call for help.
+function makeRescueFlight(scene){
+ const group=new T.Group(),hull=new Batch(),blades=new Batch(),tail=new Batch();
+ const fire=col(0xff4721),lemon=col(0xffcd45),glass=col(0x163859);
+ oval(hull,0,0,0,2.34,1.18,1.13,0,fire);
+ oval(hull,1.06,.18,0,1.36,.89,1.06,-.16,glass);
+ oval(hull,-.38,.97,0,1.01,.4,.7,0,white);
+ hull.box(0,1.18,0,.2,.52,.2,steel);
+ hull.tube([-1,0,0],[-6.1,.86,0],.56,fire,true);
+ hull.tube([-5.86,.68,0],[-6.29,2.08,0],.58,lemon,true);
+ hull.box(-5.37,.78,0,.56,.1,2.76,white);
+ for(const sign of [-1,1]){
+  const side=sign*1.14;
+  hull.box(-.98,-.52,side,1.08,1.12,.05,fire);
+  hull.box(-.98,-.09,side*1.03,.9,.28,.04,white);
+  hull.box(-.98,-.4,side*1.03,.28,.9,.04,white);
+  hull.box(.19,.05,side,.7,.64,.06,glass);
+  hull.box(.19,.58,side*1.01,.66,.09,.04,steel);
+  hull.tube([-1.8,-1.57,side],[1.69,-1.57,side],.115,navy,true);
+  hull.tube([1.69,-1.57,side],[2,-1.34,side],.115,navy,true);
+  for(const x of [-.98,.98])hull.tube([x,-.8,side*.63],[x,-1.57,side],.12,steel,true);
+  for(const [dx,dz] of [[sign,0],[0,sign]]){
+   blades.tube([0,0,0],[dx*5.45,0,dz*5.45],.22,navy,true);
+   blades.tube([dx*5.45,0,dz*5.45],[dx*5.84,0,dz*5.84],.22,lemon,true)
+  }
+ }
+ tail.box(0,-.84,0,.1,1.68,.08,navy);tail.box(0,-.05,0,1.68,.1,.08,navy);
+ hull.build(geoMat,group);
+ const main=blades.build(geoMat,group),fin=tail.build(geoMat,group);
+ main.position.y=1.72;fin.position.set(-6.09,1.28,.23);scene.add(group);
+ return {group,main,fin}
+}
+// One pack and one pair of wings per scene, shared across runs.
+let escapeRig;
+function rescueFlyby(s,active){
+ const t=s.rescueAge,visible=active&&t>=0&&t<3;
+ if(visible&&!escapeRig.flight)escapeRig.flight=makeRescueFlight(scene);
+ if(!escapeRig.flight)return;
+ const {group,main,fin}=escapeRig.flight;
+ group.visible=visible;if(!visible)return;
+ // Sweep over the trail, bank toward the valley and climb out of frame.
+ const p=t-1.35,lift=p*p,d=s.d+14+4*lift;
+ group.position.set(s.x+12*p+8*p*lift,heightAt(d)+5.6+3.2*lift,-d);
+ group.rotation.set(.08,-.39*p,-.06+.12*p);
+ main.rotation.y=t*32;fin.rotation.z=-t*46
+}
+function updateEscape(s,active){
+ const {pxh,portrait}=appearance;
+ if(!escapeRig){if(!active)return;escapeRig=makeEscape({scene,shader,dust,smallDevice})}
+ const {pack,wings,snow}=escapeRig,fade=clamp((s.t-s.exitAt)/1.15);
+ const hunt=active&&(s.hunt||(fade<1?s.retreat:'')),exit=s.hunt?0:fade;
+ rescueFlyby(s,active);
+ const wash=active&&s.rescueAge<1.55;
+ wings.visible=!!(active&&s.glide&&!s.eagle);snow.visible=hunt==='slide'||wash;
+ if(wings.visible){
+  wings.position.set(s.x,heightAt(s.d)+s.loft,-s.d);
+  wings.rotation.set(.045*Math.sin(s.t*6),-s.yaw,-s.yaw*.76);
+  wings.scale.x=(portrait?.58:1)*(.2+.8*smooth(0,.36,Math.min(4.4-s.glide,s.glide)))
+ }
+ if(snow.visible){
+  const u=snow.material.uniforms,hit=s.fall&&s.gap<=0?1:0;
+  snow.position.set(s.x,heightAt(s.d),-s.d);
+  snow.rotation.x=Math.atan(slopeAt(s.d));
+  u.tm.value=s.t%512;u.nearby.value=1-clamp(s.gap/36);
+  u.hit.value=hit*(1-smooth(.07,.72,exit));
+  u.width.value=clamp(cam.aspect/1.54,.36,1);
+  u.opacity.value=(1-smooth(hit?.24:0,1,exit))*(s.hunt?smooth(0,.36,10.5-s.huntTime):1);
+  if(wash){
+   u.tm.value=s.rescueAge;u.nearby.value=.82;
+   u.hit.value=.59*smooth(.94,0,s.rescueAge);
+   u.opacity.value=.78*smooth(1.55,.2,s.rescueAge)
+  }
+  snow.children[0].material.uniforms.pixels.value=pxh
+ }
+ const incoming=active&&!hunt&&s.howlStage===journeyStage(s.d)?pursuitStart(s.howlStage)-legAt(s.d):Infinity;
+ const approach=incoming>0&&incoming<43;
+ for(const {group,legs,plume,side,shadow} of pack){
+  shadow.visible=group.visible=hunt==='wolf'||approach;if(!group.visible)continue;
+  const gait=(s.t+(s.freeze||0))*15+side,close=1-clamp(s.gap/36);
+  const closing=approach?smooth(0,43,incoming):0;
+  const x=s.x+side*(closing*10+(portrait?1.28:2.55)*(1.12-.43*close)+exit*exit*9);
+  const d=s.d+closing*19-1.06+close*1.43+side*.42-exit*2.4+.28*Math.cos(gait*.18);
+  shadow.position.set(x,heightAt(d)+.048,-d);shadow.rotation.set(Math.atan(slopeAt(d)),side*.29,0);
+  group.scale.setScalar(.87*(approach?smooth(43,32,incoming):1));
+  group.position.set(x,heightAt(d)+.038+.155*(1+Math.cos(gait)), -d);
+  group.rotation.order='YXZ';group.rotation.set(0,PI/2+side*(.32-exit),-.11+.125*Math.sin(gait));
+  plume.rotation.z=.23*Math.sin(gait+.55);plume.rotation.y=.22*Math.cos(gait);
+  for(const {paw,k,front} of legs)paw.rotation.z=.83*front*Math.cos(gait+.37*k)+.14*front
+ }
+}
+
+// Small interior set built once, only after the first actual visit. The
+// windows look straight through to the current valley and the same sky.
+let lodgeRoom;
+function renderWayside(s,render,{showTerrain,changeHorizon,adventureVista,animateCrossings,mount,powder,sky}){
+ const v=s.visit,tall=cam.aspect<1.1;
+ showTerrain(s.d);changeHorizon(adventureVista(s.d),true);
+ animateCrossings(s);
+ const hidden=[];
+ const hide=o=>{if(o?.visible){hidden.push(o);o.visible=false}};
+ hide(mount);hide(powder);
+ let focus,host,x,y,z;
+ if(v.kind==='talk'){
+  const {id,side}=v.choices[v.pick],d=v.at;
+  focus=wildlife.find(o=>o.offer?.id===id&&o.f.d===d);
+  if(focus){
+   moveMeeting(focus,{...s,d:d-.1});
+   hide(focus.flag);hide(focus.gift);hide(focus.local);
+   host=meetHost(id,side);
+   host.position.copy(focus.local.position);host.rotation.copy(focus.local.rotation);
+   focus.root.add(host)
+  }
+  x=centerAt(d)+side*7.96+mountainX(d)-mountainX(s.d);y=heightAt(d);z=-d;
+  cam.position.set(x-side*1.43,y+1.69,z+3.07);cam.lookAt(x,y+1.19,z);
+  cam.fov=tall?67:43
+ }else if(v.kind==='door'){
+  x=lodgePorch(v.at);y=heightAt(v.at);z=-v.at;
+  cam.position.set(x-5.55,y+2.19,z+4.91);
+  cam.lookAt(x+1.7,y+2.08,z-6.1);cam.fov=tall?77:41
+ }else{
+  if(!lodgeRoom){lodgeRoom=makeLodgeRoom();scene.add(lodgeRoom)}
+  for(const n of wildlife)if(n.lodge)hide(n.root);
+  lodgeRoom.userData.loaf.visible=!v.bread;lodgeRoom.userData.tea.visible=!v.tea;
+  x=s.x-6.7;y=heightAt(s.d)+3.15;z=-s.d+5;
+  lodgeRoom.position.set(x,y,z);lodgeRoom.visible=true;
+  const shift=tall?0:clamp((1.96-cam.aspect)*.43,0,.19);
+  cam.position.set(x+.16-shift,y+1.69,z+3.35);cam.lookAt(x+.22-shift,y+1.39,z+1.4);cam.fov=tall?76:48
+ }
+ cam.updateProjectionMatrix();
+ cam.projectionMatrix.elements[8]=tall?0:-.445;
+ if(tall)cam.projectionMatrix.elements[9]=-.45;
+ sky.position.copy(cam.position);
+ try{render()}finally{
+  if(host)focus.root.remove(host);
+  if(lodgeRoom)lodgeRoom.visible=false;
+  for(const o of hidden)o.visible=true
+ }
+}
+
+return {updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}
 }

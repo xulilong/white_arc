@@ -523,7 +523,7 @@ function trailRelief(d,z,len){
  return roll*lift-routeDrop(fork,d)
 }
 // Six residents remember individual riders across outings. Their stories
-// progress only on delivery. No consent dialog or hard stop on the piste.
+// progress only on delivery. The direct pickup remains available at speed.
 // [title, branches, skill on the final leg, destination, base coins]
 const mountainFolk=[
  ['门卫松叔','把信捎给小川',[
@@ -640,6 +640,10 @@ function closeJob(s,reason){
  s.errand=null;s.deliveryChain=0;
  if(!s.fall)note(s,reason,'委托未完成　·　下次再遇见',1.65)
 }
+function takeErrand(s,q){
+ s.errand=q;s.mailUntil=s.t+3.3;
+ s.chime++;note(s,q.who+'　·　'+q.name,q.line+'　+'+q.prize+' 雪币',2.35)
+}
 function courierStep(s,prev){
  if(s.d<=prev||s.finished||s.d<254)return;
  if(!s.locals){
@@ -650,10 +654,8 @@ function courierStep(s,prev){
   s.lastPost=a.lap;
   if(!s.errand&&!s.fall){
    const offer=a.offers.find(o=>abs(s.x-(centerAt(a.at)+o.side*5.1))<2.52);
-   if(offer){
-    const q=s.errand=trailJob(s,a,offer.id);s.mailUntil=s.t+3.3;
-    s.chime++;note(s,q.who+'　·　'+q.name,q.line+'　+'+q.prize+' 雪币',2.35)
-   }
+   if(offer)takeErrand(s,trailJob(s,a,offer.id));
+   else if(a.offers.length)s.missedPost=a.lap
   }
  }
  const q=s.errand;
@@ -2446,6 +2448,7 @@ function readTurns(s,ground,hard,dt){
 // clears boost early, so it must not create a successful practice result.
 const boostViewed=s=>s.boostEnd!=null&&!s.boost&&s.t-s.boostEnd>=.45;
 function step(s,u,dt=DT,pack=null){
+ if(s.visit)return;
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
@@ -2495,7 +2498,10 @@ function step(s,u,dt=DT,pack=null){
    s.rescueReady=s.stop=false;s.speed=9;s.safe=rescueSeconds;s.rescueUntil=s.t+rescueSeconds
   }
  }
- if(matchType==='adventure')extendJourney(s.d);
+ if(matchType==='adventure'){
+  extendJourney(s.d);
+  if(typeof lodgeApproach==='function'&&lodgeApproach(s,u,dt))return
+ }
 
  s.styleTime=Math.max(0,s.styleTime-dt);
  s.linkTime=Math.max(0,s.linkTime-dt);s.pumpTime=Math.max(0,s.pumpTime-dt);s.surge=Math.max(0,s.surge-dt);

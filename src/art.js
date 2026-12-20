@@ -53,7 +53,9 @@ function gameLook(){
  const badge=$('portraitBadge'),look=JSON.stringify([save.avatar,savedLook(save)]);
  if(badge.dataset.look!==look){badge.dataset.look=look;badge.innerHTML=helmetArt(save.worn,save.lensID)}
  $('wildMark').innerHTML=symbolArt('peaks');
- ui('wildBest',save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
+ const stay=savedLodge();
+ $('hubAdventure').querySelector('.launchTag').textContent=stay?'续滑':'开滑';
+ ui('wildBest',stay?stay.ride.visit.name+'  '+distanceText(stay.ride.d):save.bestAdventure?'历史最佳  '+Math.floor(save.bestAdventure).toLocaleString('en-US')+' m':'无限雪道');
  $('hubAdventure').onclick=()=>startAdventure();
  $('hubRace').innerHTML=symbolArt('flag');
  $('hubQuickRace').onclick=menuRaces;

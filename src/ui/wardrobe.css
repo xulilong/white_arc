@@ -180,9 +180,10 @@
 #build #disciplines button>svg:first-child{width:37%;max-height:4.45em;filter:drop-shadow(0 .23em .16em #03132672)}
 #build #disciplines button span{display:grid;text-align:left;gap:.2em;line-height:1.2;font-size:1.22em;font-weight:900}
 #build #disciplines small{font:italic 800 max(9px,.55em) Arial;letter-spacing:.055em;color:var(--aqua)}
-#build [data-sport]{cursor:default;opacity:1}
-#build #disciplines [data-sport=ski]{background:linear-gradient(115deg,#1d3a59 10%,#142d49f7 72%,#10274188 72%),repeating-linear-gradient(115deg,#335172 0 2px,#16304b 2px 6px);color:#d0dfef;cursor:not-allowed}
-#build #disciplines [data-sport=ski] small{color:#ffe093;font-weight:800;line-height:1.25;letter-spacing:.08em;font-family:inherit;font-size:max(11px,.66em);font-style:normal}
+#build [data-sport]{cursor:pointer;opacity:1}
+#build [data-sport]:disabled{cursor:default}
+#skiStarter{grid-column:1/-1;display:flex;white-space:nowrap;align-items:center;justify-content:space-between;gap:.5em;border-left:.24em solid var(--aqua);background:linear-gradient(108deg,#175175bd,#112e4bcc);padding:.91em;margin-top:.85em;color:var(--aqua);font-weight:800}
+#skiStarter span{font-size:.86em;color:#daf6ff}
 #build .skiLock,.identityLock svg{width:1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
 #build .skiLock{position:absolute;right:.82em;top:.56em;color:#9bb1c6;font-size:.85em}
 .identityLock{display:flex;align-items:center;gap:.5em;font-weight:650;font-size:max(12px,.85em);line-height:1.4;color:#bfd6e9;margin:1em 0 .15em}
@@ -217,6 +218,7 @@
  #riderChoices,#riderOptions{display:grid;grid-template-columns:4.9em minmax(0,1fr);align-items:center;row-gap:.47em}
  #riderChoices .sethead:first-child{grid-column:1/-1}
  #riderOptions{margin-top:.47em}
+ #skiStarter{margin-top:0;padding:.78em .95em}
  #fitting:not(.browsing) #build .sethead{margin:0;font-size:13px}
  #riderOptions .pair i,#stanceNote{display:none}
  #fitting:not(.browsing) #build .pair button{min-height:3.1em;padding:.24em .15em;gap:.22em}

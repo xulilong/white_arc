@@ -2,7 +2,7 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path');
-async function check(browser,touch){
+async function check(browser,touch,ski=false){
  const page=await browser.newPage({hasTouch:touch,viewport:touch?{width:667,height:375}:{width:1200,height:675}});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -27,9 +27,10 @@ async function check(browser,touch){
  const click=id=>page.click('#'+id),step=n=>page.waitForFunction(n=>
   document.querySelector('#liveTitle').textContent.includes(n+' / 5')&&!document.querySelector('#coachLive').hidden,n);
  await click('careAccept');await page.fill('#alias','雪里走');
- await page.click('[data-avatar=woman]');await page.click('[data-foot=left]');
+ await page.click('[data-avatar=woman]');await page.click(ski?'[data-sport=ski]':'[data-foot=left]');
  if(touch)await click('quickFit');else for(let i=0;i<3;i++)await click('apply');
  await click('apply');await step(1);
+ if(ski)assert.match(await page.innerText('#liveHint'),/蹬杖/);
  assert.equal(await page.locator('#jump:visible,#charge:visible,#butter:visible').count(),0);
  if(touch){
   const pad=await page.locator('#pad').boundingBox();
@@ -38,6 +39,17 @@ async function check(browser,touch){
   await push();await step(2);await page.mouse.move(x+r,y);await step(3);await page.mouse.up();
   await click('skipFirst');await page.waitForSelector('#hub');await page.reload();await page.waitForSelector('#hub');
   assert.equal(await page.innerText('#classroomName'),'继续首滑');
+  if(ski){
+   await page.click('[data-ride=snowboard]');await step(1);
+   assert.doesNotMatch(await page.innerText('#liveHint'),/蹬杖/);
+   await click('skipFirst');await page.click('[data-ride=ski]');
+   await page.waitForSelector('[data-ride=ski][aria-pressed=true]');
+   await click('locker');await page.click('#rackTabs [data-col="2"]');
+   assert.match(await page.innerText('#gearGrid'),/公园双翘/);
+   await page.click('#gearGrid button[data-idx="2"]');await click('apply');
+   await page.reload();await page.waitForSelector('[data-ride=ski][aria-pressed=true]');
+   assert.match(await page.getAttribute('#locker','title'),/公园双翘/)
+  }
   await click('classroom');await step(3);await push();
   await page.waitForSelector('#pad[data-gesture="←"]');
   await page.mouse.move(x-r,y);await step(4);await page.mouse.move(x,y+r);
@@ -61,7 +73,7 @@ async function check(browser,touch){
  assert.equal(await page.innerText('#finishTitle'),'首滑完成');
  if(touch){
   await click('finishLearn');await page.waitForSelector('#butter:visible');
-  await page.waitForFunction(()=>document.querySelector('#liveTitle').textContent.includes('平花'));
+  await page.waitForFunction(label=>document.querySelector('#liveTitle').textContent.includes(label),ski?'压转':'平花');
   assert.match(await page.innerText('#liveTitle'),/进阶练习.*1 \/ 3/);
   await click('pause');assert.equal(await page.innerText('#restartLabel'),'从头练习');
   await click('pauseRestart');await step(1);
@@ -73,6 +85,6 @@ async function check(browser,touch){
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
- try{await check(browser,true);await check(browser,false)}finally{await browser.close()}
+ try{await check(browser,true);await check(browser,false);await check(browser,true,true)}finally{await browser.close()}
  console.log('First ride through both creation paths, saved turn, advanced practice and adventure OK')
 })().catch(e=>{console.error(e);process.exitCode=1});

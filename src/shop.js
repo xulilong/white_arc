@@ -15,6 +15,10 @@ const featureOrder=['worn-10','cover-2','board-7','pad-3','worn-16','ribbon-2','
 const coinMark='<i class="snowCoin"></i>';
 function openShop(category=-1){
  if(!save.joined||screenMode==='shop')return;
+ shopSections[3]=gearTypes[2];
+ const tab=$('shopCats').querySelector('[data-shop-col="2"]');
+ tab.lastChild.textContent=gearTypes[2];
+ tab.querySelector('path').setAttribute('d',alpineMode?'M2 16 16 2l2 2L4 18Zm5 4L21 6l2 2L9 22Z':shopIcons[3]);
  const from=screenMode,base={...(from==='fit'?preview:save)};
  storefront={from,base,look:{...base},angle:spinPreview,zoom:false,category,rewards:false};
  navTo('shop');
@@ -152,7 +156,7 @@ function initShop(){
  $('shopRewards').onclick=()=>fillShelf(storefront.category,true);
  all('#shopCats button',b=>b.onclick=()=>fillShelf(+b.dataset.shopCol,storefront.rewards));
  $('shopRail').onclick=e=>{
-  const b=e.target.closest('[data-code]');if(b)tryGoods(byCode.get(b.dataset.code))
+  const b=e.target.closest('[data-code]');if(b)tryGoods(storefront.items.find(g=>g.code===b.dataset.code))
  };
  $('shopRail').onwheel=e=>{
   if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('shopRail').scrollLeft+=e.deltaY}

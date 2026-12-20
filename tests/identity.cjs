@@ -9,7 +9,7 @@ function load(data){
 }
 
 const initial=load(),id={nick:' 雪见 ',avatar:'woman',sport:'snowboard'};
-for(const patch of [{nick:'   '},{nick:'1234567890123'},{avatar:''},{sport:'ski'},{sport:undefined}]){
+for(const patch of [{nick:'   '},{nick:'1234567890123'},{avatar:''},{sport:'sled'},{sport:undefined}]){
  assert.equal(initial.createIdentity({...id,...patch}),false);
  assert.equal(initial.save.joined,false)
 }

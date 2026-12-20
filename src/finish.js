@@ -94,7 +94,7 @@ function finishSolo(s){
   items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
  }else if(first){
   headline='首滑完成';delta='基础动作已掌握';
-  items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停 · 跳台','✓ 已掌握',true]]
+  items=[[firstMoves[0],'✓ 已掌握',true],[firstMoves.slice(1,3).join(' · '),'✓ 已掌握',true],[firstMoves.slice(3).join(' · '),'✓ 已掌握',true]]
  }else if(school){
   const offset=s.advanced?firstMoves.length:0;
   headline=lesson===lessons.length?(s.advanced?'进阶完成':'课程通过'):'继续练习';delta=(lesson-offset)+' / '+(lessons.length-offset)+' 项';
@@ -106,7 +106,7 @@ function finishSolo(s){
  }
  ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
  ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',first?'4 / 4':strtime(s.t));ui('finishDelta',delta);
- ui('finishLine',first?'进阶练习　·　平花、起跳和冲刺':school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ ui('finishLine',first?'进阶练习　·　'+lessons[5]+'、起跳和冲刺':school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
  $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
  $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
 }
@@ -195,8 +195,8 @@ function showFinish(s,room=null,updating=false){
 // the same dye shader. Keep the live race geometry and replay camera untouched.
 let finishOutfit='',finishPose=null;
 function drawFinishArt(){
- const wild=matchType==='adventure';
- const outfit=JSON.stringify([wild,save.avatar,save.lead,...Object.values(savedLook(save))]);
+ const wild=matchType==='adventure'||alpineMode;
+ const outfit=JSON.stringify([wild,save.sport,save.avatar,save.lead,...Object.values(savedLook(save))]);
  const pose=wild?recapPose()||fresh():null;
  if(finishOutfit===outfit&&pose===finishPose)return;
  const art=$('finishRider'),size=smallDevice?740:1080;

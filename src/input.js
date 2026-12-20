@@ -82,11 +82,15 @@ function readJump(u,s){
  u.spin=popTap.spin;u.invert=popTap.flip;
  u.jump=s.charging<.15||s.spin!==u.spin
 }
+function edgeCaption(s){
+ const label=alpineMode?(s.edge<0?'右外板 ':'左外板 '):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ');
+ return label+Math.round(abs(s.edge)*63)+'°'
+}
 function ridingCue(s,u){
  if(s.air||s.foot||s.charging||s.fall||s.impact||s.onBox||s.stop||s.glide)return '';
- if(u.y>=.6)return '刹停';
+ if(u.y>=.6)return alpineMode&&skiWedge(s)>.5?'犁式制动':'刹停';
  if(s.beats>=3&&s.t-s.beatAt<.79)return (s.rhythm===1?'滚刃':'搓雪小回转')+' ×'+s.beats;
- if(u.edge&&abs(s.edge)>.12)return (s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°';
+ if(u.edge&&abs(s.edge)>.12)return edgeCaption(s);
  return !u.edge&&abs(s.slip)>.27?'搓雪':''
 }
 function jumpReadout(s,u){
@@ -745,7 +749,7 @@ function update(s,u){
   $('progress').style.width=(clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%'
  }
  ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'弧门':clinic?'落稳':'旗门');ui('gate',adventure?s.bends:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
- ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.beats>=3&&s.t-s.beatAt<.76?ridingCue(s,u)||s.tactic:s.tactic);
+ ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?alpineMode?'倒滑':'反脚':alpineMode?'平行':'平板'):edgeCaption(s));ui('move',s.fall?'恢复中':s.beats>=3&&s.t-s.beatAt<.76?ridingCue(s,u)||s.tactic:s.tactic);
  let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
  $('run').classList.toggle('quietGlide',!!(adventure&&quietSlope(s.d)&&!danger&&!s.stop&&!s.air));
  vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air&&!(adventure&&(quietSlope(s.d)||s.rockD||s.rescueReady)));

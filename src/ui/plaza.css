@@ -146,3 +146,12 @@ body.inHub #hud #plazaCurrency svg{width:1.38em;height:1.38em;filter:drop-shadow
  #hub:not([hidden]) #plazaTools{animation:plazaIn .32s ease-out}
  @keyframes plazaIn{from{opacity:0;translate:0 .72em}}
 }
+
+/* Both careers are reachable from the avatar, away from mode launch targets. */
+#sportSwitch{position:absolute;display:flex;gap:3px;left:45%;top:5%;transform:translateX(-50%) skew(-11deg);font-size:clamp(12px,min(1.28vw,2.6vh),22px);z-index:1}
+#hub #sportSwitch button{background:#061d38e8;padding:0 .96em;height:2.55em;gap:.5em;border-bottom:2px solid #79b5d373;font-weight:900;justify-content:center}
+#sportSwitch small{color:#badbef;font:bold italic .78em Arial}
+#hub #sportSwitch button[aria-pressed=true]{color:#061932;background:#72ffeb;text-shadow:none;border-bottom-color:#148892}
+#sportSwitch [aria-pressed=true] small{color:#115468}
+@media(orientation:portrait){#sportSwitch{left:52%;top:15.2%}}
+@media(orientation:landscape) and (max-height:520px){#sportSwitch{top:4%}#hub #sportSwitch button{height:2.35em;padding-inline:.72em}}

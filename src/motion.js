@@ -106,6 +106,8 @@ const districts=[[1,3,0,4,2,5,6,7],...ranges.slice(1).map((_,area)=>(area+1)*8).
 const sectorOf=id=>id>>3;
 const stations=MAPS.map((_,id)=>id).sort((a,b)=>MAPS[a].unlock-MAPS[b].unlock);
 const goalType=id=>MAPS[id].goal||['flip','air','time'][id];
+// Presentation and coaching only. Equipment never changes the discipline physics.
+let alpineMode=false;
 let mapID=0,course=MAPS[0],TOTAL=0,SECTIONS=[],starts=[],gates=[],boardID=0,matchType='free',selectedSuit=0;
 const part=d=>d<starts[1]?0:d<starts[2]?1:d<starts[3]?2:3;
 // Mountain traverses. The same profile drives geometry, gravity, surveys and race hosts.

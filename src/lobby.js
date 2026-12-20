@@ -62,7 +62,7 @@ function openBook(index=0){
  const dlg=$('journeyDesk'),book=fieldBook(index);
  const marks=book.cards.map(({id,name,own,detail,kit},j)=>{
   const badge=artSVG('0 0 24 24','<path d="M'+trailSeals[id]+'"/>');
-  return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(byCode.get(kit),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
+  return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(localItem(byCode.get(kit)),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
  });
  dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　冒险模式</button>'+
   '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
@@ -193,12 +193,12 @@ function showProfile(){
   const best=save.times[i+'-race-0'],prior=save.priorTimes?.[i+'-race-0'];
   return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):prior?'旧版 '+strtime(prior):'未完赛')+'</b></div>'
  }).join('');
- panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · 单板　LV. '+level()+'　'+(max?'MAX':xpText())+'</small>'+
+ panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · '+sportName(save.sport)+'　LV. '+level()+'　'+(max?'MAX':xpText())+'</small>'+
   '<div class="meter"><em style="width:'+(max?100:xpPercent())+'%"></em></div></div><strong>'+grade()+'<small>雪峰分 '+save.summit+' · '+save.rankedWins+' 胜</small></strong></div>'+
   '<div class="rankTrail">'+track+'</div><div class="passStats">'+
   [['累计雪时',snowTime()],['累计里程',odometer()],['完赛',save.runs],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
   '<div class="recordTitle">生涯 '+stars+' ★　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+
-  '<small class="localHint">'+(stored?'进度保存在当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
+  '<small class="localHint">'+(stored?'单双板成绩分开记录，雪币共用 · 存于当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
 }
 function applySettings(){
  showSound();

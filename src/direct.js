@@ -133,7 +133,7 @@ function makeDirectRooms({PeerClass=window.Peer,options={secure:true,debug:0},on
    (s.team&&r.phase==='complete'&&(!Array.isArray(r.totals)||r.totals.length!==2||!r.totals.every(n=>index(n,18))))||
    !['waiting','race','complete'].includes(r.phase)||!index(r.count,6)||!Array.isArray(r.players)||r.players.length>6||
    !r.players.some(p=>p.id===r.me)||!r.players.every(p=>typeof p.nick==='string'&&p.nick.length<=24&&typeof p.id==='string'&&
-    [p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
+    (p.sport==null||p.sport==='ski'||p.sport==='snowboard')&&[p.pad,p.ribbon,p.cover].every(n=>n===undefined||index(n,5))&&index(p.suit,29)&&[p.legs,p.board,p.helm,p.lens].every(n=>index(n,14))&&index(p.seat,6)&&p.seat>0&&
     (!s.team||index(p.team,1)&&(p.racePoints==null||index(p.racePoints,6)))&&
     (p.rank==null||index(p.rank,6))&&(p.line==null||index(p.line,6))&&
     (r.phase==='waiting'||[p.d,p.x,p.tick,p.pass,p.checked].every(Number.isFinite)))||

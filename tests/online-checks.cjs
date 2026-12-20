@@ -6,10 +6,12 @@ const go=(v,op='sync',data={})=>call({op,id:v.id,token:v.token,...data});
 function create(map=1,password=''){return call({op:'create',map,password,nick:'山风',riderLevel:16})}
 function join(r,password='',i=0){return call({op:'join',id:r.id,password,nick:'小雪'+i,worn:i%4})}
 const gear=call({op:'create',map:0,worn:29,legs:11,board:14,helm:10,lensID:12,pad:4,ribbon:3,cover:5});
-const guest=call({op:'join',id:gear.id,worn:30,legs:22,board:-1,helm:15,lensID:25,pad:6,ribbon:1.2,cover:-2});
+const guest=call({op:'join',id:gear.id,sport:'ski',lead:'left',worn:30,legs:22,board:-1,helm:15,lensID:25,pad:6,ribbon:1.2,cover:-2});
 const look=p=>[p.suit,p.legs,p.board,p.helm,p.lens,p.pad,p.ribbon,p.cover];
 assert.deepEqual(look(guest.players[0]),[29,11,14,10,12,4,3,5]);
 assert.deepEqual(look(guest.players[1]),Array(8).fill(0));
+assert.deepEqual(guest.players.map(p=>p.sport),['snowboard','ski']);
+assert.equal(guest.players[1].lead,1);
 go(guest,'leave');go(gear,'leave');
 const h=create(1,'alpha'),list=JSON.stringify(call({op:'list'}));
 assert(!list.includes(h.token)&&!list.includes('alpha'));assert.throws(()=>go(h,'start'),/至少/);

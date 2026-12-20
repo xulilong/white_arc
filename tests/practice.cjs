@@ -8,7 +8,7 @@ async function check(browser,touch){
   const u=new URL(r.request().url()),file=path.resolve('docs',u.pathname.slice(1)||'index.html');
   return u.hostname==='whitearc.test'&&file.startsWith(path.resolve('docs')+path.sep)?r.fulfill({path:file}):r.abort()
  });
- await p.addInitScript(()=>localStorage.setItem('whitearc-save-1:'+location.pathname,JSON.stringify({joined:true,stars:[0,0,0],avatar:'man',nick:'小雪',audio:false,schoolDone:true})));
+ await p.addInitScript(sport=>localStorage.setItem('whitearc-save-1:'+location.pathname,JSON.stringify({sport,joined:true,stars:[0,0,0],avatar:'man',nick:'小雪',audio:false,schoolDone:true})),process.argv.includes('--ski')?'ski':'snowboard');
  const tap=id=>p.locator('#'+id).click(),hint=text=>p.waitForFunction(t=>document.querySelector('#liveHint').textContent.includes(t),text);
  const ready=()=>p.waitForFunction(()=>document.querySelector('#liveTitle').textContent.includes('轮到你'));
  async function jump(n){

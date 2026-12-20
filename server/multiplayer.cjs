@@ -16,7 +16,8 @@ const num=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)?Math.max(a,Math.min(b
 function profile(data){
  const nick=String(data.nick||'').replace(/[<>&"'`\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12)||'初雪滑手';
  const opt=(x,b)=>Number.isInteger(x)&&x>=0&&x<=b?x:0;
- return {nick,suit:opt(data.worn,29),legs:opt(data.legs,14),board:opt(data.board,14),helm:opt(data.helm,14),lens:opt(data.lensID,14),lead:data.lead==='left'?-1:1,avatar:data.avatar==='woman'?'woman':'man',hair:!!data.hair,pad:opt(data.pad,5),ribbon:opt(data.ribbon,5),cover:opt(data.cover,5)}
+ const sport=data.sport==='ski'?'ski':'snowboard';
+ return {nick,sport,suit:opt(data.worn,29),legs:opt(data.legs,14),board:opt(data.board,14),helm:opt(data.helm,14),lens:opt(data.lensID,14),lead:sport==='snowboard'&&data.lead==='left'?-1:1,avatar:data.avatar==='woman'?'woman':'man',hair:!!data.hair,pad:opt(data.pad,5),ribbon:opt(data.ribbon,5),cover:opt(data.cover,5)}
 }
 function controls(a){
  return {x:num(a.x,-1,1),y:num(a.y,-1,1),edge:a.edge===true,jump:a.jump===true,grab:a.grab===true,boost:a.boost===true,balanceOnly:a.balanceOnly===true,trick:Math.sign(num(a.trick,-1,1)),spin:num(a.spin,-3,3),invert:Math.sign(num(a.invert,-1,1)),load:num(a.load,-1,1)}

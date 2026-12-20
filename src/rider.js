@@ -169,7 +169,8 @@ function recapPose(){
 // (including the board) once, even for inverted, switch and deep carve poses.
 function posePortrait(hero,camera,pose){
  const {position,shade}=hero.geometry.attributes;
- blendRiderPose(pose,false,position.array,shade.array);leadGaze(pose,false,position.array);
+ if(alpineMode)fitSkis(hero,poseSkier(pose,false,position.array,shade.array),save.board);
+ else{fitSkis(hero,null);blendRiderPose(pose,false,position.array,shade.array);leadGaze(pose,false,position.array)}
  position.needsUpdate=shade.needsUpdate=true;
  hero.scale.x=leadSign;
  hero.position.set(0,0,0);
@@ -186,6 +187,13 @@ function posePortrait(hero,camera,pose){
   if(gearBytes[i]===6&&riderGeo.drawRange.count===hairLimit)continue;
   v.fromBufferAttribute(position,i).applyMatrix4(matrix);min.min(v);max.max(v)
  }
+ // Include both tips and pole baskets when framing the ski portrait.
+ if(alpineMode)for(const child of skiMounts.get(hero)||[]){
+  const pos=child.geometry.attributes.position,m=matrix.clone().multiply(child.matrix);
+  for(let i=0;i<pos.count;i++){
+   v.fromBufferAttribute(pos,i).applyMatrix4(m);min.min(v);max.max(v)
+  }
+ }
  camera.zoom=1.56/Math.max(max.x-min.x,max.y-min.y);
  camera.updateProjectionMatrix();
  camera.projectionMatrix.elements[8]=(min.x+max.x)*.5*camera.zoom;
@@ -198,13 +206,26 @@ function animatePlayer(s,dt,ready){
  const direction=abs(s.stance%2)?-1:1,fl=s.fall?1.658-s.fall:0;
  let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
  let home=ready&&screenMode==='home';
- blendRiderPose(s,ready,xyz,clrs);if(!ready)separateTurns(s,xyz);leadGaze(s,ready,xyz);
+ const look=screenMode==='fit'&&preview?preview:save;
+ if(alpineMode){
+  const limbs=poseSkier(s,ready,xyz,clrs);
+  fitSkis(actor,limbs,look.board);fitSkis(shActor,limbs,look.board,true)
+ }else{
+  fitSkis(actor,null);fitSkis(shActor,null);
+  blendRiderPose(s,ready,xyz,clrs);if(!ready)separateTurns(s,xyz);leadGaze(s,ready,xyz)
+ }
  vertBuf.needsUpdate=colorBuf.needsUpdate=true;
  if(ready&&screenMode==='shop')return;
- dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
+ dressExtras(actor,look,xyz,1,s.speed);
  const sweep=s.foot?-.094*Math.sin(2*s.pivot):0;
  actor.scale.x=leadSign;
  let yaw=ready?-((home?2.41:2.29)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
+ if(alpineMode){
+  // A slow snowplough points downhill, while the shared solver still uses
+  // the same braking slip and stop distance as a snowboard.
+  if(ready)yaw=-2.68-spinPreview;
+  else yaw-=s.slip*skiWedge(s)
+ }
  const slope=slopeAt(s.d);
  const tilt=s.air?.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4:
   Math.atan(slope+s.rampPitch)-Math.atan(slope);
@@ -289,11 +310,18 @@ function snowFX(s,dt,ready){
   let width=(.023+.032*abs(s.edge)+.165*abs(s.slip)+s.boostFX*.038)*(s.powder?1.48:s.ice?.66:1);
   if(s.fall)oldTrack=null;
   if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
+   if(alpineMode)width*=.66;
    const ex=width*Math.cos(dir),ez=width*Math.sin(dir);
    const left=heightAt(d+ez)+.014,right=heightAt(d-ez)+.014;
    if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
     const [xx,dd,wx,wz,yl,yr]=oldTrack;
-    ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
+    if(alpineMode){
+     const spacing=.16+.038*abs(s.edge)+.103*clamp(s.old?.y||0)*(1-smooth(4,10,s.speed));
+     for(const side of [-1,1]){
+      const dx=side*spacing*Math.cos(dir),dz=side*spacing*Math.sin(dir),dy=-dz*slopeAt(d);
+      ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
+     }
+    }else ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
     streakGeom.attributes.position.needsUpdate=true;
    }
    oldTrack=[x,d,ex,ez,left,right]
@@ -303,6 +331,10 @@ function snowFX(s,dt,ready){
   while(emitAcc>=1){
    emitAcc--;let i=(pIndex++%snowN),j=i*3;
    snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
+   if(alpineMode){
+    const track=(i%2?1:-1)*(.16+.038*bite);
+    snowPts[j]+=track*Math.cos(dir);snowPts[j+2]+=track*Math.sin(dir)
+   }
    const mist=rand()<(s.powder?.34:s.ice?.044:.17+.093*bite);
    const bank=s.landing>.16&&i%2?-side:side;
    const kick=bank*(.23+plume*(rand()*4.1+.48))+(rand()-.5)*1.22;

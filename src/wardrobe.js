@@ -46,6 +46,9 @@ function kitArt(item,slot=false){
   body+=line('M34 7V14M66 7V14M50 12V25M31 24L40 17M69 24L60 17M28 13L23 63M72 13L77 63',shadow+'bd',1.8);
   body+=path('M23 28L40 29L38 43L22 41ZM60 29L77 28L78 41L62 43Z',shadow+'4d')+line('M24 30L39 31M61 31L76 30M44 10H54',white+'99',1.3);
   body+=line('M21 60L31 57L40 59M79 60L69 57L60 59',shadow+'63',1.2);
+ }else if(item.sport==='ski'){
+  const pair=[-10,10].map(d=>'<g transform="translate(0 '+d+')">'+path('M4 34Q46 37 91 33Q104 34 96 45L89 46Q50 43 4 46Q0 41 4 34Z',color,'stroke="#d9f8ff" stroke-width="1.6"')+path('M8 35L27 36L21 44H8ZM69 35L83 34L75 45H61Z',accent)+path('M36 34H43V46H36ZM51 34H58V46H51Z',ink)+line('M36 40H59',white,2)+'</g>').join('');
+  return artSVG('0 0 100 80','<g transform="rotate(-32 50 40)">'+pair+'</g>','kitArt')
  }else if(col===2){
   shape='M10 29Q50 33 90 29C103 29 103 51 90 51Q50 47 10 51C-3 51 -3 29 10 29Z';
   body+=path('M-6 26H14L5 56H-6ZM38 54L51 26H61L48 54ZM68 54L81 26H86L73 54ZM76 54L89 26H98L85 54Z',trim);
@@ -98,13 +101,14 @@ function rackKey(e){
  }
 }
 function pieceType(g){
- return g.col===0?jacketCuts[jacketDesigns[g.id][0]]:g.col===2?deckNames[baseBoard(g.id)]:g.type
+ return g.col===0?jacketCuts[jacketDesigns[g.id][0]]:g.sport==='ski'?skiTypes[skiShape(g.id)]:g.col===2?deckNames[baseBoard(g.id)]:g.type
 }
 function renderRack(){
  const {category,page,focus}=rack;
  const items=rackContents(category),pages=Math.ceil(items.length/rackSize);
  ui('fitTitle',save.joined?'装备箱':kitTab===1?'选择穿搭':'选择装饰');
- ui('fitType','单板　/　LV.'+level()+'　/　'+(preview.lead==='left'?'左脚':'右脚')+'在前');
+ $('rackTabs').querySelector('[data-col="2"]').textContent=gearTypes[2];
+ ui('fitType',preview.sport==='ski'?'双板　/　LV.'+level()+'　/　平行站姿':'单板　/　LV.'+level()+'　/　'+(preview.lead==='left'?'左脚':'右脚')+'在前');
  vis('swapShop',save.joined);
  ui('collectionCount','已拥有　'+items.length+' 件');
  ui('gearIndex',String(page+1).padStart(2,'0')+' / '+String(pages).padStart(2,'0'));
@@ -128,9 +132,9 @@ function renderRack(){
  all('#wornSlots button',b=>{
   const col=+b.dataset.col,key=slotKeys[col],g=getPiece(key,preview[key]);
   b.hidden=(col>=5)!==(category>=5||focus?.col>=5);
-  if(b.dataset.id!==String(preview[key])){
+  if(b.dataset.id!==rackSport+preview[key]){
    b.innerHTML=g&&hasGear(g)?kitArt(g,true):['护具','飘带','盔套'][col-5]||'';
-   b.dataset.id=preview[key];
+   b.dataset.id=rackSport+preview[key];
    b.setAttribute('aria-label',g?g.type+' · '+g.name:b.textContent)
   }
   b.setAttribute('aria-pressed',String(focus?.col===col))
@@ -145,9 +149,9 @@ function renderRack(){
   vis('trySet',false);return
  }
  const wearing=preview[focus.key]===focus.id;
- ui('gearName',focus.name+'　'+pieceType(focus));
+ ui('gearName',focus.name===pieceType(focus)?focus.name:focus.name+'　'+pieceType(focus));
  const state=!wearing?'已拥有':originalLook(preview.avatar)[focus.key]===focus.id?'已装备':'待保存';
- ui('gearNote',focus.col===2?['均衡回弹','转向更快','滞空更久'][baseBoard(focus.id)]+' · 竞速统一性能':
+ ui('gearNote',focus.sport==='ski'?'含固定器、雪靴和雪杖 · 同档同速':focus.col===2?['均衡回弹','转向更快','滞空更久'][baseBoard(focus.id)]+' · 竞速统一性能':
   focus.col>=5?state+' · 仅改变外观':focus.series+'系列　/　'+state);
  vis('trySet',!wearing||focus.col>=5||!!ownedSet(focus));
  ui('trySet',!wearing?'穿戴':focus.col<5?'穿戴整套':'卸下')

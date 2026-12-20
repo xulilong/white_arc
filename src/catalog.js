@@ -92,21 +92,34 @@ for(const g of gearCatalog){
   if(unlock)g.level=unlock;else g.price=[180,100,220][g.col-5]+(g.id-2)*40
  }
 }
-const getPiece=(key,id)=>byCode.get(key+'-'+id);
-const hasGear=g=>!!g&&((g.level!=null&&level()>=g.level)||save.owned.includes(g.code));
+// Matched equipment classes use the same baseBoard handling in both disciplines.
+// The full set includes two bindings, hard-shell boots and a pair of poles.
+const skiShape=id=>id===6||id===9||id===12?3:baseBoard(id);
+const skiTypes=['全山板','雪道板','公园双翘','粉雪板'];
+const skiBoards=new Map(gearCatalog.filter(g=>g.key==='board').map(g=>[g.id,
+ {...g,sport:'ski',type:'双板',code:'ski-'+g.id,name:g.id<=2?skiTypes[g.id]:g.id===6?'碧浪粉雪':g.name}]));
+let rackSport='snowboard';
+function selectRack(sport){
+ rackSport=sport==='ski'?'ski':'snowboard';
+ gearTypes[2]=rackSport==='ski'?'双板':'单板'
+}
+const localItem=g=>g?.key==='board'&&rackSport==='ski'?skiBoards.get(g.id):g;
+const getPiece=(key,id)=>key==='ski'?skiBoards.get(+id):localItem(byCode.get(key+'-'+id));
+const hasGear=g=>!!g&&((g.level!=null&&(g.sport==='shared'?Math.max(level(),level(save.reserve?.xp||0)):level())>=g.level)||save.owned.includes(g.code));
 const lockedParts=look=>slotKeys.map(key=>getPiece(key,look[key])).filter(g=>g&&!hasGear(g));
 function categoryItems(category){
- return gearCatalog.filter(g=>(!g.trophy||hasGear(g))&&(g.sport==='shared'||g.sport===save.sport)&&
+ return gearCatalog.map(localItem).filter(g=>(!g.trophy||hasGear(g))&&
   (category<0||(category===6?g.col>=6:g.col===category)))
 }
 const rackContents=category=>categoryItems(category).filter(hasGear);
 const shopContents=(category,rewards)=>categoryItems(category).filter(g=>!hasGear(g)&&(rewards?!!g.level:!!g.price));
 function ownedSet(g){
  if(!g||g.col>=5||g.set===30)return null;
- const matching=gearSets[g.set].map((part,i)=>i===0&&g.col===0?g:part);
+ const matching=gearSets[g.set].map((part,i)=>i===0&&g.col===0?g:localItem(part));
  return matching.every(hasGear)?matching:null
 }
 function initInventory(){
+ selectRack(save.sport);
  normalizeGear(save);
  if(!Array.isArray(save.owned)){
   const inherited=new Set();
@@ -120,7 +133,7 @@ function initInventory(){
  }
 }
 function buyGear(item){
- if(!item?.price||!save.joined||hasGear(item)||save.coins<item.price)return false;
+ if(!item?.price||item.key==='board'&&item.sport!==save.sport||!save.joined||hasGear(item)||save.coins<item.price)return false;
  save.coins-=item.price;save.owned.push(item.code);
  commit();
  if(!stored){save.coins+=item.price;save.owned.pop();return false}

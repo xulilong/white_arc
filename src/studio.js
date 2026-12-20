@@ -129,7 +129,8 @@ function renderStudio(){
  const aim=s.zoom?focus:.91,ppm=Math.min(unit*factor,col===2?rect.width/1.67:Infinity);
  camera.position.set(0,aim+(s.zoom&&col===2?4.4:.74),5);camera.lookAt(0,aim,0);
  camera.left=-x/ppm;camera.right=(w-x)/ppm;camera.top=y/ppm;camera.bottom=-(h-y)/ppm;camera.updateProjectionMatrix();
- body.geometry=riderGeo;body.scale.x=leadSign;body.rotation.y=2.29*leadSign+spinPreview;
+ body.geometry=riderGeo;body.scale.x=leadSign;body.rotation.y=(alpineMode?2.68:2.29*leadSign)+spinPreview;
+ fitSkis(body,alpineMode?poseSkier(state,true,xyz,clrs):null,s.look.board);
  rideMat.uniforms.lumi.value=1.12;
  dressExtras(body,s.look,xyz,1,0);
  if(!s.zoom){renderer.render(world,camera);return}

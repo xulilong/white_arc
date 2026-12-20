@@ -3,9 +3,9 @@ function runWhiteArc(initialRig){
 'use strict';
 const controlsSkin=document.createElement('link');controlsSkin.rel='stylesheet';controlsSkin.fetchPriority='low';controlsSkin.href="static/controls.css?v=290f7c8a5b3744";controlsSkin.onerror=()=>{controlsSkin.onerror=null;controlsSkin.href+='&retry=1'};document.head.appendChild(controlsSkin);
 const netSkin=document.createElement('link');netSkin.rel='stylesheet';netSkin.fetchPriority='low';netSkin.href="static/net.css?v=8e5e923c3b8055";netSkin.onerror=()=>{netSkin.onerror=null;netSkin.href+='&retry=1'};document.head.appendChild(netSkin);
-const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=fdeef8ba8b9d67";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
+const menusSkin=document.createElement('link');menusSkin.rel='stylesheet';menusSkin.fetchPriority='low';menusSkin.href="static/menus.css?v=ea34527b1409df";menusSkin.onerror=()=>{menusSkin.onerror=null;menusSkin.href+='&retry=1'};document.head.appendChild(menusSkin);
 const shopSkin=document.createElement('link');shopSkin.rel='stylesheet';shopSkin.fetchPriority='low';shopSkin.href="static/shop.css?v=961faceb406e59";shopSkin.onerror=()=>{shopSkin.onerror=null;shopSkin.href+='&retry=1'};document.head.appendChild(shopSkin);
-const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=a6ca8ea470cd24";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
+const sportsSkin=document.createElement('link');sportsSkin.rel='stylesheet';sportsSkin.fetchPriority='low';sportsSkin.href="static/sports.css?v=0fef153d66e2f0";sportsSkin.onerror=()=>{sportsSkin.onerror=null;sportsSkin.href+='&retry=1'};document.head.appendChild(sportsSkin);
 
 const uiTemplate=document.getElementById('gameInterface');
 uiTemplate.replaceWith(uiTemplate.content);
@@ -111,6 +111,7 @@ const districts=[[1,3,0,4,2,5,6,7],...ranges.slice(1).map((_,area)=>(area+1)*8).
 const sectorOf=id=>id>>3;
 const stations=MAPS.map((_,id)=>id).sort((a,b)=>MAPS[a].unlock-MAPS[b].unlock);
 const goalType=id=>MAPS[id].goal||['flip','air','time'][id];
+let alpineMode=false;
 let mapID=0,course=MAPS[0],TOTAL=0,SECTIONS=[],starts=[],gates=[],boardID=0,matchType='free',selectedSuit=0;
 const part=d=>d<starts[1]?0:d<starts[2]?1:d<starts[3]?2:3;
 for(const [id,side,width,a,period,phase] of [
@@ -5200,7 +5201,8 @@ return pose
 }
 function posePortrait(hero,camera,pose){
 const {position,shade}=hero.geometry.attributes;
-blendRiderPose(pose,false,position.array,shade.array);leadGaze(pose,false,position.array);
+if(alpineMode)fitSkis(hero,poseSkier(pose,false,position.array,shade.array),save.board);
+else{fitSkis(hero,null);blendRiderPose(pose,false,position.array,shade.array);leadGaze(pose,false,position.array)}
 position.needsUpdate=shade.needsUpdate=true;
 hero.scale.x=leadSign;
 hero.position.set(0,0,0);
@@ -5217,6 +5219,12 @@ for(let i=0;i<position.count;i++){
 if(gearBytes[i]===6&&riderGeo.drawRange.count===hairLimit)continue;
 v.fromBufferAttribute(position,i).applyMatrix4(matrix);min.min(v);max.max(v)
 }
+if(alpineMode)for(const child of skiMounts.get(hero)||[]){
+const pos=child.geometry.attributes.position,m=matrix.clone().multiply(child.matrix);
+for(let i=0;i<pos.count;i++){
+v.fromBufferAttribute(pos,i).applyMatrix4(m);min.min(v);max.max(v)
+}
+}
 camera.zoom=1.56/Math.max(max.x-min.x,max.y-min.y);
 camera.updateProjectionMatrix();
 camera.projectionMatrix.elements[8]=(min.x+max.x)*.5*camera.zoom;
@@ -5228,13 +5236,24 @@ if(s.rescueReady&&s.rescueAge<.9)s={...s,fall:.99*smooth(.9,.22,s.rescueAge)};
 const direction=abs(s.stance%2)?-1:1,fl=s.fall?1.658-s.fall:0;
 let prone=s.fall?smooth(.05,.38,fl)*(1-smooth(.72,1.29,fl)):0;
 let home=ready&&screenMode==='home';
-blendRiderPose(s,ready,xyz,clrs);if(!ready)separateTurns(s,xyz);leadGaze(s,ready,xyz);
+const look=screenMode==='fit'&&preview?preview:save;
+if(alpineMode){
+const limbs=poseSkier(s,ready,xyz,clrs);
+fitSkis(actor,limbs,look.board);fitSkis(shActor,limbs,look.board,true)
+}else{
+fitSkis(actor,null);fitSkis(shActor,null);
+blendRiderPose(s,ready,xyz,clrs);if(!ready)separateTurns(s,xyz);leadGaze(s,ready,xyz)
+}
 vertBuf.needsUpdate=colorBuf.needsUpdate=true;
 if(ready&&screenMode==='shop')return;
-dressExtras(actor,screenMode==='fit'&&preview?preview:save,xyz,1,s.speed);
+dressExtras(actor,look,xyz,1,s.speed);
 const sweep=s.foot?-.094*Math.sin(2*s.pivot):0;
 actor.scale.x=leadSign;
 let yaw=ready?-((home?2.41:2.29)*leadSign+spinPreview):s.yaw+s.slip+s.yawSpin+sweep+prone*.96*s.fallSide;
+if(alpineMode){
+if(ready)yaw=-2.68-spinPreview;
+else yaw-=s.slip*skiWedge(s)
+}
 const slope=slopeAt(s.d);
 const tilt=s.air?.13*Math.sin(2*PI*s.air/s.airtime)+s.takeoff*.15*(s.air/s.airtime)**4:
 Math.atan(slope+s.rampPitch)-Math.atan(slope);
@@ -5310,11 +5329,18 @@ if(!s.air&&!s.lipLift&&!ready&&s.speed>1.2){
 let width=(.023+.032*abs(s.edge)+.165*abs(s.slip)+s.boostFX*.038)*(s.powder?1.48:s.ice?.66:1);
 if(s.fall)oldTrack=null;
 if(!oldTrack||Math.hypot(x-oldTrack[0],d-oldTrack[1])>.055){
+if(alpineMode)width*=.66;
 const ex=width*Math.cos(dir),ez=width*Math.sin(dir);
 const left=heightAt(d+ez)+.014,right=heightAt(d-ez)+.014;
 if(oldTrack&&Math.hypot(x-oldTrack[0],d-oldTrack[1])<2.5){
 const [xx,dd,wx,wz,yl,yr]=oldTrack;
-ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
+if(alpineMode){
+const spacing=.16+.038*abs(s.edge)+.103*clamp(s.old?.y||0)*(1-smooth(4,10,s.speed));
+for(const side of [-1,1]){
+const dx=side*spacing*Math.cos(dir),dz=side*spacing*Math.sin(dir),dy=-dz*slopeAt(d);
+ribbon.set([xx-wx+dx,yl+dy,-dd-wz+dz,xx+wx+dx,yr+dy,-dd+wz+dz,x-ex+dx,left+dy,-d-ez+dz,x+ex+dx,right+dy,-d+ez+dz],(trackN++%ns)*12)
+}
+}else ribbon.set([xx-wx,yl,-dd-wz,xx+wx,yr,-dd+wz,x-ex,left,-d-ez,x+ex,right,-d+ez],(trackN++%ns)*12);
 streakGeom.attributes.position.needsUpdate=true;
 }
 oldTrack=[x,d,ex,ez,left,right]
@@ -5324,6 +5350,10 @@ emitAcc+=dt*(lowQuality?.64:1)*(27+1220*plume+410*s.boostFX)*clamp(s.speed/8);
 while(emitAcc>=1){
 emitAcc--;let i=(pIndex++%snowN),j=i*3;
 snowPts[j]=x+(rand()-.5)*.16;snowPts[j+1]=heightAt(d)+.025;snowPts[j+2]=-d+rand()*.18;
+if(alpineMode){
+const track=(i%2?1:-1)*(.16+.038*bite);
+snowPts[j]+=track*Math.cos(dir);snowPts[j+2]+=track*Math.sin(dir)
+}
 const mist=rand()<(s.powder?.34:s.ice?.044:.17+.093*bite);
 const bank=s.landing>.16&&i%2?-side:side;
 const kick=bank*(.23+plume*(rand()*4.1+.48))+(rand()-.5)*1.22;
@@ -5449,6 +5479,184 @@ if(matchType==='adventure')changeHorizon(adventureVista(s.d),true);
 showTerrain(s.d);
 }
 
+const skiPanels={
+3549:[719,1250,1955,2126,2296,2467,2637],
+6039:[1309,2057,3166,3392,3620,3846,4074],
+20091:[4351,7378,11126,12134,13091,14099,15056]
+};
+const skiBind=[[[0.0,0.02597,0.275],[-0.98331,-0.0,0.18191],[0.03147,0.13797,0.26918],[-0.05163,0.53035,0.18908],[0.121,0.9,0.07],[0.0,0.02597,-0.275],[-0.94238,0.0,-0.33454],[0.03016,0.13797,-0.26429],[-0.05645,0.53763,-0.2715],[0.121,0.9,-0.138],[-0.02771,1.40276,0.12531],[-0.05043,1.102,0.19265],[-0.09234,0.82418,0.23445],[0.10461,1.40443,-0.24367],[0.18223,1.12283,-0.34448],[0.01158,0.90679,-0.4142],[0.115,0.9,-0.034],[0.33755,0.00424,-0.9413],[-0.15009,0.98744,-0.04937],[-0.028,1.64079,-0.08486],[0.90843,0.01665,-0.4177],[-0.03831,0.99832,-0.04354]],[[0.0,0.02597,0.275],[-0.98331,-0.0,0.18191],[0.03147,0.13797,0.26918],[-0.05984,0.5147,0.19326],[0.121,0.867,0.076],[0.0,0.02597,-0.275],[-0.94238,0.0,-0.33454],[0.03016,0.13797,-0.26429],[-0.06216,0.5218,-0.27763],[0.121,0.867,-0.144],[-0.01417,1.3452,0.09925],[-0.01384,1.06188,0.17393],[-0.06976,0.79909,0.18717],[0.09858,1.34662,-0.21514],[0.17455,1.07807,-0.30435],[0.00534,0.87678,-0.36101],[0.115,0.867,-0.034],[0.33755,0.00424,-0.9413],[-0.15009,0.98744,-0.04937],[-0.02229,1.57027,-0.08298],[0.90843,0.01665,-0.4177],[-0.03831,0.99832,-0.04354]]].map(body=>body.map(v=>new V(...v)));
+const skiBasis=(x,y)=>new T.Matrix4().makeBasis(x,y,new V().crossVectors(x,y));
+const skiRotate=(v,m)=>v.clone().applyMatrix4(m);
+const skiOffset=(origin,axis,d)=>origin.clone().addScaledVector(axis,d);
+function skiBend(a,b,pole,l,r){
+const dir=b.clone().sub(a),dist=Math.max(.001,dir.length());dir.multiplyScalar(1/dist);
+const along=clamp((l*l-r*r+dist*dist)/(2*dist),0,dist);
+const out=pole.addScaledVector(dir,-dir.dot(pole)).normalize();
+return skiOffset(a,dir,along).addScaledVector(out,Math.sqrt(Math.max(.001,l*l-along*along)))
+}
+function skiWedge(s){
+if(s.air||s.fall||s.stance%2)return 0;
+return clamp((s.old?.y||0)*1.25)*(1-smooth(4,10,s.speed))
+}
+function poseSkier(s,ready,out,colors,female=keyframes[4].p===keyframes[4].alternate){
+const rest=keyframes[4],p=female?rest.alternate:rest.original;
+colors.set(rest.c);
+const b=skiBind[+female],panels=skiPanels[count],boot=gearBytes.indexOf(0),shin=gearBytes.indexOf(2);
+const boot2=gearBytes.indexOf(0,shin),shin2=gearBytes.indexOf(2,boot2),jacket=gearBytes.indexOf(1,shin2);
+const [thigh,thigh2,sleeve,cuff,sleeve2,cuff2,neck]=panels;
+out.fill(0,0,boot*3);
+const X=new V(1,0,0),Y=new V(0,1,0);
+function bind(from,to,origin,target,matrix){
+const e=matrix.elements,tx=target.x,ty=target.y,tz=target.z;
+for(let i=3*from;i<3*to;i+=3){
+const x=p[i]/14000-origin.x,y=p[i+1]/14000-origin.y,z=p[i+2]/14000-origin.z;
+out[i]=tx+x*e[0]+y*e[4]+z*e[8];
+out[i+1]=ty+x*e[1]+y*e[5]+z*e[9];
+out[i+2]=tz+x*e[2]+y*e[6]+z*e[10]
+}
+}
+function bone(from,to,a,c,u,v){
+const d=c.clone().sub(a),f=v.clone().sub(u),k=f.length()/d.length();
+d.normalize();f.normalize();
+const m=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(d,f));
+const e=m.elements;
+for(let j=0;j<3;j++)for(let i=0;i<3;i++)e[i+4*j]+=(k-1)*f.getComponent(i)*d.getComponent(j);
+bind(from,to,a,u,m)
+}
+const fall=!!s.fall,flight=!ready&&s.air>0,phase=flight?clamp(1-s.air/s.airtime):0;
+const fold=smooth(0,.32,phase)*(1-smooth(.64,.98,phase)),grab=fold*clamp(s.grab||0);
+const sw=s.stance%2?-1:1;
+const t=ready?clockT:s.t,breath=Math.sin(t*1.9);
+const e=ready||flight||fall?0:clamp(s.edge*sw,-1,1);
+const bite=abs(e),brake=ready||flight||fall?0:clamp((s.old?.y||0)*1.25);
+const wedge=ready?0:skiWedge(s);
+const tuck=ready||flight?0:clamp(s.tuck||0);
+const press=ready?0:clamp(s.press||0,-1,1);
+const load=ready?0:clamp(Math.max((s.charging||0)/.6,s.landing||0,brake*.76,tuck*.93,fold,fall?.67:0));
+const lean=ready?.027*breath:e*.47;
+const cy=(female?.865:.90)-.116*bite-.196*load-.104*grab+.009*breath;
+const hips=new V(lean,cy,.046+.123*load-.208*press+.030*bite);
+const roll=-e*.30,tilt=-.16-.27*load-.30*tuck-.40*grab-.053*bite;
+const yaw=ready?.10+.049*breath:(s.slip||0)*(1-wedge)*.63+e*.19;
+const body=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(tilt,yaw,roll,'YZX'));
+const core=body.clone().multiply(skiBasis(b[17],b[18]).transpose());
+bind(jacket,sleeve,b[16],hips,core);
+const joint=j=>skiRotate(b[j].clone().sub(b[16]),core).add(hips);
+const head=joint(19),look=ready?-.08+.045*breath:-(s.drive||0)*.22+e*.18+(sw<0&&!flight?.99:0);
+const gaze=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(-.055-.18*tuck,look,roll*.45,'YXZ'));
+bind(neck,count,b[19],head,gaze.multiply(skiBasis(b[20],b[21]).transpose()));
+const parts=[];
+for(let i=0;i<2;i++){
+const k=2*i-1,h=i*5,a=10+3*i;
+const inner=Math.max(0,e*k),spread=.164+.038*bite+.103*wedge+.022*load;
+const ankleRoll=-e*.76,tip=k*(.246*wedge+.47*grab-.063*fold);
+const pitch=.21*fold+.25*grab*k-.27*press;
+const rotation=new T.Matrix4().makeRotationFromEuler(new actor.rotation.constructor(pitch,tip,ankleRoll,'YXZ'));
+const foot=new V(k*spread,.037+.062*Math.sin(abs(ankleRoll))+.77*abs(Math.sin(.27*press))+.12*grab*(1+k),-.139*inner+.047*k*fold);
+const ank=skiRotate(new V(0,.112,.032),rotation).add(foot);
+const hip=joint(h+4),knee=skiBend(ank,hip,new V(.38*e+.05*k,.06,-1),female?.395:.409,female?.413:.425);
+const shoe=rotation.clone().multiply(skiBasis(new V().crossVectors(b[h+1],Y),Y).transpose());
+bind(i?boot2:boot,i?shin2:shin,b[h],foot,shoe);
+bone(i?shin2:shin,i?thigh2:thigh,b[h+2],b[h+3],ank,knee);
+bone(i?thigh2:thigh,i?jacket:boot2,b[h+3],b[h+4],knee,hip);
+const shoulder=joint(a);
+const short=s.rhythm===2&&s.beats&&s.beatSide===k?1-smooth(.04,.32,s.t-s.beatAt):0;
+const plant=ready||flight?0:Math.max(short,clamp((s.rollOver||0)/.24)*Math.max(0,k*(s.drive||0)));
+const push=ready||s.stop||flight?0:clamp(1-s.d/4);
+const wrist=shoulder.clone().add(new V(k*(.188+.124*bite+.22*fold-.27*tuck),-.326+.17*tuck+.115*fold-.115*inner,-.31-.12*tuck+.59*push-.074*plant));
+if(!i&&grab)wrist.lerp(new V(-.095,foot.y+.09,-.26),grab);
+const elbow=skiBend(shoulder,wrist,new V(k*.73,-.83,.67),female?.293:.309,female?.269:.284);
+const upper=i?sleeve2:sleeve,lower=i?cuff2:cuff;
+bone(upper,lower,b[a],b[a+1],shoulder,elbow);
+bone(lower,i?neck:sleeve2,b[a+1],b[a+2],elbow,wrist);
+const hand=wrist.clone().lerp(elbow,-.24);
+const len=female?1.104:1.17;
+const down=Math.min(.99,Math.max(.08,(hand.y-.012)/len))*(1-.43*tuck-.41*fold-.11*bite);
+const lateral=k*(.146+.15*inner+.07*fold),trail=Math.sqrt(Math.max(0,1-down*down-lateral*lateral));
+const pole=new V(lateral,-down,trail*(1-.93*plant)).normalize();
+if(!flight&&-pole.y*len>hand.y){pole.y=-(hand.y-.008)/len;pole.z=Math.sqrt(Math.max(0,1-pole.y*pole.y-lateral*lateral))}
+parts.push({foot,rotation,hand,pole,len})
+}
+return parts
+}
+const skiCache=new Map(),skiMounts=new WeakMap();
+function skiHardware(id,pole){
+const key=id*2+Number(pole);
+if(skiCache.has(key))return skiCache.get(key);
+const g=skiBoards.get(id)||skiBoards.get(0),shape=skiShape(id);
+const coat=gearRGB(g.color),flash=gearRGB(g.accent),steel=[.62,.75,.84],boot=[.048,.077,.104],ice=[.86,.96,1];
+const points=[],paint=[];
+function quad(a,b,c,d,color){
+for(const v of [a,b,c,c,d,a]){points.push(...v);paint.push(...color)}
+}
+function connect(a,b,color){
+for(let j=0;j<a.length;j++){const n=(j+1)%a.length;quad(a[j],a[n],b[n],b[j],color)}
+}
+function block(x,y,z,w,h,d,color){
+const ring=v=>[[x-w,v,z-d],[x+w,v,z-d],[x+w,v,z+d],[x-w,v,z+d]];
+const a=ring(y-h),b=ring(y+h);connect(a,b,color);quad(...a,color);quad(...b,color)
+}
+if(pole){
+function shaft(y,h,r,q,color){
+const ring=(t,r)=>Array.from({length:8},(_,j)=>[r*Math.cos(j*PI/4),t,r*Math.sin(j*PI/4)]);
+connect(ring(y,r),ring(h,q),color)
+}
+shaft(.069,-.101,.02,.017,boot);shaft(.078,.063,.024,.024,flash);
+shaft(-.10,-.51,.012,.011,flash);shaft(-.51,-.9,.011,.009,boot);
+shaft(-.9,-1,.009,.006,boot);shaft(-.924,-.936,.046,.046,boot);
+shaft(-.916,-.924,.006,.046,flash);shaft(-.936,-.942,.046,.006,boot)
+}else{
+const length=[.899,.862,.85,.943][shape],waist=[.046,.039,.047,.061][shape];
+let previous;
+for(const t of [-1,-.988,-.97,-.94,-.89,-.82,-.73,-.65,-.61,-.57,-.52,-.48,-.44,-.34,-.18,0,.19,.37,.56,.64,.70,.75,.87,.92,.97,.99,1]){
+const a=abs(t),tip=smooth(.78,1,a),wide=waist+(.022*a*a);
+const w=wide*(1-.76*smooth(.955,1,a)),z=length*t-.034;
+const y=-.024+tip*(t<0?(shape===3?.127:.09):shape===2?.092:.038);
+const next=[[-w,y,z],[w,y,z],[w,y+.017,z],[-w,y+.017,z]];
+if(previous){
+const c=a>.97?ice:t<-.89||t>0&&a>.7&&a<=.75||t<-.46&&t>-.63?flash:a>.645||a<.25?coat:boot;
+quad(previous[0],next[0],next[1],previous[1],a>.78?flash:coat);
+quad(previous[3],next[3],next[2],previous[2],c);
+for(const j of [0,1])quad(previous[j],previous[3-j],next[3-j],next[j],steel)
+}else quad(...next,steel);
+previous=next
+}
+quad(...previous,steel);
+block(0,-.004,0,.048,.009,.203,boot);
+for(const k of [-1,1]){
+block(0,.018,k*.168,.052,.02,.03,steel);
+block(0,.045,k*.164,.047,.013,.027,coat);
+block(0,.06,k*.162,.031,.006,.018,flash);
+for(let j=0;j<3;j++)block(k*.066,.098+.029*j,.012,.009,.009,.047,j===2?flash:steel)
+}
+}
+const geo=new T.BufferGeometry();
+geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(points),3));
+geo.setAttribute('pigment',new T.BufferAttribute(Float32Array.from(paint),3));
+skiCache.set(key,geo);return geo
+}
+let skiMaterial;
+function fitSkis(mesh,parts,board,shadow=false){
+let rig=skiMounts.get(mesh);
+if(!parts&&!rig)return;
+if(!rig){
+skiMaterial??=shader('attribute vec3 pigment;varying vec3 color;void main(){color=pigment;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+'varying vec3 color;void main(){gl_FragColor=vec4(color,1.);}');
+rig=Array.from({length:4},(_,i)=>{
+const m=new T.Mesh(skiHardware(board,i>=2),shadow?shActor.material:skiMaterial);
+m.frustumCulled=false;mesh.add(m);return m
+});
+skiMounts.set(mesh,rig)
+}
+for(let i=0;i<4;i++){
+const m=rig[i];m.visible=!!parts;if(!parts)continue;
+const {foot,rotation,hand,pole,len}=parts[i%2];
+m.geometry=skiHardware(board,i>=2);
+if(i<2){m.position.copy(foot);m.quaternion.setFromRotationMatrix(rotation)}
+else{m.position.copy(hand);m.quaternion.setFromUnitVectors(new V(0,-1,0),pole);m.scale.y=len}
+}
+}
+
 const collections=[
 ['初雪',0,'#41e4c4','雾白 e4f0fb','松绿 08765b','初雪 22364e','曜石黑 202f47','银灰 a6c7e2'],
 ['落日',0,'#ffdb82','橘焰 ff872f','炭灰 334354','疾电 3273ef','冰川白 edf4fc','琥珀 ffaa29'],
@@ -5535,21 +5743,32 @@ const unlock=[[1,4,0,0,9],[2,0,5,0,0],[3,0,0,7,0]][g.col-5][g.id-1];
 if(unlock)g.level=unlock;else g.price=[180,100,220][g.col-5]+(g.id-2)*40
 }
 }
-const getPiece=(key,id)=>byCode.get(key+'-'+id);
-const hasGear=g=>!!g&&((g.level!=null&&level()>=g.level)||save.owned.includes(g.code));
+const skiShape=id=>id===6||id===9||id===12?3:baseBoard(id);
+const skiTypes=['全山板','雪道板','公园双翘','粉雪板'];
+const skiBoards=new Map(gearCatalog.filter(g=>g.key==='board').map(g=>[g.id,
+{...g,sport:'ski',type:'双板',code:'ski-'+g.id,name:g.id<=2?skiTypes[g.id]:g.id===6?'碧浪粉雪':g.name}]));
+let rackSport='snowboard';
+function selectRack(sport){
+rackSport=sport==='ski'?'ski':'snowboard';
+gearTypes[2]=rackSport==='ski'?'双板':'单板'
+}
+const localItem=g=>g?.key==='board'&&rackSport==='ski'?skiBoards.get(g.id):g;
+const getPiece=(key,id)=>key==='ski'?skiBoards.get(+id):localItem(byCode.get(key+'-'+id));
+const hasGear=g=>!!g&&((g.level!=null&&(g.sport==='shared'?Math.max(level(),level(save.reserve?.xp||0)):level())>=g.level)||save.owned.includes(g.code));
 const lockedParts=look=>slotKeys.map(key=>getPiece(key,look[key])).filter(g=>g&&!hasGear(g));
 function categoryItems(category){
-return gearCatalog.filter(g=>(!g.trophy||hasGear(g))&&(g.sport==='shared'||g.sport===save.sport)&&
+return gearCatalog.map(localItem).filter(g=>(!g.trophy||hasGear(g))&&
 (category<0||(category===6?g.col>=6:g.col===category)))
 }
 const rackContents=category=>categoryItems(category).filter(hasGear);
 const shopContents=(category,rewards)=>categoryItems(category).filter(g=>!hasGear(g)&&(rewards?!!g.level:!!g.price));
 function ownedSet(g){
 if(!g||g.col>=5||g.set===30)return null;
-const matching=gearSets[g.set].map((part,i)=>i===0&&g.col===0?g:part);
+const matching=gearSets[g.set].map((part,i)=>i===0&&g.col===0?g:localItem(part));
 return matching.every(hasGear)?matching:null
 }
 function initInventory(){
+selectRack(save.sport);
 normalizeGear(save);
 if(!Array.isArray(save.owned)){
 const inherited=new Set();
@@ -5563,7 +5782,7 @@ save.owned=[...inherited]
 }
 }
 function buyGear(item){
-if(!item?.price||!save.joined||hasGear(item)||save.coins<item.price)return false;
+if(!item?.price||item.key==='board'&&item.sport!==save.sport||!save.joined||hasGear(item)||save.coins<item.price)return false;
 save.coins-=item.price;save.owned.push(item.code);
 commit();
 if(!stored){save.coins+=item.price;save.owned.pop();return false}
@@ -6127,6 +6346,10 @@ body.position.set(0,0,0);body.rotation.x=0;
 root.rotation.x=Math.atan(slopeAt(op.d));body.rotation.order='YXZ';body.rotation.y=-op.y-(op.angle||0)-(op.slip||0);
 let leanEdge=op.e*(op.lead||1),a=leanEdge>.37?0:leanEdge<-.37?2:1;
 body.geometry=op.id?remotePose(op,a):botGeos[op.air>.045?3:a];
+if(op.sport==='ski'||body.userData.skier){
+body.userData.skier=op.sport==='ski';
+fitSkis(body,body.userData.skier?body.geometry.userData.skiParts:null,op.board)
+}
 if(op.id||body.children?.length)dressExtras(body,op,body.geometry.attributes.position.array,1/14000,op.speed);
 body.rotation.z=op.fall?(op.down||1)*Math.min(1,op.fall*2.5)*.9:-(op.e+(a-1)*.5*(op.lead||1))*.32;
 if(op.somersault)invertBody(body,flipAngle({air:op.remaining,somersault:op.somersault,flipAt:op.flipAt}),op.y);
@@ -6141,10 +6364,18 @@ dark.rotation.z=op.y;
 const remoteGeos=new Map();
 function remotePose(op,a){
 const index=op.fall?16:op.air>.05?11:Math.abs(op.press)>.4?(op.press>0?13:14):op.tuck>.6?9:[2,4,6][a];
-const female=op.avatar==='woman',id=index+'-'+female+'-'+op.hair;
+const female=op.avatar==='woman',ski=op.sport==='ski',id=index+'-'+female+'-'+op.hair+'-'+ski;
 if(!remoteGeos.has(id)){
-const frame=keyframes[index],g=new T.BufferGeometry();
-g.setAttribute('position',new T.BufferAttribute(female?frame.alternate:frame.original,3));
+const frame=keyframes[ski?4:index],g=new T.BufferGeometry();
+let vertices=female?frame.alternate:frame.original;
+if(ski){
+const points=new Float32Array(count*3);
+const sample={t:0,d:10,stance:0,edge:index===2?.68:index===6?-.68:0,air:index===11?.5:0,airtime:1,
+fall:index===16,tuck:index===9?1:0,press:index===13?1:index===14?-1:0,speed:14};
+g.userData.skiParts=poseSkier(sample,false,points,new Uint8Array(count*3),female);
+vertices=Int16Array.from(points,v=>Math.round(v*14000))
+}
+g.setAttribute('position',new T.BufferAttribute(vertices,3));
 g.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));g.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);
 g.setIndex(riderGeo.index);g.setDrawRange(0,op.hair?idxN:hairLimit);
 remoteGeos.set(id,g)
@@ -6152,6 +6383,8 @@ remoteGeos.set(id,g)
 return remoteGeos.get(id)
 }
 
+const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition').split(' ');
+const rideSnapshot=data=>Object.fromEntries(sportKeys.filter(k=>Object.prototype.hasOwnProperty.call(data,k)).map(k=>[k,data[k]]));
 const STORE='whitearc-save-1:'+location.pathname.replace(/index\.html$/,'');
 let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
 let stored=true;
@@ -6182,13 +6415,48 @@ if(save.schoolVersion!==2&&save.checkpoint>=4)save.checkpoint++;
 save.schoolVersion=2;
 if(save.checkpoint)save.firstSlide=save.checkpoint<firstMoves.length;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
-save.sport='snowboard';
+save.sport=save.sport==='ski'?'ski':'snowboard';
+const sportName=code=>code==='ski'?'双板':'单板';
+function inactiveRide(){
+const p=save.reserve;
+return p&&p.sport===(save.sport==='ski'?'snowboard':'ski')&&Array.isArray(p.stars)&&p.stars.length>=3?rideSnapshot(p):null
+}
+function lessonNames(){
+const ski=save.sport==='ski';
+firstMoves.splice(0,5,...(ski?['蹬杖','平行弯','换外板','制动','跳台']:['起滑','转弯','换刃','刹停','跳台']));
+lessons.splice(0,8,...firstMoves,ski?'压转':'平花','起跳','冲刺')
+}
+lessonNames();
+function changeDiscipline(next){
+if(!save.joined||!['snowboard','ski'].includes(next)||next===save.sport)return false;
+const prior=rideSnapshot(save),reserve=inactiveRide(),ticks=unflushedTicks;
+const fresh={sport:next,xp:0,total:0,snowTicks:0,runs:0,checkpoint:0,schoolDone:false,firstSlide:true,
+lead:'left',board:0,stars:MAPS.map(()=>0),times:{},records:{},splits:{},skill:[0,0,0,0,0],legacyTracks:false,
+rankedLog:[],rankedWins:0,rankedRaces:0,summit:0,looks:{}};
+for(const k of ['worn','legs','helm','lensID','hair','pad','ribbon','cover'])fresh[k]=save[k];
+const incoming={...fresh,...reserve};
+incoming.stars=MAPS.map((_,i)=>(incoming.stars[i]||0)&7);
+if(!Array.isArray(incoming.skill))incoming.skill=fresh.skill;
+if(!Number.isInteger(incoming.checkpoint)||incoming.checkpoint<0||incoming.checkpoint>=lessons.length)incoming.checkpoint=0;
+if(!Number.isSafeInteger(incoming.xp)||incoming.xp<0)incoming.xp=0;
+normalizeGear(incoming);
+function install(current,other){
+for(const k of sportKeys)delete save[k];
+Object.assign(save,current);if(other)save.reserve=other;else delete save.reserve
+}
+install(incoming,prior);
+commit();
+if(!stored){install(prior,reserve);unflushedTicks=ticks;return false}
+runStartXP=save.xp;lessonNames();selectRack(save.sport);
+return true
+}
 if(save.joined&&(typeof save.nick!=='string'||!save.nick.trim()))save.nick='初雪滑手';
 function createIdentity(identity){
-if(save.joined||!identity||identity.sport!=='snowboard'||!['man','woman'].includes(identity.avatar))return false;
+if(save.joined||!identity||!['snowboard','ski'].includes(identity.sport)||!['man','woman'].includes(identity.avatar))return false;
 const nick=typeof identity.nick==='string'?identity.nick.trim():'';
 if(!nick||nick.length>12)return false;
 Object.assign(save,{joined:true,nick,avatar:identity.avatar,sport:identity.sport});
+lessonNames();selectRack(save.sport);
 save.firstSlide=!save.checkpoint&&!save.schoolDone;
 return true
 }
@@ -6320,6 +6588,7 @@ const expeditionKit=[
 ['单局里程','远征背包',['pad-6'],1],
 ['集齐图鉴','探险家套装',['worn-31','legs-31','board-31','helm-31','lensID-31'],7]
 ];
+function rewardCode(c){return save.sport==='ski'?c.replace(/^board-/,'ski-'):c}
 function stampPass(s,earned){
 const p=save.expedition??={};
 p.tales=(p.tales|s.tales)&4095;
@@ -6339,7 +6608,7 @@ p.distance=Math.max(p.distance||0,save.bestAdventure||0,Math.floor(s.d));
 const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=10000,mask===0xffffff];
 for(const [i,[,,codes]] of expeditionKit.entries()){
 if(!gates[i])continue;
-for(const code of codes)if(!save.owned.includes(code)){
+for(const reward of codes){const code=rewardCode(reward);if(save.owned.includes(code))continue;
 save.owned.push(code);earned.push(code)
 }
 }
@@ -6361,7 +6630,7 @@ return {title:'远征足迹',total:p.runs||0,goal:0,cards,prize:'每次完滑，
 if(index===5){
 const progress=['飞越峡谷','甩开狼群','雪鹰带飞',(p.slides||0)+'/10 雪崩',(p.chain||0)+'/3 空翻',
 (Math.floor((p.distance||save.bestAdventure||0)/100)/10).toFixed(1)+'/10 km','集齐图鉴'];
-const cards=expeditionKit.map(([,name,codes,id],i)=>({id,name,kit:codes[0],own:codes.every(code=>save.owned?.includes(code)),detail:progress[i]}));
+const cards=expeditionKit.map(([,name,codes,id],i)=>({id,name,kit:codes[0],own:codes.every(code=>save.owned?.includes(rewardCode(code))),detail:progress[i]}));
 const total=cards.filter(q=>q.own).length;
 cards.push({name:'远征纪念',detail:total+' / 7',own:total===7,id:6});
 return {title:'远征装备',total,goal:7,cards,prize:total===7?'全部入箱':'达成后自动放入装备箱'}
@@ -6387,7 +6656,7 @@ save.discoveries=bits;
 const additions=logOrder.filter(i=>((bits^old)&surveyBit(i)));
 const number=logOrder.filter(i=>bits&surveyBit(i)).length;
 const earned=[];
-for(const [n,code] of trailPrizes){
+for(const [n,code] of trailPrizes.map(([n,c])=>[n,rewardCode(c)])){
 if(number>=n&&!save.owned.includes(code)){save.owned.push(code);earned.push(code)}
 }
 return {additions,earned}
@@ -6457,7 +6726,7 @@ function awardJourney(s){
 const won=s.souvenirs&~(save.stamps||0);
 save.stamps=(save.stamps||0)|s.souvenirs;
 save.owned??=[];
-prizeCodes.forEach((code,i)=>{if(won&(1<<i)&&!save.owned.includes(code))save.owned.push(code)});
+prizeCodes.forEach((reward,i)=>{const code=rewardCode(reward);if(won&(1<<i)&&!save.owned.includes(code))save.owned.push(code)});
 return won
 }
 let adventureChoice={};
@@ -6830,7 +7099,7 @@ headline='挑战完成';delta=z.earned?'新获 '+z.earned+' 颗星':'本站 '+st
 items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
 }else if(first){
 headline='首滑完成';delta='基础动作已掌握';
-items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停 · 跳台','✓ 已掌握',true]]
+items=[[firstMoves[0],'✓ 已掌握',true],[firstMoves.slice(1,3).join(' · '),'✓ 已掌握',true],[firstMoves.slice(3).join(' · '),'✓ 已掌握',true]]
 }else if(school){
 const offset=s.advanced?firstMoves.length:0;
 headline=lesson===lessons.length?(s.advanced?'进阶完成':'课程通过'):'继续练习';delta=(lesson-offset)+' / '+(lessons.length-offset)+' 项';
@@ -6842,7 +7111,7 @@ items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],s.transfe
 }
 ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
 ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',first?'4 / 4':strtime(s.t));ui('finishDelta',delta);
-ui('finishLine',first?'进阶练习　·　平花、起跳和冲刺':school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ui('finishLine',first?'进阶练习　·　'+lessons[5]+'、起跳和冲刺':school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
 $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
 $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
 }
@@ -6929,8 +7198,8 @@ $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>sel
 
 let finishOutfit='',finishPose=null;
 function drawFinishArt(){
-const wild=matchType==='adventure';
-const outfit=JSON.stringify([wild,save.avatar,save.lead,...Object.values(savedLook(save))]);
+const wild=matchType==='adventure'||alpineMode;
+const outfit=JSON.stringify([wild,save.sport,save.avatar,save.lead,...Object.values(savedLook(save))]);
 const pose=wild?recapPose()||fresh():null;
 if(finishOutfit===outfit&&pose===finishPose)return;
 const art=$('finishRider'),size=smallDevice?740:1080;
@@ -7055,7 +7324,14 @@ let spinTarget=1;
 const bigDrill=i=>i===9||i===8&&spinTarget>1.5;
 const nextSpin=n=>n>=2?3:n+.5;
 const spinKeys=n=>({.5:'空格 E',1:'空格 C',1.5:'空格 Shift E',2:'空格 Shift C',3:'空格 Shift C E'})[n].split(' ');
-const drillName=i=>i===8?'跳台转体 '+spinTarget*360+'°':drills[i].title;
+const skiTopics=[
+['平行弯','平行转弯 · 换外板'],['冲刺','压弯蓄能冲刺'],['制动','横滑与犁式制动'],
+['压转','双板板头压转'],['起跳','双板弹跳'],['转体','转体 360° · 交叉抓板'],
+['防摔','回正再入弯'],['镜头','切换视角'],['跳台','跳台转体'],['空翻','大跳台后空翻'],
+['换刃','平行换刃'],['短弯','点杖小回转']
+];
+const drillTab=i=>alpineMode?skiTopics[i][0]:drills[i].tab;
+const drillName=i=>i===8?'跳台转体 '+spinTarget*360+'°':alpineMode?skiTopics[i][1]:drills[i].title;
 const nextGoal=s=>s.practiceIndex===8&&s.practiceTurns<3?'挑战 '+nextSpin(s.practiceTurns)*360+'°':s.practiceIndex===drills.length-1?'回到首招':'下一招';
 function placeDrill(s,index){
 s.d=5;s.x=centerAt(5)+(index===0?4:index===1?-4:0);
@@ -7221,6 +7497,20 @@ land:['','方向回中，准备落地','','松开方向键，准备落地'],
 recover:['','松开按键，等滑手站稳',''],
 retry:['','这次没转够，准备再试','']
 };
+const parallelCues={
+left:'左推 1 秒，右腿承重',right:'向右推，左腿承重',
+switchR:'推过中线，换左腿压弯',switchL:'推过中线，换右腿压弯',
+release:'松手回中，双板平行',charge:'横推压弯，积攒能量',
+rollL:'左推半杆，右腿承重',rollR:'过中线，换左腿承重',rollBack:'左推半杆，换回右腿',
+skidL:'左下拉，双板横向搓雪',brushL:'左下拉，点杖带短弯',brushR:'右下拉，换边搓雪',brushBack:'再向左下，保持节奏'
+};
+const skiCues={
+start:['上推摇杆，蹬杖出发','按住 W，蹬杖出发'],brake:['下拉到底，犁式刹停','按住 S，犁式刹停'],
+center:['回中，等双板顺坡','松开方向键，双板回正'],
+nose:['上滑压双板头 0.4 秒','压双板头 0.4 秒'],letGo:['转到倒滑时松手','转到倒滑时全松'],
+land:['回中，并板落地','松方向键，并板落地'],grab:['空中按住，交叉抓板','松开起跳键，按 G 抓板'],
+ungrab:['落地前松开，双板回正','落地前松 G，双板回正']
+};
 function describeCue(id,touch=touchUI,index){
 if(index===8&&id==='kicker'){
 const buttons=touch?['跳']:spinKeys(spinTarget);
@@ -7234,11 +7524,11 @@ return {id,buttons:[],label}
 const [pad,gesture,keys,action]=cues[id];
 if(touch&&!save.manualEdge&&stickCues[id]){
 const [button,label]=stickCues[id];
-return {id,buttons:[button],label}
+return {id,buttons:[button],label:alpineMode?parallelCues[id]||label:label}
 }
 const buttons=(touch?pad:keys).split(' ').filter(Boolean);
 if(!touch&&id==='fire'&&index===5)buttons.push('C');
-return {id,buttons,label:touch?gesture:action||gesture}
+return {id,buttons,label:alpineMode&&skiCues[id]?skiCues[id][touch?0:1]:touch?gesture:action||gesture}
 }
 function liveCoach(s){
 const school=matchType==='school',p=practiceDrill;
@@ -7256,11 +7546,11 @@ if(g.part>=firstMoves.length)return null;
 if(g.lip){
 if(s.stop)return show('start',0,touchUI?'上推摇杆，滑向跳台':'按 W，滑向跳台');
 if(g.landed)return show('land',1,'落地成功，稳稳滑出');
-if(s.air)return s.airtime-s.air<.36?show('fire',.75,'飞出跳台 · 现在松手'):show('land',.9,'方向回中，准备落地');
+if(s.air)return s.airtime-s.air<.36?show('fire',.75,'飞出跳台 · 现在松手'):show('land',.9,alpineMode?'双板平行，准备落地':'方向回中，准备落地');
 return show('hold',s.charging/.6*.5,s.charging?'按住别松，等雪板飞出台沿':'按住蓄力，滑上跳台')
 }
 if(s.stop||!g.part)return show('start',s.stop?0:s.d/2,
-g.part?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
+g.part||alpineMode?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
 if(g.part===3)return show('brake',1-s.speed/7.5);
 const dir=g.side?-g.side:s.arcSide||-1;
 const id=g.side?dir<0?'switchL':'switchR':dir<0?'left':'right';
@@ -7359,12 +7649,12 @@ matchType=rampDrill(index)?'clinic':'free';bigLesson=bigDrill(index);setTrack(1)
 const d=drills[index];
 coach.index=index;coach.angle=0;coach.time=0;coach.step=-1;coach.clip=demoClip(index,coach.touch&&!save.swap);
 clearParticles();coach.dirty=true;
-ui('coachNumber',String(index+1).padStart(2,'0')+' / '+String(drills.length).padStart(2,'0'));ui('coachTitle',index===8?'跳台':d.title);
+ui('coachNumber',String(index+1).padStart(2,'0')+' / '+String(drills.length).padStart(2,'0'));ui('coachTitle',index===8?'跳台':drillName(index));
 vis('spinPick',index===8);vis('coachNumber',index!==8);
 all('#spinPick button',(b,j)=>b.setAttribute('aria-pressed',String(spinTurns[j+1]===spinTarget)));
 vis('airHelp',[4,5,8,9].includes(index));
 ui('coachAction',coach.live&&sameDrill(state,index)?'接着练':coach.live||coach.origin==='ready'?'跟着练':'继续滑行');
-for(const [i,b] of Array.from($('coachTabs').children).entries())b.setAttribute('aria-pressed',String(i===index));
+for(const [i,b] of Array.from($('coachTabs').children).entries()){b.setAttribute('aria-pressed',String(i===index));b.lastChild.textContent=drillTab(i)}
 setGuideDevice(coach.touch);
 setDemoPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);
 if(!coach.playing)coach.time=d.steps[1][0]*.72
@@ -7489,7 +7779,7 @@ card.showModal()
 card.onclose=()=>setDemoPlaying(coach.wasPlaying);
 $('airClose').onclick=()=>card.close();
 const menu=$('coachLibrary');
-$('coachTabs').innerHTML=drills.map(d=>'<button><svg aria-hidden="true" viewBox="0 0 32 32"><path d="'+d.icon+'"/></svg>'+d.tab+'</button>').join('');
+$('coachTabs').innerHTML=drills.map((d,i)=>'<button><svg aria-hidden="true" viewBox="0 0 32 32"><path d="'+d.icon+'"/></svg>'+drillTab(i)+'</button>').join('');
 Array.from($('coachTabs').children).forEach((b,i)=>b.onclick=()=>{menu.close();showChapter(i)});
 $('coachList').onclick=()=>{menu.showModal();$('coachTabs').children[coach.index].focus()};
 $('coachClose').onclick=()=>menu.close();
@@ -7515,7 +7805,7 @@ switch(index){
 case 0:return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
 case 1:return s.boosts?[Math.round(s.speed*3.6)+' km/h',s.boost?'冲刺中':'滑出速度']:[s.energy+' / 100','冲刺能量'];
 case 2:return [Math.round(s.speed*3.6),'KM/H'];
-case 3:return [deg(s.yawSpin/rad),'平花压转'];
+case 3:return [deg(s.yawSpin/rad),drillName(3)];
 case 4:return s.t<1.4?[Math.round(s.charging/.6*100)+'%','起跳蓄力']:[s.loft.toFixed(2)+' m','腾空高度'];
 case 5:return [deg(s.yawSpin/rad),'空中转体'];
 case 6:return [deg(s.slip/rad),'横滑角度'];
@@ -7665,11 +7955,15 @@ popTap=null;return
 u.spin=popTap.spin;u.invert=popTap.flip;
 u.jump=s.charging<.15||s.spin!==u.spin
 }
+function edgeCaption(s){
+const label=alpineMode?(s.edge<0?'右外板 ':'左外板 '):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ');
+return label+Math.round(abs(s.edge)*63)+'°'
+}
 function ridingCue(s,u){
 if(s.air||s.foot||s.charging||s.fall||s.impact||s.onBox||s.stop||s.glide)return '';
-if(u.y>=.6)return '刹停';
+if(u.y>=.6)return alpineMode&&skiWedge(s)>.5?'犁式制动':'刹停';
 if(s.beats>=3&&s.t-s.beatAt<.79)return (s.rhythm===1?'滚刃':'搓雪小回转')+' ×'+s.beats;
-if(u.edge&&abs(s.edge)>.12)return (s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°';
+if(u.edge&&abs(s.edge)>.12)return edgeCaption(s);
 return !u.edge&&abs(s.slip)>.27?'搓雪':''
 }
 function jumpReadout(s,u){
@@ -8307,7 +8601,7 @@ ui('stage',SECTIONS[s.section]);
 $('progress').style.width=(clinic?Math.min(100,s.d/96*100):mileage(s.d)/survey().length*100)+'%'
 }
 ui('score',(isRace()&&s.streak?'连门 ×'+s.streak+'　':'')+(s.points+s.chain).toLocaleString('en-US'));ui('gateLabel',adventure?'弧门':clinic?'落稳':'旗门');ui('gate',adventure?s.bends:clinic?s.rampLands:s.pass+' / '+(gates.length-gateOffset));ui('switches',s.turns);
-ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?'反脚':'平板'):(s.edge*leadSign*(s.stance%2?-1:1)<0?'前刃 ':'后刃 ')+Math.round(abs(s.edge)*63)+'°');ui('move',s.fall?'恢复中':s.beats>=3&&s.t-s.beatAt<.76?ridingCue(s,u)||s.tactic:s.tactic);
+ui('edgeRead',s.fall?'失衡':s.air?'腾空':s.ice?'冰面':abs(s.edge)<.12?(s.stance%2?alpineMode?'倒滑':'反脚':alpineMode?'平行':'平板'):edgeCaption(s));ui('move',s.fall?'恢复中':s.beats>=3&&s.t-s.beatAt<.76?ridingCue(s,u)||s.tactic:s.tactic);
 let danger=s.fall||s.impact||s.warning||s.delay||(s.air&&abs(s.angle)>35);
 $('run').classList.toggle('quietGlide',!!(adventure&&quietSlope(s.d)&&!danger&&!s.stop&&!s.air));
 vis('panic',danger&&(!s.air||s.impact||s.warning));vis('call',s.tipT>0&&!danger&&!s.air&&!(adventure&&(quietSlope(s.d)||s.rockD||s.rescueReady)));
@@ -8932,7 +9226,7 @@ function openBook(index=0){
 const dlg=$('journeyDesk'),book=fieldBook(index);
 const marks=book.cards.map(({id,name,own,detail,kit},j)=>{
 const badge=artSVG('0 0 24 24','<path d="M'+trailSeals[id]+'"/>');
-return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(byCode.get(kit),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
+return '<div class="imprint'+(own?' found':'')+(kit?' award':'')+'"><small>'+(own?'✓':'◇')+'　'+(detail?'':('0'+(8*(index%3)+j+1)).slice(-2))+'</small>'+(kit?kitArt(localItem(byCode.get(kit)),'medal'):'')+(detail?'<em>'+detail+'</em>':badge)+'<b>'+name+'</b></div>'
 });
 dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　冒险模式</button>'+
 '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
@@ -9063,12 +9357,12 @@ const records=openStations().filter(i=>save.stars[i]||save.times[i+'-race-0']||s
 const best=save.times[i+'-race-0'],prior=save.priorTimes?.[i+'-race-0'];
 return '<div>'+courseArt(i)+'<strong>'+MAPS[i].name+'</strong><span>'+starsFor(i)+'</span><b>'+(best?strtime(best):prior?'旧版 '+strtime(prior):'未完赛')+'</b></div>'
 }).join('');
-panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · 单板　LV. '+level()+'　'+(max?'MAX':xpText())+'</small>'+
+panel('滑手档案','<div class="riderCard">'+helmetArt(save.worn,save.lensID)+'<div><b>'+safeName(save.nick)+'</b><small>'+(save.avatar==='woman'?'女滑手':'男滑手')+' · '+sportName(save.sport)+'　LV. '+level()+'　'+(max?'MAX':xpText())+'</small>'+
 '<div class="meter"><em style="width:'+(max?100:xpPercent())+'%"></em></div></div><strong>'+grade()+'<small>雪峰分 '+save.summit+' · '+save.rankedWins+' 胜</small></strong></div>'+
 '<div class="rankTrail">'+track+'</div><div class="passStats">'+
 [['累计雪时',snowTime()],['累计里程',odometer()],['完赛',save.runs],...['刻滑','换刃','压转','落地','旗门'].map((n,i)=>[n,save.skill[i]])].map(([n,v])=>'<div>'+n+'<b>'+v+'</b></div>').join('')+'</div>'+
 '<div class="recordTitle">生涯 '+stars+' ★　/　竞速最佳成绩</div><div class="records">'+records+'</div>'+
-'<small class="localHint">'+(stored?'进度保存在当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
+'<small class="localHint">'+(stored?'单双板成绩分开记录，雪币共用 · 存于当前浏览器':'本机存储不可用，关闭后进度将丢失')+'</small>','profilePage')
 }
 function applySettings(){
 showSound();
@@ -9510,19 +9804,26 @@ const savedLook=p=>Object.fromEntries([...slotKeys,'hair'].map(k=>[k,p[k]||0]));
 const firstLook=code=>({worn:0,legs:0,board:0,helm:0,lensID:0,hair:code==='woman'?1:0});
 const deckNames=['全能板','刻滑板','平花板'];
 function applyKit(data){
-boardID=baseBoard(data.board);leadSign=data.lead==='left'?-1:1;switchBody(data.avatar,data.hair);changeSuit(data.worn,data.legs,data.board,data.helm,data.lensID);drawNow=true
+alpineMode=data.sport==='ski';selectRack(data.sport);
+boardID=baseBoard(data.board);leadSign=!alpineMode&&data.lead==='left'?-1:1;switchBody(data.avatar,data.hair);changeSuit(data.worn,data.legs,data.board,data.helm,data.lensID);drawNow=true
 }
 function navTo(dest){
 screenMode=dest;spinPreview=0;spinPointer=null;drawNow=true;
 document.body.classList.toggle('fitting',dest==='fit');document.body.classList.toggle('inHub',dest==='home');
 if(dest==='home'){
 gameLook();
+all('[data-ride]',b=>{
+const on=b.dataset.ride===save.sport;
+b.setAttribute('aria-pressed',String(on));
+b.querySelector('small').textContent=on?'Lv.'+level():save.reserve?'Lv.'+level(save.reserve.xp||0):'首滑';
+b.title=on?'当前项目':'切换至'+sportName(b.dataset.ride)+' · 等级和成绩独立'
+});
 $('classroom').classList.toggle('recommended',!save.schoolDone&&(!save.runs||save.checkpoint>0));
 ui('classroomName',save.checkpoint?(save.firstSlide?'继续首滑':'继续练习'):'新手课');
 ui('hubCoins',save.coins.toLocaleString('zh-CN'));ui('nickname',save.nick);ui('plazaGrade',grade()+' · '+save.summit+' 分');ui('medal','Lv.'+level());ui('experience',level()===50?'MAX':xpText());
 ui('hubRecord','雪时 '+snowTime()+'　·　'+odometer());
 $('levelProgress').style.width=(level()===50?100:xpPercent())+'%';
-$('locker').title=(save.avatar==='woman'?'女滑手':'男滑手')+' · '+(leadSign===1?'右脚':'左脚')+'在前 · '+deckNames[baseBoard(save.board)];
+$('locker').title=(save.avatar==='woman'?'女滑手':'男滑手')+' · '+(alpineMode?'双板 · '+skiTypes[skiShape(save.board)]:(leadSign===1?'右脚':'左脚')+'在前 · '+deckNames[baseBoard(save.board)]);
 }
 heads()
 }
@@ -9550,15 +9851,16 @@ vis('editRider',save.joined);vis('toRack',save.joined&&!n);
 vis('fitTabs',!checking);vis('quickFit',!save.joined&&!n&&!checking);
 vis('riderIdentity',locked);vis('riderChoices',!locked);vis('riderOptions',!checking);
 $('alias').disabled=locked;
-all('[data-avatar],[data-sport="snowboard"]',b=>b.disabled=locked);
+all('[data-avatar],[data-sport]',b=>b.disabled=locked);
 if(locked){
 const identity=identityReview||save;
 ui('idName',identity.nick);
 ui('idGender',identity.avatar==='woman'?'女滑手':'男滑手');
-ui('idLead',preview.lead==='left'?'左脚在前':'右脚在前');
+ui('idSport',sportName(preview.sport));
+ui('idLead',preview.sport==='ski'?'平行站姿':preview.lead==='left'?'左脚在前':'右脚在前');
 vis('idLead',checking)
 }
-ui('lockNote',save.joined?'昵称、性别和滑雪项目已锁定':'创建后，昵称、性别和滑雪项目不可更改');
+ui('lockNote',save.joined?'返回大厅可切换单双板，等级和成绩分开记录':'昵称、性别创建后固定，可在大厅切换单双板');
 ui('priorTab',checking?'返回修改':'上一步');
 $('fitTabs').firstElementChild.textContent=save.joined?'资料':'角色';
 if(n>0)chooseCategory(n===2?3:-1);
@@ -9576,7 +9878,7 @@ matchType='school';setMap(1);play()
 function missingRiderField(){
 if(!$('alias').value.trim())return '请输入昵称';
 if(!preview.avatar)return '请选择性别';
-if(preview.sport!=='snowboard')return '双板敬请期待';
+if(preview.sport==='ski')return '';
 return preview.lead?'':'请选择站姿'
 }
 function kitActions(){
@@ -9589,21 +9891,37 @@ ui('apply',locked?'有 '+locked+' 件未解锁':missing||action)
 }
 function showKit(){
 function check(b,v){b.classList.toggle('chosen',v);b.setAttribute('aria-pressed',String(v))}
+const ski=preview.sport==='ski';selectRack(preview.sport);
+vis('stanceHead',!ski);vis('stance',!ski);vis('skiStarter',ski);
+ui('editRider',ski?'滑手资料':'资料与站姿');
+all('[data-sport]',b=>check(b,preview.sport===b.dataset.sport));
 all('[data-avatar]',b=>check(b,preview.avatar===b.dataset.avatar));
 all('[data-foot]',b=>check(b,preview.lead===b.dataset.foot));
 ui('stanceNote',!preview.lead?'哪只脚在前？':preview.lead==='left'?'左转 · 后刃左手　右转 · 前刃右手':'左转 · 前刃左手　右转 · 后刃右手');
 kitActions();
-ui('fitType',identityReview?'WHITE ARC　/　RIDER ID':save.joined?'单板　/　'+allStars()+' ★':'WHITE ARC　/　0'+(kitTab+1)+' OF 03');
+ui('fitType',identityReview?'WHITE ARC　/　RIDER ID':save.joined?sportName(save.sport)+'　/　'+allStars()+' ★':'WHITE ARC　/　0'+(kitTab+1)+' OF 03');
 if(kitTab)renderRack();
 applyKit(preview)
 }
 function saveOutfit(draft){
 const look=savedLook(draft);
-Object.assign(save,look,{looks:{...save.looks,[save.avatar]:look},lead:draft.lead});
+Object.assign(save,look,{looks:{...save.looks,[save.avatar]:look},lead:draft.lead||'left'});
 commit()
 }
 function initPlayer(){
 initInventory();initRack();initShop();
+all('[data-sport]',b=>b.onclick=()=>{
+if(save.joined||identityReview||!preview||kitTab||b.dataset.sport===preview.sport)return;
+preview.sport=b.dataset.sport;preview.board=0;spinPreview=0;showKit()
+});
+all('[data-ride]',b=>b.onclick=()=>{
+if(screenMode!=='home'||mode!=='ready'||panelOpen||multi.room||b.dataset.ride===save.sport)return;
+const first=!inactiveRide();flushSnow();
+if(!changeDiscipline(b.dataset.ride)){panel('切换未保存','存储空间不足，已保留当前项目。');return}
+matchType='free';practiceDrill=pausedPose=null;coach.index=0;clip=[];clipHead=0;settled=null;
+setMap(1);applyKit(save);navTo('home');
+if(first)startSchool()
+});
 all('#gender button',b=>{
 b.insertAdjacentHTML('afterbegin',b.dataset.avatar==='woman'?helmetArt(3,3):helmetArt(2,0));
 b.onclick=()=>{
@@ -9624,7 +9942,7 @@ openStep(0,true)
 };
 $('build').onsubmit=e=>{
 e.preventDefault();
-if(screenMode!=='fit'||!preview?.lead||!preview.avatar||lockedParts(preview).length)return;
+if(screenMode!=='fit'||!preview||preview.sport!=='ski'&&!preview.lead||!preview.avatar||lockedParts(preview).length)return;
 const first=!save.joined;
 if(first){
 if(!identityReview){openStep(kitTab===2?0:kitTab+1,kitTab===2);return}
@@ -9696,6 +10014,9 @@ if(id>=5)body+=path(id%2?'M14 41L46 44V50L14 47ZM54 44L86 41V47L54 50Z':'M10 52H
 body+=line('M34 7V14M66 7V14M50 12V25M31 24L40 17M69 24L60 17M28 13L23 63M72 13L77 63',shadow+'bd',1.8);
 body+=path('M23 28L40 29L38 43L22 41ZM60 29L77 28L78 41L62 43Z',shadow+'4d')+line('M24 30L39 31M61 31L76 30M44 10H54',white+'99',1.3);
 body+=line('M21 60L31 57L40 59M79 60L69 57L60 59',shadow+'63',1.2);
+}else if(item.sport==='ski'){
+const pair=[-10,10].map(d=>'<g transform="translate(0 '+d+')">'+path('M4 34Q46 37 91 33Q104 34 96 45L89 46Q50 43 4 46Q0 41 4 34Z',color,'stroke="#d9f8ff" stroke-width="1.6"')+path('M8 35L27 36L21 44H8ZM69 35L83 34L75 45H61Z',accent)+path('M36 34H43V46H36ZM51 34H58V46H51Z',ink)+line('M36 40H59',white,2)+'</g>').join('');
+return artSVG('0 0 100 80','<g transform="rotate(-32 50 40)">'+pair+'</g>','kitArt')
 }else if(col===2){
 shape='M10 29Q50 33 90 29C103 29 103 51 90 51Q50 47 10 51C-3 51 -3 29 10 29Z';
 body+=path('M-6 26H14L5 56H-6ZM38 54L51 26H61L48 54ZM68 54L81 26H86L73 54ZM76 54L89 26H98L85 54Z',trim);
@@ -9748,13 +10069,14 @@ e.preventDefault();turnRack(e.code==='ArrowLeft'||e.code==='PageUp'?-1:1)
 }
 }
 function pieceType(g){
-return g.col===0?jacketCuts[jacketDesigns[g.id][0]]:g.col===2?deckNames[baseBoard(g.id)]:g.type
+return g.col===0?jacketCuts[jacketDesigns[g.id][0]]:g.sport==='ski'?skiTypes[skiShape(g.id)]:g.col===2?deckNames[baseBoard(g.id)]:g.type
 }
 function renderRack(){
 const {category,page,focus}=rack;
 const items=rackContents(category),pages=Math.ceil(items.length/rackSize);
 ui('fitTitle',save.joined?'装备箱':kitTab===1?'选择穿搭':'选择装饰');
-ui('fitType','单板　/　LV.'+level()+'　/　'+(preview.lead==='left'?'左脚':'右脚')+'在前');
+$('rackTabs').querySelector('[data-col="2"]').textContent=gearTypes[2];
+ui('fitType',preview.sport==='ski'?'双板　/　LV.'+level()+'　/　平行站姿':'单板　/　LV.'+level()+'　/　'+(preview.lead==='left'?'左脚':'右脚')+'在前');
 vis('swapShop',save.joined);
 ui('collectionCount','已拥有　'+items.length+' 件');
 ui('gearIndex',String(page+1).padStart(2,'0')+' / '+String(pages).padStart(2,'0'));
@@ -9778,9 +10100,9 @@ b.classList.toggle('examined',focus?.key===field&&+idx===focus.id)
 all('#wornSlots button',b=>{
 const col=+b.dataset.col,key=slotKeys[col],g=getPiece(key,preview[key]);
 b.hidden=(col>=5)!==(category>=5||focus?.col>=5);
-if(b.dataset.id!==String(preview[key])){
+if(b.dataset.id!==rackSport+preview[key]){
 b.innerHTML=g&&hasGear(g)?kitArt(g,true):['护具','飘带','盔套'][col-5]||'';
-b.dataset.id=preview[key];
+b.dataset.id=rackSport+preview[key];
 b.setAttribute('aria-label',g?g.type+' · '+g.name:b.textContent)
 }
 b.setAttribute('aria-pressed',String(focus?.col===col))
@@ -9795,9 +10117,9 @@ ui('gearName',category===6?'饰品':'护具');ui('gearNote','尚未获得');
 vis('trySet',false);return
 }
 const wearing=preview[focus.key]===focus.id;
-ui('gearName',focus.name+'　'+pieceType(focus));
+ui('gearName',focus.name===pieceType(focus)?focus.name:focus.name+'　'+pieceType(focus));
 const state=!wearing?'已拥有':originalLook(preview.avatar)[focus.key]===focus.id?'已装备':'待保存';
-ui('gearNote',focus.col===2?['均衡回弹','转向更快','滞空更久'][baseBoard(focus.id)]+' · 竞速统一性能':
+ui('gearNote',focus.sport==='ski'?'含固定器、雪靴和雪杖 · 同档同速':focus.col===2?['均衡回弹','转向更快','滞空更久'][baseBoard(focus.id)]+' · 竞速统一性能':
 focus.col>=5?state+' · 仅改变外观':focus.series+'系列　/　'+state);
 vis('trySet',!wearing||focus.col>=5||!!ownedSet(focus));
 ui('trySet',!wearing?'穿戴':focus.col<5?'穿戴整套':'卸下')
@@ -9875,6 +10197,10 @@ const featureOrder=['worn-10','cover-2','board-7','pad-3','worn-16','ribbon-2','
 const coinMark='<i class="snowCoin"></i>';
 function openShop(category=-1){
 if(!save.joined||screenMode==='shop')return;
+shopSections[3]=gearTypes[2];
+const tab=$('shopCats').querySelector('[data-shop-col="2"]');
+tab.lastChild.textContent=gearTypes[2];
+tab.querySelector('path').setAttribute('d',alpineMode?'M2 16 16 2l2 2L4 18Zm5 4L21 6l2 2L9 22Z':shopIcons[3]);
 const from=screenMode,base={...(from==='fit'?preview:save)};
 storefront={from,base,look:{...base},angle:spinPreview,zoom:false,category,rewards:false};
 navTo('shop');
@@ -10012,7 +10338,7 @@ $('shopSale').onclick=()=>fillShelf(storefront.category,false);
 $('shopRewards').onclick=()=>fillShelf(storefront.category,true);
 all('#shopCats button',b=>b.onclick=()=>fillShelf(+b.dataset.shopCol,storefront.rewards));
 $('shopRail').onclick=e=>{
-const b=e.target.closest('[data-code]');if(b)tryGoods(byCode.get(b.dataset.code))
+const b=e.target.closest('[data-code]');if(b)tryGoods(storefront.items.find(g=>g.code===b.dataset.code))
 };
 $('shopRail').onwheel=e=>{
 if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('shopRail').scrollLeft+=e.deltaY}
@@ -10153,7 +10479,8 @@ const factor=s.zoom?[1.78,1.55,1.26,2.55,2.65,1.95,1.86,2.32][col]:1;
 const aim=s.zoom?focus:.91,ppm=Math.min(unit*factor,col===2?rect.width/1.67:Infinity);
 camera.position.set(0,aim+(s.zoom&&col===2?4.4:.74),5);camera.lookAt(0,aim,0);
 camera.left=-x/ppm;camera.right=(w-x)/ppm;camera.top=y/ppm;camera.bottom=-(h-y)/ppm;camera.updateProjectionMatrix();
-body.geometry=riderGeo;body.scale.x=leadSign;body.rotation.y=2.29*leadSign+spinPreview;
+body.geometry=riderGeo;body.scale.x=leadSign;body.rotation.y=(alpineMode?2.68:2.29*leadSign)+spinPreview;
+fitSkis(body,alpineMode?poseSkier(state,true,xyz,clrs):null,s.look.board);
 rideMat.uniforms.lumi.value=1.12;
 dressExtras(body,s.look,xyz,1,0);
 if(!s.zoom){renderer.render(world,camera);return}
@@ -10299,7 +10626,7 @@ const multi={key:null,room:null,round:0,view:'',timer:0,rev:0,sending:false,stam
 const isRace=()=>matchType==='race'||matchType==='lan';
 const online=()=>matchType==='lan';
 const safeName=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const netProfile=()=>({riderLevel:level(),legacyTracks:save.legacyTracks,nick:save.nick,worn:save.worn,legs:save.legs,board:save.board,helm:save.helm,lensID:save.lensID,lead:save.lead,avatar:save.avatar,hair:save.hair,pad:save.pad,ribbon:save.ribbon,cover:save.cover,feel:save.feel});
+const netProfile=()=>({sport:save.sport,riderLevel:level(),legacyTracks:save.legacyTracks,nick:save.nick,worn:save.worn,legs:save.legs,board:save.board,helm:save.helm,lensID:save.lensID,lead:save.lead,avatar:save.avatar,hair:save.hair,pad:save.pad,ribbon:save.ribbon,cover:save.cover,feel:save.feel});
 const seatColors=['#fd9151','#69dcff','#ed94dc','#ffe386','#94f8c4','#beabff'];
 const isHost=r=>r.me===r.host;
 const badge=(locked)=>locked?'密码房':'公开房';

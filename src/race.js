@@ -342,6 +342,10 @@ function moveRivals(s){
   root.rotation.x=Math.atan(slopeAt(op.d));body.rotation.order='YXZ';body.rotation.y=-op.y-(op.angle||0)-(op.slip||0);
   let leanEdge=op.e*(op.lead||1),a=leanEdge>.37?0:leanEdge<-.37?2:1;
   body.geometry=op.id?remotePose(op,a):botGeos[op.air>.045?3:a];
+  if(op.sport==='ski'||body.userData.skier){
+   body.userData.skier=op.sport==='ski';
+   fitSkis(body,body.userData.skier?body.geometry.userData.skiParts:null,op.board)
+  }
   if(op.id||body.children?.length)dressExtras(body,op,body.geometry.attributes.position.array,1/14000,op.speed);
   body.rotation.z=op.fall?(op.down||1)*Math.min(1,op.fall*2.5)*.9:-(op.e+(a-1)*.5*(op.lead||1))*.32;
   if(op.somersault)invertBody(body,flipAngle({air:op.remaining,somersault:op.somersault,flipAt:op.flipAt}),op.y);
@@ -356,10 +360,20 @@ function moveRivals(s){
 const remoteGeos=new Map();
 function remotePose(op,a){
  const index=op.fall?16:op.air>.05?11:Math.abs(op.press)>.4?(op.press>0?13:14):op.tuck>.6?9:[2,4,6][a];
- const female=op.avatar==='woman',id=index+'-'+female+'-'+op.hair;
+ const female=op.avatar==='woman',ski=op.sport==='ski',id=index+'-'+female+'-'+op.hair+'-'+ski;
  if(!remoteGeos.has(id)){
-  const frame=keyframes[index],g=new T.BufferGeometry();
-  g.setAttribute('position',new T.BufferAttribute(female?frame.alternate:frame.original,3));
+  const frame=keyframes[ski?4:index],g=new T.BufferGeometry();
+  let vertices=female?frame.alternate:frame.original;
+  if(ski){
+   // Cache one forward-facing pose per input class, just like the snowboard
+   // frames. Remote geometry stays in the packed units of the rival shader.
+   const points=new Float32Array(count*3);
+   const sample={t:0,d:10,stance:0,edge:index===2?.68:index===6?-.68:0,air:index===11?.5:0,airtime:1,
+    fall:index===16,tuck:index===9?1:0,press:index===13?1:index===14?-1:0,speed:14};
+   g.userData.skiParts=poseSkier(sample,false,points,new Uint8Array(count*3),female);
+   vertices=Int16Array.from(points,v=>Math.round(v*14000))
+  }
+  g.setAttribute('position',new T.BufferAttribute(vertices,3));
   g.setAttribute('shade',new T.BufferAttribute(frame.c,3,true));g.setAttribute('regionID',regionID).setAttribute('restPose',riderGeo.attributes.restPose);
   g.setIndex(riderGeo.index);g.setDrawRange(0,op.hair?idxN:hairLimit);
   remoteGeos.set(id,g)

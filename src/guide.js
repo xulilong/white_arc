@@ -57,7 +57,15 @@ let spinTarget=1;
 const bigDrill=i=>i===9||i===8&&spinTarget>1.5;
 const nextSpin=n=>n>=2?3:n+.5;
 const spinKeys=n=>({.5:'空格 E',1:'空格 C',1.5:'空格 Shift E',2:'空格 Shift C',3:'空格 Shift C E'})[n].split(' ');
-const drillName=i=>i===8?'跳台转体 '+spinTarget*360+'°':drills[i].title;
+// All lessons use the same recorded inputs and pass conditions as live runs.
+const skiTopics=[
+ ['平行弯','平行转弯 · 换外板'],['冲刺','压弯蓄能冲刺'],['制动','横滑与犁式制动'],
+ ['压转','双板板头压转'],['起跳','双板弹跳'],['转体','转体 360° · 交叉抓板'],
+ ['防摔','回正再入弯'],['镜头','切换视角'],['跳台','跳台转体'],['空翻','大跳台后空翻'],
+ ['换刃','平行换刃'],['短弯','点杖小回转']
+];
+const drillTab=i=>alpineMode?skiTopics[i][0]:drills[i].tab;
+const drillName=i=>i===8?'跳台转体 '+spinTarget*360+'°':alpineMode?skiTopics[i][1]:drills[i].title;
 const nextGoal=s=>s.practiceIndex===8&&s.practiceTurns<3?'挑战 '+nextSpin(s.practiceTurns)*360+'°':s.practiceIndex===drills.length-1?'回到首招':'下一招';
 function placeDrill(s,index){
  s.d=5;s.x=centerAt(5)+(index===0?4:index===1?-4:0);
@@ -232,6 +240,22 @@ const cues={
  recover:['','松开按键，等滑手站稳',''],
  retry:['','这次没转够，准备再试','']
 };
+// Override only the instruction. The input chords still reflect manual edge,
+// stick or keyboard mode, including the selected rotation at a jump.
+const parallelCues={
+ left:'左推 1 秒，右腿承重',right:'向右推，左腿承重',
+ switchR:'推过中线，换左腿压弯',switchL:'推过中线，换右腿压弯',
+ release:'松手回中，双板平行',charge:'横推压弯，积攒能量',
+ rollL:'左推半杆，右腿承重',rollR:'过中线，换左腿承重',rollBack:'左推半杆，换回右腿',
+ skidL:'左下拉，双板横向搓雪',brushL:'左下拉，点杖带短弯',brushR:'右下拉，换边搓雪',brushBack:'再向左下，保持节奏'
+};
+const skiCues={
+ start:['上推摇杆，蹬杖出发','按住 W，蹬杖出发'],brake:['下拉到底，犁式刹停','按住 S，犁式刹停'],
+ center:['回中，等双板顺坡','松开方向键，双板回正'],
+ nose:['上滑压双板头 0.4 秒','压双板头 0.4 秒'],letGo:['转到倒滑时松手','转到倒滑时全松'],
+ land:['回中，并板落地','松方向键，并板落地'],grab:['空中按住，交叉抓板','松开起跳键，按 G 抓板'],
+ ungrab:['落地前松开，双板回正','落地前松 G，双板回正']
+};
 function describeCue(id,touch=touchUI,index){
  if(index===8&&id==='kicker'){
   const buttons=touch?['跳']:spinKeys(spinTarget);
@@ -245,11 +269,11 @@ function describeCue(id,touch=touchUI,index){
  const [pad,gesture,keys,action]=cues[id];
  if(touch&&!save.manualEdge&&stickCues[id]){
   const [button,label]=stickCues[id];
-  return {id,buttons:[button],label}
+  return {id,buttons:[button],label:alpineMode?parallelCues[id]||label:label}
  }
  const buttons=(touch?pad:keys).split(' ').filter(Boolean);
  if(!touch&&id==='fire'&&index===5)buttons.push('C');
- return {id,buttons,label:touch?gesture:action||gesture}
+ return {id,buttons,label:alpineMode&&skiCues[id]?skiCues[id][touch?0:1]:touch?gesture:action||gesture}
 }
 function liveCoach(s){
  const school=matchType==='school',p=practiceDrill;
@@ -267,11 +291,11 @@ function liveCoach(s){
   if(g.lip){
    if(s.stop)return show('start',0,touchUI?'上推摇杆，滑向跳台':'按 W，滑向跳台');
    if(g.landed)return show('land',1,'落地成功，稳稳滑出');
-   if(s.air)return s.airtime-s.air<.36?show('fire',.75,'飞出跳台 · 现在松手'):show('land',.9,'方向回中，准备落地');
+   if(s.air)return s.airtime-s.air<.36?show('fire',.75,'飞出跳台 · 现在松手'):show('land',.9,alpineMode?'双板平行，准备落地':'方向回中，准备落地');
    return show('hold',s.charging/.6*.5,s.charging?'按住别松，等雪板飞出台沿':'按住蓄力，滑上跳台')
   }
   if(s.stop||!g.part)return show('start',s.stop?0:s.d/2,
-   g.part?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
+   g.part||alpineMode?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
   if(g.part===3)return show('brake',1-s.speed/7.5);
   const dir=g.side?-g.side:s.arcSide||-1;
   const id=g.side?dir<0?'switchL':'switchR':dir<0?'left':'right';
@@ -372,12 +396,12 @@ function showChapter(index){
  const d=drills[index];
  coach.index=index;coach.angle=0;coach.time=0;coach.step=-1;coach.clip=demoClip(index,coach.touch&&!save.swap);
  clearParticles();coach.dirty=true;
- ui('coachNumber',String(index+1).padStart(2,'0')+' / '+String(drills.length).padStart(2,'0'));ui('coachTitle',index===8?'跳台':d.title);
+ ui('coachNumber',String(index+1).padStart(2,'0')+' / '+String(drills.length).padStart(2,'0'));ui('coachTitle',index===8?'跳台':drillName(index));
  vis('spinPick',index===8);vis('coachNumber',index!==8);
  all('#spinPick button',(b,j)=>b.setAttribute('aria-pressed',String(spinTurns[j+1]===spinTarget)));
  vis('airHelp',[4,5,8,9].includes(index));
  ui('coachAction',coach.live&&sameDrill(state,index)?'接着练':coach.live||coach.origin==='ready'?'跟着练':'继续滑行');
- for(const [i,b] of Array.from($('coachTabs').children).entries())b.setAttribute('aria-pressed',String(i===index));
+ for(const [i,b] of Array.from($('coachTabs').children).entries()){b.setAttribute('aria-pressed',String(i===index));b.lastChild.textContent=drillTab(i)}
  setGuideDevice(coach.touch);
  setDemoPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);
  if(!coach.playing)coach.time=d.steps[1][0]*.72
@@ -508,7 +532,7 @@ function initGuide(){
  card.onclose=()=>setDemoPlaying(coach.wasPlaying);
  $('airClose').onclick=()=>card.close();
  const menu=$('coachLibrary');
- $('coachTabs').innerHTML=drills.map(d=>'<button><svg aria-hidden="true" viewBox="0 0 32 32"><path d="'+d.icon+'"/></svg>'+d.tab+'</button>').join('');
+ $('coachTabs').innerHTML=drills.map((d,i)=>'<button><svg aria-hidden="true" viewBox="0 0 32 32"><path d="'+d.icon+'"/></svg>'+drillTab(i)+'</button>').join('');
  Array.from($('coachTabs').children).forEach((b,i)=>b.onclick=()=>{menu.close();showChapter(i)});
  $('coachList').onclick=()=>{menu.showModal();$('coachTabs').children[coach.index].focus()};
  $('coachClose').onclick=()=>menu.close();
@@ -534,7 +558,7 @@ function guideReadout(s,index){
   case 0:return s.burst?['回弹','出弯加速']:[deg(s.edge*63),'立刃角度'];
   case 1:return s.boosts?[Math.round(s.speed*3.6)+' km/h',s.boost?'冲刺中':'滑出速度']:[s.energy+' / 100','冲刺能量'];
   case 2:return [Math.round(s.speed*3.6),'KM/H'];
-  case 3:return [deg(s.yawSpin/rad),'平花压转'];
+  case 3:return [deg(s.yawSpin/rad),drillName(3)];
   case 4:return s.t<1.4?[Math.round(s.charging/.6*100)+'%','起跳蓄力']:[s.loft.toFixed(2)+' m','腾空高度'];
   case 5:return [deg(s.yawSpin/rad),'空中转体'];
   case 6:return [deg(s.slip/rad),'横滑角度'];

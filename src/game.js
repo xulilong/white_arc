@@ -1,3 +1,5 @@
+const sportKeys=('sport checkpoint schoolDone firstSlide firstRight lead board looks worn legs helm lensID hair pad ribbon cover xp remainder runs stars snowTicks legacyTracks total skill times records splits priorTimes priorRecords priorSplits raceDone latestRace rankedLog rankedWins rankedRaces summit meterRound bestAdventure snowWeek stamps discoveries expedition').split(' ');
+const rideSnapshot=data=>Object.fromEntries(sportKeys.filter(k=>Object.prototype.hasOwnProperty.call(data,k)).map(k=>[k,data[k]]));
 const STORE='whitearc-save-1';
 let save={splits:{},checkpoint:0,schoolVersion:0,schoolDone:false,pad:0,ribbon:0,cover:0,avatar:null,looks:{},helm:0,lensID:0,hair:0,joined:false,lead:'right',legs:0,nick:'初雪滑手',items:[],xp:0,runs:0,stars:MAPS.map(()=>0),snowTicks:0,legacyTracks:false,surfaceVersion:1,records:{},worn:0,board:0,times:{},total:0,skill:[0,0,0,0,0],audio:true,feel:1,detail:'auto',swap:false,buttons:1,manualEdge:false};
 let stored=true;
@@ -31,14 +33,52 @@ if(save.schoolVersion!==2&&save.checkpoint>=4)save.checkpoint++;
 save.schoolVersion=2;
 if(save.checkpoint)save.firstSlide=save.checkpoint<firstMoves.length;
 if(!['man','woman'].includes(save.avatar))save.joined=false;
-// Existing characters predate the discipline selector. Equipment IDs stay independent.
-save.sport='snowboard';
+save.sport=save.sport==='ski'?'ski':'snowboard';
+// Keep the active discipline in the original flat save, so old saves and
+// every scoring path use the same fields. Only the inactive career is nested.
+// Identity, preferences, wallet and ownership stay on the account.
+const sportName=code=>code==='ski'?'双板':'单板';
+function inactiveRide(){
+ const p=save.reserve;
+ return p&&p.sport===(save.sport==='ski'?'snowboard':'ski')&&Array.isArray(p.stars)&&p.stars.length>=3?rideSnapshot(p):null
+}
+function lessonNames(){
+ const ski=save.sport==='ski';
+ firstMoves.splice(0,5,...(ski?['蹬杖','平行弯','换外板','制动','跳台']:['起滑','转弯','换刃','刹停','跳台']));
+ lessons.splice(0,8,...firstMoves,ski?'压转':'平花','起跳','冲刺')
+}
+lessonNames();
+function changeDiscipline(next){
+ if(!save.joined||!['snowboard','ski'].includes(next)||next===save.sport)return false;
+ const prior=rideSnapshot(save),reserve=inactiveRide(),ticks=unflushedTicks;
+ const fresh={sport:next,xp:0,total:0,snowTicks:0,runs:0,checkpoint:0,schoolDone:false,firstSlide:true,
+  lead:'left',board:0,stars:MAPS.map(()=>0),times:{},records:{},splits:{},skill:[0,0,0,0,0],legacyTracks:false,
+  rankedLog:[],rankedWins:0,rankedRaces:0,summit:0,looks:{}};
+ // A new career can start in the rider's current outerwear.
+ for(const k of ['worn','legs','helm','lensID','hair','pad','ribbon','cover'])fresh[k]=save[k];
+ const incoming={...fresh,...reserve};
+ incoming.stars=MAPS.map((_,i)=>(incoming.stars[i]||0)&7);
+ if(!Array.isArray(incoming.skill))incoming.skill=fresh.skill;
+ if(!Number.isInteger(incoming.checkpoint)||incoming.checkpoint<0||incoming.checkpoint>=lessons.length)incoming.checkpoint=0;
+ if(!Number.isSafeInteger(incoming.xp)||incoming.xp<0)incoming.xp=0;
+ normalizeGear(incoming);
+ function install(current,other){
+  for(const k of sportKeys)delete save[k];
+  Object.assign(save,current);if(other)save.reserve=other;else delete save.reserve
+ }
+ install(incoming,prior);
+ commit();
+ if(!stored){install(prior,reserve);unflushedTicks=ticks;return false}
+ runStartXP=save.xp;lessonNames();selectRack(save.sport);
+ return true
+}
 if(save.joined&&(typeof save.nick!=='string'||!save.nick.trim()))save.nick='初雪滑手';
 function createIdentity(identity){
- if(save.joined||!identity||identity.sport!=='snowboard'||!['man','woman'].includes(identity.avatar))return false;
+ if(save.joined||!identity||!['snowboard','ski'].includes(identity.sport)||!['man','woman'].includes(identity.avatar))return false;
  const nick=typeof identity.nick==='string'?identity.nick.trim():'';
  if(!nick||nick.length>12)return false;
  Object.assign(save,{joined:true,nick,avatar:identity.avatar,sport:identity.sport});
+ lessonNames();selectRack(save.sport);
  save.firstSlide=!save.checkpoint&&!save.schoolDone;
  return true
 }
@@ -180,6 +220,7 @@ const expeditionKit=[
  ['单局里程','远征背包',['pad-6'],1],
  ['集齐图鉴','探险家套装',['worn-31','legs-31','board-31','helm-31','lensID-31'],7]
 ];
+function rewardCode(c){return save.sport==='ski'?c.replace(/^board-/,'ski-'):c}
 function stampPass(s,earned){
  const p=save.expedition??={};
  p.tales=(p.tales|s.tales)&4095;
@@ -200,7 +241,7 @@ function stampPass(s,earned){
  const mask=fieldMask(),gates=[mask&1,mask&16,mask&32,p.slides>=10,p.chain>=3,p.distance>=10000,mask===0xffffff];
  for(const [i,[,,codes]] of expeditionKit.entries()){
   if(!gates[i])continue;
-  for(const code of codes)if(!save.owned.includes(code)){
+  for(const reward of codes){const code=rewardCode(reward);if(save.owned.includes(code))continue;
    save.owned.push(code);earned.push(code)
   }
  }
@@ -222,7 +263,7 @@ function trailAlbum(index){
  if(index===5){
   const progress=['飞越峡谷','甩开狼群','雪鹰带飞',(p.slides||0)+'/10 雪崩',(p.chain||0)+'/3 空翻',
    (Math.floor((p.distance||save.bestAdventure||0)/100)/10).toFixed(1)+'/10 km','集齐图鉴'];
-  const cards=expeditionKit.map(([,name,codes,id],i)=>({id,name,kit:codes[0],own:codes.every(code=>save.owned?.includes(code)),detail:progress[i]}));
+  const cards=expeditionKit.map(([,name,codes,id],i)=>({id,name,kit:codes[0],own:codes.every(code=>save.owned?.includes(rewardCode(code))),detail:progress[i]}));
   const total=cards.filter(q=>q.own).length;
   cards.push({name:'远征纪念',detail:total+' / 7',own:total===7,id:6});
   return {title:'远征装备',total,goal:7,cards,prize:total===7?'全部入箱':'达成后自动放入装备箱'}
@@ -248,7 +289,7 @@ function saveDiscoveries(s){
  const additions=logOrder.filter(i=>((bits^old)&surveyBit(i)));
  const number=logOrder.filter(i=>bits&surveyBit(i)).length;
  const earned=[];
- for(const [n,code] of trailPrizes){
+ for(const [n,code] of trailPrizes.map(([n,c])=>[n,rewardCode(c)])){
   if(number>=n&&!save.owned.includes(code)){save.owned.push(code);earned.push(code)}
  }
  return {additions,earned}
@@ -322,7 +363,7 @@ function awardJourney(s){
  const won=s.souvenirs&~(save.stamps||0);
  save.stamps=(save.stamps||0)|s.souvenirs;
  save.owned??=[];
- prizeCodes.forEach((code,i)=>{if(won&(1<<i)&&!save.owned.includes(code))save.owned.push(code)});
+ prizeCodes.forEach((reward,i)=>{const code=rewardCode(reward);if(won&(1<<i)&&!save.owned.includes(code))save.owned.push(code)});
  return won
 }
 let adventureChoice={};

@@ -172,6 +172,16 @@ function liveCoach(s){
   return cue
  };
  if(s.fall||s.blocked)return show('recover');
+ const g=s.firstSlide;
+ if(g){
+  if(g.part>=4)return null;
+  if(s.stop||!g.part)return show('start',s.stop?0:s.d/2,
+   g.part?'':touchUI?'上推摇杆，开始滑行':'按住 W 键，开始滑行');
+  if(g.part===3)return show('brake',1-s.speed/7.5);
+  const dir=g.side?-g.side:s.arcSide||-1;
+  const id=g.side?dir<0?'switchL':'switchR':dir<0?'left':'right';
+  return show(id,s.arcSide===dir?s.arcLen/4.4:0)
+ }
  if(s.stop)return show('start');
  if(!school&&s.t<p.retryUntil&&!s.charging&&!s.foot)return show('retry',0,p.retry);
  const carve=()=>{
@@ -326,7 +336,7 @@ function openGuide(){
  coach.focus=document.activeElement;coach.rate=1;ui('coachRate','1.0×');
  if(mode==='run')clearHeldTricks();
  let index=coach.index;
- if(mode!=='ready')index=matchType==='school'?([2,2,0,0,3,4,1][lesson]??0):state.practiceIndex??index;
+ if(mode!=='ready')index=matchType==='school'?((state.firstSlide?[2,0,0,2]:[2,2,0,0,3,4,1])[lesson]??0):state.practiceIndex??index;
  clearKeys();hideOpponents();mode='help';heads();
  ui('coachAction',coach.origin==='ready'?'上雪练习':'继续滑行');
  showChapter(index);$('coachTitle').focus({preventScroll:true})

@@ -1,7 +1,7 @@
 // Keep attachment points on the same material vertices through pose blends and LOD swaps.
 let pins=null;
 function bodyPins(){
- if(pins?.geometry===riderGeo)return pins;
+ if(pins?.gear===gearBytes)return pins;
  const p=keyframes[4].original;
  function pick(region,x,y,z){
   let best=Infinity,index=0;
@@ -12,19 +12,68 @@ function bodyPins(){
   }
   return index
  }
- pins={geometry:riderGeo,hip:[pick(1,.33,.84,.042),pick(1,.24,1.20,.04),pick(1,.25,.88,-.19),pick(1,.24,.88,.19)],
-  // Shell poles define up. Lens and rear strap centres follow the head turn.
-  head:[pick(4,-.0165,1.809,-.0814),pick(4,-.0031,1.544,-.0589),pick(8,-.069,1.644,-.232),pick(5,.043,1.687,.072)]};
+ // Region 8 stores the lens coordinates in the colour stream on every LOD.
+ // Find the actual rim, independent of the neutral pose, gaze and vertex order.
+ const lens=keyframes[4].c,head=[];
+ for(let i=0;i<count;i++){
+  if(gearBytes[i]!==8)continue;
+  const j=i*3,u=lens[j],v=lens[j+1];
+  // The fast-start model drops the two low colour bits.
+  if(Math.abs(u-127)<=3&&(!v||v>=252))head[v?0:1]=j;
+  if(v>=252&&(!u||u>=252))head[u?3:2]=j
+ }
+ pins={gear:gearBytes,head,hip:[pick(1,.33,.84,.042),pick(1,.24,1.20,.04),pick(1,.25,.88,-.19),pick(1,.24,.88,.19)]};
  return pins
 }
 const charmBall=new T.SphereGeometry(1,14,10),charmPeak=new T.ConeGeometry(1,2,12),charmCache=new Map(),clothMats=new Map();
+// A single fitted shell, open across the goggles, with a rolled edge and low nape.
+let hoodShell;
+function helmetCover(){
+ if(hoodShell)return hoodShell;
+ const positions=[],triangles=[],sides=48;
+ const rows=[[0,1],[.13,1],[.25,1],[.37,1],[.49,1],[.61,1],[.73,1],[.85,1],
+  [.91,1],[.93,.994],[.95,1.014],[.98,1.014],[1,1],[1,.94],[.98,.916]];
+ for(const [row,[t,r]] of rows.entries())for(let i=0;i<sides;i++){
+  const az=i*2*Math.PI/sides,front=Math.cos(az),side=Math.sin(az);
+  const rim=-.055+(.143-.017*side*side)*smooth(-.46,.1,front);
+  const polar=t*Math.acos((rim-.033)/.161),radius=r*Math.sin(polar);
+  positions.push(.008-.174*radius*front,.033+.161*r*Math.cos(polar),.151*radius*side);
+  if(row){
+   const a=(row-1)*sides+i,b=(row-1)*sides+(i+1)%sides;
+   if(row>1)triangles.push(a,a+sides,b);
+   triangles.push(b,a+sides,b+sides)
+  }
+ }
+ hoodShell=new T.BufferGeometry();
+ hoodShell.setAttribute('position',new T.BufferAttribute(new Float32Array(positions),3));
+ hoodShell.setIndex(triangles);hoodShell.computeVertexNormals();
+ return hoodShell
+}
+// Bake rigid components once. Ears, embroidery and shell then cost a single draw.
+function sewCover(root){
+ const pos=[],norm=[],index=[],dye=[];
+ for(const piece of root.children){
+  piece.updateMatrix();
+  const geo=piece.geometry.clone().applyMatrix4(piece.matrix),offset=pos.length/3;
+  const rgb=piece.material.uniforms.dye.value;
+  const {position,normal}=geo.attributes;
+  pos.push(...position.array);norm.push(...normal.array);
+  for(const i of geo.index.array)index.push(offset+i);
+  for(let i=0;i<position.count;i++)dye.push(rgb.x,rgb.y,rgb.z)
+ }
+ const geo=new T.BufferGeometry();
+ for(const [name,values] of [['position',pos],['normal',norm],['cloth',dye]])
+  geo.setAttribute(name,new T.BufferAttribute(new Float32Array(values),3));
+ geo.setIndex(index);
+ root.clear();root.add(new T.Mesh(geo,plushMat(null)))
+}
 function plushMat(color){
  if(!clothMats.has(color))clothMats.set(color,shader(`
-  varying vec3 n;
-  void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  `varying vec3 n;uniform vec3 dye;
+  varying vec3 n;varying vec3 pigment;${color?'uniform vec3 dye;':'attribute vec3 cloth;'}
+  void main(){pigment=${color?'dye':'cloth'};n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  `varying vec3 n;varying vec3 pigment;
   void main(){vec3 a=normalize(n);float l=.73+.32*dot(a,vec3(-.48,.76,.4));
-   gl_FragColor=vec4(dye*l+vec3(.09,.12,.17)*pow(1.-abs(a.z),3.),1.);}`,{dye:new V(...gearRGB(color))}));
+   gl_FragColor=vec4(pigment*l+vec3(.09,.12,.17)*pow(1.-abs(a.z),3.),1.);}`,color?{dye:new V(...gearRGB(color))}:{}));
  return clothMats.get(color)
 }
 function charm(g){
@@ -64,21 +113,28 @@ function charm(g){
   }
   part(penguin?'#ffa338':ink,.133,.095,0,.009,.006,.021)
  }else if(g.key==='cover'){
-  part(c,-.002,.046,0,.173,.129,.169);
-  part(c,.077,.004,0,.112,.128,.144);
+  part(c,0,0,0,1,1,1,0,helmetCover());
   if(g.id===5){
-   for(let i=0;i<4;i++)part(a,-.069+i*.073,.19-i*i*.006,0,.041,.055,.033,0,charmPeak).rotation.z=-i*.21
+   for(let i=0;i<4;i++){
+    const angle=-.48+i*.49;
+    part(a,.008+.174*Math.sin(angle),.033+.167*Math.cos(angle),0,.038,.052,.033,0,charmPeak).rotation.z=-angle
+   }
   }else for(const side of [-1,1]){
    const rabbit=g.id===2,cat=g.id===3||g.id===6,ear=g.id===4?a:c;
-   const h=rabbit?.125:g.id===6?.094:cat?.062:.057;
-   part(ear,.014,.146+(rabbit?.052:0),side*.105,.04,h,.05,side*(rabbit?.33:.24),cat?charmPeak:charmBall);
-   if(g.id!==4)part(a,-.02,.153+(rabbit?.052:0),side*.105,.012,h*.68,.026,side*.29,cat?charmPeak:charmBall)
+   const h=rabbit?.104:g.id===6?.065:cat?.053:.045,tilt=side*(rabbit?.34:cat?.19:.26);
+   const y=rabbit?.214:cat?.191:.166,z=side*(cat?.087:.1),geo=cat?charmPeak:charmBall;
+   part(ear,-.009,y,z,.04,h,cat?.06:.049,tilt,geo);
+   if(g.id!==4)part(a,cat?-.034:-.044,y-.004,z,.01,h*.7,cat?.036:.027,tilt,geo).rotation.z=cat?-.28:0
   }
   for(const side of [-1,1]){
-   if(g.id===4)part(ink,-.128,.108,side*.052,.021,.035,.04,side*.39);
-   part(g.id===4?'#ffffff':ink,-.149,.112,side*.05,.011,.016,.012)
+   const panda=g.id===4;
+   if(panda)part(ink,-.124,.12,side*.045,.017,.03,.033,side*.46).rotation.z=-.44;
+   if(g.id===6)part(a,-.141,.106,side*.021,.01,.014,.029,side*.32).rotation.z=-.28;
+   part(panda?'#0b1527':ink,panda?-.14:-.13,.126,side*.045,.009,.013,.01);
+   part('#ffffff',panda?-.148:-.138,.13,side*.045,.0035,.0035,.0035)
   }
-  part(g.id===3?a:ink,-.165,.093,0,.01,.009,.017)
+  part(g.id===3?a:ink,-.151,.106,0,.009,.008,.014);
+  sewCover(root)
  }else{
   // Each strip bends in its own local frame as the rider picks up speed.
   for(const side of [-1,1]){
@@ -97,6 +153,32 @@ function charm(g){
 }
 const pinA=new V(),pinB=new V(),pinC=new V(),pinD=new V(),pinX=new V(),pinY=new V(),pinZ=new V(),pinBasis=new T.Matrix4();
 const attachments=new WeakMap();
+function readPins(coords,scale,indices){
+ pinA.fromArray(coords,indices[0]).multiplyScalar(scale);pinB.fromArray(coords,indices[1]).multiplyScalar(scale);
+ pinC.fromArray(coords,indices[2]).multiplyScalar(scale);pinD.fromArray(coords,indices[3]).multiplyScalar(scale)
+}
+// Invert the four landmarks from the goggle surface in scripts/rider/rig.h.
+function headFrame(coords,scale){
+ readPins(coords,scale,bodyPins().head);
+ pinY.subVectors(pinA,pinB).multiplyScalar(1/.095);
+ pinZ.subVectors(pinC,pinD).multiplyScalar(1/(.29*Math.sin(1.19)));
+ pinX.addVectors(pinC,pinD).multiplyScalar(.5).sub(pinA).addScaledVector(pinY,.016)
+  .multiplyScalar(1/(.15*(1-Math.cos(1.19))));
+ pinA.addScaledVector(pinX,.161).addScaledVector(pinY,-.073);
+ pinBasis.makeBasis(pinX,pinY,pinZ).setPosition(pinA)
+}
+// A vertex blend between opposite stances can almost flatten a helmet.
+// Use the blended centre and gaze, but rotate the intact head in one piece.
+const headTransform=new T.Matrix4(),headPoint=new V();
+function steadyHead(v){
+ const rest=keyframes[4],size=rest.p===rest.alternate?.92:.953;
+ headFrame(v,1);
+ pinY.normalize();pinZ.crossVectors(pinX,pinY).normalize();pinX.crossVectors(pinY,pinZ);
+ headTransform.makeBasis(pinX.multiplyScalar(size),pinY.multiplyScalar(size),pinZ.multiplyScalar(size)).setPosition(pinA);
+ headFrame(rest.p,1/14000);
+ headTransform.multiply(pinBasis.invert());
+ for(let j=headBegin;j<headEnd;j+=3)headPoint.fromArray(rest.p,j).multiplyScalar(1/14000).applyMatrix4(headTransform).toArray(v,j)
+}
 function dressExtras(body,look,coords,scale,speed){
  const last=attachments.get(body);
  if(!last&&!look.pad&&!look.ribbon&&!look.cover)return;
@@ -112,23 +194,15 @@ function dressExtras(body,look,coords,scale,speed){
   if(ids===0){attachments.delete(body);return}
   attachments.set(body,{ids,parts})
  }
- const {hip,head}=bodyPins();
- function read(indices){
-  pinA.fromArray(coords,indices[0]).multiplyScalar(scale);pinB.fromArray(coords,indices[1]).multiplyScalar(scale);
-  pinC.fromArray(coords,indices[2]).multiplyScalar(scale);pinD.fromArray(coords,indices[3]).multiplyScalar(scale)
- }
  if(parts.pad){
-  read(hip);pinY.subVectors(pinB,pinA).normalize();pinZ.subVectors(pinD,pinC).normalize();
+  readPins(coords,scale,bodyPins().hip);pinY.subVectors(pinB,pinA).normalize();pinZ.subVectors(pinD,pinC).normalize();
   pinX.crossVectors(pinY,pinZ).normalize();pinZ.crossVectors(pinX,pinY);
   parts.pad.position.copy(pinA);parts.pad.quaternion.setFromRotationMatrix(pinBasis.makeBasis(pinX,pinY,pinZ))
  }
  if(parts.cover||parts.ribbon){
-  read(head);pinX.subVectors(pinD,pinC).normalize();pinY.subVectors(pinA,pinB).normalize();
-  pinZ.crossVectors(pinX,pinY).normalize();pinY.crossVectors(pinZ,pinX);
-  pinBasis.makeBasis(pinX,pinY,pinZ);
+  headFrame(coords,scale);
   for(const k of ['cover','ribbon'])if(parts[k]){
-   parts[k].position.copy(pinA).addScaledVector(pinY,-.145);
-   parts[k].quaternion.setFromRotationMatrix(pinBasis)
+   parts[k].matrixAutoUpdate=false;parts[k].matrix.copy(pinBasis);parts[k].matrixWorldNeedsUpdate=true
   }
   if(parts.ribbon)for(const mesh of parts.ribbon.children){
    mesh.material.uniforms.t.value=clockT;mesh.material.uniforms.wind.value=Math.min(1,(speed||0)/15)

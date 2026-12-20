@@ -106,3 +106,29 @@ matchType='school';setTrack(1);
  assert.equal(lesson,7);assert(save.schoolDone);assert.equal(settle(s).coins,200);assert.equal(save.xp,0);assert.equal(save.runs,1);
 }
 console.log('S-turns, 18 deck/spin combinations, '+jumpCount+' jumps, alternate lines, crossings, contacts, chase and 7 lessons OK')
+// An old checkpoint has the original meaning. Only newly created riders
+// opt into the short, stationary first ride.
+lesson=1;save.schoolDone=false;
+const legacy=fresh();prepareSchool(legacy);assert(legacy.stop&&!legacy.firstSlide);
+for(const dir of [-1,1]){
+ save.checkpoint=lesson=0;save.firstSlide=true;
+ let s=fresh();prepareSchool(s);
+ const run=(seconds,keys={})=>{
+  const u={...blank(),...keys};
+  for(let i=0;i<seconds*120&&!s.finished;i++){step(s,u);trainingStep(s)}
+ };
+ run(7,{jump:true,x:dir,edge:true});assert.equal(s.d,0);assert.equal(lesson,0);
+ run(.65,{y:-1});assert.equal(lesson,1);
+ run(10);const atRest=s.d;run(5);assert.equal(s.d,atRest);assert.equal(lesson,1);
+ run(2.4,{edge:true,x:dir*.32});assert.equal(lesson,2);assert.equal(save.firstRight,dir>0);
+ run(7,{edge:true,x:dir});assert.equal(lesson,2);
+ if(dir>0){
+  s=fresh();prepareSchool(s);assert(s.stop);assert.equal(s.firstSlide.side,dir);
+  run(.55,{y:-1})
+ }
+ run(2.4,{edge:true,x:-dir*.63});assert.equal(lesson,3);assert(!s.finished);
+ run(1.8,{y:1});assert(s.finished&&s.stop);assert.equal(s.fails,0);
+ assert.equal(save.checkpoint,4);assert.equal(save.schoolDone,false);assert(!save.firstSlide);
+ const more=fresh();prepareSchool(more);assert(!more.firstSlide);assert.equal(lessons[lesson],'平花')
+}
+console.log('First ride: real arcs in either order, idle protection, save, brake and advanced handoff OK')

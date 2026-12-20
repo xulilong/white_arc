@@ -228,6 +228,8 @@ function balanceDown(code){pressKeys.set(code,beginBalance(code==='KeyV'?1:-1))}
 function balanceUp(code){const k=pressKeys.get(code);if(k){pressKeys.delete(code);endBalance(k)}pressed.delete(code)}
 function heads(){document.body.classList.toggle('hunting',mode==='run'&&matchType==='adventure');vis('netNames',mode==='run'&&isRace());
  const ready=mode==='ready',preview=mode==='help';
+ const first=mode==='run'&&!!state.firstSlide;
+ document.body.classList.toggle('firstRide',first);vis('skipFirst',first);
  if(ready)touchUI=smallDevice||innerWidth<=670;
  document.body.classList.toggle('teaching',preview);
  document.body.classList.remove('coaching');
@@ -281,7 +283,7 @@ function chooseHighlight(enabled){
 }
 function remember(s){
  if(online())return;
- if(s.rescueReady)return;
+ if(s.rescueReady||s.firstSlide&&(!s.t||clip[(clipHead+clipCapacity-1)%clipCapacity]?.t===s.t))return;
  if(!clip.length&&!s.rescueLedger)focusReel=tailReel=null;
  if(focusReel&&clip[clipHead]?.protectedAt===focusReel.at)clip[clipHead]=null;
  const f=clip[clipHead]??(clip[clipHead]={});
@@ -434,10 +436,7 @@ function play(computer=false,introRace=false,drillIndex=null){
   if(matchType==='clinic')state.speed=14;
   if(index===1)state.energy=82;
  }
- if(matchType==='school'){
-  if(lesson===1){state.speed=0;state.stop=true}
-  if(lesson===6)gain(state,75);
- }
+ if(matchType==='school')prepareSchool(state);
  if(matchType==='race'){state.heat=raceHeat;state.introRace=introRace;state.splits=[]}
  if(matchType!=='adventure')changeHorizon(sectorOf(mapID));
  rideStats.start(state,matchType,mapID);
@@ -460,6 +459,7 @@ function leaveRun(target=runDestination(),id=mapID){
 function restartRun(){play(true,mode!=='finish'&&!!state.introRace,state.practiceIndex)}
 function resume(){
  if(mode==='finish'){
+  if(state.firstSlide&&lesson===4||state.advanced&&lesson===lessons.length){startAdventure();return}
   if(matchType==='school'&&lesson===lessons.length){
    matchType='race';setMap(1);play(true,true);return
   }
@@ -488,12 +488,14 @@ function overlay(view){
  showPause(state)
 }
 function changeView(){lens=(lens+1)%3;note(state,['跟随视角','远景视角','低机位'][lens],'',.74)}
+$('skipFirst').onclick=()=>leaveRun('home');
 $('sound').onclick=toggleAudio;$('pause').onclick=()=>overlay('pause');$('help').onclick=$('pauseGuide').onclick=openGuide;$('view').onclick=changeView;
 $('continue').onclick=resume;$('back').onclick=()=>leaveRun();$('pauseHome').onclick=()=>leaveRun('home');
 const keysValid='Space Enter KeyJ KeyK KeyL KeyI KeyO ShiftLeft ShiftRight KeyA KeyD KeyW KeyS ArrowUp ArrowDown ArrowLeft ArrowRight KeyE KeyQ KeyC KeyZ KeyV KeyB KeyX KeyF KeyG KeyP KeyM KeyH KeyR Escape Tab'.split(' ');
 window.addEventListener('keydown',e=>{
  let k=e.code;
  if(!$('boot').hidden)return;
+ if(e.target===$('skipFirst')&&(k==='Space'||k==='Enter'))return;
  if(k==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input:not([type="range"]),textarea,[contenteditable="true"]')){
   e.preventDefault();if(!e.repeat)toggleAudio();return
  }
@@ -563,8 +565,11 @@ function coachHUD(s){
  vis('guideMeter',false);vis('hint',false);vis('call',false);
  const box=$('coachLive');
  if(matchType==='school'){
-  const stamp=s.lessonsWon&&s.t-lessonEnd<1?'✓ '+lessons[lesson-1]+'　›　':'新手课　';
-  ui('liveTitle',stamp+(lesson+1)+' / '+lessons.length+'　'+lessons[lesson])
+  const moves=s.firstSlide?firstMoves:lessons;
+  const offset=s.advanced?firstMoves.length:0;
+  const stamp=s.lessonsWon&&s.t-lessonEnd<1?'✓ '+moves[lesson-1]+'　›　':s.firstSlide?'首滑　':s.advanced?'进阶练习　':'新手课　';
+  ui('liveTitle',stamp+(lesson+1-offset)+' / '+(moves.length-offset)+'　'+moves[lesson]);
+  if(s.firstSlide&&box.dataset.part!==String(lesson))box.dataset.part=lesson
  }else ui('liveTitle',drills[s.practiceIndex].title);
  const signature=cue?cue.id+cue.buttons.join():'won';
  if(box.dataset.step!==signature){
@@ -766,7 +771,7 @@ function moveTrickCap(id,cap){
  if(el.style.transform!==position)el.style.transform=position
 }
 function drawHands(s,u,swipe=false){
-  const pad=$('pad'),signal=matchType==='adventure'?padSignal(s):'';
+  const pad=$('pad'),signal=matchType==='adventure'?padSignal(s):s.firstSlide&&s.stop?'up':'';
   if(pad.dataset.signal!==signal){pad.dataset.signal=signal;ui('padLift',signal==='up'?'起滑':'收身')}
   const jump=$('jump'),cue=matchType==='adventure'&&!s.warning?boardCue(s):'';
   pad.classList.toggle('engaged',!!u.edge);

@@ -1,0 +1,55 @@
+// Play the published build with a fresh browser profile and no external traffic.
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const path=require('node:path');
+async function check(browser,touch){
+ const page=await browser.newPage({hasTouch:touch,viewport:touch?{width:667,height:375}:{width:1200,height:675}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',request=>{
+  const u=new URL(request.request().url());
+  const file=path.resolve('docs',u.pathname.slice(1)||'index.html');
+  if(u.hostname!=='whitearc.test'||!file.startsWith(path.resolve('docs')+path.sep))return request.abort();
+  return request.fulfill({path:file})
+ });
+ await page.goto('https://whitearc.test/');
+ const click=id=>page.click('#'+id),step=n=>page.waitForFunction(n=>
+  document.querySelector('#liveTitle').textContent.includes(n+' / 4')&&!document.querySelector('#coachLive').hidden,n);
+ await click('careAccept');await page.fill('#alias','雪里走');
+ await page.click('[data-avatar=woman]');await page.click('[data-foot=left]');
+ if(touch)await click('quickFit');else for(let i=0;i<3;i++)await click('apply');
+ await click('apply');await step(1);
+ assert.equal(await page.locator('#jump:visible,#charge:visible,#butter:visible').count(),0);
+ if(touch){
+  const pad=await page.locator('#pad').boundingBox();
+  const x=pad.x+pad.width/2,y=pad.y+pad.height/2,r=pad.width*.43;
+  const push=async()=>{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-r)};
+  await push();await step(2);await page.mouse.move(x+r,y);await step(3);await page.mouse.up();
+  await click('skipFirst');await page.waitForSelector('#hub');await page.reload();await page.waitForSelector('#hub');
+  assert.equal(await page.innerText('#classroomName'),'继续首滑');
+  await click('classroom');await step(3);await push();
+  await page.waitForSelector('#pad[data-gesture="←"]');
+  await page.mouse.move(x-r,y);await step(4);await page.mouse.move(x,y+r);
+  await page.waitForSelector('#finishLearn');await page.mouse.up()
+ }else{
+  const k=page.keyboard;
+  await k.down('w');await step(2);await k.up('w');
+  await k.down('Shift');await k.down('a');await step(3);await k.up('a');
+  await k.down('d');await step(4);await k.up('d');await k.up('Shift');
+  await k.down('s');await page.waitForSelector('#finishLearn');await k.up('s')
+ }
+ assert.equal(await page.innerText('#finishTitle'),'首滑完成');
+ if(touch){
+  await click('finishLearn');await page.waitForSelector('#butter:visible');
+  await page.waitForFunction(()=>document.querySelector('#liveTitle').textContent.includes('平花'));
+  assert.match(await page.innerText('#liveTitle'),/进阶练习.*1 \/ 3/)
+ }else{
+  await click('finishNext');await page.waitForSelector('body.hunting:not(.firstRide)')
+ }
+ assert.deepEqual(errors,[]);await page.close()
+}
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});
+ try{await check(browser,true);await check(browser,false)}finally{await browser.close()}
+ console.log('First ride through both creation paths, saved turn, advanced practice and adventure OK')
+})().catch(e=>{console.error(e);process.exitCode=1});

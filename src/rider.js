@@ -137,7 +137,9 @@ function separateTurns(s,v){
 // Orient the gaze towards the next arc before the board finishes rolling.
 // All moving cues use recorded state, so a scrub and a live run agree.
 function leadGaze(s,ready,v){
- if(headBegin<0||headEnd<=headBegin||s.fall)return;
+ if(headBegin<0||headEnd<=headBegin)return;
+ if(s.switchF>.01&&s.switchF<.99&&!s.foot&&!s.air)steadyHead(v);
+ if(s.fall)return;
  const angle=ready?.082*Math.sin(clockT*.91)+.025*Math.sin(clockT*1.71):
   leadSign*(s.stance%2?-1:1)*(.13*s.drive-.069*s.edge);
  if(!(abs(angle)>.001))return;

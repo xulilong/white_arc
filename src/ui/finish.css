@@ -125,7 +125,7 @@
 .finishActions button{display:flex;align-items:center;justify-content:center;gap:.57em;font-size:1.11em;font-weight:790;white-space:nowrap;line-height:1.18}
 .finishActions svg{width:1.24em;height:1.24em;stroke:currentColor;stroke-width:2.2;fill:none}
 #finishBack{margin-right:auto;color:#d8edff;padding:0 .4em 0 0;font-size:1em}
-#finishReplay,#finishRescue,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}
+#finishLearn,#finishReplay,#finishRescue,#finishNext{padding:0 1.86em;clip-path:polygon(.74em 0,100% 0,calc(100% - .74em) 100%,0 100%);font-style:italic;background:linear-gradient(110deg,#254a68,#142f50);box-shadow:inset 0 1px #9fcfec55,inset 0 -3px #11253c}
 #finishReplay small{color:var(--aqua);font:italic bold .91em Arial}
 #finishRescue,#finishNext{color:#0a2430;background:linear-gradient(105deg,#edff77 0%,#ceff38 67%,#b7f834 100%);
  font-size:1.4em;font-weight:950;min-width:10.6em;letter-spacing:.03em;box-shadow:inset 0 -4px #95c335,inset 0 2px #faffb6}
@@ -194,11 +194,11 @@
  .finishName small{padding:.1em .24em}
  .finishEntry.mine:before{inset:0 -.27em}
  .finishActions{gap:.3em}
- #finishNext,#finishReplay{padding:0 1.13em;min-width:0}
+ #finishNext,#finishReplay,#finishLearn{padding:0 1.13em;min-width:0}
  #finishNext{font-size:1.2em;flex:1.16}
- #finishReplay{font-size:1em;flex:1}
+ #finishReplay,#finishLearn{font-size:1em;flex:1}
  #finishBack{font-size:.94em;margin-right:.3em}
- #finishNext:only-child,#finishReplay[hidden]~#finishNext{flex:none;margin-left:auto;min-width:10em}
+ #finishNext:only-child,#finishLearn[hidden]~#finishReplay[hidden]~#finishNext{flex:none;margin-left:auto;min-width:10em}
  #finishReplay small{display:none}
  .finishActions button{gap:.29em}
  .finishMetrics{gap:.43em}

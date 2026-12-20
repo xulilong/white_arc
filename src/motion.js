@@ -1805,6 +1805,26 @@ function step(s,u,dt=DT,pack=null){
  const racing=matchType==='race'||matchType==='lan';
  s.flowRate=0;
  if(s.finished)return;
+ if(s.firstSlide){
+  // A sheltered practice strip. Never run out of hill while reading a cue.
+  const g=s.firstSlide;
+  if(s.stop){
+   if(!(u.y<-.35))return;
+   s.stop=false;s.speed=4.6;g.idle=0
+  }
+  u={...blank(),x:u.x,y:u.y,edge:u.edge};
+  // Once the thumb actually engages the edge, make a short drag sufficient
+  // to hold it at practice speed. The full arc still has to be ridden.
+  const turning=g.part<3&&u.edge&&abs(u.x)>.265&&g.side*u.x<=0;
+  if(turning)u.x=sg(u.x)*Math.max(.58,abs(u.x));
+  if(turning&&g.idle>3)s.speed=Math.max(3.6,s.speed);
+  g.idle=turning||u.y>=.6?0:g.idle+dt;
+  s.safe=.25;
+  if(g.idle>3){
+   s.speed=Math.max(0,s.speed-dt*7);
+   if(!s.speed)return
+  }
+ }
  if(s.rescueAge!=null){
   s.rescueAge=Math.min(3,s.rescueAge+dt);
   if(s.rescueReady){
@@ -2089,6 +2109,7 @@ function step(s,u,dt=DT,pack=null){
   // especially when steering away from a guest on a flat glacier.
   if(matchType==='adventure'&&!brake&&!s.rockD&&(!s.stop||y<-.3||ax>.12)&&s.speed<5)
    s.speed=Math.min(5,Math.max(s.speed,pushSpeed+dt*3.6));
+  if(s.firstSlide)s.speed=Math.min(7.5,s.speed);
   if(brake&&s.speed<.2){s.stop=true;s.speed=0}
   if(s.stop&&(s.rockD||!(y<-.3||ax>.12)))s.speed=0;else s.stop=false;
   s.tactic=s.onBox?'道具平衡':s.beats>=3&&s.t-s.beatAt<.76?(s.rhythm===1?'连续滚刃':'搓雪小回转'):s.powder&&carving?'粉雪浮滑':s.boost&&ax<.34?'收身冲刺':brake?'搓雪刹停':s.stop?'停稳':s.tuck>.4?'收身加速':carving?(abs(s.edge)>.73?'深弧刻滑':'走刃'):hard?'立刃':s.flowRate?'蓄能滑行':abs(go)>.14?'搓雪转弯':'顺坡直滑';

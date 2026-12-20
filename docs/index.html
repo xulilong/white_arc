@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07192c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-4%20-12%20152%20152%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-12%22%20width%3D%22152%22%20height%3D%22152%22%20rx%3D%2230%22%20fill%3D%22%23061b32%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M143%204C79%206%2027%2020%2024%2043%2021%2064%2056%2067%2079%2073L56%2054C43%2043%2071%2030%20143%204Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M1%20124C65%20122%20117%20108%20120%2085%20123%2064%2088%2061%2065%2055L88%2074C101%2085%2073%2098%201%20124Z%22/%3E%0A%20%3Cpath%20fill%3D%22%236affea%22%20d%3D%22M10%2058C6%2039%2023%2023%2066%2012%2040%2022%2018%2038%2019%2051Z%22/%3E%0A%20%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M134%2070C138%2089%20121%20105%2078%20116%20104%20106%20126%2090%20125%2077Z%22/%3E%3C/svg%3E">
-<title>白弧 · WHITE ARC</title><link rel="preload" as="script" href="static/three.js?v=7fab82e3f9b4ae" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=2aefdce1dae616" fetchpriority="high">
+<title>白弧 · WHITE ARC</title><link rel="preload" as="script" href="static/three.js?v=7fab82e3f9b4ae" fetchpriority="high"><link rel="preload" as="script" href="static/game.js?v=3453787c65cb97" fetchpriority="high"><link rel="preload" as="style" href="static/controls.css?v=8fdcc69d9a7eae">
 <meta name="description" content="快叫上你的滑雪搭子一起冒险吧！">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
@@ -431,6 +431,7 @@
 <nav><span id="plazaCurrency"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="#fbab31" stroke="#fdec89" stroke-width="2"/><circle cx="18" cy="18" r="12" fill="#ffce4e" stroke="#df8119" stroke-width="1.5"/><path d="m18 7 2.5 8.5L28 18l-7.5 2.5L18 29l-2.5-8.5L8 18l7.5-2.5z" stroke="none" fill="#fff6b1"/></svg><b id="hubCoins"></b></span><button id="phone" hidden aria-label="手机扫码" title="手机扫码"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h3v3h-3ZM21 14v4M14 21h3M20 21h1"/></svg></button><button id="prefs" aria-label="设置" title="设置"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button><button title="声音 M" aria-label="声音" id="sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15.5 8Q19 12 15.5 16M18.5 5Q25 12 18.5 19"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
 <button id="view" title="切换镜头 Tab" aria-label="切换镜头" hidden><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="14" rx="3"/><path d="M8 6L9.5 3H14.5L16 6"/><circle cx="12" cy="13" r="4"/></svg></button>
 <button id="help" aria-label="动作教学" title="按键 H"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-1 .6-2 1.1-2 3M12 18V18.1"/></svg></button>
+<button id="skipFirst" hidden>跳过教学　›</button>
 <button id="pause" title="暂停 P" aria-label="暂停" hidden><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3.2"/></svg></button></nav></header>
 <div id="race" hidden><div id="runMetrics"><span>本次距离</span><b id="runDistance"></b><span id="runBest"></span></div><div class="timebar"><b id="stage">月台</b><span id="timer">00:00.00</span><div id="remaining">1,680 m</div></div><div class="meter"><em id="progress"></em><span id="pos0" class="raceDot"></span><span id="pos1" class="raceDot"></span><span id="pos2" class="raceDot"></span><span id="pos3" class="raceDot"></span><span id="pos4" class="raceDot"></span><i style="left:18.45%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div>
 <div id="run" hidden>
@@ -506,6 +507,7 @@
 </div>
 <div class="finishActions">
 <button id="finishBack"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M4 12h17"/></svg><span></span></button>
+<button id="finishLearn" hidden>进阶练习</button>
 <button id="finishReplay"><svg viewBox="0 0 24 24"><path d="M4 10a9 9 0 1 1 .6 6M4 4v6h6"/><path fill="currentColor" stroke="none" d="M10 8v8l6-4z"/></svg><span>动作回看<small id="finishMoment" hidden></small></span><small>1×</small></button>
 <button id="finishRescue" hidden><span>雪山救援<small>免费 · 本局一次</small></span><b>♥ +1</b></button>
 <button id="finishNext"><span></span><svg viewBox="0 0 28 24"><path fill="currentColor" stroke="none" d="M2 3h7l6 9-9 9h-7l9-9zm12 0h7l6 9-9 9h-7l9-9z"/></svg></button>
@@ -852,7 +854,7 @@ return arcContext
 }
 document.getElementById('careAccept').addEventListener('click',unlockArcSound);
 const care=makeSnowCare();
-const arcFiles={"engine":"static/game.js?v=2aefdce1dae616","three":"static/three.js?v=7fab82e3f9b4ae","first":[4,5,10],"lobby":{"url":"static/lobby.bin?v=8c2e3a2dac454e","size":71788,"raw":168457,"gzip":true},"plainLobby":{"url":"static/lobby-raw.bin?v=0a4cd6fa7b24bc","size":168457,"raw":168457,"gzip":false},"moves":{"url":"static/moves.bin?v=a7c3e0cf3c2a6b","size":561041,"raw":1405404,"gzip":true},"friends":"static/friends.js?v=98af01b8252f0e","quick":{"url":"static/player.bin?v=f709ad7b5f50e9","size":628498,"raw":1573861,"gzip":true},"legacy":{"url":"static/compat.bin?v=9e8c456b5045e9","size":1573861,"raw":1573861,"gzip":false},"hd":{"url":"static/player-hd.bin?v=6365a749aadd1c","size":3749297,"raw":8902531,"gzip":true},"sky":"static/sky.jpg?v=df11650d4b6dff","pine":"static/pine.webp?v=bbfa2a0a3ca7db"};
+const arcFiles={"engine":"static/game.js?v=3453787c65cb97","three":"static/three.js?v=7fab82e3f9b4ae","first":[4,5,10],"lobby":{"url":"static/lobby.bin?v=8c2e3a2dac454e","size":71788,"raw":168457,"gzip":true},"plainLobby":{"url":"static/lobby-raw.bin?v=0a4cd6fa7b24bc","size":168457,"raw":168457,"gzip":false},"moves":{"url":"static/moves.bin?v=a7c3e0cf3c2a6b","size":561041,"raw":1405404,"gzip":true},"friends":"static/friends.js?v=88cdb5d1ab5824","quick":{"url":"static/player.bin?v=f709ad7b5f50e9","size":628498,"raw":1573861,"gzip":true},"legacy":{"url":"static/compat.bin?v=9e8c456b5045e9","size":1573861,"raw":1573861,"gzip":false},"hd":{"url":"static/player-hd.bin?v=6365a749aadd1c","size":3749297,"raw":8902531,"gzip":true},"sky":"static/sky.jpg?v=df11650d4b6dff","pine":"static/pine.webp?v=bbfa2a0a3ca7db"};
 const canUnzip=typeof DecompressionStream==='function'&&typeof Blob.prototype.stream==='function';
 function requestMotion(file,progress){
 return new Promise((resolve,reject)=>{

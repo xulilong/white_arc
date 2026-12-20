@@ -200,3 +200,5 @@ function checkRiderFit({rig,gear,shape}){
 
 checkRiderFit(quick);checkRiderFit(hd);
 console.log('Rider fit, both leads, toe-edge grab and snow contact OK');
+const three=new Function(fs.readFileSync('vendor/three.arc.min.js','utf8')+'\nreturn THREE')();
+for(const model of [quick,hd])require('./hood.cjs')(model,three);

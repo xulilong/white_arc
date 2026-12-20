@@ -33,6 +33,7 @@ function createIdentity(identity){
  const nick=typeof identity.nick==='string'?identity.nick.trim():'';
  if(!nick||nick.length>12)return false;
  Object.assign(save,{joined:true,nick,avatar:identity.avatar,sport:identity.sport});
+ save.firstSlide=!save.checkpoint&&!save.schoolDone;
  return true
 }
 if(!Number.isSafeInteger(save.coins)||save.coins<0)save.coins=Math.max(0,Math.floor(save.xp));
@@ -332,8 +333,36 @@ function objectives(s){
 }
 let settled=null,lesson=0,lessonEnd=0,lessonPhase=0;
 const lessons=['减速','出发','走刃','换刃','平花','起跳','冲刺'];
+const firstMoves=['起滑','转弯','换刃','刹停'];
+function prepareSchool(s){
+ // Old saves use the original brake-first lesson order. A new rider can
+ // leave at any step, and always pushes off from rest when returning.
+ s.advanced=lesson>=firstMoves.length&&!save.schoolDone;
+ if(save.firstSlide===true&&!save.schoolDone&&lesson<4){
+  s.firstSlide={part:lesson,side:lesson>=2?(save.firstRight?1:-1):0,idle:0};
+  s.speed=0;s.stop=true;
+ }else if(lesson===1){s.speed=0;s.stop=true}
+ if(lesson===6)gain(s,75)
+}
+function firstSlideStep(s){
+ const g=s.firstSlide;
+ // A real arc counts even if the player needs more than the combo window
+ // to read the next cue. Neither a click nor a timer can complete a turn.
+ const done=lesson===0?!s.stop&&s.d>=2:lesson===1?s.arc>0:
+  lesson===2?s.lastArc===-g.side:lesson===3&&s.stop&&s.old.y>=.6;
+ if(!done||s.finished)return;
+ if(lesson===1){g.side=s.lastArc;save.firstRight=g.side>0}
+ lesson++;g.part=lesson;g.idle=0;lessonEnd=s.t;
+ save.checkpoint=lesson;s.lessonsWon=(s.lessonsWon||0)+1;
+ if(lesson===4){
+  delete save.firstSlide;delete save.firstRight;
+  s.finished=true;bank(s)
+ }
+ commit();pulse(550+90*lesson,.17,.05,980+100*lesson)
+}
 function trainingStep(s){
  if(matchType!=='school')return;
+ if(s.firstSlide){firstSlideStep(s);return}
  let counters=[Number(s.stop),Number(s.speed>3),s.arc,s.turns,s.flips,s.cleanAir||0,s.boosts];
  let ok=counters.map((v,i)=>v>(i<2?0:lessonPhase));
  if(lesson<lessons.length&&ok[lesson]&&!s.fall){
@@ -343,7 +372,7 @@ function trainingStep(s){
    if(!save.checkpoint){save.schoolDone=true;s.firstLessonClear=true}
    commit()
   }
-  note(s,lessons[lesson]+'通过',lesson===lessons.length-1?'准备挑战首场竞速':'下一项 · '+lessons[lesson+1],1.25);
+  note(s,lessons[lesson]+'通过',lesson===lessons.length-1?(s.advanced?'准备出发 · 雪道冒险':'准备挑战首场竞速'):'下一项 · '+lessons[lesson+1],1.25);
   lesson++;lessonPhase=counters[lesson]||0;lessonEnd=s.t;
   s.lessonsWon=(s.lessonsWon||0)+1;
   if(lesson===6&&s.energy<75)gain(s,75-s.energy);

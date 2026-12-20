@@ -12,7 +12,7 @@ function navTo(dest){
  if(dest==='home'){
   gameLook();
   $('classroom').classList.toggle('recommended',!save.schoolDone&&(!save.runs||save.checkpoint>0));
-  ui('classroomName',save.checkpoint?'继续首滑':'新手课');
+  ui('classroomName',save.checkpoint?(save.firstSlide?'继续首滑':'继续练习'):'新手课');
   ui('hubCoins',save.coins.toLocaleString('zh-CN'));ui('nickname',save.nick);ui('plazaGrade',grade()+' · '+save.summit+' 分');ui('medal','Lv.'+level());ui('experience',level()===50?'MAX':xpText());
   ui('hubRecord','雪时 '+snowTime()+'　·　'+odometer());
   $('levelProgress').style.width=(level()===50?100:xpPercent())+'%';
@@ -22,7 +22,7 @@ function navTo(dest){
 }
 // A new rider can revise their draft until the final pass is confirmed.
 // Once created, only equipment, hair and stance flow back from the preview.
-let identityReview=null,quickRide=false;
+let identityReview=null;
 function showGear(){
  originView=screenMode;preview={...save,looks:{...save.looks}};
  if(save.joined)preview.looks[save.avatar]=savedLook(save);
@@ -37,7 +37,6 @@ function openStep(n,review=false){
  if(!preview||n<0||n>2)return;
  if(!save.joined&&(n||review)&&missingRiderField())return;
  identityReview=review&&!save.joined?{nick:$('alias').value.trim(),avatar:preview.avatar,sport:preview.sport}:null;
- if(!review)quickRide=false;
  kitTab=n;
  const checking=!!identityReview,locked=save.joined||checking;
  $('fitting').classList.toggle('browsing',n>0);
@@ -66,7 +65,10 @@ function openStep(n,review=false){
  spinPreview=0;
  showKit();$('settingsBody').scrollTop=0
 }
-function startSchool(){matchType='school';setMap(1);play()}
+function startSchool(){
+ if(waitForMoves(startSchool))return;
+ matchType='school';setMap(1);play()
+}
 function missingRiderField(){
  if(!$('alias').value.trim())return '请输入昵称';
  if(!preview.avatar)return '请选择性别';
@@ -78,7 +80,7 @@ function kitActions(){
  const missing=save.joined||identityReview?'':missingRiderField();
  all('[data-tab]',b=>b.disabled=!save.joined&&+b.dataset.tab>(missing?0:kitTab+1));
  $('apply').disabled=!!missing||!!locked;$('quickFit').disabled=$('apply').disabled;
- const action=save.joined?(kitTab?'保存装备　→':'保存调整　→'):identityReview?(quickRide?'确认并首滑　»':'确认创建　»'):['选择穿搭　→','选择装饰　→','核对资料　→'][kitTab];
+ const action=save.joined?(kitTab?'保存装备　→':'保存调整　→'):identityReview?'确认并开始首滑　»':['选择穿搭　→','选择装饰　→','核对资料　→'][kitTab];
  ui('apply',locked?'有 '+locked+' 件未解锁':missing||action)
 }
 function showKit(){
@@ -115,7 +117,7 @@ function initPlayer(){
  $('quickFit').onclick=()=>{
   if(save.joined||missingRiderField())return;
   Object.assign(preview,firstLook(preview.avatar));applyKit(preview);
-  quickRide=true;openStep(0,true)
+  openStep(0,true)
  };
  $('build').onsubmit=e=>{
   e.preventDefault();
@@ -126,8 +128,7 @@ function initPlayer(){
    if(!createIdentity(identityReview))return;
   }
   saveOutfit(preview);applyKit(save);preview=null;identityReview=null;navTo(first?'home':originView);checkInvitation();
-  if(first&&quickRide&&!panelOpen)startSchool();
-  quickRide=false
+  if(first&&!panelOpen)startSchool()
  };
  window.addEventListener('storage',e=>{
   if(e.key!==STORE||save.joined||!e.newValue)return;

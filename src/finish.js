@@ -86,22 +86,27 @@ function finishSolo(s){
   $('finishPlace').innerHTML='';$('resultView').innerHTML='';
   return
  }
- const title=story?'生涯挑战':school?'新手课程':'自由滑行';
+ const first=!!s.firstSlide&&lesson===firstMoves.length;
+ const title=story?'生涯挑战':s.advanced?'进阶练习':school?'新手课程':'自由滑行';
  let items,headline,delta;
  if(story){
   headline='挑战完成';delta=z.earned?'新获 '+z.earned+' 颗星':'本站 '+starCount(save.stars[mapID])+' / 3 星';
   items=z.goals.map(g=>[g.name,g.done?'★ 已达成':'☆ 未达成',g.done])
+ }else if(first){
+  headline='首滑完成';delta='基础动作已掌握';
+  items=[['起滑','✓ 已掌握',true],['转弯 · 换刃','✓ 已掌握',true],['刹停','✓ 已掌握',true]]
  }else if(school){
-  headline=lesson===lessons.length?'课程通过':'继续练习';delta=lesson+' / '+lessons.length+' 项';
-  items=[['已学动作',lesson+' 项'],['下一步',lessons[lesson]||'首场竞速'],['技巧得分',z.score]]
+  const offset=s.advanced?firstMoves.length:0;
+  headline=lesson===lessons.length?(s.advanced?'进阶完成':'课程通过'):'继续练习';delta=(lesson-offset)+' / '+(lessons.length-offset)+' 项';
+  items=[['已学动作',(lesson-offset)+' 项'],['下一步',lessons[lesson]||(s.advanced?'雪道冒险':'首场竞速')],['技巧得分',z.score]]
  }else{
   if(!startID)s.transfer=transferFrom(mapID,contact(s)>0);
   headline='顺利抵达';delta=z.old&&z.score>z.old?'个人新高':SECTIONS[3];
   items=[['技巧与旗门',z.score.toLocaleString('en-US')+' 分',true],s.transfer!=null?['换乘 · '+ranges[sectorOf(s.transfer)],MAPS[s.transfer].name]:['本项最高',Math.max(z.score,z.old).toLocaleString('en-US')+' 分'],['最快用时',strtime(Math.min(z.actual,z.bestT))]]
  }
  ui('resultLabel',story?'章节目标':school?'训练进度':'滑行成绩');
- ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',strtime(s.t));ui('finishDelta',delta);
- ui('finishLine',school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
+ ui('finishMode',title);ui('finishTitle',headline);ui('finishTime',first?'4 / 4':strtime(s.t));ui('finishDelta',delta);
+ ui('finishLine',first?'进阶练习　·　平花、起跳和冲刺':school?(s.firstLessonClear?'首次通关　共获 200 雪币':lesson===lessons.length?'已掌握全部基础动作':'已学动作将从下一项继续'):'通过 '+s.pass+' 道旗门　·　干净换刃 '+s.turns+' 次');
  $('finishPlace').innerHTML='<span class="finishWord">'+(school?'SKILL':story?'STORY':'FREE')+'<br>'+(school?'LAB':story?'RUN':'RIDE')+'</span>';
  $('resultView').innerHTML='<div class="finishGoals">'+items.map(([n,v,ok])=>'<div'+(ok?' class="met"':'')+'><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>'
 }
@@ -172,13 +177,16 @@ function showFinish(s,room=null,updating=false){
  const next=$('finishNext'),back=$('finishBack');
  back.querySelector('span').textContent=room?'退出房间':returnLabels[runDestination(s)];
  back.onclick=room?()=>exitRoom():()=>leaveRun();
- vis('finishReplay',!room&&clip.length>6);
+ const first=!!s.firstSlide&&lesson===4;
+ vis('finishReplay',!first&&!room&&clip.length>6);
+ vis('finishLearn',first);$('finishLearn').onclick=()=>play(true);
  const moment=wild&&focusReel;
  vis('finishMoment',!!moment);
  if(moment)ui('finishMoment',moment.title+' · '+distanceText(moment.d));
  $('finishReplay').onclick=watch;
  next.disabled=!!room&&(!complete||!room.ranked&&!isHost(room));
  next.querySelector('span').textContent=matchType==='adventure'?'再来一局':room?(!complete?'等待结算':room.ranked?'返回联机竞技':isHost(room)?'回到房间':'等待房主返回'):matchType==='career'?(nextChapter()===null?'再战本关':'下一站'):matchType==='school'?(lesson===lessons.length?'首场竞速':'继续练习'):s.nextTrack!=null?'挑战新道':s.transfer!=null?'跨区接滑':'再滑一趟';
+ if(first||s.advanced&&lesson===lessons.length)next.querySelector('span').textContent='雪道冒险';
  next.onclick=room?room.ranked?()=>exitRoom():()=>roomAction('again'):resume;
  $('resultTab').onclick=()=>selectFinishTab(false);$('detailTab').onclick=()=>selectFinishTab(true)
 }

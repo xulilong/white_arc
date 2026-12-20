@@ -222,19 +222,16 @@ def fast_pages(page, rooms, hd):
     # The standalone editions still have no external dependencies.
     first_css, rest_css = style_text.split(read(SRC / "ui" / "net.css"))
     middle_css, last_css = rest_css.split(read(SRC / "ui" / "shop.css"))
-    # Leave the lobby and character creator inline. The riding HUD, replay
-    # and pause controls can stream with the moves after admission.
+    # Start the first-ride and fitting styles in parallel with the engine.
+    # Keep their original cascade order and avoid inflating the JS payload.
     start = first_css.index("#race{")
-    theme = read(SRC / "ui" / "theme.css")
-    stop = first_css.index(theme)
-    # Touch controls and race markers are useful only while riding.
-    thumbs = theme.index("#charge{position:absolute")
-    ride_controls = first_css[start:stop] + theme[thumbs:]
-    lobby_css = theme[:thumbs] + first_css[stop + len(theme):]
+    ride_controls = first_css[start:]
+    skin_urls = {}
     def late_css(name, css=None):
         if css is None:
             css = read(SRC / "ui" / (name + ".css"))
         url = publish_asset(name + ".css", compact_css(css).encode())
+        skin_urls[name] = url
         key = name + "Skin"
         return (f"const {key}=document.createElement('link');{key}.rel='stylesheet';"
                 f"{key}.fetchPriority='low';{key}.href=" + json.dumps(url) + ";"
@@ -246,7 +243,7 @@ def fast_pages(page, rooms, hd):
     head = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + compact_css(m[1]) + "</style>", head, flags=re.S)
     shell = head + tail
     styles = (inline_css(first_css[:start]) + late_css("controls", ride_controls)
-              + inline_css(lobby_css) + late_css("net") + late_css("menus", middle_css)
+              + late_css("net") + late_css("menus", middle_css)
               + late_css("shop") + late_css("sports", last_css))
     # Only load the WebRTC client when a rider opts into a friend room.
     check_js(rooms)
@@ -277,6 +274,7 @@ def fast_pages(page, rooms, hd):
     # multiplayer stay behind the ticket. Three remains cached across updates.
     preload = "".join(f'<link rel="preload" as="script" href="{manifest[key]}" fetchpriority="high">'
                       for key in ("three", "engine"))
+    preload += f'<link rel="preload" as="style" href="{skin_urls["controls"]}">'
     shell = shell.replace("</title>", "</title>" + preload, 1)
     # Compact the inline bootstrap too, leaving the HTML, SVG and game copy intact.
     markup, bootstrap = shell.split("<script>", 1)

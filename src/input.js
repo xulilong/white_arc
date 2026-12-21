@@ -169,7 +169,7 @@ function ridingCue(s,u){
  return !u.edge&&abs(s.slip)>.27?'搓雪':''
 }
 function jumpReadout(s,u){
- if(s.bellGate&&s.charging&&!s.air){
+ if((s.bellGate||s.fieldActive)&&s.charging&&!s.air){
   const cue=trailStories?.jumpCue(s);
   if(cue)return cue
  }
@@ -360,7 +360,7 @@ function heads(){
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const clipCapacity=Math.round(20/DT)+1;
 const poseKeys='t d x yaw yawSpin slip edge skiArc drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='trailMemory starVisit foxVisit branch bellStage bellGate bellPaid postFlight reunion week air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
+const poseFlags='trailMemory starVisit foxVisit branch bellStage bellGate bellPaid fieldStage fieldActive fieldHits fieldPaid postFlight reunion week air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 // A marked pose stays immutable while the ring wraps. Only one winning
 // sequence and its local course features survive, even on an endless ride.
 let focusReel=null,tailReel=null;
@@ -859,7 +859,7 @@ function update(s,u){
  let gauge=s.air||s.charging||s.foot;
  vis('guideMeter',gauge&&!s.fall);if(gauge){
   let width=s.air?abs(s.angle)/90:s.charging?s.charging/.6:s.flipHold?abs(s.pivot)/PI:clamp(s.pressT/.72);
-  ui('gText',(touchUI||s.bellGate)&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
+  ui('gText',(touchUI||s.bellGate||s.fieldActive)&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
   $('gLength').style.width=(clamp(width/(s.flipHold?s.pivotGoal:1))*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
  }
  let txt='';

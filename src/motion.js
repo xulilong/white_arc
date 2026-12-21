@@ -527,7 +527,7 @@ function trailRelief(d,z,len){
  const roll=forkBlend(d,fork)*smooth(0,.17,u)*smooth(1,.79,u);
  const lift=k===7?1.29*Math.sin(5*TWO*u):k===8?-2.2*Math.sin(1.5*TWO*u):
   k===11?1.95*Math.sin(TWO*u):k===6?.92*Math.sin(3*TWO*u):k===9?.76*Math.sin(2*TWO*u):0;
- return roll*lift-routeDrop(fork,d)
+ return roll*(lift+(trailStories?.region(fork).lift||0)*Math.sin(TWO*u))-routeDrop(fork,d)
 }
 // Six residents remember individual riders across outings. Their stories
 // progress only on delivery. The direct pickup remains available at speed.
@@ -899,7 +899,7 @@ function wildWidth(d){
  const woods=i===0?5.6*smooth(46,84,z)*smooth(151,109,z):0;
  const junction=routeAt(d),land=trailLand(d);
  const blend=junction?forkBlend(d,junction)*smooth(0,68,Math.min(z,len-z)):0;
- const shaped=(terrainWidths[land]-wildWidths[k]+(land===9?1.25*Math.sin(z/16):0))*blend;
+ const shaped=(terrainWidths[land]-wildWidths[k]+(trailStories?.region(junction)?.width||0)+(land===9?1.25*Math.sin(z/16):0))*blend;
  const w=contour-woods+shaped+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
  // Optional spurs always leave a safe downhill line to the left of the arch.
  if(shape.pass){
@@ -945,10 +945,14 @@ function wildElevation(d){
 // Crossings move with the valley beyond the two introductory loops.
 // Offsets are measured from the start of the encounter (a 164 m corridor).
 const events=['夜行列车','冰河破晓','山谷救援'];
-// Both sources draw on the same expedition stock. A full-health bonus never
+// Huts, ground kits and air drops draw on the same expedition stock. A full-health bonus never
 // spends it, and rescue only resets hearts, never the stock.
-const medLimit=2;
-const canHeal=s=>s.hearts<3&&s.healed<medLimit;
+const medLimit=3;
+const canHeal=s=>s.hearts>0&&s.hearts<3&&s.healed<medLimit;
+function restoreHeart(s){
+ if(!canHeal(s))return false;
+ s.hearts++;s.healed++;s.heartAt=s.t;return true
+}
 const airKit={x:-3,p:35,r:3},forestKit={x:-3.8,p:655,r:2.45};
 function kitCue(s,kit,p){
  const dx=kit.x-s.x;
@@ -959,9 +963,8 @@ function kitCue(s,kit,p){
 function takeKit(s,d,patrol=false){
  if(s.finished||s.fall||!s.hearts||s.lastKit>=d||s.rescueLedger?.at>=d)return;
  s.lastKit=d;s.supplies++;s.chime++;
- const heal=canHeal(s);
- if(heal){s.hearts++;s.healed++;s.heartAt=s.t}
- else s.travelBonus+=10;
+ const heal=restoreHeart(s);
+ if(!heal)s.travelBonus+=10;
  const stock=heal?'剩余补血 '+(medLimit-s.healed)+' 次':s.healed>=medLimit?'补血已用完':'生命已满';
  note(s,heal?'生命 +1':'雪币 +10',stock+(patrol?' · 追橙烟':heal?'':' · 补给奖励'),1.35)
 }
@@ -1054,6 +1057,12 @@ function eventStep(s,prev){
 }
 // The safe line is always to the left. Acquiring the amber marker opens
 // the right line. Models, hit tests and the guide share metre coordinates.
+const fieldTasks=[
+  ['雁阵同行','跟随雁阵，滑在金线内',32],['雪峰留影','金框内减速到 36 以下',30],
+  ['点亮山灯','左右换刃点灯',36],['双跃彩带','连续跳过两条彩带',45],
+  ['乘风俯冲','上推收身追风',30],['失落的围巾','取红围巾，送还给雪人',35],
+  ['唤醒灯塔','在灯圈内刹停，再出发',40],['护送星火','控速护送雪灯',38]
+ ];
 const sightTasks=['接住吊索','超越飞机','避开矿车','追上浪脊','踩亮三拍','敲响古钟','接住温泉橘','越过热泉','跃上云环','飞越脚印','跟紧狐迹','穿过鹿群'];
 const sightMarks=[96,151,206];
 function sightLane(id,j,t){
@@ -1405,7 +1414,7 @@ function forkStep(s,prev){
 
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
-const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
+const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||trailStories?.district(d)?.name||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
 function distanceText(d){
  const m=Math.floor(d);
  if(m<1000000)return m.toLocaleString('en-US')+' m';
@@ -2266,6 +2275,7 @@ function crash(s,why,advice,sign=1){
  if(s.safe>0||s.fall||s.finished)return;
  if(matchType==='adventure'){
   if(s.bellGate)s.bellGate=0;
+  if(s.fieldActive)s.fieldActive=false;
   if(s.sight===1)s.sight=-1;
   if(activePass(s.d)&&!s.passDone)s.passFailed=true;
   if(s.errand?.skill==='clean'){s.errand=null;s.deliveryChain=0;advice='委托中断　·　'+advice}

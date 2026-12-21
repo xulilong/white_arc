@@ -693,12 +693,12 @@ console.log('Contextual rescue: record ties, junctions, pursuit, train, owned ge
  for(let i=1;i<=9;i++){
   s.hearts=1;
   takeKit(s,i*1300,i%2===1);takeKit(s,i*1300,true);
-  assert.equal(s.hearts,i<=2?2:1)
+  assert.equal(s.hearts,i<=3?2:1)
  }
- assert.equal(s.healed,2);assert.equal(s.travelBonus,80);
+ assert.equal(s.healed,3);assert.equal(s.travelBonus,70);
  s.d=14435;s.hearts=0;s.finished=true;
  settle(s);assert(resumeAdventure(s));takeKit(s,14783,true);
- assert.equal(s.hearts,1);assert.equal(s.healed,2);
+ assert.equal(s.hearts,1);assert.equal(s.healed,3);
  let ignored=outing();ignored.d=355;courierStep(ignored,353);
  assert(!ignored.errand&&ignored.travelBonus===0);
  let wrong=outing();wrong.d=355;wrong.x=-5;courierStep(wrong,353);
@@ -786,8 +786,8 @@ console.log('Contextual rescue: record ties, junctions, pursuit, train, owned ge
   assert.equal(novice.hearts,2);assert.equal(novice.why,'擦到冰壁');break
  }
 }
-console.log('Permanent valleys, two field heals across rescue, bank once, 18 errands, route-locked treasure and shuffled 90 km stamp runs OK')
-trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
+console.log('Permanent valleys, three shared heals across rescue, bank once, 18 errands, route-locked treasure and shuffled 90 km stamp runs OK')
+trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,fieldTasks,markMoment,note,passageNames});
 // Full village approach on both disciplines. No position teleports,
 // invulnerability or direct objective calls once the run starts.
 {
@@ -827,6 +827,11 @@ console.log('Village to recipient, 24 continuous descents on both disciplines an
  Object.assign(s,{trailMemory:LETTER,bellWins:1,hearts:1,tunes:4,travelBonus:25});
  crash(s,'摔倒','');const first=settle(s);
  assert.equal(save.expedition.trailMemory,LETTER);assert.equal(save.expedition.tunes,4);
+ assert.equal(fieldBook(9).total,0);
+ trailStories.settle({trailMemory:0,fieldBadges:0x41},save.expedition);
+ trailStories.settle({trailMemory:0,fieldBadges:0x40},save.expedition);
+ assert.equal(fieldBook(9).total,2);assert(fieldBook(9).cards[0].own);
+ assert(fieldBook(9).cards[6].own);assert.equal(fieldBook(9).cards.length,8);
  const wallet=save.coins;
  assert(resumeAdventure(s));assert.equal(s.travelBonus,25);
  Object.assign(s,{trailMemory:LETTER|LENS,hearts:0,finished:true});

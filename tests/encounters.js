@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const stories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
+const stories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,fieldTasks,markMoment,note,passageNames});
 trailStories=stories;
 matchType='adventure';
 function trip(seed,week,p){
@@ -148,3 +148,94 @@ for(const high of [false,true]){
  assert.equal(found.size,8)
 }
 console.log(attempts+' bell lines, original bypass and vistas, post, fox, replay, relay and weekly isolation OK');
+
+// Reach every new activity using real input at the fixed simulation rate.
+function scoutTrip(seed,id){
+ trip(seed);
+ for(let i=7;i<330;i++){
+  const a=stories.outing(i);if(a?.id===id)return a
+ }
+ throw Error('missing field event '+id)
+}
+function skiField(seed,id,ski,speed){
+ alpineMode=ski;
+ const a=scoutTrip(seed,id),s=trip(seed),b=a.base;
+ extendJourney(b);
+ Object.assign(s,{d:b+1,x:-4.8,speed,stop:false});
+ let brakeAt=0;
+ while(s.d<b+222&&s.t<42&&!s.finished&&s.fieldPaid!==a.stage){
+  const z=s.d-b,g=a.marks[s.fieldHits||0];
+  const target=z<58?-4.8:g?g[1]:stories.lineX(a,z+3);
+  const x=s.air?0:clamp((target-s.x)*.32-s.yaw*2.25,-.83,.83);
+  const left=g?.[0]-z;
+  const jump=id===3&&g&&left>stories.releaseDistance(s)&&left<32;
+  let y=id===4&&z>62?-1:0;
+  if(id===1&&z>65&&s.speed>8.9||id===7&&s.speed>15.6)y=1;
+  if(id===6&&g&&z>60&&(brakeAt||left<s.speed*s.speed/15+2)){
+   if(!brakeAt)brakeAt=z;
+   y=s.stop?-1:1
+  }
+  if(id===6&&s.fieldHits)y=-1;
+  step(s,{...blank(),x,jump:!!jump,y})
+ }
+ return {ok:s.fieldPaid===a.stage,coins:s.travelBonus,hearts:s.hearts,badges:s.fieldBadges,z:s.d-b,stage:a.stage,site:stretch(a.stage).place,why:s.why,t:s.t,hit:s.fieldHits,why2:s.tip,brakeAt,stopped:s.stop}
+}
+{
+ let runs=0;
+ for(const seed of [3,5,25])for(let id=0;id<8;id++)for(const ski of [false,true])for(const speed of [10,18,24]){
+  const r=skiField(seed,id,ski,speed);runs++;
+  assert(r.ok&&r.hearts===3&&r.badges===1<<id&&r.coins===scoutTrip(seed,id).coins,
+   JSON.stringify({seed,id,ski,speed,r}))
+ }
+ console.log(runs+' side activities at three approach speeds, including double jumps, full stops and restarts OK')
+}
+// Arrival is optional. Rewinding, an active delivery, a weekly attempt or
+// an earlier rescue must not create another award.
+for(let id=0;id<8;id++){
+ const seed=9,a=scoutTrip(seed,id),s=trip(seed),enter=a.base+58;
+ function cross(x){
+  Object.assign(s,{d:enter+.01,x,air:0,sight:-1});
+  stories.step(s,enter-.1)
+ }
+ cross(0);assert(!s.fieldActive);
+ s.errand={id:1};cross(-4.8);assert(!s.fieldActive);
+ s.errand=null;s.week=1;cross(-4.8);assert(!s.fieldActive);
+ s.week=null;s.rescueLedger={at:enter+1};cross(-4.8);assert(!s.fieldActive);
+ s.rescueLedger=null;s.sight=1;s.d=enter+.01;s.x=-4.8;
+ stories.step(s,enter-.1);assert(!s.fieldActive);
+ cross(-4.8);assert(s.fieldActive);
+ s.x=0;
+ for(let z=59;z<223;z++){
+  s.d=a.base+z;stories.step(s,s.d-1)
+ }
+ assert(!s.fieldActive);assert.equal(s.travelBonus,0);assert.equal(s.hearts,3);
+ s.fieldPaid=a.stage;cross(-4.8);assert(!s.fieldActive)
+}
+{
+ const areas=new Set(),actions=new Set();
+ for(let seed=0;seed<12;seed++){
+  const s=trip(seed),sample=[];
+  for(let lap=0;lap<24;lap++){
+   const d=routeDoor(lap);extendJourney(d);s.d=d+.01;s.x=[-2,6,-9][seed%3];forkStep(s,d-.02);
+   const road=routeAt(d+125),area=stories.region(road);
+   assert.equal(Math.floor(area.id/4),road.lane==='low'?0:road.lane==='high'?1:2);
+   const previous=sample.at(-1);
+   if(previous)assert.notEqual(area.id,previous[1]);
+   areas.add(area.name);sample.push([road.at,area.id])
+  }
+  for(const [d,id] of sample.reverse())assert.equal(stories.region(routeAt(d)).id,id);
+  for(let deck=0;deck<3;deck++){
+   const seen=[];
+   for(let i=6+deck*48;i<54+deck*48;i++){
+    const a=stories.outing(i);
+    if(!a)continue;
+    assert(!stories.clearing(i));
+    assert.equal(a.coins,fieldTasks[a.id][2]+(a.base>=20000?10:0));
+    for(const [p,x] of a.marks)assert(x+2.1<0&&p>58&&p<a.end&&Math.abs(x)+2.1<halfAt(a.base+p));
+    seen.push(a.id);actions.add(a.id)
+   }
+   assert(new Set(seen).size>=6,'not enough different side choices '+JSON.stringify({seed,deck,seen}))
+  }
+ }
+ assert.equal(areas.size,12);assert.equal(actions.size,8)
+}

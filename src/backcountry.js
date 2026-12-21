@@ -707,6 +707,174 @@ function wayside(b,group,n,k,emit){
 }
 // The left edge is an opt-in line. Brass bells hang on bent birch poles,
 // with a split, teal streamer. No invisible colliders or extra road mesh.
+// These side encounters have no collision bodies. All of their markers
+// use the same metre and centreline as the simulation, including in replays.
+function fieldArt(group,a){
+ if(!a)return null;
+ const {id,base,end}=a,gold=col(0xffbc36),glow=col(0xffef92),red=col(0xf64629),ink=col(0x19263b),teal=col(0x007879);
+ const world=new T.Group();group.add(world);world.visible=false;
+ function marker(p,lane){
+  const root=new T.Group(),d=base+p;
+  world.add(root);root.position.set(centerAt(d)+lane,heightAt(d),-d);
+  return root
+ }
+ const entrance=marker(58,-4.8),gate=new Batch();
+ for(const k of [-1,1]){
+  const x=k*2.35;
+  gate.tube([x,-.12,0],[x,3.95,0],.11,ink,true);
+  gate.box(x,1.5,0,.16,2.6,.17,gold);
+  gate.box(x+k*.48,2.18,0,1,1.74,.1,teal);
+  for(const j of [-1,1])gate.tube([x+k*.48,3.66,.08],[x+k*.48+j*.37,3.1,.08],.15,gold,true);
+  for(const j of [-1,1])gate.tube([x+k*.48,2.54,.08],[x+k*.48+j*.37,3.1,.08],.15,glow,true);
+  for(let j=1;j<4;j++){
+   const p=-2.65*j;
+   gate.tube([k*1.7,heightAt(base+58+p)-heightAt(base+58)+.07,-p],
+    [k*.88,heightAt(base+59.5+p)-heightAt(base+58)+.07,-p-1.5],.22,gold,true)
+  }
+ }
+ gate.build(geoMat,entrance);
+ const course=new T.Group();world.add(course);
+ const road=new Batch(),mobile=new Batch(),wings=[],targets=[];
+ const P=(p,l,h=.085)=>[centerAt(base+p)+l,heightAt(base+p)+h,-base-p];
+ function stripe(l,r,p,q,c){
+  for(let t=p;t<q;t++)road.q(P(t,l),P(t,r),P(t+1,r),P(t+1,l),c)
+ }
+ for(const [j,[p,lane]] of a.marks.entries()){
+  const root=marker(p,lane),prop=new Batch();
+  targets.push(root);
+  const pad=id===6?15:id===1?9:2;
+  for(const m of [-1,1]){
+   stripe(lane+m*2.1-.1,lane+m*2.1+.1,p-pad,p+pad,gold);
+   if(id===1||id===6){
+    stripe(lane-2.15,lane+2.15,p+m*pad,p+m*pad+1,glow);
+    for(let k=-pad;k<=pad;k+=3){
+     const u=lane+m*2.33;
+     road.tube(P(p+k,u,0),P(p+k,u,.7),.12,ink,true);
+     road.tube(P(p+k,u,.66),P(p+k,u,1.06),.18,gold,true)
+    }
+   }
+  }
+  if(id===1){
+   // Camera, tripod and four gold corners of the viewfinder.
+   for(const m of [-1,1]){
+    prop.box(m*2.8,-.2,0,.14,4.66,.14,ink);
+    for(const h of [.46,4.41]){
+     prop.box(m*2.21,h,0,1.31,.16,.22,gold);
+     prop.box(m*2.79,h===.46?h:h-1,0,.18,1.13,.22,gold)
+    }
+    prop.tube([-3.63+m*.71,0,0],[-3.63,2,0],.13,ink,true)
+   }
+   prop.box(-3.63,1.88,0,1.43,.92,.63,ink);
+   prop.box(-3.42,2.78,0,.61,.23,.34,steel);
+   oval(prop,-3.63,2.31,.42,.44,.44,.27,0,gold);
+   oval(prop,-3.63,2.31,.59,.31,.31,.21,0,teal)
+  }else if(id===2||id===3){
+   for(const m of [-1,1]){
+    const x=m*(id===2?2.1:2.42);
+    prop.box(x,-.18,0,.16,2.88,.15,ink);
+    prop.box(x,1.94,0,.24,.89,.18,gold);
+    if(id===2){
+     prop.box(x,2.31,0,.74,.96,.74,red);
+     prop.box(x,2.55,0,.78,.54,.78,glow);
+     prop.box(x,3.28,0,.94,.16,.94,ink)
+    }else{
+     prop.tube([x*.38,.96,.06],[0,1.68,.06],.25,glow,true);
+     for(let k=0;k<5;k++)prop.box(m*(k+.5)*.482,.47+.012*k*k,0,.484,.41,.085,k%2?red:gold)
+    }
+   }
+  }else if(id===5){
+   if(!j){
+    prop.box(0,-.18,0,.16,2.84,.17,ink);
+    for(let k=0;k<10;k++){
+     const scarf=(t,h)=>[t*.28-.3,2.4-.08*t+.24*Math.sin(.8*t)+h,.28*Math.cos(.73*t)];
+     prop.q(scarf(k,0),scarf(k,.64),scarf(k+1,.64),scarf(k+1,0),k===1||k===8?white:red)
+    }
+    prop.box(0,1.95,.03,.42,.65,.34,red)
+   }else{
+    // The bright circle lies alongside the snowman, out of the rider's path.
+    const u=-2.55;
+    oval(prop,u,.93,0,1.14,1.15,1.1,0,snowWhite);oval(prop,u,2.45,0,.85,.81,.84,0,white);
+    for(const m of [-1,1]){
+     oval(prop,u+.28*m,2.58,.77,.083,.083,.11,0,ink);
+     prop.tube([u+m*.62,1.32,0],[u+m*1.72,2.04,0],.11,ink,true)
+    }
+    prop.tube([u,2.39,.72],[u-.23,2.2,1.47],.24,gold,true);
+    prop.box(u,3.04,0,1.85,.16,1.85,ink);prop.box(u,3.17,0,1.16,.8,1.16,teal);
+    for(let i=0;i<3;i++)oval(prop,u,.75+.37*i,1.05,.082,.082,.12,0,ink)
+   }
+  }else if(id===6){
+   const u=-4.5;
+   prop.box(u,-.54,0,2.34,8.9,2.34,white,-6);
+   for(const h of [1,4,7])prop.box(u,h,0,2.39,1.29,2.39,red);
+   prop.box(u,8.29,0,3.59,.47,3.59,ink);
+   prop.box(u,8.76,0,2.28,1.97,2.28,gold);
+   prop.box(u,10.74,0,3.45,.32,3.45,ink);
+   for(const m of [-1,1])prop.box(u+m,8.74,1.17,.14,2,.14,ink);
+   mobile.box(u,9.08,1.22,1.86,1.23,.18,glow);
+   for(const m of [-1,1])mobile.tube([u,9.6,1.39],[u+m*6.8,11.93,1.29],.35,glow,true)
+  }
+  prop.build(geoMat,root)
+ }
+ if(!a.marks.length){
+  for(let p=59;p<end;p+=2){
+   const l=trailStories.lineX(a,p),r=trailStories.lineX(a,p+2);
+   for(const m of [-1,1]){
+    const x=l+m*1.95,u=r+m*1.95;
+    road.q(P(p,x),P(p,x+.14),P(p+2,u+.14),P(p+2,u),p%10===1?white:gold);
+    if(p%14===3){
+     road.tube(P(p,x),P(p,x,1.19),.077,ink,true);
+     road.tube(P(p,x,.8),P(p,x,1.32),.15,gold,true);
+     if(id===4)for(let i=0;i<5;i++){
+      const sock=(t,h)=>P(p+t*.55,x+.28*Math.sin(t),1.2+h*(1-.105*t));
+      road.q(sock(i,0),sock(i,.56),sock(i+1,.56),sock(i+1,0),i%2?white:red)
+     }
+    }
+   }
+  }
+  if(id===0){
+   for(let j=-2;j<=2;j++){
+    const x=1.8*j,y=Math.abs(j)*.41,z=Math.abs(j)*1.26;
+    oval(mobile,x,y,z,.23,.21,.68,0,ink);
+    mobile.tube([x,y,z-.44],[x,y+.36,z-1.04],.15,white,true);
+    for(const sign of [-1,1]){
+     const wing=new Batch();
+     wing.q([0,0,-.41],[.68*sign,.18,-.41],[1.32*sign,0,.36],[0,0,.36],white);
+     wing.q([1.32*sign,0,.36],[.68*sign,.18,-.41],[1.62*sign,.2,.19],[1.76*sign,.02,.58],ink);
+     wings.push({wing,sign,x,y,z})
+    }
+   }
+  }else if(id===7){
+   mobile.box(0,-.48,0,.85,.99,.85,gold);
+   mobile.box(0,-.23,0,.89,.52,.89,glow);
+   for(const k of [-1,1])mobile.box(0,k*.52,0,1,.13,1,ink)
+  }
+ }
+ road.build(geoMat,course);
+ const actor=new T.Group();course.add(actor);
+ mobile.build(geoMat,actor);
+ for(const w of wings){
+  w.mesh=w.wing.build(geoMat,actor);w.mesh.position.set(w.x,w.y,w.z)
+ }
+ return {world,entrance,course,actor,targets,wings,a}
+}
+function moveField({world,entrance,course,actor,targets,wings,a},s){
+ const z=s.d-a.base,chosen=s.fieldStage===a.stage&&(s.fieldActive||s.fieldPaid===a.stage);
+ world.visible=s.week==null&&s.trailMemory!=null&&!s.errand&&!s.carryingMail&&z> -44&&z<a.end+18;
+ if(!world.visible)return;
+ entrance.visible=z<65&&(chosen||z<58&&!s.air&&!(s.fieldPaid>=a.stage));
+ course.visible=!!chosen;
+ for(let j=0;j<targets.length;j++)targets[j].visible=!!chosen&&!(a.id===5&&!j&&s.fieldHits>0);
+ if(!chosen)return;
+ if(a.id===6){
+  const d=a.base+130;actor.visible=!!s.fieldHits;actor.position.set(centerAt(d)-5,heightAt(d),-d)
+ }else if(a.id===0||a.id===7){
+  const p=z+(a.id===0?15:7),d=a.base+p,t=s.t;
+  actor.position.set(centerAt(d)+trailStories.lineX(a,p),heightAt(d)+(a.id===0?4.1:1.89)+.21*Math.sin(t*3),-d);
+  for(const {mesh,x,sign} of wings)mesh.rotation.z=sign*.4*Math.sin(6.5*t+x);
+  if(a.id===7){actor.rotation.z=.12*Math.sin(3*t);actor.rotation.y=t}
+ }
+}
+
 function installBells(group,a){
  if(!a)return null;
  const copper=col(0xa45323),brass=col(0xffc550),jade=col(0x037871),mint=col(0x62ffdc);
@@ -932,7 +1100,7 @@ function alpineVista(b,group,f,emit){
    // light the next cart. The entire route left of the pylons stays open.
    const section=(z,k)=>{
     const h=.46*Math.cos(z*.69+k)+.51*Math.sin(z*.18);
-    const bank=(x,y)=>point(3.5+k*x,z,y);
+    const bank=(x,y)=>point(3.5+(k<0?-1.87:1)*x,z,y);
     return [bank(8.4+h,-.5),bank(7.5+.36*h,4.24+h),bank(5.43+h,7.15+h),
      bank(0,8.73+.71*Math.sin(z*.28)),bank(0,12.4+Math.sin(z*.67)),
      bank(5.72+h,10.47+h),bank(9.36+.56*h,6.36+h),bank(9.64+h,-.5)]
@@ -959,12 +1127,12 @@ function alpineVista(b,group,f,emit){
    const x=sightLane(id,j,0),a=new Batch();
    if(id===2){
     for(const k of [-1,1]){
-     const side=3.5+6.85*k;
+     const side=k<0?-10.3:10.35;
      b.box(...point(side,p,-1),1.1,7.65,1.42,col(0x527d99));
      b.tube(point(side,p,4.2),point(side-2.25*k,p,6.5),.67,blue,true);
      b.tube(point(-2.7,p+k*.63,.095),point(9.6,p+k*.63,.095),.094,steel,true)
     }
-    b.box(...point(3.5,p,6.4),14.75,.88,1.98,steel);
+    b.box(...point(0,p,6.4),21.5,.88,1.98,steel);
     for(let i=-5;i<=5;i++){
      const top=point(3.5+i,p,6.48);
      b.tube(top,point(3.5+i+.1,p,5.27+Math.sin(17*i+j)*.71),.16+.08*Math.cos(i),snowWhite,true);
@@ -1005,16 +1173,17 @@ function alpineVista(b,group,f,emit){
    }else if(id===4||id===5){
     const hue=id===5?gold:[pink,appearance.mint,gold][j];
     for(const k of [-1,1]){
-     const h=id===4?4:8;
-     b.box(...point(x+3.26*k,p),.76,h,.84,navy);
-     for(let i=0;i<6;i++)b.box(...point(x+3.26*k,p,.25+i*.58),.63,.41,.9,hue);
-     emit(...point(x+3.26*k,p,3.38),4.25,hue)
+     const h=id===4?4:8,post=j===1&&k<0?-9.6:x+3.26*k;
+     b.box(...point(post,p),.76,h,.84,navy);
+     for(let i=0;i<6;i++)b.box(...point(post,p,.25+i*.58),.63,.41,.9,hue);
+     emit(...point(post,p,3.38),4.25,hue)
     }
     if(id===4){
      band(x,p,3,2,hue);
      for(let i=-2;i<=2;i++)a.box(i,0,0,.42,1+Math.cos(i)*.62,.13,hue);
      prop(a,'equalizer',j)
     }else{
+     if(j===1)b.tube(point(-9.6,p,6.3),point(x-3.26,p,6.3),.8,steel,true);
      b.box(...point(x,p,6.3),8.8,1.05,2.13,steel);
      b.box(...point(x,p,7.36),9.2,.41,2.29,snowWhite);
      for(const h of [-1,1]){
@@ -1087,12 +1256,20 @@ function alpineVista(b,group,f,emit){
   group.add(Batch.anchor(new T.Points(g,vapourMat),steam))
  }
  const bells=installBells(group,trailStories?.clearing(journeyStage(f.d)));
- wildlife.push({f,base,parts,bells,scenic:true})
+ const field=fieldArt(group,trailStories?.outing(journeyStage(f.d)));
+ wildlife.push({f,base,parts,bells,field,scenic:true})
 }
 function thermalJet(a,red,gold){
  for(let k=-3;k<=3;k++)a.box(k*.81,0,0,.075,.4+.32*Math.cos(k),.076,k%2?red:gold)
 }
-function moveVista({f,parts,base,bells},s){
+function moveVista({f,parts,base,bells,field,car,root,mid},s){
+ if(field)moveField(field,s);
+ if(car){
+  root.position.x=mid+car*((s.t*4.85+f.d*.47+car*32)%128-64);
+  root.rotation.z=.028*Math.sin(s.t*1.33);
+  root.scale.setScalar(smooth(64,48,abs(root.position.x-mid)));
+  return
+ }
  if(bells)moveBells(bells,s);
  const p=s.d-base,id=f.id,t=s.t;
  if(id===2&&p> -98&&p<270)snowMat.uniforms.gallery.value=base-depthBase(s.d);
@@ -1104,7 +1281,11 @@ function moveVista({f,parts,base,bells},s){
   if(kind==='swell'){
    const attr=root.geometry.attributes.position,v=attr.array;
    for(let i=0;i<v.length;i+=51){
-    const z=-j[i+2]-base-root.position.z,x=sightLane(3,0,t+z*.007),amplitude=swellHeight(t,z);
+    const z=-j[i+2]-base-root.position.z,track=sightLane(3,0,t+z*.007);
+    // The wave only carries a rider who entered on the right. Keep the
+    // bypass clear when the left trail or the centre was chosen.
+    const x=p>=58&&s.sightStage===journeyStage(base)&&s.sight!==1?5.41+.27*track:track;
+    const amplitude=swellHeight(t,z);
     for(let n=i;n<i+51;n+=3){
      const distance=abs(j[n]),crest=smooth(6,.6,distance);
      v[n]=x+j[n];v[n+1]=j[n+1]+amplitude*crest+.032-.065*smooth(5,6,distance)
@@ -2589,15 +2770,270 @@ function shoreWeight(d,zone){
  const match=k=>+(k===zone||zone===3&&k===9||zone===4&&k===10);
  return mix(match(trailLand(seam-1)),match(trailLand(seam)),smooth(-52,52,d-seam))
 }
+// Keep new landmarks in the same streamed terrain batches as the bank.
+// Distances here are local to a route. projectSlope applies its easting once.
+function provinceAt(n){
+ const d=n+10;
+ return !fanOf(d)&&!quietSlope(d)&&!expedition(d)&&!activePass(d)&&trailStories?.district(d)
+}
+function provinceBank(b,trees,emit,group,n,edge,side,area,joins){
+ const {id}=area,d=n+10,z=-d,key=snowHash(n,side*53+id),cycle=Math.floor(n/20);
+ const high=heightAt(d),x=edge(d),at=r=>x+side*r;
+ const wood=col(0x61392b),stone=col(0x34455d),gold=col(0xffbc54),scarlet=col(0xd13822),aqua=col(0x75f5ff);
+ const cliff=id>=4&&id<=7&&side===(id===4?-1:1);
+ const creek=id===0&&side===-1||id===2||id===3&&side===1||id===11;
+ // Near strip matches each metre of the ski surface. Fade the difference
+ // at the boundary with an older type of bank, including across chunks.
+ function land(p,r){
+  const w=(joins[0]?1:smooth(0,16,p-n))*(joins[1]?1:smooth(20,4,p-n));
+  const sway=Math.sin(.113*p+side)*.38+Math.sin(.187*p)*.32;
+  const level=cliff?-Math.min(44,Math.max(0,r-1.2)*1.4):
+   creek&&r>=4&&r<=12?-.64:Math.min(14,r*.16)+sway;
+  return [edge(p)+side*r,heightAt(p)-.003+smooth(0,2,r)*mix(.21*r,level,w),-p]
+ }
+ const ice=id===11?col(0xcb4824):id===2?col(0x497c99):col(0x2f99b2);
+ const distances=[0,2,4,12,16,36,96];
+ for(let k=1;k<distances.length;k++){
+  const l=distances[k-1],r=distances[k],channel=creek&&l===4;
+  const texture=channel?(id===11?-5:-8):cliff&&l>=2?-1:-2;
+  const tint=channel?ice:cliff&&l>=2?stone:snowWhite;
+  for(let p=n;p<n+20;p+=k===1?1:4){
+   const end=p+(k===1?1:4);
+   b.q(land(p,l),land(end,l),land(end,r),land(p,r),dim(tint,.86+.08*Math.sin(.28*p)),texture,texture);
+   if(channel){
+    for(const off of [4.2,10+.63*Math.sin(p)]){
+     const glint=v=>{const a=land(v,off);a[1]+=.092;return a};
+     b.tube(glint(p),glint(end),off<5?.21:.081,id===11?gold:col(0x9ae3ef),true)
+    }
+   }
+  }
+ }
+ // Snow cornice, a paired cable and reflective studs mark a real drop.
+ if(cliff){
+  for(let p=n;p<n+20;p+=5){
+   const post=k=>[edge(k)+side*.65,heightAt(k)+.94,-k];
+   const [u,h,v]=post(p);
+   b.box(u,h-1.1,v,.17,1.23,.17,navy);
+   b.box(u,h,v,.2,.2,.2,gold);
+   b.tube(post(p),post(p+5),.078,amber,true)
+  }
+ }
+ function pin(u,y,v,c,k=2.7){
+  b.box(u-.12,y,v-.11,.24,.36,.22,c);emit(u,y+.17,v,k,c)
+ }
+ function pine(p,off,h){
+  const [u,y,v]=land(p,off),w=h*.32;
+  for(const r of [-1,1])trees.q([u-w,y-.69,v-r*w*.59],[u+w,y-.69,v+r*w*.59],
+   [u+w,y+h,v+r*w*.59],[u-w,y+h,v-r*w*.59],dim(snowWhite,.85),.003,.248)
+ }
+ if(!cliff&&id<8)for(let j=0;j<6;j++)pine(n+1+j*3.32,18+snowHash(n+j,side)%23,7+snowHash(n+j,51)%13);
+ // One prismatic stone, with a snow cap or a cut crystal point.
+ function rock(u,v,y,r,h,c,point=0){
+  const N=point?5:7;
+  const ring=(j,t)=>[u+Math.cos(TWO*j/N)*r*(1-.14*t)+side*point*t*.25,y+t*h,v+Math.sin(TWO*j/N)*r*(1-.14*t)];
+  for(let j=0;j<N;j++){
+   const a=ring(j,1),e=ring(j+1,1),tip=[u+side*point*.33,y+h+(point||.24),v];
+   const tex=point?-8:-1;
+   b.q(ring(j,0),ring(j+1,0),e,a,dim(c,.77+.22*Math.sin(j*1.83)),tex,tex);
+   b.q(a,e,tip,tip,point?dim(aqua,.71+.22*Math.cos(j)):snowWhite,tex,tex)
+  }
+ }
+ function hoop(part,u,y,v,r,w,c,N=16){
+  const dot=(j,l)=>[u+l*Math.cos(TWO*j/N),y+l*Math.sin(TWO*j/N),v];
+  for(let j=0;j<N;j++)part.q(dot(j,r),dot(j+1,r),dot(j+1,r-w),dot(j,r-w),dim(c,.84+.16*Math.sin(j*TWO/N)))
+ }
+ function wheel(u,y,v){
+  const rotor=new Batch();
+  for(const a of [-.7,.7])hoop(rotor,0,0,a,3.3,.33,wood,24);
+  for(let i=0;i<12;i++){
+   const t=i*PI/6,l=3.08*Math.cos(t),h=3.08*Math.sin(t);
+   rotor.tube([0,0,0],[l,h,0],.19,wood,true);rotor.box(l-.3,h-.17,0,.6,.34,1.76,i%3?wood:snowWhite)
+  }
+  rotor.box(0,-.39,0,.78,.78,2.5,stone);
+  const root=rotor.build(geoMat,mountainGroup(group,d));root.position.set(u,y,v);
+  wildlife.push({f:{d},root,rotor:true})
+ }
+ if(id===0||id===2){
+  // Buried winter roots, dark bark scars, bare twigs and late copper leaves.
+  const birch=id===2;
+  for(let j=0;j<3;j++){
+   const p=n+3+j*6+(key>>>(3*j))%3,[u,y,v]=land(p,j===1?14:2.5),h=5+((key>>>(j*5))%6);
+   const trunk=birch?col(0xe0d9cc):wood,lean=.18*side*(j-1);
+   b.tube([u,y-.66,v],[u+lean,y+h,v],.34,trunk,true);
+   for(let i=0;i<7;i++){
+    const a=i*2.4+j,l=u+lean*i/7,h0=y+h*(.32+i*.088),u1=l+Math.cos(a)*(2.7-.21*i),v1=v+2.4*Math.sin(a);
+    const tip=[u1,h0+1.7,v1];
+    b.tube([l,h0,v],tip,.13,trunk,true);
+    b.tube(tip,[u1+.63*Math.sin(a),h0+2.94,v1-.42],.058,trunk,true);
+    if(birch)b.tube([l-.16,h0-.39,v+.12],[l+.19,h0-.33,v+.12],.09,navy,true);
+    else{
+     const colour=[0x9d241b,0xcd421f,0xe8822a,0xc83828][(j+key)%4];
+     for(let m=0;m<9;m++){
+      const q=m*2.39+i*.71,r=.31+1.1*(m%4)/3;
+      const l=u1+r*Math.cos(q),v2=v1+r*Math.sin(q),h1=h0+1.53+.32*Math.sin(7*q)+.39*Math.cos(i);
+      const w=.64+.26*Math.sin(q*5),t=.49*Math.cos(q*3);
+      const c=dim(col(colour),.76+.21*Math.sin(m+i*.5));
+      b.q([l-w,h1-.14,v2-t],[l-.18,h1-.51,v2+.39],[l+w,h1+.17,v2+t],[l+.08,h1+.49,v2-.26],c,-3,-3);
+      if(m%3===0)b.tube([l-.51,h1+.29,v2],[l+.24,h1+.42,v2+.36],.124,snowWhite,true)
+     }
+    }
+   }
+  }
+  if(birch)for(let i=0;i<36;i++){
+   const [l,h,v]=land(n+i*.55,2.8+.63*Math.sin(i*.6));
+   b.tube([l,h-.52,v],[l+.36*Math.cos(i),h+.84+.32*Math.sin(i),v-.3],.077,col(0xba9056),true)
+  }
+ }
+ if(id===1||id===3){
+  if((cycle+side+1)%3!==1&&(id===1||creek||key%3===1)){
+   const mill=id===3&&creek,u=at(mill?16:8+key%4),h=high+1;
+   chalet(b,emit,u,h,z,9,side,4.8+key%3,true);
+   if(mill)wheel(at(8),high+2.24,z);
+   if(id===1){
+    // Stacked upturned eaves and lattice trim along the lantern street.
+    for(const y of [h+3.1,h+6.05]){
+     const pt=(a,v)=>[u+5.75*a,y+Math.abs(a)**3*.76,v];
+     for(let j=-2;j<2;j++){
+      const a=pt(j/2,z+4.55),e=pt((j+1)/2,z+4.55);
+      b.q(a,e,[e[0],y+.68,z+2.6],[a[0],y+.68,z+2.6],snowWhite,-2,-2);
+      b.tube(a,e,.23,scarlet,true)
+     }
+    }
+   }
+  }
+  if(id===1||side<0){
+   const pole=k=>[edge(k)+side*2.12,heightAt(k)+5.4,-k];
+   const [l,h,v]=pole(n);b.box(l,h-5.67,v,.21,5.94,.21,wood);
+   for(let j=0;j<4;j++){
+    const point=i=>[mix(l,pole(n+20)[0],i/4),mix(h,pole(n+20)[1],i/4)-1.06*Math.sin(i*PI/4),v-i*5];
+    const p=point(j);b.tube(p,point(j+1),.064,navy,true);
+    const pointOnLamp=(i,r,h)=>[p[0]+r*Math.sin(i*PI/4),p[1]-h,p[2]+r*Math.cos(i*PI/4)];
+    for(let k=0;k<8;k++)for(const [a,c,l0,l1] of [[.17,.43,.08,.36],[.43,.43,.36,.78],[.43,.19,.78,1.03]])
+     b.q(pointOnLamp(k,a,l0),pointOnLamp(k+1,a,l0),pointOnLamp(k+1,c,l1),pointOnLamp(k,c,l1),dim(l0===.36?col(0xff7028):scarlet,.84+.16*Math.cos(.78*k)));
+    b.tube(pointOnLamp(0,0,1.02),pointOnLamp(0,0,1.43),.095,gold,true);
+    emit(p[0],p[1]-.46,p[2],4,[1,.42,.09])
+   }
+  }
+ }
+ if(id===4||id===7||id===11){
+  const red=id===7;
+  for(let k=0;k<8;k++){
+   const p=n+2+2.32*k,off=cliff?32+(k%3)*5:creek?15+k%3:5+k%3*3.2;
+   const h=cliff?-49:-3,r=red?3.88:2.3;
+   rock(edge(p)+side*off,-p,heightAt(p)+h,r,cliff?33+key%19:9+snowHash(n+k,side)%17,red?col(0xa84e35):id===11?col(0x312636):col(0x3e526d))
+  }
+  if(id===11){
+   // Bright fissures cascade down the dark rock wall. Foam and steam
+   // stay on the bank and never imply an obstacle in the middle of the run.
+   const hot=col(0xff6521);
+   for(let k=0;k<4;k++){
+    const p=d-6+k*4,u=edge(p)+side*(12.6+Math.sin(k)),v=-p,y=heightAt(p);
+    const point=(i,w)=>[u+side*(.71*i-.9*Math.cos(i*1.9+k)),y-.7+2.5*i,v+.47*Math.sin(i+k)+w];
+    for(let t=0;t<4;t++){
+     const r=.34+.16*Math.sin(t*2.74+k);
+     b.q(point(t,-r),point(t+1,-r),point(t+1,r),point(t,r),hot,-5,-5);
+     b.tube(point(t,0),point(t+1,0),.21,gold,true)
+    }
+    emit(u,y+2.75,v,7.6,[1,.28,.06])
+   }
+   const steam=new T.BufferGeometry(),points=[],sizes=[];
+   for(let k=0;k<10;k++){
+    const p=d+Math.sin(k*4.1)*3.6;
+    points.push(edge(p)+side*(4.7+(k%3)*.6),heightAt(p)+.2,-p);sizes.push(.8+.7*Math.cos(k))
+   }
+   attr(steam,'radius',sizes,1);
+   mountainGroup(group,d).add(Batch.anchor(new T.Points(steam,vapourMat),points))
+  }
+  if(red&&side===-1&&cycle%4===1){
+   const mid=centerAt(d),r=halfAt(d)+4;
+   for(const sign of [-1,1])rock(mid+sign*r,z,high-9,3.78,21,col(0x983d29));
+   // The thickness and contour follow the span, leaving 10 m headroom.
+   function arch(j,top,front){
+    const t=PI*j/18,h=Math.sin(t);
+    return [mid+(r+top*1.9)*Math.cos(t),high+6.5+7.6*h+top*3.54+.42*Math.cos(j*2.6),
+     z+front*(3.1+.41*Math.sin(j*1.9))+.32*Math.sin(j)]
+   }
+   for(let j=0;j<18;j++){
+    for(const k of [-1,1])b.q(arch(j,0,k),arch(j+1,0,k),arch(j+1,1,k),arch(j,1,k),dim(col(0xb85a35),.86+.11*Math.sin(j)), -1,-1);
+    for(const top of [0,1])b.q(arch(j,top,-1),arch(j+1,top,-1),arch(j+1,top,1),arch(j,top,1),top?snowWhite:col(0x814034),top?-2:-1,top?-2:-1)
+   }
+  }
+ }
+ if(id===5&&side<0&&cycle%2===0){
+  // A line crosses over the descent. An orange cabin moves on each cable.
+  const mid=centerAt(d),reach=halfAt(d)+5;
+  for(const m of [-1,1]){
+   const u=mid+m*reach;
+   for(const a of [-1,1])b.tube([u+1.92*a,high-10,z],[u+.66*a,high+14,z],.38,steel,true);
+   for(let k=0;k<6;k++)b.tube([u-1.4,high+2*k,z],[u+1.4,high+2*k+2,z],.18,stone,true);
+   b.box(u,high+13.9,z,2,.57,7.6,stone);pin(u,high+14.5,z,scarlet);
+   b.tube([mid-83,high+14.26,z+m*3],[mid+83,high+14.26,z+m*3],.13,navy,true);
+   const cab=new Batch();
+   cab.box(0,0,0,3.22,2.8,2.32,scarlet);cab.box(0,.79,0,3.31,1.6,2.4,navy);
+   cab.box(0,2.72,0,3.43,.23,2.51,snowWhite);
+   for(const j of [-1,0,1])cab.box(j*1.41,.75,1.22,.11,1.65,.12,steel);
+   cab.tube([0,2.91,0],[0,4.26,0],.22,navy,true);
+   const root=cab.build(geoMat,mountainGroup(group,d));root.position.set(mid,high+10,z+m*3);
+   wildlife.push({f:{d},car:m,root,mid,scenic:true})
+  }
+ }
+ if(id===6&&!cliff&&cycle%3!==1){
+  const u=at(13),r=5+key%4;
+  b.box(u,high-2,z,2*r,7,2*r,stone,-6);
+  for(let k=-3;k<=3;k++)b.box(u+1.3*k,high+2.7,z+r+.1,.87,1.3,.13,k%3?aqua:gold);
+  for(let j=0;j<16;j++){
+   const point=(k,h)=>[u+r*Math.cos(k*PI/8)*Math.cos(h),high+5+r*Math.sin(h),z+r*Math.sin(k*PI/8)*Math.cos(h)];
+   for(let t=0;t<5;t++){
+    const a=t*PI/10,e=(t+1)*PI/10;
+    b.q(point(j,a),point(j+1,a),point(j+1,e),point(j,e),j===3?navy:dim(snowWhite,.74+.14*Math.sin(j*.39)+t*.042))
+   }
+  }
+  const end=[u+r*.71,high+r+7,z+4];
+  b.tube([u,high+6,z],end,1.43,navy,true);pin(end[0],end[1],end[2],aqua,4.4)
+ }
+ if(id===8||id===9){
+  const frost=id===9;
+  for(let j=0;j<8;j++){
+   const p=n+j*2.5,scale=snowHash(p*2,side)%7;
+   rock(edge(p)+side*(frost?6:4.7+j%3),-p,heightAt(p)-1.3,2.34,(frost?10:2)+scale,frost?col(0x497ebb):col(0x1994bd),frost?1.5:3.5);
+   if(j%3===1)pin(edge(p)+side*2.75,heightAt(p)+2+scale*.6,-p,aqua,4)
+  }
+  if(!frost||cycle%3===1){
+   // Vaults clear the piste. Leave sky between the frozen waterfalls.
+   const pt=(p,k)=>[mix(edge(p)+side*5,centerAt(p),k),heightAt(p)+12+8*k+Math.sin(.32*p+side),-p];
+   for(let j=n;j<n+20;j+=4){
+    b.q(pt(j,0),pt(j+4,0),pt(j+4,1),pt(j,1),frost?col(0x75accb):col(0x245f9b),-8,-8);
+    const [u,y,v]=pt(j,.62+.23*Math.cos(j));
+    rock(u,v,y,.83,-2-(j%3),aqua,-1.3)
+   }
+  }
+ }
+ if(id===10){
+  const u=at(4.9);
+  b.box(u,high-2,z,3.5,11,3.5,stone,-6);
+  for(const i of [0,4.2,8.35])b.box(u,high+i,z,4,.42,4,dim(steel,1.8),-6);
+  b.box(u,high+9,z,4.2,.41,4.1,white);pin(u,high+9.4,z,gold);
+  if(side<0&&cycle%3===0){
+   const mid=centerAt(d),r=halfAt(d)+5;
+   b.box(mid,high+8.6,z,r*2,1.61,3.16,stone,-6);
+   b.box(mid,high+10.2,z,r*2,.34,3.43,white);
+   hoop(b,mid,high+13.4,z,4.43,.71,gold,32);hoop(b,mid,high+13.4,z,3.37,.14,aqua,32);
+   pin(mid,high+13.4,z,gold,7)
+  }
+ }
+}
+
 function wildBanks(b,trees,from,to,emit,group){
  const mint=appearance.mint;
  for(let n=from;n<to;n+=20){
   const zone=trailLand(n+10),forest=shoreWeight(n+10,3),lake=shoreWeight(n+10,4);
   const crossing=activePass(n+10),bridge=crossing?.id===3;
   const hut=quietSlope(n)&&lodgeSite(journeyStage(n+10));
-  if(!crossing&&zone>=6&&!quietSlope(n)&&!expedition(n+10))wayside(b,mountainGroup(group,n+10),n,zone,emit);
+  const area=provinceAt(n),joins=area&&[provinceAt(n-20)===area,provinceAt(n+20)===area];
+  if(!area&&!crossing&&zone>=6&&!quietSlope(n)&&!expedition(n+10))wayside(b,mountainGroup(group,n+10),n,zone,emit);
   for(const side of [-1,1]){
    const edge=d=>centerAt(d)+side*halfAt(d);
+   if(area){provinceBank(b,trees,emit,group,n,edge,side,area,joins);continue}
    const porch=hut&&side>0&&n<hut.at+31&&n+20>hut.at-16;
    if(bridge||!crossing&&(zone===2||zone===5||zone===8||zone===11)&&!quietSlope(n)&&!expedition(n+10)){
     const open=bridge||zone===11||side===(zone===2?1:zone===5?-1:0);
@@ -2995,7 +3431,7 @@ function paintVisitMenu(g,s,w,h,bounds,add){
    const items=hutMenu(s);
    word('♥ '.repeat(s.hearts)+'♡ '.repeat(3-s.hearts),1,136,23,'#ff8891',97);
    word('冲刺 '+s.energy+'%',109,137,17,aqua,105);
-   word('本局还可补血 '+(medLimit-s.healed)+' 次',235,137,17,ice,168);
+   word(s.healed>=medLimit?'本局补血已用完':'补血共享 · 余 '+(medLimit-s.healed)+' 次',235,137,16,ice,168);
    for(const i of [0,1]){
     const key=i?'bread':'tea',a=i*215,used=v[key],c=used?ice:gold;
     const label=i?items.food:items.water;

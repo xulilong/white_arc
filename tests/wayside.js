@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 initInventory();save.joined=true;
 matchType='adventure';
-trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
+trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,fieldTasks,markMoment,note,passageNames});
 installStops();
 function outing(seed=514){
  journeySeed=seed;setTrack(1);const s=fresh();trailStories.begin(s,{});
@@ -168,6 +168,22 @@ for(let seed=1;seed<=12;seed++){
   if(fork>site.at)pickRoad(s,lap,side);
   countHuts++
  }
+}
+// The third heart must be spendable after a save, never a fourth one.
+{
+ const s=visit(firstStop());
+ takeKit(s,655);assert.equal(s.healed,1);
+ takeKit(s,1000,true);assert.equal(s.healed,1,'full health');
+ s.hearts=2;visitChoice(s,'bread');assert.equal(s.healed,2);assert.equal(s.hearts,3);
+ visitChoice(s,'save');if(s.visit?.confirm)visitChoice(s,'save');
+ const slot=JSON.parse(JSON.stringify(savedLodge()));
+ journeySeed=slot.seed;setTrack(1);
+ const back=restoreBreak(slot,false);visitChoice(back,'depart');
+ assert.equal(back.healed,2);back.hearts=2;takeKit(back,1800,true);
+ assert.equal(back.hearts,3);assert.equal(back.healed,3);
+ const coins=back.travelBonus;
+ back.hearts=1;takeKit(back,4000);assert.equal(back.hearts,1);
+ assert.equal(back.travelBonus,coins+10);assert.equal(back.healed,3)
 }
 assert(lowGap>2400&&highGap<7900);
 console.log('NPC pickup, stopping, assisted and manual docking, save rollback, careers and '+countHuts+' clearings through 50 km OK')

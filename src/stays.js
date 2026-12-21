@@ -5,7 +5,7 @@ function installStops(){
  ({lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu}=whiteArcWayside({inAdventure:()=>matchType==='adventure',trailStories,
   mountainFolk,meeting,trailJob,takeErrand,snowHash,journeyStage,quietSlope,stretch,legStart,legSpan,
   centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
-  courierStep,trekStep,canHeal,gain,savedLodge,profile:()=>save,
+  courierStep,trekStep,canHeal,restoreHeart,gain,savedLodge,profile:()=>save,
   store:()=>{commit();return stored},
   journey:()=>({seed:journeySeed,residents:villageHistory,roads:trailHistory,xp:Math.max(0,save.xp-runStartXP)})}))
 }

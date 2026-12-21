@@ -495,7 +495,7 @@ const k=trailLand(d),u=z/len;
 const roll=forkBlend(d,fork)*smooth(0,.17,u)*smooth(1,.79,u);
 const lift=k===7?1.29*Math.sin(5*TWO*u):k===8?-2.2*Math.sin(1.5*TWO*u):
 k===11?1.95*Math.sin(TWO*u):k===6?.92*Math.sin(3*TWO*u):k===9?.76*Math.sin(2*TWO*u):0;
-return roll*lift-routeDrop(fork,d)
+return roll*(lift+(trailStories?.region(fork).lift||0)*Math.sin(TWO*u))-routeDrop(fork,d)
 }
 const mountainFolk=[
 ['门卫松叔','把信捎给小川',[
@@ -832,7 +832,7 @@ const contour=shape.width*smooth(0,92,z)*smooth(len-45,len-116,z);
 const woods=i===0?5.6*smooth(46,84,z)*smooth(151,109,z):0;
 const junction=routeAt(d),land=trailLand(d);
 const blend=junction?forkBlend(d,junction)*smooth(0,68,Math.min(z,len-z)):0;
-const shaped=(terrainWidths[land]-wildWidths[k]+(land===9?1.25*Math.sin(z/16):0))*blend;
+const shaped=(terrainWidths[land]-wildWidths[k]+(trailStories?.region(junction)?.width||0)+(land===9?1.25*Math.sin(z/16):0))*blend;
 const w=contour-woods+shaped+mix(wildWidths[k],wildWidths[wildZone(legStart(i+1))],smooth(len-45,len,z))-2.1*smooth(76,35,abs(z-212))-.8*smooth(400,3100,d)
 if(shape.pass){
 const hw=[9.4,9.7,11,7.75,12.8,10.5,12,10.2][shape.pass.id];
@@ -868,8 +868,12 @@ y+=(wildGrade[other]*sector/legSpan(stage+(offset>=0?-1:1))-wildGrade[k]*sector/
 return y
 }
 const events=['夜行列车','冰河破晓','山谷救援'];
-const medLimit=2;
-const canHeal=s=>s.hearts<3&&s.healed<medLimit;
+const medLimit=3;
+const canHeal=s=>s.hearts>0&&s.hearts<3&&s.healed<medLimit;
+function restoreHeart(s){
+if(!canHeal(s))return false;
+s.hearts++;s.healed++;s.heartAt=s.t;return true
+}
 const airKit={x:-3,p:35,r:3},forestKit={x:-3.8,p:655,r:2.45};
 function kitCue(s,kit,p){
 const dx=kit.x-s.x;
@@ -878,9 +882,8 @@ return (abs(dx)<=kit.r?'↑':dx<0?'↖':'↗')+' '+(kit===airKit?'空投':'急�
 function takeKit(s,d,patrol=false){
 if(s.finished||s.fall||!s.hearts||s.lastKit>=d||s.rescueLedger?.at>=d)return;
 s.lastKit=d;s.supplies++;s.chime++;
-const heal=canHeal(s);
-if(heal){s.hearts++;s.healed++;s.heartAt=s.t}
-else s.travelBonus+=10;
+const heal=restoreHeart(s);
+if(!heal)s.travelBonus+=10;
 const stock=heal?'剩余补血 '+(medLimit-s.healed)+' 次':s.healed>=medLimit?'补血已用完':'生命已满';
 note(s,heal?'生命 +1':'雪币 +10',stock+(patrol?' · 追橙烟':heal?'':' · 补给奖励'),1.35)
 }
@@ -970,6 +973,12 @@ else note(s,'错过救援','下次跟紧橙烟')
 }
 }
 }
+const fieldTasks=[
+['雁阵同行','跟随雁阵，滑在金线内',32],['雪峰留影','金框内减速到 36 以下',30],
+['点亮山灯','左右换刃点灯',36],['双跃彩带','连续跳过两条彩带',45],
+['乘风俯冲','上推收身追风',30],['失落的围巾','取红围巾，送还给雪人',35],
+['唤醒灯塔','在灯圈内刹停，再出发',40],['护送星火','控速护送雪灯',38]
+];
 const sightTasks=['接住吊索','超越飞机','避开矿车','追上浪脊','踩亮三拍','敲响古钟','接住温泉橘','越过热泉','跃上云环','飞越脚印','跟紧狐迹','穿过鹿群'];
 const sightMarks=[96,151,206];
 function sightLane(id,j,t){
@@ -1301,7 +1310,7 @@ s.souvenirs|=8;collectSupply(s,'rush');gain(s,30);note(s,'峡谷飞越','补给�
 
 const farNames=['松林雪场','雾凇林界','冰川背脊','风暴峡口','极昼荒原','星海尽头'];
 const depthOf=d=>d<990?0:d<3300?1:d<6000?2:d<9600?3:d<15400?4:5;
-const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
+const journeyZone=d=>itinerariesByName[routeAt(d+forkRun)?.at>d?routeAt(d+forkRun).id:-1]?.name||passageNames[activePass(d)?.id]||trailStories?.district(d)?.name||itinerariesByName[routeAt(d)?.id]?.name||(d>=4320?farNames[depthOf(d)]:d<sector?'初雪缓坡':journeyNames[wildZone(d)]);
 function distanceText(d){
 const m=Math.floor(d);
 if(m<1000000)return m.toLocaleString('en-US')+' m';
@@ -2111,6 +2120,7 @@ function crash(s,why,advice,sign=1){
 if(s.safe>0||s.fall||s.finished)return;
 if(matchType==='adventure'){
 if(s.bellGate)s.bellGate=0;
+if(s.fieldActive)s.fieldActive=false;
 if(s.sight===1)s.sight=-1;
 if(activePass(s.d)&&!s.passDone)s.passFailed=true;
 if(s.errand?.skill==='clean'){s.errand=null;s.deliveryChain=0;advice='委托中断　·　'+advice}
@@ -2667,7 +2677,7 @@ function installStops(){
 ({lodgeSite,lodgeLane,lodgePorch,waysidePrompt,lodgeApproach,visitAction,visitChoice,settleAtRoadside,roadDirection,hutMenu}=whiteArcWayside({inAdventure:()=>matchType==='adventure',trailStories,
 mountainFolk,meeting,trailJob,takeErrand,snowHash,journeyStage,quietSlope,stretch,legStart,legSpan,
 centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
-courierStep,trekStep,canHeal,gain,savedLodge,profile:()=>save,
+courierStep,trekStep,canHeal,restoreHeart,gain,savedLodge,profile:()=>save,
 store:()=>{commit();return stored},
 journey:()=>({seed:journeySeed,residents:villageHistory,roads:trailHistory,xp:Math.max(0,save.xp-runStartXP)})}))
 }
@@ -4447,7 +4457,7 @@ runningRig(entry,gait,.65);shade.position.x=x;shade.scale.z=.365-lift*.069
 
 let projectSlope,updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery;
 function installTrailArt(factory){
-trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,markMoment,note,passageNames});
+trailStories=whiteArcEncounters({snowHash,legStart,legSpan,stretch,routeAt,journeyStage,centerAt,halfAt,sightTasks,fieldTasks,markMoment,note,passageNames});
 installStops();
 ({projectSlope,updateEscape,renderWayside,paintVisitMenu,paintRoadSign,visitDetails,wayside,buildGuest,moveGuest,moveTrailGuest,alpineVista,moveVista,buildEpisode,moveEpisode,buildMeetings,moveMeeting,crossingArt,moveCrossing,splitSnow,divideMountain,passArt,ravine,expeditionArt,moveExpedition,railBridge,moveBridge,wildArt,wildBanks,moveWild,airDelivery}=factory({T,Batch,geoMat,sculptHead,oval,joint,profileMesh,contactPatch,animalRig,runningRig,
 col,dim,snowWhite,white,navy,steel,amber,PI,TWO,mix,smooth,sg,abs,clamp,wildlife,
@@ -6869,7 +6879,7 @@ save.owned.push(code);earned.push(code)
 }
 }
 }
-const bookPages=9;
+const bookPages=10;
 function trailAlbum(index){
 const p=save.expedition||{};
 if(index===6){
@@ -6899,6 +6909,12 @@ cards.push({id,name,own:!!n,detail:(n||0)+' '+unit})
 return {title:'雪场奇遇',total,goal:12,cards:cards.slice((index-3)*8,(index-2)*8),prize:'下一次转弯，还会遇见谁？'}
 }
 function fieldBook(index=0){
+if(index===9){
+const badges=save.expedition?.fieldBadges||0;
+const cards=fieldTasks.map(([name],i)=>({id:[5,11,15,23,1,7,12,0][i],name,own:!!(badges&1<<i)}));
+const total=cards.filter(c=>c.own).length;
+return {title:'山野印记',total,goal:8,cards,prize:total===8?'八枚印记全部点亮':'靠左穿过金色菱旗，完成沿途挑战'}
+}
 if(index===7)return passBook(save.expedition||{});
 if(index===8)return valleyBook(save.expedition||{});
 if(index>=3)return trailAlbum(index);
@@ -8421,7 +8437,7 @@ if(u.edge&&abs(s.edge)>.12)return edgeCaption(s);
 return !u.edge&&abs(s.slip)>.27?'搓雪':''
 }
 function jumpReadout(s,u){
-if(s.bellGate&&s.charging&&!s.air){
+if((s.bellGate||s.fieldActive)&&s.charging&&!s.air){
 const cue=trailStories?.jumpCue(s);
 if(cue)return cue
 }
@@ -8603,7 +8619,7 @@ document.body.classList.toggle('racing',mode==='run'&&isRace());vis('help',!(onl
 let clip=[],clipHead=0,replayMode='pause',cursor=0,rolling=false,repaint=false,reviewRate=1;
 const clipCapacity=Math.round(20/DT)+1;
 const poseKeys='t d x yaw yawSpin slip edge skiArc drive speed jolt boostFX grab loft lipLift rampPitch low danger railBalance switchF tuck turnLoad rollOver press pivot stumble angle landing'.split(' ');
-const poseFlags='trailMemory starVisit foxVisit branch bellStage bellGate bellPaid postFlight reunion week air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
+const poseFlags='trailMemory starVisit foxVisit branch bellStage bellGate bellPaid fieldStage fieldActive fieldHits fieldPaid postFlight reunion week air airtime spinStart takeoff stance fall fallDir fallSide charging foot onBox impact heat yieldAt yieldSide powder ice warning tactic why somersault flipAt gap hunt retreat exitAt glide eagle freeze rockD rockDone stop wave onTrain visitor classOrigin classAt classPace rideLift releaseAt releaseX trainPass sightStage sightStart sight chime towing thermal foxSaved debris fracture monkey pbFlash shutter waveTime soundKey soundAt howlStage previousBest'.split(' ');
 let focusReel=null,tailReel=null;
 function pinHighlight(){
 const shot=focusReel;
@@ -9090,7 +9106,7 @@ if(s.tipT>0){ui('award',s.tip);ui('reason',s.tipDesc);$('call').style.opacity=cl
 let gauge=s.air||s.charging||s.foot;
 vis('guideMeter',gauge&&!s.fall);if(gauge){
 let width=s.air?abs(s.angle)/90:s.charging?s.charging/.6:s.flipHold?abs(s.pivot)/PI:clamp(s.pressT/.72);
-ui('gText',(touchUI||s.bellGate)&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
+ui('gText',(touchUI||s.bellGate||s.fieldActive)&&(s.air||s.charging)?jumpReadout(s,u):s.air&&s.somersault?s.airName+(s.spin?' · '+Math.round(abs(s.spin)*360)+'°':''):(s.charging&&u.invert?flipName(u.invert)+' · 大跳台':s.air&&s.takeoff>.05&&!s.spinLock&&s.airtime-s.air<.32?trailCue(s):s.air?(abs(s.angle)>15?(s.angle>0?'← 向左修角 ':'向右修角 → '):s.grab>.5?'松抓板 ':'落点稳定 ')+Math.round(abs(s.angle))+'°':s.charging?'蓄力 '+Math.round(width*100)+'%　'+Math.round(s.lipLift||abs(s.spin)>1?abs(s.spin)*360:abs(s.spin)*500*(.36+.6*s.charging))+'°':(s.foot>0?'板头':'板尾')+(s.flipHold?'压转 '+Math.round(width*180)+'°'+(s.half?(s.autoTurn?' · 接跳':' · 松手'):''):u.balanceOnly?'平衡':s.pressT<.30?' · 保持压板':' · 横推转体')));
 $('gLength').style.width=(clamp(width/(s.flipHold?s.pivotGoal:1))*100)+'%';$('gLength').style.background=s.air&&abs(s.angle)>35?'#ffae72':'#80ffea'
 }
 let txt='';
@@ -9619,7 +9635,7 @@ all('.pauseTrack i',(b,i)=>b.style.left=(clinic?(i+1)*25:mileage(starts[i+1])/su
 }
 const extra=matchType==='race'?'第 '+ranking+' / '+(rivals.length+1)+' 名　·　罚时 +'+gatePenalty.toFixed(1)+' s':
 matchType==='school'?(s.firstSlide?'首滑 '+(lesson+1)+' / '+firstMoves.length:'进阶练习 '+(lesson+1-firstMoves.length)+' / '+(lessons.length-firstMoves.length)):'已滑 '+Math.round(s.snowMeters)+' m';
-ui('intro',adventure?(postText(s,true)||'已滑 '+distanceText(s.d)+'　·　剩余 '+s.hearts+' 颗心　·　补血 '+s.healed+'/'+medLimit):clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
+ui('intro',adventure?(postText(s,true)||'已滑 '+distanceText(s.d)+'　·　剩余 '+s.hearts+' 颗心')+'　·　已补血 '+s.healed+'/'+medLimit:clinic?'看示范或重练本次起跳':extra+'　·　剩余 '+remainingMetres(s.d)+' m');
 $('stats').innerHTML=[['技巧与旗门',s.points+s.chain],adventure?['补给',s.supplies]:clinic?['跳台落稳',s.rampLands]:['通过旗门',s.pass+' / '+(gates.length-gateOffset)],['干净换刃',s.turns],['花式完成',s.tricks],['最长刻滑',s.bestArc.toFixed(1)+' m'],['摔倒次数',s.fails]].map(([n,a])=>'<div>'+n+'<b>'+a+'</b></div>').join('');
 pausePage(false);drawNow=true
 }
@@ -9736,7 +9752,7 @@ dlg.innerHTML='<section class="snowBook"><button id="trekBack">‹　冒险模�
 '<div class="trailBook"><div class="bookTitle"><h2>'+book.title+'</h2><em>'+book.total+(book.goal?' / '+book.goal:' 次完滑')+'</em></div>'+
 '<div class="stampField">'+marks.join('')+'</div>'+
 '<div class="bookFoot"><span>'+book.prize+'</span><button id="leafLeft" aria-label="上一页">‹</button><i>'+(index+1)+' / '+bookPages+'</i><button id="leafRight" aria-label="下一页">›</button></div></div></section>';
-dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8,11,3][index]]+'")';
+dlg.firstElementChild.style.backgroundImage='linear-gradient(#03132ccb,#05183093,#041127eb),url("'+atlasPhotos[[1,6,11,3,9,5,8,11,3,6][index]]+'")';
 if(!dlg.open)dlg.showModal();
 $('trekBack').onclick=()=>dlg.close();
 $('leafLeft').onclick=()=>openBook((index+bookPages-1)%bookPages);
@@ -9801,7 +9817,7 @@ all('.sceneFrame',(frame,i)=>frame.classList.toggle('on',i===soloIndex));
 all('#soloStrip button',(b,i)=>b.setAttribute('aria-pressed',String(i===soloIndex)));
 $('soloFocus').innerHTML='<div class="sceneType"><em>0'+(soloIndex+1)+'</em><i></i>'+en+'</div>'+
 '<strong>'+title+'</strong><div class="soloMeta">'+symbolArt(icon)+sub+'</div>'+
-(soloIndex===2?'<div class="supplyKey"><b>♥</b> 每局最多补 2 颗心　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
+(soloIndex===2?'<div class="supplyKey"><b>♥</b> 驿站和沿途共补血 '+medLimit+' 次　<b>◆</b> 穿环　<b>ϟ</b> 加速　满 300 m 可救援一次</div>':'');
 $('soloGo').firstElementChild.textContent=action;
 $('soloGo').onclick=launch;vis('soloRules',!soloIndex);vis('fields',soloIndex!==2);
 vis('trekBook',soloIndex===2);vis('trekWeek',soloIndex===2)
@@ -11591,7 +11607,7 @@ if(next)next()
 };
 script.onerror=fail;
 const timer=setTimeout(fail,18000);
-script.src="static/backcountry.js?v=7cacb23efa31a9";
+script.src="static/backcountry.js?v=8dddbf60bff2b4";
 document.head.appendChild(script)
 };
 load();return true

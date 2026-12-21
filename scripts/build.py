@@ -3,6 +3,7 @@ from hashlib import sha256
 from struct import unpack_from
 from motion_pack import motion_pack
 import gzip
+import zlib
 import json
 import os
 from base64 import b64encode
@@ -183,7 +184,13 @@ def publish_asset(name, content):
 
 
 def player_file(name, raw, compress=True):
-    data = gzip.compress(raw, compresslevel=6, mtime=0) if compress else raw
+    if compress and name == "lobby.bin":
+        # Short deflate blocks fit the alternating index and pose streams in
+        # the opening rig. Keep the exact same bytes after decompression.
+        encoder = zlib.compressobj(level=9, wbits=31, memLevel=4)
+        data = encoder.compress(raw) + encoder.flush()
+    else:
+        data = gzip.compress(raw, compresslevel=6, mtime=0) if compress else raw
     return dict(url=publish_asset(name, data), size=len(data), raw=len(raw), gzip=compress)
 
 

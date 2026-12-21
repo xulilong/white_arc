@@ -1,6 +1,6 @@
 function whiteArcWayside({inAdventure,trailStories,mountainFolk,meeting,trailJob,takeErrand,snowHash,journeyStage,quietSlope,stretch,legStart,legSpan,
   centerAt,halfAt,slopeAt,clamp,abs,smooth,approach,mix,resetSurges,bank,note,blank,
-  courierStep,trekStep,canHeal,gain,savedLodge,profile,store,journey}){
+  courierStep,trekStep,canHeal,restoreHeart,gain,savedLodge,profile,store,journey}){
 // Optional breaks on the same continuous run. No new terrain RNG, fast
 // travel, wall clock timers or profile progression until the run is settled.
 function roadsideClear(s){
@@ -154,14 +154,14 @@ function hutMenu(s){
  const v=s.visit;
  return {water:v.tea?'喝过了':'喝热水',food:v.bread?'吃过了':'吃面包',
   waterNote:v.tea?'热乎起来了':s.energy<100?'冲刺能量 +30':'冲刺能量已满',
-  foodNote:v.bread?'下站再补给':canHeal(s)?'恢复 1 颗心':s.energy<100?'冲刺能量 +40':'体力已满'}
+  foodNote:v.bread?'每站一份':canHeal(s)?'恢复 1 颗心':s.energy<100?'冲刺能量 +40':'体力已满'}
 }
 function haveSnack(s,food){
  const v=s.visit;
  if(v?.kind!=='hut'||!['tea','bread'].includes(food)||v[food])return;
  v[food]=true;v.confirm=false;
- if(food==='bread'&&canHeal(s)){
-  s.hearts++;s.healed++;s.heartAt=s.t;v.message='刚出炉的面包，恢复了 1 颗心'
+ if(food==='bread'&&restoreHeart(s)){
+  v.message='刚出炉的面包，恢复了 1 颗心'
  }else{
   const old=s.energy;
   gain(s,food==='tea'?30:40);

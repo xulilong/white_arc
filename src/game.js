@@ -296,7 +296,7 @@ function stampPass(s,earned){
   }
  }
 }
-const bookPages=9;
+const bookPages=10;
 function trailAlbum(index){
  const p=save.expedition||{};
  if(index===6){
@@ -326,6 +326,12 @@ function trailAlbum(index){
  return {title:'雪场奇遇',total,goal:12,cards:cards.slice((index-3)*8,(index-2)*8),prize:'下一次转弯，还会遇见谁？'}
 }
 function fieldBook(index=0){
+ if(index===9){
+  const badges=save.expedition?.fieldBadges||0;
+  const cards=fieldTasks.map(([name],i)=>({id:[5,11,15,23,1,7,12,0][i],name,own:!!(badges&1<<i)}));
+  const total=cards.filter(c=>c.own).length;
+  return {title:'山野印记',total,goal:8,cards,prize:total===8?'八枚印记全部点亮':'靠左穿过金色菱旗，完成沿途挑战'}
+ }
  if(index===7)return passBook(save.expedition||{});
  if(index===8)return valleyBook(save.expedition||{});
  if(index>=3)return trailAlbum(index);

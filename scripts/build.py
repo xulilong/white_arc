@@ -141,6 +141,12 @@ def soundtrack(page, online=False):
     return page.replace("@@TRACKS@@", json.dumps(tracks))
 
 
+def adventure_code():
+    # Keep all three factories in the same lexical scope and release as their
+    # caller. A stale Pages tab must never mix a new trail with an old engine.
+    return "\n".join(read(SRC / name) for name in ("encounters.js", "wayside.js", "backcountry.js"))
+
+
 def standalone(page, compressed):
     page = opening_art(resort_art(soundtrack(page)))
     # Make the ticket usable before the browser parses the large game script.
@@ -150,9 +156,9 @@ care.enter(()=>{bootProgress(21,'正在准备雪场');admit()});"""
     embedded = read(SRC / "embedded.js").replace("@@PACKED@@", b64encode(compressed).decode("ascii"))
     runtime = "\n".join([three_js(), read(VENDOR / "fflate.arc.min.js"), read(SRC / "unpack.js"), embedded])
     page = page.replace("@@STARTUP@@", ticket).replace("@@THREE@@", runtime)
-    page = page.replace("@@SKYTYPE@@", "jpeg").replace("@@SKY@@", data(ASSETS / "sky.jpg"))
-    page = page.replace("@@TREE@@", data(ASSETS / "tree.webp"))
-    inline = read(SRC / "encounters.js") + "\n" + read(SRC / "wayside.js") + "\n" + read(SRC / "backcountry.js") + "\ninstallTrailArt(whiteArcTrailArt);\n"
+    page = page.replace("@@SKY@@", "data:image/jpeg;base64," + data(ASSETS / "sky.jpg"))
+    page = page.replace("@@TREE@@", "data:image/webp;base64," + data(ASSETS / "tree.webp"))
+    inline = adventure_code() + "\ninstallTrailArt(whiteArcTrailArt);\n"
     return page.replace("@@UPGRADE_JS@@", inline + "function requestHD(){} function useHD(){} function waitForMoves(){return false} function waitForTrail(){return false}")
 
 
@@ -228,13 +234,17 @@ def fast_pages(page, rooms, hd):
     shell, program = page.split("@@STARTUP@@")
     _, body = program.split("@@THREE@@")
     body = body.split("</script>", 1)[0]
-    trail = read(SRC / "encounters.js") + "\n" + read(SRC / "wayside.js") + "\n" + read(SRC / "backcountry.js")
-    check_js(trail)
-    trail_url = publish_asset("backcountry.js", trail.encode())
-    upgrade = read(SRC / "upgrade.js").replace("@@TRAIL_ART_URL@@", trail_url)
-    body = body.replace("@@UPGRADE_JS@@", upgrade)
-    body = body.replace("@@SKYTYPE@@", "webp").replace("@@SKY@@", data(QUICK / "sky.webp"))
-    body = body.replace("@@TREE@@", data(QUICK / "pine.webp"))
+    body = body.replace("@@UPGRADE_JS@@", adventure_code() + "\n" + read(SRC / "upgrade.js"))
+    # These two textures rarely change. Cache them across game releases and
+    # keep them optional so even a failed image request cannot block a run.
+    textures = []
+    texture_bytes = 0
+    for tag, file in (("SKY", "sky.webp"), ("TREE", "pine.webp")):
+        pixels = (QUICK / file).read_bytes()
+        url = publish_asset("quick-" + file, pixels)
+        textures.append(url)
+        texture_bytes += len(pixels)
+        body = body.replace("@@" + tag + "@@", url)
     body = body.replace("bootProgress(47,", "bootProgress(92,").replace("bootProgress(79,", "bootProgress(96,")
     # Strip source-only comments and indentation, retaining newlines for ASI and GLSL.
     body = re.sub(r'(?m)^[ \t]*//[^\n]*\n|^[ \t]+', '', body)
@@ -296,6 +306,7 @@ def fast_pages(page, rooms, hd):
     preload = "".join(f'<link rel="preload" as="script" href="{manifest[key]}" fetchpriority="high">'
                       for key in ("three", "engine"))
     preload += f'<link rel="preload" as="style" href="{skin_urls["controls"]}">'
+    preload += "".join(f'<link rel="preload" as="image" href="{url}">' for url in textures)
     shell = shell.replace("</title>", "</title>" + preload, 1)
     # Compact the inline bootstrap too, leaving the HTML, SVG and game copy intact.
     markup, bootstrap = shell.split("<script>", 1)
@@ -303,15 +314,16 @@ def fast_pages(page, rooms, hd):
     # buttons and block elements in the initial HTML.
     markup = re.sub(r"<!--.*?-->", "", markup, flags=re.S)
     markup = re.sub(r">\s+(?=</?(?:div|section|article|dialog|nav|header|footer|meta|button|canvas)\b)", ">", markup)
-    loader = re.sub(r'(?m)^[ \t]*//[^\n]*\n|^[ \t]+', '', bootstrap + loader)
     loader = loader.replace("@@UNPACK@@", read(SRC / "unpack.js"))
+    loader = re.sub(r'(?m)^[ \t]*//[^\n]*\n|^[ \t]+', '', bootstrap + loader)
     result = markup + "<script>" + loader + "</script></body></html>"
     check(result, 1)
     def compressed_size(raw):
         return len(gzip.compress(raw, compresslevel=6, mtime=0))
-    print("Quick start (gzip estimate):", compressed_size(result.encode()) +
-          compressed_size(library) + compressed_size(engine.encode()) +
-          manifest["lobby"]["size"], "bytes")
+    startup = (compressed_size(result.encode()) + compressed_size(library) +
+               compressed_size(engine.encode()) + manifest["lobby"]["size"])
+    print("Quick start (gzip estimate):", startup, "bytes,",
+          startup + texture_bytes, "including both optional landscape preloads")
     return result
 
 

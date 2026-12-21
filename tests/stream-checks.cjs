@@ -20,6 +20,20 @@ function resource(url){
 }
 // Area art is requested on demand. Eight independent downhill routes per panorama.
 const engineCode=resource(manifest.engine).toString();
+// A previously opened lobby must not fetch a possibly different generation
+// of the trail when the player starts or resumes an adventure.
+for(const factory of ['whiteArcEncounters','whiteArcWayside','whiteArcTrailArt']){
+ assert(engineCode.includes('function '+factory+'('),factory+' must ship with the engine')
+}
+assert(!engineCode.includes('backcountry.js')&&!page.includes('backcountry.js'));
+let textureBytes=0;
+for(const name of ['sky','pine']){
+ const url=engineCode.match(new RegExp('static/quick-'+name+'[.]webp[?]v=[a-f0-9]+'))[0];
+ const image=resource(url);
+ assert(image.equals(fs.readFileSync('assets/quick/'+name+'.webp')));
+ assert(page.includes('rel="preload" as="image" href="'+url+'"'));
+ textureBytes+=image.length
+}
 const tracks=JSON.parse(engineCode.match(/const musicTracks=(.*);/)[1]);
 const standalone=fs.readFileSync('build/白弧-单文件.html','utf8');
 // Clients unfurl links without running the game or accepting the entry ticket.
@@ -83,8 +97,9 @@ for(const name of ['carve.webp','carve-tall.webp']){
 }
 assert(art.includes('fetchpriority="low"'));
 const reader=fs.readFileSync('src/unpack.js','utf8');
-assert(page.includes(reader)&&standalone.includes(reader));
-const decode=vm.runInNewContext('('+reader+')');
+const compactReader=reader.replace(/^[ \t]*\/\/[^\n]*\n|^[ \t]+/gm,'');
+assert(page.includes(compactReader)&&standalone.includes(reader));
+const decode=vm.runInNewContext('('+compactReader+')');
 function rawFile(file){
  const packed=resource(file.url);
  assert.equal(packed.length,file.size);
@@ -157,6 +172,9 @@ assert(page.includes('care.enter(()=>startArc()'));
 assert(!page.includes('whitearc-save-1:'),'game save should stay behind the ticket');
 const startup=zlib.gzipSync(page).length+programs.reduce((sum,file)=>sum+zlib.gzipSync(resource(file)).length,0)+manifest.lobby.size;
 assert(startup<540000);
+// Count both optional image preloads as well. Previously the first descent
+// needed the launch payload plus a separate ~76 kB gzip trail script.
+assert(startup+textureBytes<610000);
 assert(standalone.includes("motionBytes('"+resource(manifest.hd.url).toString('base64')+"')"));
 assert(!standalone.includes('Array.from(atob('));
 assert(standalone.indexOf('care.enter(')<standalone.indexOf('var THREE='));

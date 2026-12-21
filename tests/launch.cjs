@@ -40,10 +40,37 @@ run("cam.aspect=.47;mapID=70;showTerrain(84)");
 assert(run("mountainAir[3]===1&&sky.material.uniforms.sunYaw.value<.2"));
 assert(run("mode='ready';showTerrain(0);mountainAir.every(t=>t===0)"));
 
+// Simulate a slow connection, a failed response and an HD image overtaking
+// the preview. These images must never become required launch dependencies.
+{
+ const timers=new Map(),images=[];
+ const env=vm.createContext({
+  PI:Math.PI,T:{CanvasTexture:class{dispose(){this.disposed=true}}},
+  Image:class{constructor(){images.push(this)}},
+  setTimeout(fn,ms){timers.set(ms,fn);return ms},clearTimeout(ms){timers.delete(ms)},
+  document:{createElement(){return {toDataURL:()=>'data:sky',getContext:()=>({
+   fillRect(){},createLinearGradient:()=>({addColorStop(){}})
+  })}}}
+ });
+ vm.runInContext(terrain.slice(terrain.indexOf('function openingTexture('),terrain.indexOf('const skyImg=')),env);
+ const sky=env.openingTexture('sky?v=x',false);
+ timers.get(1800)();
+ assert.equal(sky.image.src,'data:sky');
+ images[0].onload();assert.equal(sky.image,images[0]);assert(sky.disposed);
+ const tree=env.openingTexture('tree?v=x',true);
+ images[1].onerror();assert(tree.image);assert(!timers.has(1800));
+ const retry=timers.get(1200);timers.clear();retry();
+ assert.equal(images[1].src,'tree?v=x&retry=1');
+ images[1].onerror();assert.equal(timers.size,0);
+ const original=env.openingTexture('pine?v=y',true);
+ timers.get(1800)();original.image='HD';images[2].onload();assert.equal(original.image,'HD');
+ console.log('Delayed and missing textures, bounded retry and late HD ordering OK')
+}
+
 const source=fs.readFileSync('src/upgrade.js','utf8');
 function launch(plain=false){
  const ui={},pending=[],installed=[];
- const $=id=>ui[id]??={style:{},querySelector(){return $('cancel')},addEventListener(){},
+ const $=id=>ui[id]??={style:{},parentElement:{},querySelector(){return $('cancel')},addEventListener(){},
   showModal(){this.open=true},close(){this.open=false}};
  const ctx=vm.createContext({$,initialRig:{prefix:{},plain},canUnzip:!plain,launchDone:false,
   arcFiles:{legacy:'legacy',moves:'moves',quick:'quick'},
@@ -51,7 +78,24 @@ function launch(plain=false){
   swapRig(data){installed.push(data)}
  });
  vm.runInContext(source.slice(0,source.indexOf('// Keep downloading optional art')),ctx);
- return {ui,pending,installed,wait:ctx.waitForMoves}
+ return {ui,pending,installed,wait:ctx.waitForMoves,ctx}
+}
+// Exercise the real lobby entry point and the shipped factories. No document,
+// network or script tag is available once the rider data has been delivered.
+function adventure(){
+ const game=launch(),{ctx}=game,runs=[],errors=[];
+ const engine=fs.readFileSync('docs/static/game.js','utf8');
+ vm.runInContext(engine.slice(engine.indexOf('function whiteArcEncounters('),engine.indexOf('const plainMotion=')),ctx);
+ const lobby=fs.readFileSync('src/lobby.js','utf8');
+ vm.runInContext(lobby.slice(lobby.indexOf('function startAdventure('),lobby.indexOf('function weeklyLink(')),ctx);
+ Object.assign(ctx,{wayside:null,attempts:0,broken:false,console:{error:(msg,e)=>errors.push(e)},
+  installTrailArt(factory){
+   ctx.attempts++;
+   if(ctx.broken)throw Error('terrain initialization');
+   ctx.wayside=factory({}).wayside
+  },closePanel(){},play(){runs.push(ctx.adventureChoice)}
+ });
+ return {...game,runs,errors}
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -75,5 +119,24 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  const legacy=launch(true);assert(legacy.wait(start));assert.equal(legacy.pending[0].file,'legacy');
  legacy.pending.shift().resolve('plain');await tick();
  assert.equal(started,2);assert.deepEqual(legacy.installed,['plain']);
+ const a=adventure();
+ a.ctx.startAdventure();a.ctx.startAdventure();
+ assert.equal(a.ctx.attempts,0);
+ a.pending.shift().resolve('poses');await tick();
+ assert.equal(a.runs.length,1);assert.equal(a.runs[0].resumeBreak,true);
+ a.ctx.startAdventure({fresh:true});
+ assert.equal(a.runs[1].resumeBreak,false);assert.equal(a.ctx.attempts,1);
+ const b=adventure();
+ b.ctx.broken=true;b.ctx.startAdventure({weekly:5});
+ b.pending.shift().resolve('poses');await tick();
+ assert.equal(b.runs.length,0);assert.equal(b.errors[0].message,'terrain initialization');
+ assert.match(b.ui.moveStatus.textContent,/初始化失败/);assert(b.ui.moveMeter.parentElement.hidden);
+ b.ui.cancel.onclick();b.ui.retryMoves.onclick();
+ assert.equal(b.ctx.attempts,1);assert.equal(b.runs.length,0);
+ b.ctx.startAdventure({weekly:7});b.ctx.broken=false;
+ b.ui.retryMoves.onclick();b.ui.retryMoves.onclick();
+ assert.equal(b.runs.length,1);assert.equal(b.runs[0].weekly,7);
+ assert.equal(b.runs[0].resumeBreak,false);assert(!b.ui.moveWait.open);
+ console.log('Bundled trail, lodge entry, fresh start, cancellation and weekly retry OK');
  console.log('Terrain streaming, view seeking, delayed start, cancellation, retry and legacy launch OK')
 })().catch(error=>{console.error(error);process.exitCode=1});

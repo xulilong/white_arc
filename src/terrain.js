@@ -12,9 +12,65 @@ const resize=()=>{
 };
 resize();window.addEventListener('resize',resize);
 const loader=new T.TextureLoader();
-const badTexture=()=>bootFailure('雪场贴图未能解码，请重试');
-const skyImg=loader.load('data:image/@@SKYTYPE@@;base64,@@SKY@@',undefined,undefined,badTexture);
-const pineImg=loader.load('data:image/webp;base64,@@TREE@@',undefined,undefined,badTexture);
+// A delayed or missing panorama should not strand the player on the
+// loading screen. Keep the texture object shared by all terrain materials.
+function openingTexture(url,trees){
+ const texture=new T.CanvasTexture(null),image=new Image();
+ let preview,retried=false;
+ function fallback(){
+  clearTimeout(timer);
+  if(texture.image)return;
+  const c=document.createElement('canvas');
+  c.width=512;c.height=128;
+  const p=c.getContext('2d');
+  if(trees){
+   // Four cells for the spruce and its shadow. Use a private seed so that
+   // a failed image never changes the race or the generated terrain.
+   let n=771;
+   const noise=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+   for(let j=0;j<4;j++){
+    const x=64+128*j;
+    p.fillStyle='#21384c';p.fillRect(x-2,5,4,123);
+    for(let y=105;y>0;y-=2){
+     const side=noise()<.5?-1:1,w=side*(3+Math.pow(y/105,.8)*(33+j*6))*(.5+.5*noise());
+     for(let k=0;k<24;k++){
+      const a=k/24,X=x+w*a,Y=y+(3+noise()*4+10*a)*a;
+      p.fillStyle=k%3?'#20374a':'#375568';
+      p.fillRect(X-2,Y,5,3+noise()*6);
+      p.fillStyle=noise()<.35?'#b6cedf':'#6e8fab';
+      p.fillRect(X-2,Y-1,4,1+noise()*3)
+     }
+    }
+   }
+  }else{
+   const sky=p.createLinearGradient(0,0,0,95);
+   sky.addColorStop(0,'#031333');sky.addColorStop(.75,'#6c82a3');sky.addColorStop(1,'#facaaa');
+   p.fillStyle=sky;p.fillRect(0,0,c.width,c.height);
+   p.fillStyle='#304869';
+   for(let x=0;x<512;x++)p.fillRect(x,69+9*Math.sin(x*PI/32)+4*Math.cos(x*PI/8),1,80);
+   c.src=c.toDataURL()
+  }
+  preview=c;texture.image=c;texture.needsUpdate=true
+ }
+ const timer=setTimeout(fallback,1800);
+ image.onerror=()=>{
+  fallback();
+  if(retried||url.startsWith('data:'))return;
+  retried=true;
+  setTimeout(()=>{if(texture.image===preview)image.src=url+'&retry=1'},1200)
+ };
+ image.onload=()=>{
+  clearTimeout(timer);
+  // A later HD replacement always wins, even if the preview request hung.
+  if(texture.image&&texture.image!==preview)return;
+  if(preview)texture.dispose();
+  preview=null;texture.image=image;texture.needsUpdate=true
+ };
+ image.src=url;
+ return texture
+}
+const skyImg=openingTexture('@@SKY@@',false);
+const pineImg=openingTexture('@@TREE@@',true);
 skyImg.wrapS=T.RepeatWrapping;skyImg.anisotropy=2;pineImg.anisotropy=4;
 let seed=1141;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const col=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],dim=(a,v)=>a.map(f=>f*v);

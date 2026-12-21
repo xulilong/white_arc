@@ -1,0 +1,12 @@
+#panel #details #cloudOpen{display:block;margin:.55em 0 .4em auto;color:#8cfff1;font-weight:850;min-height:36px}
+#cloudDesk{font-size:max(13px,1em);line-height:1.45}
+#cloudDesk p{margin:.7em 0}
+#cloudDesk input{display:block;width:100%;min-width:0;box-sizing:border-box;padding:.72em;font:inherit;color:#fff;background:#071a32;border:1px solid #5489a7;border-radius:.3em}
+#cloudDesk input::placeholder{color:#c0d7e3}
+#cloudDesk input:focus{outline:2px solid #73f2e5}
+#cloudDesk .cloudFields,#cloudDesk .cloudScores{display:grid;gap:.6em;margin:.8em 0}
+#cloudDesk .cloudScores b{padding:.7em 1em;background:#103353;color:#bafff2}
+#cloudDesk .settingsActions{flex-wrap:wrap;gap:.5em}
+#cloudDesk #cloudRemove{color:#ffafa3}
+#cloudStatus{color:#96fbea;min-height:1.5em}
+#cloudDesk[aria-busy] #cloudBody button{pointer-events:none;opacity:.55}

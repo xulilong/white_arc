@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const code=['metrics','transport','webstats'].map(file=>fs.readFileSync('src/'+file+'.js','utf8')).join('\n');
 function client(options={}){
  const requests=[],storage=options.storage||new Map(),hooks={},care={canRecord:!options.blocked};
- const env={STORE:'unit',care,document:{querySelector(){return {content:options.site??'https://events.example.org'}},
+ const env={URLSearchParams,STORE:'unit',care,document:{querySelector(){return {content:options.site??'https://events.example.org'}},
   getElementById:()=>({checked:!!options.agree}),addEventListener(n,f){hooks[n]=f}},
   location:new URL(options.url||'https://xulilong.github.io/white_arc/?token=secret#snow=nickname'),
   navigator:{globalPrivacyControl:options.gpc,doNotTrack:options.dnt},window:{addEventListener(n,f){hooks[n]=f}},
@@ -51,6 +51,10 @@ const init=()=>({hearts:3,d:0,t:0,nick:'secret',x:42,password:'password',why:'',
  assert.equal(new Set(sent.map(x=>x.session+x.n)).size,sent.length);
  assert(!client({storage,site:'https://changed.org'}).stats.enabled());
  retry.stats.stopSharing();assert.equal(storage.size,0);retry.track.start(init(),'race',3);retry.hooks.online();assert.equal(retry.requests.length,2);
+ for(const [url,detail] of [['https://events.example.org/?wa_src=xhs&auth=hidden','xhs'],['https://events.example.org/?wa_src=private-id','']]){
+  const entry=client({url,agree:true});entry.track.open();entry.hooks.pagehide();await Promise.resolve();
+  const payload=entry.requests[0].req.body;assert(!/hidden|private-id/.test(payload));assert.equal(JSON.parse(payload).events[0].detail,detail)
+ }
  const noQuota=client({agree:true,full:true});noQuota.track.open();noQuota.hooks.pagehide();assert.equal(noQuota.requests.length,1);
  const full=client({agree:true});
  for(let i=0;i<120;i++)full.track.start(init(),'adventure',1);

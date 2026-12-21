@@ -200,6 +200,20 @@ def compact_css(css):
 
 
 def fast_pages(page, rooms, hd):
+    cloud = os.environ.get("WHITE_ARC_CLOUD", "").strip().rstrip("/")
+    if cloud:
+        if not re.fullmatch(r"https://[a-z0-9][a-z0-9.-]*\.[a-z]{2,}", cloud):
+            raise ValueError("Cloud saves require the exact HTTPS game origin")
+        hook = "function showProfile(){"
+        if page.count(hook) != 1:
+            raise ValueError("Profile entry changed")
+        extra = read(SRC / "cloud-progress.js") + "\n" + read(SRC / "cloud-web.js").replace("__WA_CLOUD__", cloud)
+        page = page.replace(hook, extra + "\nfunction showLocalProfile(){", 1)
+        page = page.replace('<style id="playStyles">', '<style id="playStyles">' + read(SRC / "cloud-web.css"), 1)
+        page = page.replace("游戏没有云存档。", "滑手档案可选云进度。注册时服务端保存账号摘要和加盐密码校验值，登录凭据有效期为七天。主动同步才保存当前项目的经验、里程、雪时、场次、星章、动作数据和冒险纪录。云端数据保留至注销账号，注销不会清除本机进度。")
+        page = page.replace("进度保存在当前浏览器，换设备或清除网站数据可能丢失进度。", "未主动同步的内容只保存在本机，清除网站数据可能导致丢失。")
+        page = page.replace("GitHub Pages 会出于安全目的记录访问 IP。", "")
+        page = page.replace("https://xulilong.github.io/white_arc/static/carve.webp", cloud + "/static/carve.webp")
     site = os.environ.get("WHITE_ARC_COLLECTOR", "").strip().rstrip("/")
     if site:
         if not re.fullmatch(r"https://[a-z0-9][a-z0-9.-]*\.[a-z]{2,}", site):
